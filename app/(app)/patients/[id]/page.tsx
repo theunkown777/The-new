@@ -13,7 +13,6 @@ import { PatientAkte } from "@/components/PatientAkte";
 import { PatientKontakt } from "@/components/PatientKontakt";
 import { leseVermerk } from "@/lib/kontakt";
 import { AkteAnlegen } from "@/components/AkteAnlegen";
-import { whatsappApiAktiv } from "@/lib/whatsapp";
 import { BefundAuswahl } from "@/components/BefundAuswahl";
 import { befundmodell } from "@/lib/befundmodelle";
 import { SPECIALTY_LABELS, isDental } from "@/lib/specialties";
@@ -127,7 +126,7 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
       </section>
 
       <div className="mb-8 scroll-mt-24" id="kontakt">
-        <PatientKontakt praxisName={session!.user.practiceName} patientName={`${patient.firstName} ${patient.lastName}`} nachfassAm={patient.nachfassConsentAt ? de(patient.nachfassConsentAt) : null} vermerk={leseVermerk(patient.einwilligungVermerk)} patientId={patient.id} geburtsdatum={patient.birthDate ? patient.birthDate.toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" }) : null} email={patient.email} phone={patient.phone} geschlecht={patient.geschlecht} einwilligungAm={patient.contactConsentAt ? de(patient.contactConsentAt) : null} whatsappAm={patient.whatsappConsentAt ? de(patient.whatsappConsentAt) : null} whatsappDirekt={whatsappApiAktiv()} />
+        <PatientKontakt praxisName={session!.user.practiceName} patientName={`${patient.firstName} ${patient.lastName}`} nachfassAm={patient.nachfassConsentAt ? de(patient.nachfassConsentAt) : null} vermerk={leseVermerk(patient.einwilligungVermerk)} patientId={patient.id} geburtsdatum={patient.birthDate ? patient.birthDate.toLocaleDateString("en-CA", { timeZone: "Europe/Berlin" }) : null} email={patient.email} phone={patient.phone} geschlecht={patient.geschlecht} einwilligungAm={patient.contactConsentAt ? de(patient.contactConsentAt) : null} />
       </div>
 
       {/* Anker für „Zeig mir wo“ hier am Rahmen: Anamnese und Kurzcheck selbst tragen keine (lib/hilfeAnker.test.ts) */}

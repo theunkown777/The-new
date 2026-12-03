@@ -292,11 +292,6 @@ export const MATRIX: Eintrag[] = [
     { name: "Erinnerung an fremden Termin", body: { art: "termin-erinnerung", id: "$B.termin" } },
     { name: "Bestätigung für fremden Termin", body: { art: "termin-bestaetigung", id: "$B.termin" } },
   ]),
-  s("nachrichten/whatsapp", [
-    { name: "Portal-Link für fremden Patienten", body: { art: "portal-link", id: "$B.patient" } },
-    { name: "Zahlungserinnerung zu fremder Rechnung", body: { art: "zahlungserinnerung", id: "$B.rechnung" } },
-    { name: "Erinnerung an fremden Termin", body: { art: "termin-erinnerung", id: "$B.termin" } },
-  ]),
 
   // --- Praxis: Leistungen und Vorlagen ---
   s("catalog-items", undefined, [{ enthaelt: "$A.katalog" }]),

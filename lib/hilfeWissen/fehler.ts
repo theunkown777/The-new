@@ -84,13 +84,13 @@ export const FEHLER: HilfeEintrag[] = [
   {
     id: "meldung-einwilligung-fehlt",
     frage: "Warum steht „Keine Einwilligung in Nachrichten dokumentiert“?",
-    antwort: "Für E-Mail und WhatsApp braucht es je eine eingetragene Einwilligung des Patienten. Tragen Sie sie in der Akte unter „Kontakt und Stammdaten“ ein, wenn der Patient zugestimmt hat. Bis dahin können Sie den Text kopieren und persönlich weitergeben.",
+    antwort: "Für E-Mail braucht es eine eingetragene Einwilligung des Patienten. Tragen Sie sie in der Akte unter „Kontakt und Stammdaten“ ein, wenn der Patient zugestimmt hat. Bis dahin können Sie den Text kopieren und persönlich weitergeben.",
     pfad: "{P} → Patient öffnen → Kontakt und Stammdaten",
     href: "/patients",
-    stichwoerter: ["Einwilligung", "keine Einwilligung", "dokumentiert", "WhatsApp", "E-Mail", "Zustimmung fehlt"],
+    stichwoerter: ["Einwilligung", "keine Einwilligung", "dokumentiert", "E-Mail", "Zustimmung fehlt"],
     anker: "patient-einwilligung",
     art: F,
-    meldungen: ["Keine Einwilligung in Nachrichten per E-Mail dokumentiert.", "Keine Einwilligung in Nachrichten per WhatsApp dokumentiert."],
+    meldungen: ["Keine Einwilligung in Nachrichten per E-Mail dokumentiert."],
   },
   {
     id: "meldung-tablet-abgelaufen",

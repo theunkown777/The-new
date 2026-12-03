@@ -10,6 +10,9 @@ describe("Kontakt und Einwilligung", () => {
     expect(kontaktSchema.safeParse({ email: "kein-mail" }).success).toBe(false);
     expect(kontaktSchema.safeParse({ email: "anna@example.de", phone: "+49 170 1234567" }).success).toBe(true);
     expect(kontaktSchema.safeParse({ phone: "abc" }).success).toBe(false);
+    // Ein unbekanntes Feld (zum Beispiel von einem entfernten Kanal) wird nicht übernommen
+    const alt = kontaktSchema.safeParse({ phone: "+49 170 1234567", alterKanal: true });
+    expect(alt.success && Object.keys(alt.data)).not.toContain("alterKanal");
   });
   it("Einwilligungstexte nennen Anbieter, Übermittlung in die USA und Widerruf", () => {
     const mail = einwilligungsText("email", { praxis: "Praxis Test", email: "anna@example.de" });
@@ -18,10 +21,6 @@ describe("Kontakt und Einwilligung", () => {
     expect(mail).toMatch(/nicht Ende-zu-Ende verschlüsselt/);
     expect(mail).toMatch(/USA/);
     expect(mail).toMatch(/jederzeit bei der Praxis widerrufen/);
-    const wa = einwilligungsText("whatsapp", { praxis: "Praxis Test", nummer: "0171 2345678" });
-    expect(wa).toMatch(/WhatsApp gehört zu Meta/);
-    expect(wa).toMatch(/USA/);
-    expect(wa).toMatch(/keine Befunde und keine Beträge/);
     const nach = einwilligungsText("nachfassen", { praxis: "Praxis Test" });
     expect(nach).toMatch(/offene Behandlungs- und Kostenvorschläge/);
     // Ohne Adresse bleibt der Satz vollständig, ohne Platzhalter
@@ -37,7 +36,9 @@ describe("Kontakt und Einwilligung", () => {
     expect(einwilligungFortschreiben(alt, false, { von: "Frau Muster", weg: "formular", jetzt })).toEqual({ am: null });
     expect(vermerkText("15.11.2026", neu.vermerk)).toBe("Einwilligung dokumentiert am 15.11.2026, aufgenommen von Frau Muster, unterschriebenes Formular.");
     expect(vermerkText("15.11.2026")).toBe("Einwilligung dokumentiert am 15.11.2026.");
-    expect(leseVermerk({ email: { von: "A", weg: "muendlich" }, whatsapp: { von: "B", weg: "erfunden" }, x: 1 })).toEqual({ email: { von: "A", weg: "muendlich" } });
+    expect(leseVermerk({ email: { von: "A", weg: "muendlich" }, nachfassen: { von: "B", weg: "erfunden" }, x: 1 })).toEqual({ email: { von: "A", weg: "muendlich" } });
+    // Alte Vermerke eines entfernten Kanals stören nicht und werden nicht weitergegeben
+    expect(leseVermerk({ email: { von: "A", weg: "muendlich" }, alterKanal: { von: "B", weg: "formular" } })).toEqual({ email: { von: "A", weg: "muendlich" } });
     expect(leseVermerk(null)).toEqual({});
   });
   it("maskiert HTML und verlinkt URLs", () => {

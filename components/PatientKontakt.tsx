@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Haken } from "@/components/Haken";
 import { useRouter } from "next/navigation";
-import { WhatsappSenden } from "@/components/WhatsappSenden";
 import { EINWILLIGUNG_WEGE, einwilligungsText, vermerkText, type EinwilligungVermerk, type EinwilligungWeg } from "@/lib/kontakt";
 
 import { useAppText } from "@/components/FachKontext";
@@ -11,13 +10,12 @@ const escHtml = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<":
 
 // Kontakt, Stammdaten und Einwilligungen. Die Einwilligungen stehen im Wortlaut aus lib/kontakt.ts da: Die Praxis liest
 // ihn vor oder druckt ihn aus. Gespeichert wird je Einwilligung, wann, von wem und auf welchem Weg sie aufgenommen wurde.
-export function PatientKontakt({ patientId, email, phone, einwilligungAm, whatsappAm = null, nachfassAm = null, vermerk = {}, praxisName = "", patientName = "", whatsappDirekt = false, geschlecht = null, geburtsdatum = null }: { /** "JJJJ-MM-TT" oder null, wenn keines hinterlegt ist */ geburtsdatum?: string | null; whatsappDirekt?: boolean; patientId: string; email: string | null; phone: string | null; einwilligungAm: string | null; whatsappAm?: string | null; /** Einwilligung, an offene Vorschläge erinnert zu werden */ nachfassAm?: string | null; /** wer die Einwilligungen aufgenommen hat und wie */ vermerk?: EinwilligungVermerk; praxisName?: string; patientName?: string; geschlecht?: string | null }) {
+export function PatientKontakt({ patientId, email, phone, einwilligungAm, nachfassAm = null, vermerk = {}, praxisName = "", patientName = "", geschlecht = null, geburtsdatum = null }: { /** "JJJJ-MM-TT" oder null, wenn keines hinterlegt ist */ geburtsdatum?: string | null; patientId: string; email: string | null; phone: string | null; einwilligungAm: string | null; /** Einwilligung, an offene Vorschläge erinnert zu werden */ nachfassAm?: string | null; /** wer die Einwilligungen aufgenommen hat und wie */ vermerk?: EinwilligungVermerk; praxisName?: string; patientName?: string; geschlecht?: string | null }) {
   const ft = useAppText();
   const router = useRouter();
-  const [f, setF] = useState({ email: email ?? "", phone: phone ?? "", einwilligung: !!einwilligungAm, whatsapp: !!whatsappAm, nachfassen: !!nachfassAm, weg: "muendlich" as EinwilligungWeg, geschlecht: geschlecht ?? "", geburtsdatum: geburtsdatum ?? "" });
+  const [f, setF] = useState({ email: email ?? "", phone: phone ?? "", einwilligung: !!einwilligungAm, nachfassen: !!nachfassAm, weg: "muendlich" as EinwilligungWeg, geschlecht: geschlecht ?? "", geburtsdatum: geburtsdatum ?? "" });
   const texte = {
     email: einwilligungsText("email", { praxis: praxisName, email: f.email }),
-    whatsapp: einwilligungsText("whatsapp", { praxis: praxisName, nummer: f.phone }),
     nachfassen: einwilligungsText("nachfassen", { praxis: praxisName }),
   };
   // Formular zum Unterschreiben: eigenes Fenster nur mit dem Wortlaut, damit nicht die ganze Akte gedruckt wird.
@@ -26,7 +24,7 @@ export function PatientKontakt({ patientId, email, phone, einwilligungAm, whatsa
     if (!w) return;
     const absatz = (titel: string, text: string) => `<h2>${escHtml(titel)}</h2><p>☐ ${escHtml(text)}</p>`;
     w.document.write(
-      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Einwilligung</title></head><body><h1>Einwilligung in Nachrichten</h1><p>${escHtml(praxisName)}${patientName ? ` · ${escHtml(patientName)}` : ""}</p>${absatz("E-Mail", texte.email)}${absatz("WhatsApp", texte.whatsapp)}${absatz("Erinnerung an offene Vorschläge", texte.nachfassen)}<p><br><br>Ort, Datum: ____________________ &nbsp; Unterschrift: ______________________________</p></body></html>`,
+      `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Einwilligung</title></head><body><h1>Einwilligung in Nachrichten</h1><p>${escHtml(praxisName)}${patientName ? ` · ${escHtml(patientName)}` : ""}</p>${absatz("E-Mail", texte.email)}${absatz("Erinnerung an offene Vorschläge", texte.nachfassen)}<p><br><br>Ort, Datum: ____________________ &nbsp; Unterschrift: ______________________________</p></body></html>`,
     );
     w.document.close();
     w.focus();
@@ -77,13 +75,6 @@ export function PatientKontakt({ patientId, email, phone, einwilligungAm, whatsa
           </span>
         </label>
         <label className="flex items-start gap-2 text-sm text-slate-700">
-          <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={f.whatsapp} onChange={(e) => setF({ ...f, whatsapp: e.target.checked })} data-testid="kontakt-whatsapp" />
-          <span>
-            <b className="font-medium">WhatsApp:</b> „{texte.whatsapp}“
-            {whatsappAm && <span className="block text-xs text-slate-500" data-testid="kontakt-vermerk-whatsapp">{vermerkText(whatsappAm, vermerk.whatsapp)}</span>}
-          </span>
-        </label>
-        <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={f.nachfassen} onChange={(e) => setF({ ...f, nachfassen: e.target.checked })} data-testid="kontakt-nachfassen" />
           <span>
             <b className="font-medium">Erinnerung an offene Vorschläge:</b> „{texte.nachfassen}“
@@ -106,7 +97,6 @@ export function PatientKontakt({ patientId, email, phone, einwilligungAm, whatsa
       </fieldset>
       <div className="flex flex-wrap items-start gap-3">
         <button className="btn-secondary" disabled={busy}>Speichern</button>
-        {whatsappAm && phone && <WhatsappSenden art="portal-link" id={patientId} label="Persönlichen Link per WhatsApp senden" className="btn-secondary" direkt={whatsappDirekt} />}
         {msg && <span className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`} data-testid="kontakt-meldung">{msg.ok && <Haken />}{msg.text}</span>}
       </div>
     </form>

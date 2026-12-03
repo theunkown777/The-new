@@ -261,7 +261,7 @@ model Patient {
   phone              String?
   /// Einwilligung in Nachrichten per E-Mail (Zeitpunkt, null = keine)
   contactConsentAt   DateTime?
-  /// Einwilligung in Nachrichten per WhatsApp (eigene Einwilligung, weil WhatsApp ein Dienst von Meta ist)
+  /// Nicht mehr genutzt: WhatsApp am 03.12.2026 entfernt (nicht datenschutzkonform für Gesundheitsdaten). Die Spalte bleibt bis zu einer geplanten Aufräum-Migration. Kein Code liest oder schreibt sie.
   whatsappConsentAt  DateTime?
   notes              String?
   createdAt          DateTime            @default(now())
@@ -291,7 +291,7 @@ model Patient {
   patientNummer      String?
   /// Einwilligung, an offene Behandlungs- und Kostenvorschläge erinnert zu werden (eigene Einwilligung, Zeitpunkt; null = keine)
   nachfassConsentAt  DateTime?
-  /// Vermerk je Einwilligung, wer sie aufgenommen hat und auf welchem Weg: { email?: { von, weg }, whatsapp?: …, nachfassen?: … } (lib/kontakt.ts)
+  /// Vermerk je Einwilligung, wer sie aufgenommen hat und auf welchem Weg: { email?: { von, weg }, nachfassen?: … } (lib/kontakt.ts). Ältere Einträge können noch einen Schlüssel whatsapp haben; er wird beim Lesen übergangen.
   einwilligungVermerk Json?
   eingaenge          Eingang[]
   kurzchecks         Kurzcheck[]

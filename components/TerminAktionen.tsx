@@ -4,13 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { TerminStatus } from "@/lib/termine";
 import { MailSenden } from "@/components/MailSenden";
-import { WhatsappSenden } from "@/components/WhatsappSenden";
 
 import { useAppText } from "@/components/FachKontext";
 // Status setzen und Bestätigung/Erinnerung als Text kopieren. Sorrida
 // verschickt nichts selbst; „kopiert“ wird als „verschickt am“ gemerkt.
-export function TerminAktionen({ id, status, bestaetigung, erinnerung, confirmedAt, remindedAt, mail = false, whatsapp = false, whatsappDirekt = false }: {
-  id: string; status: TerminStatus; bestaetigung: string; erinnerung: string; confirmedAt: string | null; remindedAt: string | null; mail?: boolean; whatsapp?: boolean; whatsappDirekt?: boolean;
+export function TerminAktionen({ id, status, bestaetigung, erinnerung, confirmedAt, remindedAt, mail = false }: {
+  id: string; status: TerminStatus; bestaetigung: string; erinnerung: string; confirmedAt: string | null; remindedAt: string | null; mail?: boolean;
 }) {
   const ft = useAppText();
   const router = useRouter();
@@ -21,7 +20,7 @@ export function TerminAktionen({ id, status, bestaetigung, erinnerung, confirmed
     router.refresh();
   }
   async function kopieren(text: string, art: "bestaetigung" | "erinnerung") {
-    try { await navigator.clipboard.writeText(text); setHinweis("Text kopiert. In SMS, Messenger oder Mail einfügen und senden."); }
+    try { await navigator.clipboard.writeText(text); setHinweis("Text kopiert. In SMS oder E-Mail einfügen und senden."); }
     catch { setHinweis(text); }
     await patch({ gesendet: art });
   }
@@ -44,9 +43,6 @@ export function TerminAktionen({ id, status, bestaetigung, erinnerung, confirmed
             )}
             {mail && (
               <MailSenden art={confirmedAt ? "termin-erinnerung" : "termin-bestaetigung"} id={id} label={confirmedAt ? "Erinnerung per E-Mail" : "Bestätigung per E-Mail"} className={chip} />
-            )}
-            {whatsapp && (
-              <WhatsappSenden art={confirmedAt ? "termin-erinnerung" : "termin-bestaetigung"} id={id} label={confirmedAt ? "Erinnerung per WhatsApp" : "Bestätigung per WhatsApp"} className={chip} direkt={whatsappDirekt} />
             )}
             <details className="w-full sm:relative sm:w-auto">
               <summary className={`${chip} inline-flex cursor-pointer list-none text-slate-600`} data-testid="termin-mehr">Mehr</summary>

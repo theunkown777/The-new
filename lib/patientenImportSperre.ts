@@ -41,7 +41,7 @@ export type SpeicherErgebnis = { ok: true; gespeichert: number } | { ok: false; 
 /**
  * Bestand zählen, Obergrenze prüfen und die neuen Patienten anlegen. Nur innerhalb von mitImportSperre aufrufen:
  * Dann kann zwischen Zählen und Speichern kein anderer Block derselben Praxis dazwischenkommen.
- * Einwilligungen (contactConsentAt, whatsappConsentAt) werden bewusst nicht gesetzt.
+ * Einwilligungen (contactConsentAt, nachfassConsentAt) werden bewusst nicht gesetzt.
  */
 export async function importSpeichern(
   tx: Prisma.TransactionClient,

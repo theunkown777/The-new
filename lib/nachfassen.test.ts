@@ -6,7 +6,7 @@ import { nachfassListe, nachfassSumme, nachfassText, ungeoeffnetTun, type Nachfa
 
 const JETZT = new Date("2026-11-13T10:00:00Z");
 const vor = (tage: number) => new Date(JETZT.getTime() - tage * 864e5);
-const patient = { id: "p1", firstName: "Thomas", lastName: "Beispielmann", phone: null, whatsappConsentAt: null };
+const patient = { id: "p1", firstName: "Thomas", lastName: "Beispielmann" };
 const eingabe = (teeth: ProposalInput["teeth"], extra: Partial<ProposalInput["patient"]> = {}): ProposalInput => ({
   teeth,
   globals: {},

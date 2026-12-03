@@ -4,7 +4,6 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { angebotText, passt } from "@/lib/warteliste";
-import { darfWhatsapp, waLink } from "@/lib/whatsapp";
 import { istFrei } from "@/lib/buchung";
 import { buchungsLage } from "@/lib/buchungLoad";
 import { PORTAL_TTL_MS } from "@/lib/invoices";
@@ -15,8 +14,8 @@ import { isRateLimited, recordAttempt } from "@/lib/rateLimit";
 const schema = z.object({ terminId: z.string().min(1).max(40) }).strict();
 
 // „Diese Zeit anbieten“: erzeugt den Nachrichtentext mit persönlichem Link für eine Person von der
-// Warteliste. Verschickt wird hier nichts: Die Praxis kopiert den Text oder öffnet WhatsApp und
-// tippt dort selbst auf „Senden“. Der neue persönliche Link ersetzt den bisherigen Link der Person.
+// Warteliste. Verschickt wird hier nichts: Die Praxis kopiert den Text und schickt ihn selbst ab.
+// Der neue persönliche Link ersetzt den bisherigen Link der Person.
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const session = await getServerSession(authOptions);
@@ -30,10 +29,10 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const [eintrag, termin, practice, standorte] = await Promise.all([
     prisma.warteliste.findFirst({
       where: { id: params.id, practiceId },
-      select: { id: true, patientId: true, vonTag: true, bisTag: true, zeit: true, createdAt: true, erledigtAt: true, patient: { select: { id: true, firstName: true, phone: true, whatsappConsentAt: true } } },
+      select: { id: true, patientId: true, vonTag: true, bisTag: true, zeit: true, createdAt: true, erledigtAt: true, patient: { select: { id: true, firstName: true } } },
     }),
     prisma.appointment.findFirst({ where: { id: parsed.data.terminId, practiceId }, select: { id: true, start: true, status: true, patientId: true, location: { select: { name: true } } } }),
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, isDemo: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true } }),
     prisma.location.count({ where: { practiceId } }),
   ]);
   if (!eintrag || eintrag.erledigtAt) return NextResponse.json({ error: "Eintrag nicht gefunden" }, { status: 404 });
@@ -57,9 +56,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const text = angebotText({ firstName: eintrag.patient.firstName, practiceName: practice?.name ?? "Ihrer Praxis", start: termin.start, ort: standorte > 1 ? termin.location?.name ?? null : null, url, onlineBuchbar });
   await recordAttempt(key, 3600e3);
 
-  // WhatsApp nur mit Mobilnummer und eigener Einwilligung. Im Gastzugang (erfundene Patienten) ohne Empfänger.
-  const wa = darfWhatsapp(eintrag.patient);
-  const whatsapp = wa.ok ? waLink(practice?.isDemo ? null : wa.nummer, text) : null;
   await auditFromSession(session, "warteliste.angebot", { entityType: "Patient", entityId: eintrag.patient.id, summary: "Text mit persönlichem Link erzeugt" });
-  return NextResponse.json({ ok: true, text, whatsapp, onlineBuchbar, keinWhatsapp: wa.ok ? null : wa.grund }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ok: true, text, onlineBuchbar }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -78,9 +78,9 @@ describe.skipIf(!process.env.DATABASE_URL)("Import-Sperre in der Datenbank", () 
     const id = await praxis(false);
     const r = await m.mitImportSperre(id, (tx) => m.importSpeichern(tx, { practiceId: id, demo: false, neu: zeilen(250, 1) }));
     expect(r).toEqual({ belegt: false, wert: { ok: true, gespeichert: 250 } });
-    const einer = await prisma.patient.findFirstOrThrow({ where: { practiceId: id }, select: { contactConsentAt: true, whatsappConsentAt: true } });
+    const einer = await prisma.patient.findFirstOrThrow({ where: { practiceId: id }, select: { contactConsentAt: true, nachfassConsentAt: true } });
     expect(einer.contactConsentAt).toBeNull();
-    expect(einer.whatsappConsentAt).toBeNull();
+    expect(einer.nachfassConsentAt).toBeNull();
   });
 
   it("Einzelanlage im Gastzugang: 60 gleichzeitige Anlagen bei Bestand 195 ergeben höchstens 200", async () => {

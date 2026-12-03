@@ -6,20 +6,19 @@ import { prisma } from "@/lib/prisma";
 import { auditFromSession } from "@/lib/audit";
 import { antwortAnrede, antwortBetreff, antwortEntwurf, hatAntwortEntwurf, rueckmeldungArt } from "@/lib/antwortBausteine";
 import { darfMailen } from "@/lib/kontakt";
-import { darfWhatsapp } from "@/lib/whatsapp";
 import { leseStammdaten } from "@/lib/praxisStammdaten";
 import { istOhneAkte } from "@/lib/ohneAkte";
 
 // „Antwort vorbereiten“ im Eingang: Text aus festen Bausteinen (lib/antwortBausteine.ts) zu einer
 // Rückmeldung zum Vorschlag. Ohne KI. Sorrida verschickt hier nichts: Die Praxis ändert den Text und
-// kopiert ihn oder öffnet WhatsApp bzw. ihr E-Mail-Programm. Diese beiden Wege gibt es nur mit
-// Nummer bzw. Adresse UND dokumentierter Einwilligung des Patienten für genau diesen Weg.
+// kopiert ihn oder öffnet ihr E-Mail-Programm. Den Weg per E-Mail gibt es nur mit Adresse UND
+// dokumentierter Einwilligung des Patienten für genau diesen Weg.
 async function laden(id: string, practiceId: string) {
   return prisma.eingang.findFirst({
     where: { id, practiceId },
     select: {
       id: true, art: true, entityId: true, patientId: true,
-      patient: { select: { firstName: true, lastName: true, geschlecht: true, ohneAkte: true, email: true, phone: true, contactConsentAt: true, whatsappConsentAt: true } },
+      patient: { select: { firstName: true, lastName: true, geschlecht: true, ohneAkte: true, email: true, contactConsentAt: true } },
     },
   });
 }
@@ -45,7 +44,6 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   const praxisName = praxis?.name ?? "Ihre Praxis";
   const text = antwortEntwurf({ art, anrede: antwortAnrede({ ...p, ohneAkte: istOhneAkte(p) }), praxis: praxisName, telefon: leseStammdaten(praxis?.stammdaten).telefon });
 
-  const wa = darfWhatsapp(p);
   const mail = darfMailen(p);
   // Gastzugang: erfundene Patienten, deshalb ohne Empfänger.
   const demo = !!praxis?.isDemo;
@@ -53,14 +51,13 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     {
       text,
       betreff: antwortBetreff(praxisName),
-      whatsapp: wa.ok ? { ok: true, nummer: demo ? null : wa.nummer } : { ok: false, grund: wa.grund },
       email: mail.ok ? { ok: true, adresse: demo ? null : p.email } : { ok: false, grund: mail.grund },
     },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
 
-const schema = z.object({ weg: z.enum(["kopiert", "whatsapp", "email"]) });
+const schema = z.object({ weg: z.enum(["kopiert", "email"]) });
 
 /** Vermerk im Protokoll, auf welchem Weg die Praxis die Antwort weitergegeben hat. Ohne Inhalt. */
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
@@ -72,11 +69,10 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const eintrag = await laden(id, session.user.practiceId);
   if (!eintrag) return NextResponse.json({ error: "Eintrag nicht gefunden" }, { status: 404 });
   if (!hatAntwortEntwurf(eintrag.art)) return NextResponse.json({ error: "Zu diesem Eintrag gibt es keinen Antwortentwurf." }, { status: 400 });
-  // Die Wege WhatsApp und E-Mail gibt es nur mit dokumentierter Einwilligung; auch der Vermerk prüft das.
+  // Den Weg per E-Mail gibt es nur mit dokumentierter Einwilligung; auch der Vermerk prüft das.
   const p = eintrag.patient;
-  if (parsed.data.weg === "whatsapp" && !darfWhatsapp(p).ok) return NextResponse.json({ error: "Keine Einwilligung in Nachrichten per WhatsApp dokumentiert." }, { status: 409 });
   if (parsed.data.weg === "email" && !darfMailen(p).ok) return NextResponse.json({ error: "Keine Einwilligung in Nachrichten per E-Mail dokumentiert." }, { status: 409 });
-  const wie = { kopiert: "Text kopiert", whatsapp: "WhatsApp mit fertigem Text geöffnet", email: "E-Mail-Programm mit fertigem Text geöffnet" }[parsed.data.weg];
+  const wie = { kopiert: "Text kopiert", email: "E-Mail-Programm mit fertigem Text geöffnet" }[parsed.data.weg];
   await auditFromSession(session, "eingang.antwort", { entityType: "Patient", entityId: eintrag.patientId, summary: wie });
   return NextResponse.json({ ok: true });
 }

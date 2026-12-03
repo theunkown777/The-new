@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 // Muster-AVV. § 2 (Daten) und die Anlagen beschreiben, was der Code tatsächlich speichert und wohin Daten gehen
-// (prisma/schema.prisma, lib/connector.ts, lib/email.ts, lib/anthropic.ts, lib/whatsapp.ts, lib/rateLimit.ts,
+// (prisma/schema.prisma, lib/connector.ts, lib/email.ts, lib/anthropic.ts, lib/rateLimit.ts,
 // lib/onlineZahlung.ts). Bei Änderungen an Datenfeldern, Sicherheit oder Dienstleistern hier mitpflegen.
-const STAND = "17.11.2026";
+const STAND = "03.12.2026";
 
 export default function AvvPage() {
   const b = BETREIBER;
@@ -41,7 +41,7 @@ export default function AvvPage() {
           ablesen, Fragen zur Bedienung, Übersetzung eigener Leistungen), Behandlungs- und Kostenvorschläge, Patienten-Link und Patientenportal (Vorschlag,
           Rückmeldung, Vorab-Einverständnis mit Unterschrift, Anamnese und Fragebögen, Terminbuchung, Rechnungen, Lastschriftmandat,
           Online-Zahlung, Zweitmeinungs-Vergleich), Terminanfrage neuer Patienten über die Buchungsseite der Praxis, Empfangsmodus am Gerät der Praxis (Kontaktdaten,
-          Anamnese, Unterschrift), Nachrichten an Patienten per E-Mail und Messenger, Termine und Aufgaben, Rechnungen,
+          Anamnese, Unterschrift), Nachrichten an Patienten per E-Mail, Termine und Aufgaben, Rechnungen,
           Zahlungsabgleich und Exporte, Auswertungen sowie die Anbindung an die Praxissoftware. Zweck ist ausschließlich die Erbringung dieser
           Leistungen für die Praxis. Der Vertrag gilt für die Dauer des Nutzungsvertrags.
         </p>
@@ -214,8 +214,7 @@ export default function AvvPage() {
         <p>
           Keine Unterauftragsverarbeiter von Sorrida, aber für die Praxis wichtig: Schaltet die Praxis das Diktat über den Sprachdienst des
           Browsers ein, geht die Aufnahme vom Gerät der Praxis an den Hersteller des Browsers; ohne diesen Schalter bleibt die Erkennung auf dem
-          Gerät. Öffnet die Praxis eine Nachricht in ihrem eigenen WhatsApp, gehen Nummer und Text vom Gerät der Praxis an WhatsApp; Sorrida ist daran nicht beteiligt. Abonniert
-          die Praxis den Kalender von Sorrida, ruft ihr Kalenderanbieter die Termine ohne Patientennamen ab. Trägt die Praxis die Adresse
+          Gerät. Abonniert die Praxis den Kalender von Sorrida, ruft ihr Kalenderanbieter die Termine ohne Patientennamen ab. Trägt die Praxis die Adresse
           ihres eigenen Kalenders ein, ruft Sorrida ihn regelmäßig ab und speichert nur die belegten Zeiten, keine Bezeichnungen.
         </p>
       </section>

@@ -172,7 +172,7 @@ describe("sucheHilfe", () => {
 
   it("Umlaute ausgeschrieben, Großschreibung, Endungen", () => {
     expect(erster("VORSCHLAEGE NACHFASSEN")).toBe("vorschlag-nachfassen");
-    expect(erster("einwilligungen whatsapp")).toBe("patient-einwilligung");
+    expect(erster("einwilligungen erlaubnis")).toBe("patient-einwilligung");
   });
   it("Klienten und Kunden zählen wie Patienten (Wörter der Fächer)", () => {
     expect(erster("Klienten neu anlegen")).toBe("patient-anlegen");

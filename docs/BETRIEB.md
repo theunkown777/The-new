@@ -160,9 +160,10 @@ In Vercel unter „Settings, Environment Variables“ pflegen. Nach einer Änder
 | `GOOGLE_SITE_VERIFICATION` | Bestätigung für die Google Search Console (kein Geheimnis) | nein |
 | `KV_REST_API_URL`/`_TOKEN`, `UPSTASH_REDIS_REST_URL`/`_TOKEN` | Zugang zu Upstash für die Zähler gegen Missbrauch (`lib/redisCredentials.ts`) | nein |
 | `STRIPE_SECRET_KEY`, `STRIPE_CLIENT_ID`, `STRIPE_WEBHOOK_SECRET` | Online-Zahlung über Stripe Connect, nur falls eingerichtet | nein |
-| `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_VORLAGE`, `WHATSAPP_SPRACHE` | WhatsApp Business Platform, nur falls eingerichtet | nein |
 | `KBV_STAMMDATEN_LIZENZ` | Mit `abgelehnt` wird die EBM-Stammdatei der KBV beim Einlesen nicht geladen | nein |
 | `AMTLICH_SPEICHER_GRENZE_MB` | Obergrenze für die amtlichen Verzeichnisse in der Datenbank | nein |
+
+Nicht mehr genutzt: Variablen, die mit `WHATSAPP_` beginnen. WhatsApp wurde am 03.12.2026 entfernt, weil es für Gesundheitsdaten nicht datenschutzkonform ist. Sorrida liest diese Variablen nicht mehr. Sie können in Vercel gelöscht werden.
 
 Von Vercel gesetzt und nur gelesen: `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_REGION`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_COMMIT_REF`.
 

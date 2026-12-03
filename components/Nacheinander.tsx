@@ -6,7 +6,7 @@ type Eintrag = { id: string; titel: string; zeile?: string; aktion: ReactNode };
 
 /**
  * Sammelaktion: mehrere Personen ankreuzen und die Nachrichten nacheinander vorbereiten.
- * Jede Nachricht löst weiter ein Mensch aus (Text kopieren oder in WhatsApp senden); von allein geht nichts raus.
+ * Jede Nachricht löst weiter ein Mensch aus (zum Beispiel Text kopieren); von allein geht nichts raus.
  */
 export function Nacheinander({ eintraege, knopf = "Mehrere nacheinander vorbereiten", max = 30 }: { eintraege: Eintrag[]; knopf?: string; max?: number }) {
   const [offen, setOffen] = useState(false);

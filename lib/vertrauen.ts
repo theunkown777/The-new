@@ -8,7 +8,7 @@ import { SITZUNG_MAX_SEKUNDEN } from "@/lib/sitzung";
 
 export interface Punkt { titel: string; text: string; beleg: string }
 
-export const VERTRAUEN_STAND = "17.11.2026";
+export const VERTRAUEN_STAND = "03.12.2026";
 
 /** Wo die Daten liegen. */
 export const ORT: Punkt[] = [

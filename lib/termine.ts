@@ -3,7 +3,7 @@ import { z } from "zod";
 
 // Termine und Auslastung. Termine werden in Sorrida eingetragen; eine
 // Übernahme aus der Praxissoftware gibt es noch nicht. Bestätigungen und
-// Erinnerungen entstehen als Text zum Versenden (SMS, Messenger, Mail);
+// Erinnerungen entstehen als Text zum Versenden (SMS, E-Mail);
 // Sorrida verschickt sie nicht selbst, solange kein Versanddienst angebunden ist.
 
 export const TERMIN_STATUS = ["GEPLANT", "BESTAETIGT", "ERSCHIENEN", "ABGESAGT", "NICHT_ERSCHIENEN"] as const;

@@ -32,7 +32,7 @@ lauf('B Patientenliste einlesen', async (b) => {
   pruef('Speichern: Fertig-Meldung mit 4 neu', /4 .* neu angelegt/.test(fertig), fertig.split('\n')[1]);
   const inDb = sql(`select count(*) from "Patient" where "practiceId"='${pr}' and "lastName"='Abnahme'`);
   pruef('4 Datensätze in der Datenbank', inDb === '4', inDb);
-  const einw = sql(`select count(*) from "Patient" where "practiceId"='${pr}' and "lastName"='Abnahme' and ("contactConsentAt" is not null or "whatsappConsentAt" is not null)`);
+  const einw = sql(`select count(*) from "Patient" where "practiceId"='${pr}' and "lastName"='Abnahme' and "contactConsentAt" is not null`);
   pruef('Keine Einwilligungen aus der Datei übernommen', einw === '0', einw);
   await p.reload(); v = await durchlauf();
   pruef('Zweiter Lauf: 0 neu, 5 vorhanden', v.neu === '0' && v.vorhanden === '5' && await p.getByTestId('import-speichern').isDisabled(), JSON.stringify(v));

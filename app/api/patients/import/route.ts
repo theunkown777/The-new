@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // Zeilen in Blöcken. Diese Route ordnet jede Zeile ein (neu / schon vorhanden /
 // fehlerhaft) und speichert nur neue – erst wenn `nurPruefen` aus ist.
 // Die Datei selbst kommt hier nie an und wird nicht gespeichert. Vorhandene
-// Patienten werden nie überschrieben. Einwilligungen (E-Mail, WhatsApp) werden
+// Patienten werden nie überschrieben. Einwilligungen (E-Mail, Erinnerungen) werden
 // nicht gesetzt. Nur die Praxisleitung; Protokoll ohne Namen.
 // Obergrenzen: Gastzugang höchstens 200 Patienten je Demo-Praxis, sonst 50.000 neue je 24 Stunden (lib/patientenImport.ts).
 // Zählen und Speichern laufen je Praxis nacheinander (lib/patientenImportSperre.ts).

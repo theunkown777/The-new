@@ -162,7 +162,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     antwort: "Patienten lesen den Vorschlag in ihrer Sprache, darunter Türkisch, Arabisch und Ukrainisch. Sie buchen freie Termine selbst und bekommen Nachrichten nur mit Einwilligung. Was sie abschicken, landet gesammelt im Eingang der Praxis.",
     pfad: "Startseite → Was Ihre Patienten davon haben",
     href: "/",
-    stichwoerter: ["Patienten", "Sprache", "Termine", "WhatsApp", "Nutzen", "davon haben"],
+    stichwoerter: ["Patienten", "Sprache", "Termine", "Nutzen", "davon haben"],
     anker: "website:fuer-patienten",
     art: W,
   },

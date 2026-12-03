@@ -16,7 +16,7 @@ export async function NachfassHinweis({ practiceId }: { practiceId: string }) {
       select: {
         id: true, status: true, input: true, choices: true, createdAt: true, shareCreatedAt: true, shareExpiresAt: true, patientViewedAt: true,
         patientResponse: true, patientRespondedAt: true, agreedAt: true, nachgefasstAt: true, hkpEingereichtAt: true,
-        patient: { select: { id: true, firstName: true, lastName: true, phone: true, whatsappConsentAt: true } },
+        patient: { select: { id: true, firstName: true, lastName: true } },
       },
     }),
   ]);

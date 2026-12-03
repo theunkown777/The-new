@@ -27,7 +27,7 @@ export interface NachfassQuelle {
   agreedAt: Date | null;
   nachgefasstAt: Date | null;
   hkpEingereichtAt: Date | null;
-  patient: { id: string; firstName: string; lastName: string; phone: string | null; whatsappConsentAt: Date | null; /** Einwilligung in Erinnerungen an offene Vorschläge */ nachfassConsentAt?: Date | null };
+  patient: { id: string; firstName: string; lastName: string; /** Einwilligung in Erinnerungen an offene Vorschläge */ nachfassConsentAt?: Date | null };
 }
 
 export type NachfassStand = "ohne-link" | "nicht-geoeffnet" | "geoeffnet" | "rueckmeldung" | "unterschrieben";

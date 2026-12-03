@@ -35,7 +35,9 @@ export const AUDIT_ACTIONS = {
   "datev.export": "DATEV-Buchungsstapel exportiert",
   "kalender": "Kalender oder Online-Termine geändert",
   "termin.online": "Termin vom Patienten online gebucht oder abgesagt",
-  "nachricht.whatsapp": "Nachricht per WhatsApp",
+  // WhatsApp am 03.12.2026 entfernt (nicht datenschutzkonform für Gesundheitsdaten). Der Eintrag bleibt nur,
+  // damit alte Protokolleinträge lesbar sind. Kein Code darf diese Aktion mehr schreiben.
+  "nachricht.whatsapp": "Nachricht per WhatsApp (früher, entfernt)",
   "katalog.eigen": "Eigene Leistung angelegt",
   "warteliste.angebot": "Frei gewordene Zeit von der Warteliste angeboten",
   "terminanfrage": "Online-Anfrage eines neuen Patienten bearbeitet",

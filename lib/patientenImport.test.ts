@@ -261,7 +261,7 @@ describe("Zeilen prüfen", () => {
   it("setzt keine Einwilligungen", () => {
     const r = z(["1", "Berg", "Tom", "", "", "", "", "0171 1234567", "tom@example.de"]);
     expect(r.ok && Object.keys(r.daten)).not.toContain("contactConsentAt");
-    expect(r.ok && Object.keys(r.daten)).not.toContain("whatsappConsentAt");
+    expect(r.ok && Object.keys(r.daten)).not.toContain("nachfassConsentAt");
   });
 });
 
@@ -362,9 +362,9 @@ describe("Übertragung in Blöcken", () => {
     expect(importBlockSchema.safeParse({ patienten: [gut] }).success).toBe(false);
   });
   it("kennt keine Felder für Einwilligungen", () => {
-    const r = importBlockSchema.safeParse({ nurPruefen: false, patienten: [{ ...gut, contactConsentAt: "2026-01-01", whatsappConsentAt: "2026-01-01", einwilligung: true }] });
+    const r = importBlockSchema.safeParse({ nurPruefen: false, patienten: [{ ...gut, contactConsentAt: "2026-01-01", nachfassConsentAt: "2026-01-01", einwilligung: true }] });
     expect(r.success && Object.keys(r.data.patienten[0])).not.toContain("contactConsentAt");
-    expect(r.success && Object.keys(r.data.patienten[0])).not.toContain("whatsappConsentAt");
+    expect(r.success && Object.keys(r.data.patienten[0])).not.toContain("nachfassConsentAt");
     expect(r.success && Object.keys(r.data.patienten[0])).not.toContain("einwilligung");
   });
   it("prüft auf dem Server nach, was der Browser schickt", () => {

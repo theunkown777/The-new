@@ -99,7 +99,7 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     anker: ["fuer-patienten"],
     titel: "Für Patienten und den Praxisalltag",
     text: [
-      "Für Patienten gibt es Termine ohne Telefon, eine digitale Anamnese vor dem Besuch und Nachrichten per WhatsApp nur mit Einwilligung. Alles, was Patienten schicken, steht für die Praxis in einem Eingang.",
+      "Für Patienten gibt es Termine ohne Telefon und eine digitale Anamnese vor dem Besuch. Alles, was Patienten schicken, steht für die Praxis in einem Eingang.",
       "Nachrichten an Patienten gehen nur raus, wenn jemand in der Praxis sie auslöst. Von selbst verschickt Sorrida nichts an Patienten.",
       "In der App der Praxis gibt es außerdem:",
     ],

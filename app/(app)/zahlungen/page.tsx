@@ -7,7 +7,6 @@ import { prisma } from "@/lib/prisma";
 import { REMINDER_LABELS, formatCent, formatIban, invoiceTotals, invoiceView } from "@/lib/invoices";
 import { InvoiceActions } from "@/components/InvoiceActions";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
-import { whatsappApiAktiv } from "@/lib/whatsapp";
 import { CreateInvoiceButton } from "@/components/CreateInvoiceButton";
 import { BankSettings } from "@/components/BankSettings";
 import { Bankabgleich } from "@/components/Bankabgleich";
@@ -81,7 +80,7 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
       where: { practiceId, ...where },
       orderBy: f === "bezahlt" ? { paidAt: "desc" } : { dueDate: "asc" },
       take: 100,
-      include: { patient: { select: { id: true, firstName: true, lastName: true, portalViewedAt: true, portalExpiresAt: true, email: true, contactConsentAt: true, phone: true, whatsappConsentAt: true, insuranceType: true, insuranceName: true, insuranceNumber: true } } },
+      include: { patient: { select: { id: true, firstName: true, lastName: true, portalViewedAt: true, portalExpiresAt: true, email: true, contactConsentAt: true, insuranceType: true, insuranceName: true, insuranceNumber: true } } },
     }),
     // Angenommene Vorschläge mit Eigenanteil, für die es noch keine Rechnung gibt.
     prisma.treatmentProposal.findMany({
@@ -174,7 +173,7 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Status tone={v.tone} label={v.label} />
-                      <InvoiceActions id={i.id} status={i.status} patientId={i.patient.id} firstName={i.patient.firstName} practiceName={practice?.name ?? ""} level={i.reminderLevel} number={i.number} amountCent={i.amountCent} dueDate={i.dueDate.toISOString()} mail={!!i.patient.email && !!i.patient.contactConsentAt} whatsapp={!!i.patient.phone && !!i.patient.whatsappConsentAt} whatsappDirekt={whatsappApiAktiv()} brief={briefFuer(i)} />
+                      <InvoiceActions id={i.id} status={i.status} patientId={i.patient.id} firstName={i.patient.firstName} practiceName={practice?.name ?? ""} level={i.reminderLevel} number={i.number} amountCent={i.amountCent} dueDate={i.dueDate.toISOString()} mail={!!i.patient.email && !!i.patient.contactConsentAt} brief={briefFuer(i)} />
                     </div>
                   </li>
                 );
@@ -219,7 +218,7 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
                           <Status tone={v.tone} label={v.label} />
                         </td>
                         <td className="px-4 py-3">
-                          <InvoiceActions id={i.id} status={i.status} patientId={i.patient.id} firstName={i.patient.firstName} practiceName={practice?.name ?? ""} level={i.reminderLevel} number={i.number} amountCent={i.amountCent} dueDate={i.dueDate.toISOString()} mail={!!i.patient.email && !!i.patient.contactConsentAt} whatsapp={!!i.patient.phone && !!i.patient.whatsappConsentAt} whatsappDirekt={whatsappApiAktiv()} brief={briefFuer(i)} />
+                          <InvoiceActions id={i.id} status={i.status} patientId={i.patient.id} firstName={i.patient.firstName} practiceName={practice?.name ?? ""} level={i.reminderLevel} number={i.number} amountCent={i.amountCent} dueDate={i.dueDate.toISOString()} mail={!!i.patient.email && !!i.patient.contactConsentAt} brief={briefFuer(i)} />
                         </td>
                       </tr>
                     );

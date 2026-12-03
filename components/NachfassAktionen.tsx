@@ -4,13 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
 import { nachfassText } from "@/lib/nachfassen";
-import { waLink } from "@/lib/whatsapp";
 
 /**
- * Knöpfe je Zeile der Nachfass-Liste: erinnern (Link + Text, auf Wunsch per WhatsApp) und „HKP eingereicht“.
+ * Knöpfe je Zeile der Nachfass-Liste: erinnern (Link + Text) und „HKP eingereicht“.
  * „Erinnern“ gibt es nur, wenn die Einwilligung in Erinnerungen dokumentiert ist (§ 7 UWG). Ohne sie steht dort nur der Hinweis.
  */
-export function NachfassAktionen({ id, patientId, firstName, practiceName, zahnersatz, hkp, hkpEingereicht, whatsappNummer, einwilligung = false }: {
+export function NachfassAktionen({ id, patientId, firstName, practiceName, zahnersatz, hkp, hkpEingereicht, einwilligung = false }: {
   id: string;
   patientId: string;
   firstName: string;
@@ -19,14 +18,11 @@ export function NachfassAktionen({ id, patientId, firstName, practiceName, zahne
   /** Ob die Zeile einen Heil- und Kostenplan braucht (Zahnersatz vor dem Stichtag). */
   hkp: boolean;
   hkpEingereicht: boolean;
-  /** Nur gesetzt, wenn Mobilnummer und Einwilligung vorliegen. */
-  whatsappNummer: string | null;
-  /** Hat der Patient eingewilligt, an offene Vorschläge erinnert zu werden? Ohne das: kein Knopf „Erinnern“, kein Erinnerungstext, kein Versand per WhatsApp. */
+  /** Hat der Patient eingewilligt, an offene Vorschläge erinnert zu werden? Ohne das: kein Knopf „Erinnern“, kein Erinnerungstext. */
   einwilligung?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [url, setUrl] = useState<string | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   // Häkchen sofort zeigen, nicht erst nach dem Neuladen der Liste.
   const [eingereicht, setEingereicht] = useState(hkpEingereicht);
@@ -54,18 +50,10 @@ export function NachfassAktionen({ id, patientId, firstName, practiceName, zahne
             label="Erinnern"
             className="btn-secondary !py-1 text-xs"
             copyLabel="Text kopieren"
-            message={(u) => {
-              if (u !== url) setTimeout(() => setUrl(u), 0);
-              return nachfassText({ firstName, practiceName, url: u, zahnersatz, einwilligung });
-            }}
+            message={(u) => nachfassText({ firstName, practiceName, url: u, zahnersatz, einwilligung })}
             onCreated={() => melden("nachgefasst")}
           />
         </span>
-      )}
-      {url && whatsappNummer && einwilligung && (
-        <a className="btn-secondary !py-1 text-xs" href={waLink(whatsappNummer, nachfassText({ firstName, practiceName, url, zahnersatz, einwilligung }))} target="_blank" rel="noopener noreferrer">
-          In WhatsApp öffnen
-        </a>
       )}
       {!einwilligung && (
         <span className="max-w-[14rem] text-xs text-slate-500" data-testid="nachfass-ohne-einwilligung">

@@ -27,7 +27,7 @@ export default async function UebergabePage() {
           <section className="rounded-2xl bg-white p-5" aria-labelledby="s-kontakt" data-testid="schritt-kontakt">
             <h2 id="s-kontakt" className="text-lg font-semibold text-slate-900">Ihre Kontaktdaten</h2>
             <p className="mt-1 text-sm text-slate-600">Stimmen E-Mail-Adresse und Mobilnummer noch? Bitte prüfen und bei Bedarf berichtigen.</p>
-            <EmpfangKontakt email={patient.email ?? ""} phone={patient.phone ?? ""} mail={!!patient.contactConsentAt} whatsapp={!!patient.whatsappConsentAt} praxis={patient.practice.name} fach={patient.practice.specialty} />
+            <EmpfangKontakt email={patient.email ?? ""} phone={patient.phone ?? ""} mail={!!patient.contactConsentAt} praxis={patient.practice.name} fach={patient.practice.specialty} />
           </section>
         )}
 

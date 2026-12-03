@@ -4,16 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
 import { MailSenden } from "@/components/MailSenden";
-import { WhatsappSenden } from "@/components/WhatsappSenden";
 import { REMINDER_LABELS, nextReminderLevel, reminderText } from "@/lib/invoices";
 import { Erstattungsbrief, type BriefVorgaben } from "@/components/Erstattungsbrief";
 
-export function InvoiceActions({ id, status, patientId, firstName, practiceName, level = 0, number = "", amountCent = 0, dueDate, mail = false, whatsapp = false, whatsappDirekt = false, brief }: {
+export function InvoiceActions({ id, status, patientId, firstName, practiceName, level = 0, number = "", amountCent = 0, dueDate, mail = false, brief }: {
   /** Nur bei privat Versicherten: Vorgaben für den Begleitbrief an die Versicherung */
   brief?: BriefVorgaben;
   mail?: boolean;
-  whatsapp?: boolean;
-  whatsappDirekt?: boolean;
   id: string;
   status: string;
   patientId: string;
@@ -73,10 +70,9 @@ export function InvoiceActions({ id, status, patientId, firstName, practiceName,
             message={(url) => reminderText({ level: next, firstName, practiceName, number, amountCent, dueDate: dueDate ? new Date(dueDate) : new Date(), url })}
             onCreated={() => act("erinnert", next)}
           />
-          {(mail || whatsapp) && (
+          {mail && (
             <div className="mt-2 flex flex-wrap gap-2">
-              {mail && <MailSenden art="zahlungserinnerung" id={id} label={`${REMINDER_LABELS[next]} per E-Mail senden`} className="btn-secondary" />}
-              {whatsapp && <WhatsappSenden art="zahlungserinnerung" id={id} label={`${REMINDER_LABELS[next]} per WhatsApp`} className="btn-secondary" direkt={whatsappDirekt} />}
+              <MailSenden art="zahlungserinnerung" id={id} label={`${REMINDER_LABELS[next]} per E-Mail senden`} className="btn-secondary" />
             </div>
           )}
         </div>

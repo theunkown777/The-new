@@ -6,8 +6,6 @@ export const kontaktSchema = z.object({
   email: z.string().trim().max(200).optional().nullable().refine((v) => !v || z.string().email().safeParse(v).success, "Die E-Mail-Adresse ist ungültig."),
   phone: z.string().trim().max(40).optional().nullable().refine((v) => !v || /^[+0-9 ()/-]{6,}$/.test(v), "Die Telefonnummer ist ungültig."),
   einwilligung: z.boolean().optional(),
-  /** Eigene Einwilligung für WhatsApp (getrennt von E-Mail) */
-  whatsapp: z.boolean().optional(),
   /** Eigene Einwilligung, an offene Behandlungs- und Kostenvorschläge erinnert zu werden */
   nachfassen: z.boolean().optional(),
   /** Auf welchem Weg neu erteilte Einwilligungen aufgenommen wurden */
@@ -33,22 +31,22 @@ export const kontaktSchema = z.object({
 // ── Einwilligungen: Wortlaut und Vermerk ─────────────────────────────────────────────────────────────
 // Eine Einwilligung ist nur nachweisbar, wenn feststeht, was dem Patienten gesagt wurde und wer sie wann wie
 // aufgenommen hat (Art. 7 Abs. 1 DSGVO). Der Wortlaut steht deshalb hier an einer Stelle; die Praxis liest ihn vor
-// oder druckt ihn aus. Der Zeitpunkt steht am Patienten (contactConsentAt, whatsappConsentAt, nachfassConsentAt),
+// oder druckt ihn aus. Der Zeitpunkt steht am Patienten (contactConsentAt, nachfassConsentAt),
 // wer und wie im Feld einwilligungVermerk.
+// Ältere Vermerke können Schlüssel eines entfernten Kanals enthalten (siehe prisma/schema.prisma). Sie werden
+// beim Lesen still übergangen und nicht mehr geschrieben.
 
-export type EinwilligungArt = "email" | "whatsapp" | "nachfassen";
+export type EinwilligungArt = "email" | "nachfassen";
 export const EINWILLIGUNG_WEGE = { muendlich: "mündlich in der Praxis", formular: "unterschriebenes Formular" } as const;
 export type EinwilligungWeg = keyof typeof EINWILLIGUNG_WEGE;
 export type EinwilligungVermerk = Partial<Record<EinwilligungArt, { von: string; weg: EinwilligungWeg }>>;
 
-/** Wortlaut der Einwilligung aus Sicht des Patienten. Ohne Adresse oder Nummer bleibt der Satz vollständig. */
-export function einwilligungsText(art: EinwilligungArt, a: { praxis: string; email?: string | null; nummer?: string | null }): string {
+/** Wortlaut der Einwilligung aus Sicht des Patienten. Ohne Adresse bleibt der Satz vollständig. */
+export function einwilligungsText(art: EinwilligungArt, a: { praxis: string; email?: string | null }): string {
   const praxis = a.praxis.trim() || "meine Praxis";
   switch (art) {
     case "email":
       return `Ich bin einverstanden, dass mir ${praxis} Terminbestätigungen, Terminerinnerungen und Zahlungserinnerungen per E-Mail${a.email ? ` an ${a.email}` : ""} schickt. Die E-Mails sind nicht Ende-zu-Ende verschlüsselt und nennen die Praxis, den Termin und gegebenenfalls Rechnungsnummer und Betrag, aber keine Befunde. Der Versand läuft über Dienstleister der Praxis, auch mit Sitz in den USA. Ich kann die Einwilligung jederzeit bei der Praxis widerrufen.`;
-    case "whatsapp":
-      return `Ich bin einverstanden, dass mir ${praxis} Terminnachrichten, meinen persönlichen Link und Zahlungserinnerungen über WhatsApp${a.nummer ? ` an ${a.nummer}` : ""} schickt. WhatsApp gehört zu Meta; meine Nummer und der Zeitpunkt der Nachrichten werden dort verarbeitet, auch in den USA. In den Nachrichten stehen keine Befunde und keine Beträge. Ich kann die Einwilligung jederzeit bei der Praxis widerrufen.`;
     case "nachfassen":
       return `Ich möchte, dass mich ${praxis} an offene Behandlungs- und Kostenvorschläge erinnert: per Anruf oder auf den Wegen, denen ich oben zugestimmt habe. Ich kann das jederzeit bei der Praxis widerrufen.`;
   }
@@ -57,7 +55,7 @@ export function einwilligungsText(art: EinwilligungArt, a: { praxis: string; ema
 export function leseVermerk(json: unknown): EinwilligungVermerk {
   const aus: EinwilligungVermerk = {};
   if (!json || typeof json !== "object") return aus;
-  for (const art of ["email", "whatsapp", "nachfassen"] as const) {
+  for (const art of ["email", "nachfassen"] as const) {
     const v = (json as Record<string, unknown>)[art] as { von?: unknown; weg?: unknown } | undefined;
     if (v && typeof v.von === "string" && typeof v.weg === "string" && v.weg in EINWILLIGUNG_WEGE) aus[art] = { von: v.von.slice(0, 120), weg: v.weg as EinwilligungWeg };
   }

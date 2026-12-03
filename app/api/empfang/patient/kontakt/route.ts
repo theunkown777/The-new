@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { consumeAttempt } from "@/lib/rateLimit";
 import { kontaktSchema } from "@/lib/kontakt";
 import { uebergabeFuer } from "@/lib/empfangServer";
 import { audit } from "@/lib/audit";
 
-const schema = kontaktSchema.pick({ email: true, phone: true, einwilligung: true, whatsapp: true }).strict();
+// Ältere Tablet-Seiten (vor dem 03.12.2026 geladen) schicken noch ein Feld „whatsapp“ mit. Es wird
+// angenommen und verworfen, nie gespeichert; alle anderen fremden Felder lehnt .strict() weiter ab.
+const schema = kontaktSchema.pick({ email: true, phone: true, einwilligung: true }).extend({ whatsapp: z.unknown().optional() }).strict();
 
 // Kontaktdaten am Empfangs-Tablet prüfen und berichtigen. Der Patient ändert nur die eigene
-// E-Mail-Adresse und Mobilnummer und seine Einwilligungen in Nachrichten; sonst nichts.
+// E-Mail-Adresse und Mobilnummer und seine Einwilligung in Nachrichten per E-Mail; sonst nichts.
 export async function POST(req: Request) {
   const a = await uebergabeFuer("kontakt");
   if (!a) return NextResponse.json({ error: "Die Zeit am Tablet ist abgelaufen. Bitte geben Sie das Tablet am Empfang zurück." }, { status: 401 });
@@ -23,7 +26,6 @@ export async function POST(req: Request) {
       email, phone,
       // Einwilligung nur mit passender Angabe; der Zeitpunkt bleibt, solange sie besteht.
       ...(d.einwilligung !== undefined ? { contactConsentAt: d.einwilligung && email ? a.patient.contactConsentAt ?? new Date() : null } : {}),
-      ...(d.whatsapp !== undefined ? { whatsappConsentAt: d.whatsapp && phone ? a.patient.whatsappConsentAt ?? new Date() : null } : {}),
     },
   });
   await audit({ practiceId: a.patient.practiceId, userName: "Patient am Empfangs-Tablet", action: "akte.eintrag", entityType: "Patient", entityId: a.patient.id, summary: "Kontaktdaten am Empfangs-Tablet geprüft" });

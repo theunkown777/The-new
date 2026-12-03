@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export type WarteKandidat = { id: string; name: string; anlass: string; wunsch: string; seit: string; angeboten: string | null };
-type Angebot = { text: string; whatsapp: string | null; onlineBuchbar: boolean; keinWhatsapp: string | null };
+type Angebot = { text: string; onlineBuchbar: boolean };
 
 // Bei einem abgesagten Termin: bis zu zwei passende Personen von der Warteliste. Ein Klick erzeugt
 // nur den Text mit persönlichem Link. Verschickt wird nichts von allein; die Praxis kopiert den
-// Text oder öffnet WhatsApp und tippt dort selbst auf „Senden“.
+// Text und schickt ihn selbst ab.
 export function WartelisteAngebot({ terminId, kandidaten }: { terminId: string; kandidaten: WarteKandidat[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,13 +50,11 @@ export function WartelisteAngebot({ terminId, kandidaten }: { terminId: string; 
                   <p className="whitespace-pre-wrap break-words text-slate-800" data-testid="warteliste-text">{a.text}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <button type="button" className="btn btn-primary text-sm" onClick={() => kopieren(k.id, a.text)} data-testid="warteliste-kopieren">{kopiert === k.id ? "Kopiert" : "Text kopieren"}</button>
-                    {a.whatsapp && <a className="btn btn-secondary text-sm" href={a.whatsapp} target="_blank" rel="noreferrer" data-testid="warteliste-whatsapp">WhatsApp öffnen</a>}
                   </div>
                   <p className="mt-2 text-xs text-slate-500">
-                    Es wurde nichts verschickt. Fügen Sie den Text in SMS, Messenger oder Mail ein{a.whatsapp ? " oder öffnen Sie WhatsApp und tippen dort auf „Senden“" : ""}.
+                    Es wurde nichts verschickt. Fügen Sie den Text in SMS oder E-Mail ein.
                     {a.onlineBuchbar ? " Über den Link kann die Person die Zeit selbst buchen." : " Diese Zeit lässt sich nicht online buchen; die Person meldet sich bei Ihnen, und Sie tragen den Termin ein."}
                     {" "}Der Link ersetzt den bisherigen persönlichen Link dieser Person.
-                    {!a.whatsapp && a.keinWhatsapp ? ` WhatsApp: ${a.keinWhatsapp}` : ""}
                   </p>
                 </div>
               )}

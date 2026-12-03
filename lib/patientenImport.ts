@@ -5,7 +5,7 @@ import { z } from "zod";
 // Zeichensatz und Trennzeichen erkennen, Spalten über die Kopfzeile zuordnen,
 // Geburtsdatum lesen, Zeilen prüfen, Dubletten erkennen.
 //
-// Die Datei selbst wird nie gespeichert. Einwilligungen (E-Mail, WhatsApp)
+// Die Datei selbst wird nie gespeichert. Einwilligungen (E-Mail, Erinnerungen)
 // werden nicht aus der Datei gesetzt – die holt die Praxis selbst ein.
 
 export const MAX_ZEILEN = 5000;

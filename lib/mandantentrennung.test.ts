@@ -152,7 +152,7 @@ async function praxisAnlegen(k: string): Promise<Ids> {
   const patient = await prisma.patient.create({
     data: {
       practiceId: p, firstName: `Vor${marke}`, lastName: `Nach${marke}`, birthDate: new Date("1980-05-06T00:00:00Z"), insuranceType: "GKV", insuranceName: `Kasse ${marke}`,
-      insuranceNumber: `K${marke}`, email: `patient-${mail}@pruef.invalid`, phone: "0171 5550101", contactConsentAt: new Date(), whatsappConsentAt: new Date(), nachfassConsentAt: new Date(),
+      insuranceNumber: `K${marke}`, email: `patient-${mail}@pruef.invalid`, phone: "0171 5550101", contactConsentAt: new Date(), nachfassConsentAt: new Date(),
       notes: `Notiz ${marke}`, behandlerId: nutzer.id, portalTokenHash: sha(portalToken), portalExpiresAt: inTagen(7),
     },
   });

@@ -1,11 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
-import { waLink } from "@/lib/whatsapp";
 
 import { useAppText } from "@/components/FachKontext";
-type Weg = { ok: true; nummer?: string | null; adresse?: string | null } | { ok: false; grund: string };
-interface Entwurf { text: string; betreff: string; whatsapp: Weg; email: Weg }
+type Weg = { ok: true; adresse?: string | null } | { ok: false; grund: string };
+interface Entwurf { text: string; betreff: string; email: Weg }
 
 /**
  * „Antwort vorbereiten“ bei Rückmeldungen zum Vorschlag: Text aus festen Bausteinen, ohne KI.
@@ -32,7 +31,7 @@ export function EingangAntwort({ id }: { id: string }) {
     setMeldung(null);
   }
   // Vermerk im Protokoll (ohne Inhalt). Scheitert er, bleibt der Weg trotzdem offen.
-  const vermerken = (weg: "kopiert" | "whatsapp" | "email") => void fetch(`/api/eingang/${id}/antwort`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ weg }) }).catch(() => null);
+  const vermerken = (weg: "kopiert" | "email") => void fetch(`/api/eingang/${id}/antwort`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ weg }) }).catch(() => null);
 
   async function kopieren() {
     try {
@@ -65,11 +64,6 @@ export function EingangAntwort({ id }: { id: string }) {
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-primary !py-1 text-xs" disabled={leer} onClick={kopieren} data-testid="eingang-antwort-kopieren">Text kopieren</button>
-        {entwurf.whatsapp.ok && (
-          <a className={`btn btn-secondary !py-1 text-xs ${leer ? "pointer-events-none opacity-50" : ""}`} aria-disabled={leer} href={waLink(entwurf.whatsapp.nummer ?? null, text)} target="_blank" rel="noopener noreferrer" onClick={() => vermerken("whatsapp")} data-testid="eingang-antwort-whatsapp">
-            In WhatsApp öffnen
-          </a>
-        )}
         {entwurf.email.ok && (
           <a className={`btn btn-secondary !py-1 text-xs ${leer ? "pointer-events-none opacity-50" : ""}`} aria-disabled={leer} href={`mailto:${encodeURIComponent(entwurf.email.adresse ?? "")}?subject=${encodeURIComponent(entwurf.betreff)}&body=${encodeURIComponent(text)}`} onClick={() => vermerken("email")} data-testid="eingang-antwort-email">
             E-Mail-Programm öffnen
@@ -77,10 +71,9 @@ export function EingangAntwort({ id }: { id: string }) {
         )}
         <button type="button" className="text-xs text-slate-600 underline" onClick={() => { setEntwurf(null); setMeldung(null); }} data-testid="eingang-antwort-schliessen">Schließen</button>
       </div>
-      {(!entwurf.whatsapp.ok || !entwurf.email.ok) && (
+      {!entwurf.email.ok && (
         <ul className="mt-2 space-y-0.5 text-xs text-slate-500" data-testid="eingang-antwort-ohne-weg">
-          {!entwurf.whatsapp.ok && <li>WhatsApp: {entwurf.whatsapp.grund}</li>}
-          {!entwurf.email.ok && <li>E-Mail: {entwurf.email.grund}</li>}
+          <li>E-Mail: {entwurf.email.grund}</li>
         </ul>
       )}
       {meldung && <p className="mt-2 text-xs text-slate-700" role="status">{meldung}</p>}

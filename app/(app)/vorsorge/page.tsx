@@ -10,7 +10,6 @@ import { bietetKasse, specialty } from "@/lib/specialties";
 import { Laechelbogen } from "@/components/Behandlungsweg";
 import { RecallButton } from "@/components/RecallButton";
 import { Nacheinander } from "@/components/Nacheinander";
-import { darfWhatsapp } from "@/lib/whatsapp";
 import { RECALL_BUCHUNG_TAGE } from "@/lib/recall";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +23,12 @@ export default async function VorsorgePage() {
   const { practice, fach, rules, due, now } = await loadRecallDue(practiceId);
   const shown = due.slice(0, 60);
   // Recall-Kette: Wer schon einen Termin hat, braucht keine Erinnerung mehr; gezählt wird, was nach einer Erinnerung online gebucht wurde.
-  const [einstellung, kontakte, kommende, gebucht] = await Promise.all([
+  const [einstellung, kommende, gebucht] = await Promise.all([
     prisma.practice.findUnique({ where: { id: practiceId }, select: { buchungAktiv: true } }),
-    prisma.patient.findMany({ where: { practiceId, id: { in: shown.map((x) => x.p.id) } }, select: { id: true, phone: true, whatsappConsentAt: true } }),
     prisma.appointment.findMany({ where: { practiceId, patientId: { in: shown.map((x) => x.p.id) }, start: { gte: now }, status: { in: ["GEPLANT", "BESTAETIGT"] } }, orderBy: { start: "asc" }, select: { patientId: true, start: true } }),
     prisma.appointment.count({ where: { practiceId, nachErinnerung: true, status: { not: "ABGESAGT" }, createdAt: { gte: new Date(now.getTime() - RECALL_BUCHUNG_TAGE * 86_400_000) } } }),
   ]);
   const buchungAktiv = !!einstellung?.buchungAktiv;
-  const wa = new Map(kontakte.map((k) => { const d = darfWhatsapp(k); return [k.id, d.ok ? d.nummer : null] as const; }));
   const termin = new Map<string, Date>();
   for (const t of kommende) if (!termin.has(t.patientId)) termin.set(t.patientId, t.start);
   const fmtTermin = (d: Date) => d.toLocaleString("de-DE", { timeZone: "Europe/Berlin", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -75,7 +72,7 @@ export default async function VorsorgePage() {
 
           {buchungAktiv ? (
             <p className="text-sm text-slate-600" data-testid="vorsorge-kette">
-              Mit „Termin anbieten“ bekommt die Person einen Link, sieht dort nur Ihre freien Zeiten und bucht selbst. Sie kopieren den Text oder öffnen ihn in WhatsApp; von allein verschickt Sorrida nichts.
+              Mit „Termin anbieten“ bekommt die Person einen Link, sieht dort nur Ihre freien Zeiten und bucht selbst. Sie kopieren den Text und schicken ihn selbst ab. Von allein verschickt Sorrida nichts.
             </p>
           ) : (
             <p className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700" data-testid="vorsorge-kette-aus">
@@ -90,7 +87,7 @@ export default async function VorsorgePage() {
               id: p.id,
               titel: `${p.lastName}, ${p.firstName}`,
               zeile: r.leistung,
-              aktion: <RecallButton patientId={p.id} firstName={p.firstName} practiceName={practice?.name ?? ""} leistung={r.leistung} hinweis={r.hinweis} buchungAktiv={buchungAktiv} whatsappNummer={wa.get(p.id) ?? null} />,
+              aktion: <RecallButton patientId={p.id} firstName={p.firstName} practiceName={practice?.name ?? ""} leistung={r.leistung} hinweis={r.hinweis} buchungAktiv={buchungAktiv} />,
             }))}
           />
 
@@ -117,7 +114,7 @@ export default async function VorsorgePage() {
                   {termin.has(p.id) ? (
                     <span className="rounded-full bg-salbei-50 px-3 py-1 text-xs font-medium text-salbei-800" data-testid="vorsorge-termin">Termin am {fmtTermin(termin.get(p.id)!)}</span>
                   ) : (
-                    <RecallButton patientId={p.id} firstName={p.firstName} practiceName={practice?.name ?? ""} leistung={r.leistung} hinweis={r.hinweis} buchungAktiv={buchungAktiv} whatsappNummer={wa.get(p.id) ?? null} />
+                    <RecallButton patientId={p.id} firstName={p.firstName} practiceName={practice?.name ?? ""} leistung={r.leistung} hinweis={r.hinweis} buchungAktiv={buchungAktiv} />
                   )}
                 </li>
               ))}

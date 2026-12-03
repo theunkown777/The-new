@@ -3,7 +3,6 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { BETREIBER, betreiberAnschrift } from "@/lib/betreiber";
 import { onlineZahlungStatus } from "@/lib/onlineZahlung";
-import { whatsappApiAktiv } from "@/lib/whatsapp";
 import { LOESCHFRISTEN, zugesagteTage } from "@/lib/loeschfristen";
 import { SITZUNG_MAX_SEKUNDEN } from "@/lib/sitzung";
 import { BEREICH_MINUTEN } from "@/lib/bereichSchutz";
@@ -15,15 +14,14 @@ export const metadata: Metadata = { title: "Datenschutz – Sorrida" };
 
 // Jede Tatsache auf dieser Seite muss zum Code passen. Wer Cookies, Dienstleister oder Löschfristen ändert,
 // ändert diese Seite mit (Cookies: proxy.ts, lib/sitzung.ts, lib/bereichSchutz.ts, lib/portalPruefung.ts,
-// lib/empfang.ts; Dienste: lib/email.ts, lib/anthropic.ts, lib/whatsapp.ts, lib/rateLimit.ts,
+// lib/empfang.ts; Dienste: lib/email.ts, lib/anthropic.ts, lib/rateLimit.ts,
 // lib/onlineZahlung.ts, vercel.json; Fristen: lib/loeschfristen.ts). Dauern und Fristen werden deshalb
-// aus dem Code gelesen. Stripe und WhatsApp erscheinen nur, wenn die Dienste eingerichtet sind.
-const STAND = "17.11.2026";
+// aus dem Code gelesen. Stripe erscheint nur, wenn der Dienst eingerichtet ist.
+const STAND = "03.12.2026";
 
 export default function DatenschutzPage() {
   const b = BETREIBER;
   const stripeAktiv = onlineZahlungStatus().aktiv;
-  const whatsappAktiv = whatsappApiAktiv();
   const anfragenTage = LOESCHFRISTEN.find((f) => f.id === "anfragen")!.tage;
   const anfragenMonate = Math.round(anfragenTage / 30.4);
   // Angezeigt wird die zugesagte Zahl (30). Der Löschlauf rechnet mit einem Tag weniger (lib/loeschfristen.ts).
@@ -272,11 +270,6 @@ export default function DatenschutzPage() {
             <li>
               <b>Stripe</b> (Stripe Payments Europe Ltd., Irland): Online-Zahlung über das Konto der Praxis. Karten- und Bankdaten geben
               Patienten direkt bei Stripe ein.
-            </li>
-          )}
-          {whatsappAktiv && (
-            <li>
-              <b>WhatsApp</b> (WhatsApp Ireland Ltd., Meta): Nachrichten an Patienten im Auftrag der Praxis, nur mit deren Einwilligung.
             </li>
           )}
         </ul>

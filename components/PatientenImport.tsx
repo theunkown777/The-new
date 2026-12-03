@@ -162,7 +162,7 @@ export function PatientenImport({ personPl = "Patienten", personSg = "Patient", 
           </p>
         )}
         <p className="text-xs text-slate-500">
-          Einwilligungen für Nachrichten per E-Mail oder WhatsApp werden nicht aus der Datei übernommen. Die holen Sie wie gewohnt bei jeder Person selbst ein.
+          Einwilligungen für Nachrichten per E-Mail werden nicht aus der Datei übernommen. Die holen Sie wie gewohnt bei jeder Person selbst ein.
         </p>
       </section>
 

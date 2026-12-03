@@ -68,7 +68,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang-antwort",
     frage: "Wie bereite ich eine Antwort auf eine Rückmeldung zum Vorschlag vor?",
-    antwort: "Im Eingang steht bei Rückmeldungen zum Vorschlag der Knopf „Antwort vorbereiten“. Sorrida stellt einen Text aus festen Bausteinen zusammen, ohne Befund und ohne Beträge. Sie ändern ihn und kopieren ihn. WhatsApp oder E-Mail werden nur angeboten, wenn die Einwilligung dafür eingetragen ist.",
+    antwort: "Im Eingang steht bei Rückmeldungen zum Vorschlag der Knopf „Antwort vorbereiten“. Sorrida stellt einen Text aus festen Bausteinen zusammen, ohne Befund und ohne Beträge. Sie ändern ihn und kopieren ihn. E-Mail wird nur angeboten, wenn die Einwilligung dafür eingetragen ist.",
     pfad: "Eingang → Antwort vorbereiten",
     href: "/eingang",
     stichwoerter: ["Antwort", "antworten", "vorbereiten", "Rückruf", "Rückmeldung", "Text", "kopieren", "Bausteine"],
@@ -128,7 +128,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "termin-bestaetigen",
     frage: "Wie schicke ich eine Terminbestätigung oder Erinnerung?",
-    antwort: "Bei jedem Termin gibt es „Bestätigung kopieren“ und „Erinnerung kopieren“. Sie fügen den Text in SMS, Messenger oder Mail ein und senden ihn selbst. Per E-Mail oder WhatsApp bietet Sorrida das nur an, wenn die Einwilligung eingetragen ist.",
+    antwort: "Bei jedem Termin gibt es „Bestätigung kopieren“ und „Erinnerung kopieren“. Sie fügen den Text in SMS oder E-Mail ein und senden ihn selbst. Per E-Mail bietet Sorrida das nur an, wenn die Einwilligung eingetragen ist.",
     pfad: "Termine → Bestätigung kopieren",
     href: "/termine",
     stichwoerter: ["Bestätigung", "bestätigen", "Erinnerung", "Terminerinnerung", "SMS", "kopieren", "zugesagt"],
@@ -156,7 +156,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "warteliste",
     frage: "Wie biete ich einen frei gewordenen Termin von der Warteliste an?",
-    antwort: "Wird ein Termin abgesagt, zeigt Sorrida unter „Diese Zeit ist frei geworden“, wer von der Warteliste passt. Mit „Diese Zeit anbieten“ entsteht ein Text. Sie kopieren ihn oder öffnen WhatsApp und schicken ihn selbst ab.",
+    antwort: "Wird ein Termin abgesagt, zeigt Sorrida unter „Diese Zeit ist frei geworden“, wer von der Warteliste passt. Mit „Diese Zeit anbieten“ entsteht ein Text. Sie kopieren ihn und schicken ihn selbst ab.",
     pfad: "Termine → Warteliste",
     href: "/termine",
     stichwoerter: ["frei geworden", "Absage", "nachrücken", "Lücke", "anbieten", "Zeit anbieten"],
@@ -206,7 +206,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorsorge-erinnern",
     frage: "Wie erinnere ich Patienten an die fällige Vorsorge?",
-    antwort: "Unter „Vorsorge fällig“ gibt es bei jedem Eintrag „Erinnerung erstellen“. Sie kopieren den Text oder senden ihn per WhatsApp, wenn die Einwilligung eingetragen ist. Mit „Mehrere nacheinander erinnern“ gehen Sie die Liste der Reihe nach durch.",
+    antwort: "Unter „Vorsorge fällig“ gibt es bei jedem Eintrag „Erinnerung erstellen“. Sie kopieren den Text und geben ihn weiter. Mit „Mehrere nacheinander erinnern“ gehen Sie die Liste der Reihe nach durch.",
     pfad: "Vorsorge fällig → Erinnerung erstellen",
     href: "/vorsorge",
     stichwoerter: ["Vorsorge", "erinnern", "Erinnerung erstellen", "Recall", "nacheinander", "Termin anbieten"],
@@ -295,11 +295,11 @@ export const BEDIENUNG: HilfeEintrag[] = [
   },
   {
     id: "patient-einwilligung",
-    frage: "Wo trage ich ein, dass ein Patient Nachrichten per E-Mail oder WhatsApp bekommen möchte?",
-    antwort: "Öffnen Sie den Patienten und tragen Sie bei den Kontaktdaten die Einwilligung ein. E-Mail, WhatsApp und Erinnerungen an Vorschläge haben je eine eigene Einwilligung. Ohne eingetragene Einwilligung bietet Sorrida den Weg nicht an.",
+    frage: "Wo trage ich ein, dass ein Patient Nachrichten per E-Mail bekommen möchte?",
+    antwort: "Öffnen Sie den Patienten und tragen Sie bei den Kontaktdaten die Einwilligung ein. E-Mail und Erinnerungen an Vorschläge haben je eine eigene Einwilligung. Ohne eingetragene Einwilligung bietet Sorrida den Weg nicht an.",
     pfad: "{P} → Patient öffnen → Kontakt und Stammdaten",
     href: "/patients",
-    stichwoerter: ["Einwilligung", "E-Mail", "WhatsApp", "zustimmen", "Erlaubnis", "Nachrichten", "widerrufen"],
+    stichwoerter: ["Einwilligung", "E-Mail", "zustimmen", "Erlaubnis", "Nachrichten", "widerrufen"],
     anker: "patient-einwilligung",
     seiten: ["/patients/[id]"],
   },
@@ -653,7 +653,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "zahlungserinnerung",
     frage: "Wie erinnere ich an eine überfällige Rechnung?",
-    antwort: "Wählen Sie unter Zahlungen den Filter „Überfällig“. Bei der Rechnung steht der Knopf für die nächste Stufe: Zahlungserinnerung, 2. Erinnerung oder Letzte Mahnung. Sie sehen den Text, bevor Sie ihn kopieren oder per E-Mail oder WhatsApp senden, beides nur mit eingetragener Einwilligung.",
+    antwort: "Wählen Sie unter Zahlungen den Filter „Überfällig“. Bei der Rechnung steht der Knopf für die nächste Stufe: Zahlungserinnerung, 2. Erinnerung oder Letzte Mahnung. Sie sehen den Text, bevor Sie ihn kopieren oder mit eingetragener Einwilligung per E-Mail senden.",
     pfad: "Zahlungen → Überfällig",
     href: "/zahlungen",
     stichwoerter: ["Mahnung", "Zahlungserinnerung", "überfällig", "erinnern", "mahnen", "Mahnstufe"],
@@ -1150,12 +1150,13 @@ export const BEDIENUNG: HilfeEintrag[] = [
   },
   {
     id: "whatsapp",
-    frage: "Wie schicke ich Nachrichten per WhatsApp?",
-    antwort: "Der Knopf „Per WhatsApp“ erscheint bei Terminen, Zahlungserinnerungen und in der Akte, sobald Mobilnummer und WhatsApp-Einwilligung eingetragen sind. Ein Klick öffnet WhatsApp mit fertigem Text, Sie tippen dort auf „Senden“. In den Nachrichten stehen keine Befunde und keine Beträge.",
+    // WhatsApp wurde am 03.12.2026 entfernt (nicht datenschutzkonform für Gesundheitsdaten). Der Eintrag bleibt,
+    // damit die Frage danach eine klare Antwort bekommt. „Zeig mir wo“ führt zur E-Mail-Einwilligung in der Akte.
+    frage: "Kann ich Nachrichten per WhatsApp schicken?",
+    antwort: "Nein. Sorrida schickt nichts über WhatsApp. WhatsApp ist für Gesundheitsdaten nicht datenschutzkonform. Nachrichten an Patienten gehen per E-Mail, wenn die Einwilligung eingetragen ist; sonst kopieren Sie den Text und geben ihn selbst weiter.",
     pfad: "{P} → Patient öffnen → Kontakt und Stammdaten",
-    // Die Einwilligung steht in der Akte; dorthin zeigt auch „Zeig mir wo“ (außerhalb einer Akte: Menüpunkt {P}).
     href: "/patients",
-    stichwoerter: ["WhatsApp", "Nachricht", "Messenger", "per WhatsApp", "senden", "Handy"],
+    stichwoerter: ["WhatsApp", "per WhatsApp", "WhatsApp-Einwilligung"],
     anker: "patient-einwilligung",
   },
   {

@@ -6,7 +6,6 @@ import { isDental } from "@/lib/specialties";
 import { fachWoerter } from "@/lib/fachprofile";
 import { festzuschuss2027Amtlich, formatEuro, resolvePrices, showsJahresvergleich, wort2027 } from "@/lib/proposals";
 import { nachfassListe, nachfassSumme } from "@/lib/nachfassen";
-import { darfWhatsapp } from "@/lib/whatsapp";
 import { Nacheinander } from "@/components/Nacheinander";
 import { NachfassAktionen } from "@/components/NachfassAktionen";
 
@@ -29,7 +28,7 @@ export default async function NachfassenPage() {
       select: {
         id: true, status: true, input: true, choices: true, createdAt: true, shareCreatedAt: true, shareExpiresAt: true, patientViewedAt: true,
         patientResponse: true, patientRespondedAt: true, agreedAt: true, nachgefasstAt: true, hkpEingereichtAt: true,
-        patient: { select: { id: true, firstName: true, lastName: true, phone: true, whatsappConsentAt: true, nachfassConsentAt: true } },
+        patient: { select: { id: true, firstName: true, lastName: true, nachfassConsentAt: true } },
       },
     }),
   ]);
@@ -75,15 +74,12 @@ export default async function NachfassenPage() {
         <div className="mb-4">
           <Nacheinander
             knopf="Mehrere nacheinander erinnern"
-            eintraege={zeilen.map((z) => {
-              const wa = darfWhatsapp(z.patient);
-              return {
-                id: z.id,
-                titel: `${z.patient.lastName}, ${z.patient.firstName}`,
-                zeile: z.standText,
-                aktion: <NachfassAktionen id={z.id} patientId={z.patient.id} firstName={z.patient.firstName} practiceName={practice?.name ?? ""} zahnersatz={!!z.stichtag} hkp={false} hkpEingereicht={!!z.hkpEingereichtAt} whatsappNummer={wa.ok ? wa.nummer : null} einwilligung={!!z.patient.nachfassConsentAt} />,
-              };
-            })}
+            eintraege={zeilen.map((z) => ({
+              id: z.id,
+              titel: `${z.patient.lastName}, ${z.patient.firstName}`,
+              zeile: z.standText,
+              aktion: <NachfassAktionen id={z.id} patientId={z.patient.id} firstName={z.patient.firstName} practiceName={practice?.name ?? ""} zahnersatz={!!z.stichtag} hkp={false} hkpEingereicht={!!z.hkpEingereichtAt} einwilligung={!!z.patient.nachfassConsentAt} />,
+            }))}
           />
         </div>
         <div className="card overflow-x-auto p-0">
@@ -100,7 +96,6 @@ export default async function NachfassenPage() {
             </thead>
             <tbody>
               {zeilen.map((z) => {
-                const wa = darfWhatsapp(z.patient);
                 return (
                   <tr key={z.id} className="border-t border-slate-100 align-top" data-testid="nachfass-zeile">
                     <td className="px-4 py-3">
@@ -137,7 +132,6 @@ export default async function NachfassenPage() {
                         zahnersatz={!!z.stichtag}
                         hkp={!!z.stichtag}
                         hkpEingereicht={!!z.hkpEingereichtAt}
-                        whatsappNummer={wa.ok ? wa.nummer : null}
                         einwilligung={!!z.patient.nachfassConsentAt}
                       />
                     </td>

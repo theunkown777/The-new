@@ -1,6 +1,6 @@
 // Dienstleister (Unterauftragsverarbeiter) von Sorrida: eine Liste für das AVV-Muster (app/avv/page.tsx, Anlage 2)
 // und die Seite „So geht Sorrida mit Daten um“ (app/vertrauen/page.tsx). Beschreibt, wohin Daten tatsächlich gehen
-// (lib/email.ts, lib/anthropic.ts, lib/whatsapp.ts, lib/rateLimit.ts, lib/onlineZahlung.ts).
+// (lib/email.ts, lib/anthropic.ts, lib/rateLimit.ts, lib/onlineZahlung.ts).
 // Bei einem neuen oder geänderten Dienst hier pflegen; beide Seiten ziehen nach.
 
 export interface Dienstleister { dienst: string; zweck: string; daten: string; ort: string }
@@ -44,11 +44,5 @@ export const DIENSTE: Dienstleister[] = [
     zweck: "Online-Zahlung im Patientenportal über das eigene Stripe-Konto der Praxis. Die Praxis schließt dafür selbst einen Vertrag mit Stripe.",
     daten: "Rechnungsnummer, Betrag, Praxisname und die Adresse, unter der der Patient ins Portal zurückkehrt. Karten- und Bankdaten gibt der Patient direkt bei Stripe ein; Sorrida erhält sie nicht.",
     ort: "laut Vertrag der Praxis mit Stripe",
-  },
-  {
-    dienst: "WhatsApp Business Platform von Meta (nur wenn eingerichtet)",
-    zweck: "Nachrichten an Patienten, die in WhatsApp eingewilligt haben",
-    daten: "Mobilnummer, Vorname, Praxisname, Nachricht oder persönlicher Link. Keine Befunde, keine Beträge.",
-    ort: "EU und USA",
   },
 ];
