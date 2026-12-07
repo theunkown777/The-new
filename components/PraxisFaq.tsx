@@ -4,7 +4,7 @@ import { PRICE_SHORT, PRICE_TERMS } from "@/lib/pricing";
 
 // Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (Prüfbericht A19).
 const SCHNITTSTELLE_SATZ =
-  "Programme, die diese Schnittstellen anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Welche Programme wir schon in einer Praxis getestet haben, sagen wir Ihnen auf Anfrage.";
+  "Programme, die diese Schnittstellen anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Mit welchen Programmen die Anbindung schon erprobt ist, sagen wir Ihnen auf Anfrage.";
 
 type FaqGruppe = { therapie?: boolean; dental?: boolean; alle?: boolean };
 

@@ -23,10 +23,11 @@ export function Beispielblatt({ fach, max = 2, notizen = true }: { fach: string;
         <div className="d-text">
           <article className="d-blatt" aria-label={`Beispiel: Kosteninformation der ${b.praxis}`}>
             <p className="d-f">{b.praxis} · Beispiel</p>
-            <h3 className="d-t2 mt-2">
-              Kosteninformation
+            {/* Die Hochzahl steht nach der Überschrift, nicht in ihr: So heißt die Überschrift für Vorleser nur „Kosteninformation“. */}
+            <div className="mt-2">
+              <h3 className="d-t2 inline">Kosteninformation</h3>
               {hoch("kopf")}
-            </h3>
+            </div>
             <p className="d-k mt-1 text-tinte-2">
               {b.patientin} · {b.anlass}
             </p>

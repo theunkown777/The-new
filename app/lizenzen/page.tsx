@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 // Schriften aus den Metadaten der Dateien (public/fonts/LIZENZEN.txt), Software aus den package.json-Dateien der Pakete.
 const SCHRIFTEN: [string, string, string][] = [
   ["Atkinson Hyperlegible", "Copyright 2020 Braille Institute of America, Inc.", "https://scripts.sil.org/OFL"],
-  ["Caveat", "Copyright 2014 The Caveat Project Authors (github.com/googlefonts/caveat)", "https://scripts.sil.org/OFL"],
   ["Cormorant Garamond", "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)", "https://openfontlicense.org"],
   ["JetBrains Mono", "Copyright 2020 The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono)", "https://scripts.sil.org/OFL"],
   ["Open Sans", "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)", "https://openfontlicense.org"],

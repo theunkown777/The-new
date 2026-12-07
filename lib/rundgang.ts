@@ -54,8 +54,8 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     anker: ["blatt"],
     titel: "So sieht es Ihr Patient",
     text: [
-      "Das Blatt ist eine Kosteninformation, wie Ihre Patienten sie bekommen. Die Kassenleistung steht oben.",
-      "Das Beispiel stammt aus einer Hautarztpraxis: Hautkrebs-Screening als Kassenleistung für 0 €, darunter Auflichtmikroskopie als Selbstzahlerleistung für 35 € mit dem Hinweis, wann die Kasse zahlt.",
+      // Ein Absatz: So bleibt die Karte niedrig und verdeckt am Handy weniger vom Blatt.
+      "So sieht die Kosteninformation für Ihre Patienten aus. Beispiel aus einer Hautarztpraxis: oben Hautkrebs-Screening als Kassenleistung für 0 €, darunter eine Selbstzahlerleistung für 35 €.",
     ],
   },
   {

@@ -94,7 +94,7 @@ function HilfeAnsicht({ fach, roh }: { fach: ReturnType<typeof fachAus>; roh?: s
             <SupportForm defaultFach={fach.name ?? roh} />
           </div>
           <p className="d-k mt-12">
-            Lieber selbst ausprobieren? Legen Sie Ihre Leistungen selbst an:{" "}
+            Ihr Fach fehlt?{" "}
             <Link href="/fachgebiete/andere" className="j-link">
               So funktioniert Sorrida mit eigenen Leistungen
             </Link>

@@ -32,7 +32,7 @@ const horch = (p, liste) => { p.on('console', (m) => { const t = m.text(); if (/
     const gruppen = await p.locator('#demo-fach optgroup').evaluateAll((g) => g.map((x) => x.label)); pruef('Demo: Fächer in Gruppen, ärztlich zuerst', gruppen[0] === 'Ärztliche Praxen' && gruppen.length === 3, gruppen.join(', '));
     await p.screenshot({ path: D + '/04-demo-wahl.png' });
     await p.goto(L + '/register'); pruef('Registrierung: kein Fach vorausgewählt, Pflichtfeld', (await p.locator('#specialty').inputValue()) === '' && (await p.locator('#specialty').getAttribute('required')) !== null);
-    await p.goto(L + '/vorschau'); await p.waitForTimeout(600); pruef('Vorschau: beginnt mit der Hausarztpraxis', (await p.locator('[role="tab"][aria-selected="true"]').first().innerText()).includes('Hausarzt'), await p.locator('[role="tab"][aria-selected="true"]').first().innerText());
+    await p.goto(L + '/vorschau'); await p.waitForTimeout(600); pruef('Vorschau: beginnt mit der Hausarztpraxis', (await p.locator('#vorschau-fach button[aria-pressed="true"]').first().innerText()).includes('Hausarzt'), await p.locator('#vorschau-fach button[aria-pressed="true"]').first().innerText());
     const r = await p.goto(L + '/website'); pruef('Alte Zahn-Website leitet auf die Startseite um', p.url() === L + '/' && r.status() === 200);
     const sm = await (await p.request.get(L + '/sitemap.xml')).text(); pruef('Sitemap: alle Fächer und 18 Artikel', (sm.match(/\/ratgeber\//g) || []).length === 18 && /fachgebiete\/hausarzt/.test(sm));
     await c.close(); }

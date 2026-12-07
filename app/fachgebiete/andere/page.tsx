@@ -109,7 +109,7 @@ export default function AnderesFach() {
       </Teil>
 
       <Teil id="start" nr={4} titel="So beginnen Sie">
-        <SoBeginnenSie fach="andere" begriff={false} />
+        <SoBeginnenSie fach="andere" />
       </Teil>
     </PublicShell>
   );

@@ -79,12 +79,14 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
 }
 
 /** Fußzeile: Wortmarke mit Bogen und Namenszeile, drei Spalten Links, rechtlicher Hinweis. Den Demo-Link gibt es nur mit offenem Gastzugang. */
-export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: boolean } = {}) {
+// `zweckLink={false}`: Die Seite zeigt die Zweckbestimmung schon selbst (PublicShell, /hilfe); dann fehlt der Link darauf.
+export function JournalFuss({ gastzugang = gastzugangOffen(), zweckLink = true }: { gastzugang?: boolean; zweckLink?: boolean } = {}) {
   const demo: [string, string][] = gastzugang ? [["/demo", "Demo-Praxis öffnen"]] : [];
+  const zweck: [string, string][] = zweckLink ? [["/impressum#zweck", "Wofür Sorrida bestimmt ist"]] : [];
   const spalten: [string, [string, string][]][] = [
     ["Sorrida", [["/vorschau", "Vorschau"], ["/#fach", "Fachgebiete"], ["/#preise", "Preise"], [PILOT_ZIEL, "Pilotplatz anfragen"], ["/hilfe", "Hilfe und Kontakt"], [RUNDGANG_HREF, "Rundgang"], ...demo]],
     ["Lesen", [["/ratgeber", "Ratgeber"], ["/rechner", "Rechner"], ["/leistungen", "Leistungen A–Z"], ["/neu", "Neu in Sorrida"]]],
-    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "Umgang mit Daten"], ["/status", "Status"], ["/impressum#zweck", "Wofür Sorrida bestimmt ist"]]],
+    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "Umgang mit Daten"], ["/status", "Status"], ...zweck]],
   ];
   const fussLink = "j-link d-k flex min-h-[44px] items-center text-tinte-2 decoration-transparent md:inline-flex md:min-h-0";
   return (
@@ -99,7 +101,8 @@ export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: b
           <Laechelbogen className="mt-4 h-2 w-10 text-brand-700" />
           <p className="d-k mt-4 text-tinte-2">Sorrida ist italienisch und heißt „lächeln“. Damit beide Seiten lächeln.</p>
         </div>
-        <div className="mt-12 grid gap-12 md:grid-cols-3 lg:max-w-[61rem]">
+        {/* Am Handy zwei Spalten, damit der Fuß kurz bleibt; ab md drei. */}
+        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 md:gap-12 lg:max-w-[61rem]">
           {spalten.map(([titel, links]) => (
             <nav key={titel} aria-label={titel}>
               <p className="d-k font-semibold text-tinte">{titel}</p>
@@ -140,13 +143,13 @@ export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: b
  * `hilfe={false}` auf Seiten, die auch hinter dem Vorschau-Schloss erreichbar sind (Pflichtseiten, siehe LegalPage).
  * Dort hört niemand auf „Fragen“ im Kopf; der Link führt dann einfach zur Hilfe.
  */
-export function JournalRahmen({ children, hilfe = true }: { children: React.ReactNode; hilfe?: boolean }) {
+export function JournalRahmen({ children, hilfe = true, zweckLink = true }: { children: React.ReactNode; hilfe?: boolean; zweckLink?: boolean }) {
   return (
     <div className="journal website flex min-h-screen flex-col">
       <a href="#inhalt" className="sprunglink">Zum Inhalt</a>
       <JournalKopf angemeldet={false} />
       <div id="inhalt" className="flex-1">{children}</div>
-      <JournalFuss />
+      <JournalFuss zweckLink={zweckLink} />
       {hilfe && <WebsiteHilfe />}
     </div>
   );

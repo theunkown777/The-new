@@ -266,7 +266,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             Preise im Überblick
           </Link>
         </p>
-        <SoBeginnenSie fach={s.id} begriff={false} />
+        <SoBeginnenSie fach={s.id} />
         {ratgeberLinks.length > 0 && (
           <div className="d-k d-text mt-12" data-testid="fach-ratgeber">
             <p>Mehr im Ratgeber:</p>

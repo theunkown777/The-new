@@ -34,9 +34,11 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
   // Für Vorleseprogramme: nur die Zahl der Treffer, nicht die ganze Liste. Vor der ersten Eingabe bleibt die Ansage leer.
   const ansage = !benutzt ? "" : sichtbar.length === 0 ? "Kein Fach gefunden" : sichtbar.length === 1 ? "1 Fach gefunden" : `${sichtbar.length} Fächer gefunden`;
 
+  // Raster wie die Seite (.d-satz): Suchfeld und Filter in der Textspalte, damit ihre rechte Kante mit dem Absatz darüber
+  // abschließt; die Liste der Fächer über die volle Breite.
   return (
-    <div>
-      <div className="max-w-[40rem]">
+    <div className="d-satz">
+      <div className="d-text">
         <label className="relative block">
           <span className="sr-only">Fach suchen</span>
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-tinte-2" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
@@ -79,7 +81,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
         </p>
       </div>
 
-      <div className="mt-12 space-y-12" data-testid="fach-kacheln">
+      <div className="d-breit mt-12 space-y-12" data-testid="fach-kacheln">
         {bloecke.map((b, bi) =>
           b.eintraege.length === 0 ? null : (
             <div key={b.titel ?? bi}>
@@ -88,12 +90,14 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
                   {b.titel}
                 </h3>
               )}
-              <ul className={`grid gap-x-12 sm:grid-cols-2 lg:grid-cols-3 ${b.titel ? "" : "border-t border-linie"}`}>
+              {/* Am Handy ohne Suche zwei Spalten nur mit dem Fachnamen: So bleibt das Register kurz. Die Zeile dazu ab 640 px
+                  und bei Treffern einer Suche, weil die Suche auch in dieser Zeile findet. */}
+              <ul className={`grid gap-x-6 sm:grid-cols-2 sm:gap-x-12 lg:grid-cols-3 ${gruppiert ? "grid-cols-2" : "grid-cols-1"} ${b.titel ? "" : "border-t border-linie"}`}>
                 {b.eintraege.map((k) => (
                   <li key={k.id} className="border-b border-linie">
-                    <Link prefetch={false} href={k.href} className="group block py-4" data-testid="fach-kachel">
-                      <span className="d-g block font-semibold text-tinte group-hover:text-brand-700">{k.name}</span>
-                      <span className="d-f mt-1 block">{k.teaser}</span>
+                    <Link prefetch={false} href={k.href} className="group block py-3 sm:py-4" data-testid="fach-kachel">
+                      <span className="d-g block hyphens-auto break-words font-semibold text-tinte group-hover:text-brand-700 max-sm:text-[0.9375rem] max-sm:leading-snug">{k.name}</span>
+                      <span className={`d-f mt-1 sm:block ${gruppiert ? "hidden" : "block"}`}>{k.teaser}</span>
                     </Link>
                   </li>
                 ))}
@@ -108,7 +112,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
         )}
       </div>
 
-      <p className="d-k mt-6 max-w-[40rem] text-tinte-2">
+      <p className="d-text d-k mt-6 text-tinte-2">
         Ihr Fach ist nicht dabei? Wir richten Sorrida mit Ihnen ein.{" "}
         <Link prefetch={false} href="/hilfe" className="j-link font-semibold text-brand-700" data-testid="fach-hilfe">
           Schreiben Sie uns

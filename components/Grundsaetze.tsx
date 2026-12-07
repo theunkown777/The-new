@@ -14,7 +14,7 @@ const BEISPIEL_NUTZEN = {
 const SAETZE: { titel: string; text: string; testid?: string; zusatz?: "sockel" | "nutzen" | "rechnung" }[] = [
   { titel: "Kasse zuerst", text: "Jeder Betrag baut auf dem Kassenanteil auf: erst was die Kasse zahlt, dann der eigene Anteil. Nie umgekehrt.", zusatz: "sockel" },
   { titel: "Nutzen nur mit Quelle", text: "Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Eine eigene Wertung gibt Sorrida nicht ab.", zusatz: "nutzen" },
-  { titel: "Ein Weg statt Listen", text: "Gespräch, Vorschlag, Entscheidung, Vereinbart, Bezahlt. Praxis und Patient sehen denselben Weg und den nächsten Schritt." },
+  { titel: "Ein Weg statt Listen", text: "Gespräch, Kosteninformation, Entscheidung, Vereinbarung. Praxis und Patient sehen denselben Weg und den nächsten Schritt." },
   { titel: "Das Geld bleibt in der Praxis", text: "Bei Zahlung per GiroCode geht der volle Betrag direkt aufs Praxiskonto. Sorrida behält nichts ein und finanziert nichts vor. Für Kartenzahlung berechnet der Zahlungsdienst der Praxis seine eigenen Gebühren.", testid: "grundsatz-konto", zusatz: "rechnung" },
   { titel: "Fester Monatspreis", text: "Ein fester Monatspreis, keine Abrechnung nach Menge. Was im Paket steht, ist drin.", testid: "grundsatz-zaehler" },
 ];
@@ -33,7 +33,7 @@ export function Grundsaetze() {
           </dt>
           <dd className="d-g mt-2">
             {s.text}
-            {s.zusatz === "sockel" && <KassenSockel kasse={BEISPIEL.kasse} eigen={BEISPIEL.eigen} className="mt-4 max-w-[20rem]" schrift="d-f" />}
+            {s.zusatz === "sockel" && <KassenSockel kasse={BEISPIEL.kasse} eigen={BEISPIEL.eigen} className="mt-4 max-w-[20rem]" schrift="d-f" eckig />}
             {s.zusatz === "nutzen" && (
               <span className="d-f mt-2 block">
                 Beispiel: {BEISPIEL_NUTZEN.text}

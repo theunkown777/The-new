@@ -424,6 +424,9 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .d-text { grid-column: 1; min-width: 0; }
   .d-rand { grid-column: 1; min-width: 0; margin-top: 1.5rem; align-self: start; }
   .d-breit { grid-column: 1 / -1; min-width: 0; }
+  /* Zeilenlänge: Auch unter 1024 px, wo die Randspalte unter dem Text steht, höchstens 40rem (etwa 75 Zeichen).
+     .d-breit bleibt voll breit. Ab 1024 px ist die Textspalte ohnehin nicht breiter. */
+  .d-text, .d-rand { max-width: 40rem; }
   /* Teil: Haarlinie oben, viel Luft, kein Farbwechsel */
   .d-teil { border-top: 1px solid #DCD2C6; padding-block: 4rem; }
 

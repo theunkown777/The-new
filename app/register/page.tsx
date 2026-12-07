@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 import { RegisterForm } from "@/components/RegisterForm";
 import { Seitenkopf } from "@/components/website/Seitenkopf";
-import { Begriffnotiz, Rand } from "@/components/website/Randnotiz";
 import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
 import { Teil } from "@/components/website/Teil";
 import { registrierungOffen } from "@/lib/registrierung";
@@ -42,7 +41,7 @@ export default async function RegisterPage(props: { searchParams: Promise<{ fach
           vorspann="Ein eigenes Konto können Sie zurzeit noch nicht selbst anlegen. Wir nehmen Praxen einzeln auf, mit Vertrag und persönlicher Einrichtung. Fragen Sie einen Pilotplatz an, wir melden uns bei Ihnen."
         />
         <Teil titel="So kommen Sie zu Sorrida">
-          <SoBeginnenSie fach={f} knopf={false} begriff={false} />
+          <SoBeginnenSie fach={f} knopf={false} />
           <div className="d-text mt-12">
             <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
               <Link href={pilotZiel(f)} className="j-knopf j-knopf-voll" data-testid="register-pilot">
@@ -59,10 +58,6 @@ export default async function RegisterPage(props: { searchParams: Promise<{ fach
               </Link>
             </p>
           </div>
-          {/* Die Erklärung steht hier nach dem Knopf, damit er am Handy direkt unter den Schritten folgt. */}
-          <Rand className="lg:row-start-2">
-            <Begriffnotiz wort="zwei-faktor" />
-          </Rand>
         </Teil>
       </div>
     </PublicShell>

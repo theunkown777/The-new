@@ -38,7 +38,8 @@ export const eur = (n: number) => `${n.toLocaleString("de-DE")} €`;
 
 /** Kurzfassung für Fließtext und FAQ. */
 export const PRICE_SHORT = `${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für bis zu fünf Behandelnde, MVZ ab ${eur(PLANS[2].preis)}`;
-export const PRICE_TERMS = `Alles enthalten, ohne Zähler. Geplante Preise ab dem allgemeinen Start; bis dahin nehmen wir nur Pilotpraxen auf. Einrichtung einmalig ${eur(SETUP_EUR)}, für Pilotpraxen kostenlos.`;
+// Gleiche Sprache wie Preis-Teil der Startseite und Grundsatz 5: fester Monatspreis, keine Abrechnung nach Menge.
+export const PRICE_TERMS = `Fester Monatspreis, keine Abrechnung nach Menge. Termine und Rechnungen sind Zusatzmodule, im Pilot sind sie aus. Geplante Preise ab dem allgemeinen Start; bis dahin nehmen wir nur Pilotpraxen auf. Einrichtung einmalig ${eur(SETUP_EUR)}, für Pilotpraxen kostenlos.`;
 /** Wie lange Sorrida für Pilotpraxen kostenlos ist. */
 const PILOT_DAUER = "drei Monate";
 /** Kurzform für Stellen, an denen bisher „30 Tage kostenlos“ stand. */

@@ -100,7 +100,19 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
       // Ziele am Anfang der Seite (Auftakt): ganz nach oben, damit Kopf und Link „Rundgang“ im Blick bleiben.
       // Sonst an den Anfang des Abschnitts. Steht viel Luft über der Überschrift, davon höchstens 2rem, damit der Inhalt
       // über der Karte steht und nicht von ihr verdeckt wird.
-      const ziel = oben < window.innerHeight * 0.3 ? 0 : Math.max(oben, kopfOben - 2 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      let ziel = oben < window.innerHeight * 0.3 ? 0 : Math.max(oben, kopfOben - 2 * rem);
+      // Randspalte neben dem Text (ab 1024 px): Sie soll über der Karte enden, nicht unter ihr. Dazu höchstens so weit
+      // weiter scrollen, dass die Überschrift noch ganz im Blick bleibt (Abstand 0,5rem zum oberen Rand).
+      const karte = document.querySelector<HTMLElement>(".rundgang-karte");
+      const rand = erstes.querySelector<HTMLElement>(".d-rand");
+      if (karte && rand && ziel > 0) {
+        const frei = window.innerHeight - karte.offsetHeight - (parseFloat(getComputedStyle(karte).bottom) || 0) - rem;
+        const r = rand.getBoundingClientRect();
+        const randOben = r.top + window.scrollY - ziel;
+        const randUnten = r.bottom + window.scrollY - ziel;
+        if (randOben < frei && randUnten > frei) ziel += Math.max(0, Math.min(randUnten - frei, kopfOben - 0.5 * rem - ziel));
+      }
       window.scrollTo({ top: ziel, behavior: ruhig ? "auto" : "smooth" });
     }
     return () => {

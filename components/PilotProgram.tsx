@@ -1,14 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Haken } from "@/components/Haken";
 import { PILOT_DANKE } from "@/lib/einstieg";
-import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE } from "@/lib/leads";
+import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE, leadSchema } from "@/lib/leads";
 
 // Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, drei Kernfragen) steht
 // auf der Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx, /hilfe?anliegen=pilot), dem einen Ort für die Anfrage.
 // Schickt an /api/leads (Honeypot, Rate-Limit, Benachrichtigung an LEAD_NOTIFY_EMAIL).
+// Für Einsteiger: Optionale Felder sind als „(optional)“ markiert. Vor dem Senden prüft das Formular alle Pflichtfelder mit
+// denselben Regeln wie der Server (lib/leads.ts) und zeigt jeden Fehler direkt am Feld (aria-invalid, aria-describedby);
+// der Fokus geht auf das erste fehlerhafte Feld. Nach dem Senden geht der Fokus auf die Fehlermeldung oder die Bestätigung.
+
+/** Pflichtfelder, die der Browser vorab prüft; Regeln und Wortlaut aus leadSchema. */
+const PFLICHT = leadSchema.pick({ practiceName: true, contactName: true, contact: true });
+type Feld = "practiceName" | "contactName" | "contact" | "consent";
+const FELD_ID: Record<Feld, string> = { practiceName: "p-praxis", contactName: "p-name", contact: "p-kontakt", consent: "p-einwilligung" };
+const REIHENFOLGE: Feld[] = ["practiceName", "contactName", "contact", "consent"];
+
 export function PilotProgram({
   fach,
   kurz,
@@ -27,14 +37,53 @@ export function PilotProgram({
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
+  const [fehler, setFehler] = useState<Partial<Record<Feld, string>>>({});
+  const meldung = useRef<HTMLParagraphElement>(null);
+  const danke = useRef<HTMLParagraphElement>(null);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    setForm({ ...form, [k]: e.target.value });
+    if (k in fehler) setFehler({ ...fehler, [k]: undefined });
+  };
   const pvsList: readonly string[] = dental ? LEAD_PVS_DENTAL : therapie ? LEAD_PVS_THERAPIE : LEAD_PVS_MEDICAL;
+
+  // Nach dem Senden: Fokus auf die Bestätigung bzw. die Fehlermeldung, damit er nicht im leeren Dokument landet.
+  useEffect(() => {
+    if (state === "done") danke.current?.focus();
+  }, [state]);
+  useEffect(() => {
+    if (error) meldung.current?.focus();
+  }, [error]);
+
+  /** Fehler je Feld; leer, wenn alles passt. */
+  const pruefen = (): Partial<Record<Feld, string>> => {
+    const neu: Partial<Record<Feld, string>> = {};
+    const r = PFLICHT.safeParse(form);
+    if (!r.success) for (const i of r.error.issues) neu[i.path[0] as Feld] ??= i.message;
+    if (!consent) neu.consent = "Bitte der Speicherung Ihrer Angaben zustimmen.";
+    return neu;
+  };
+  const feld = (k: Feld) => ({
+    "aria-invalid": fehler[k] ? true : undefined,
+    "aria-describedby": fehler[k] ? `${FELD_ID[k]}-fehler` : undefined,
+  });
+  const fehlerText = (k: Feld) =>
+    fehler[k] ? (
+      <p id={`${FELD_ID[k]}-fehler`} className="d-k mt-1 text-red-700" data-testid={`pilot-fehler-${k}`}>
+        {fehler[k]}
+      </p>
+    ) : null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!consent) return setError("Bitte der Speicherung Ihrer Angaben zustimmen.");
-    setState("sending");
+    const neu = pruefen();
+    setFehler(neu);
     setError("");
+    const erstes = REIHENFOLGE.find((k) => neu[k]);
+    if (erstes) {
+      document.getElementById(FELD_ID[erstes])?.focus();
+      return;
+    }
+    setState("sending");
     const res = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -49,7 +98,7 @@ export function PilotProgram({
   return (
     <section id="pilot" className="scroll-mt-6" data-testid="pilot-program" aria-label="Anfrage für einen Pilotplatz">
       {state === "done" ? (
-        <p className="d-g" role="status">
+        <p ref={danke} tabIndex={-1} className="d-g focus:outline-none" role="status" data-testid="pilot-danke">
           <Haken />
           {PILOT_DANKE}
         </p>
@@ -62,12 +111,14 @@ export function PilotProgram({
           )}
           <div>
             <label className="label" htmlFor="p-praxis">Praxis</label>
-            <input id="p-praxis" className="input" required autoComplete="organization" value={form.practiceName} onChange={set("practiceName")} placeholder={`z. B. ${kurz} am Markt`} />
+            <input id="p-praxis" className="input" required autoComplete="organization" value={form.practiceName} onChange={set("practiceName")} placeholder={`z. B. ${kurz} am Markt`} {...feld("practiceName")} />
+            {fehlerText("practiceName")}
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-name">Ihr Name</label>
-              <input id="p-name" className="input" required autoComplete="name" value={form.contactName} onChange={set("contactName")} />
+              <input id="p-name" className="input" required autoComplete="name" value={form.contactName} onChange={set("contactName")} {...feld("contactName")} />
+              {fehlerText("contactName")}
             </div>
             <div>
               <label className="label" htmlFor="p-beh">{dental ? "Behandler" : therapie ? "Therapeutinnen und Therapeuten" : "Ärztinnen und Ärzte"}</label>
@@ -78,18 +129,23 @@ export function PilotProgram({
           </div>
           <div>
             <label className="label" htmlFor="p-kontakt">Telefon oder E-Mail</label>
-            <input id="p-kontakt" className="input" required value={form.contact} onChange={set("contact")} />
+            <input id="p-kontakt" className="input" required value={form.contact} onChange={set("contact")} {...feld("contact")} />
+            {fehlerText("contact")}
           </div>
           <div className="grid gap-6 sm:grid-cols-2">
             <div>
-              <label className="label" htmlFor="p-pvs">Praxissoftware</label>
+              <label className="label" htmlFor="p-pvs">
+                Praxissoftware <span className="font-normal text-tinte-2">(optional)</span>
+              </label>
               <select id="p-pvs" className="input" value={form.pvs} onChange={set("pvs")}>
                 <option value="">bitte wählen</option>
                 {[...pvsList, "andere", "weiß nicht"].map((v) => <option key={v}>{v}</option>)}
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="p-zeit">Rückruf am besten</label>
+              <label className="label" htmlFor="p-zeit">
+                Rückruf am besten <span className="font-normal text-tinte-2">(optional)</span>
+              </label>
               <select id="p-zeit" className="input" value={form.callbackTime} onChange={set("callbackTime")}>
                 {["egal", "vormittags", "mittags", "nachmittags"].map((v) => <option key={v}>{v}</option>)}
               </select>
@@ -99,14 +155,31 @@ export function PilotProgram({
             <label htmlFor="p-web">Website</label>
             <input id="p-web" tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
           </div>
-          <label className="d-k flex items-start gap-4 text-tinte-2">
-            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>
-              Ich bin einverstanden, dass Sorrida meine Angaben speichert, um mich wegen des Pilotprogramms zu kontaktieren (
-              <Link href="/datenschutz" className="j-link">Datenschutz</Link>).
-            </span>
-          </label>
-          {error && <p className="d-k text-red-700" role="alert">{error}</p>}
+          <div>
+            <label className="d-k flex items-start gap-4 text-tinte-2">
+              <input
+                id={FELD_ID.consent}
+                type="checkbox"
+                className="mt-1 h-5 w-5 shrink-0 accent-brand-700"
+                checked={consent}
+                onChange={(e) => {
+                  setConsent(e.target.checked);
+                  if (e.target.checked) setFehler({ ...fehler, consent: undefined });
+                }}
+                {...feld("consent")}
+              />
+              <span>
+                Ich bin einverstanden, dass Sorrida meine Angaben speichert, um mich wegen des Pilotprogramms zu kontaktieren (
+                <Link href="/datenschutz" className="j-link">Datenschutz</Link>).
+              </span>
+            </label>
+            {fehlerText("consent")}
+          </div>
+          {error && (
+            <p ref={meldung} tabIndex={-1} className="d-k text-red-700 focus:outline-none" role="alert" data-testid="pilot-fehler">
+              {error}
+            </p>
+          )}
           <button className="j-knopf j-knopf-voll w-full sm:w-auto" disabled={state === "sending"}>
             {state === "sending" ? "Wird gesendet …" : "Pilotplatz anfragen"}
           </button>

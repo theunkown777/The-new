@@ -236,7 +236,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-anmelden",
     frage: "Wie melde ich meine Praxis an?",
-    antwort: "Auf der Seite „Praxis registrieren“ legen Sie das Konto Ihrer Praxis an. Solange Sorrida nur Pilotpraxen aufnimmt, steht dort stattdessen die Anfrage für einen Pilotplatz. Ansehen können Sie Sorrida jederzeit in der Vorschau.",
+    antwort: "Auf der Seite „Praxis registrieren“ legen Sie das Konto Ihrer Praxis an. Solange Sorrida nur Pilotpraxen aufnimmt, steht dort stattdessen der Weg zur Anfrage für einen Pilotplatz. Ansehen können Sie Sorrida jederzeit in der Vorschau.",
     pfad: "Praxis registrieren",
     href: "/register",
     stichwoerter: ["anmelden", "registrieren", "Registrierung", "Konto", "Zugang", "Praxis anmelden"],

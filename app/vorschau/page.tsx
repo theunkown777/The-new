@@ -20,7 +20,7 @@ export default async function Vorschau({ searchParams }: { searchParams: Promise
       <Seitenkopf
         titel="Vorschau: So arbeitet Sorrida"
         vorspann="Ohne Anmeldung. Es wird nichts gespeichert. Alle Namen und Daten sind erfunden."
-        satz="Wählen Sie ein Fach. Die Praxis wählt den Anlass. Daneben sehen Sie, was der Patient liest."
+        satz="Wählen Sie ein Fach. Die Praxis wählt den Anlass. Dazu sehen Sie, was der Patient liest."
       />
       <VorschauDemo startFach={vorschauFach(fach)} gastzugang={gastzugangOffen()} />
     </PublicShell>

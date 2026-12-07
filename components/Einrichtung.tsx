@@ -20,7 +20,7 @@ export async function Einrichtung({ stand }: { stand: EinrichtungStand | null })
     patient: stand.nurTestdaten
       ? { text: ft("Erfundenen Testpatienten anlegen"), hilfe: ft("Bitte keine echten Patientendaten. Der Pilot läuft mit erfundenen Daten."), href: "/patients/new" }
       : { text: `${w.erstePerson} anlegen`, hilfe: ft("Oder über die Praxissoftware übernehmen."), href: "/patients/new" },
-    abschluss: { text: `${w.ersterAbschluss} abschließen`, hilfe: "Bericht, Vorschlag, Link und To-dos in einem Ablauf.", href: "/abschluss/new" },
+    abschluss: { text: `${w.ersterAbschluss} abschließen`, hilfe: "Daraus entstehen Bericht, Vorschlag, Patienten-Link und die nächsten Aufgaben.", href: "/abschluss/new" },
     preise: {
       text: dental ? ft("Eigene Preise für Behandlungsvorschläge eintragen") : "Eigene Preise und Leistungen eintragen",
       hilfe: "Sonst rechnen Vorschläge mit Beispielwerten.",
@@ -28,8 +28,8 @@ export async function Einrichtung({ stand }: { stand: EinrichtungStand | null })
     },
     team: { text: "Team einladen", hilfe: "Empfang und Behandelnde mit eigenem Zugang.", href: "/settings/team" },
     pvs: { text: ft("Praxissoftware anbinden"), hilfe: "Sorrida öffnet sich dann mit der Akte, die Sie dort gewählt haben.", href: "/settings/connector" },
-    ausgang: { text: "Ausgangswerte schätzen (3 Zahlen)", hilfe: "Damit Sie später sehen, was Sorrida verändert hat.", href: "/analyse/wirkung" },
-    bank: { text: "Bankverbindung hinterlegen", hilfe: `Für den GiroCode: ${w.personen} zahlen direkt auf Ihr Konto.`, href: "/zahlungen#konto" },
+    ausgang: { text: "Drei Zahlen zu heute schätzen", hilfe: "Damit Sie später vergleichen können, was sich verändert hat.", href: "/analyse/wirkung" },
+    bank: { text: "Bankverbindung hinterlegen", hilfe: `Für Zahlungen per QR-Code: ${w.personen} zahlen direkt auf Ihr Konto.`, href: "/zahlungen#konto" },
   };
 
   return (
@@ -103,7 +103,8 @@ export async function Einrichtung({ stand }: { stand: EinrichtungStand | null })
                     {s.fertig && <span className="sr-only">Erledigt: </span>}
                     {t.text}
                   </Link>
-                  {!s.fertig && <span className="hidden text-slate-500 sm:inline">{t.hilfe}</span>}
+                  {/* Die Erklärung auch am Handy, dort in eigener Zeile. */}
+                  {!s.fertig && <span className="basis-full text-slate-500 sm:basis-auto">{t.hilfe}</span>}
                 </li>
               );
             })}

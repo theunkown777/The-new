@@ -33,6 +33,15 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
   const name = vorschauPraxis(fach);
   const blaetter = vorschauBlaetter({ fach, items, choices, gesendet: sent, patientFragt });
   const vorname = VORSCHAU_PATIENTIN.split(" ")[0];
+  // Zusatzleistungen sind eigene Positionen mit demselben Anlass als Titel. Für Einsteiger stehen sie unter einem Anlass,
+  // damit nicht dreimal hintereinander derselbe Titel steht.
+  const anlaesse = items.reduce<{ key: string; where: string; title: string; items: typeof items }[]>((liste, it) => {
+    const key = it.hauptKey ?? it.key;
+    const da = liste.find((g) => g.key === key);
+    if (da) da.items.push(it);
+    else liste.push({ key, where: it.where, title: it.title, items: [it] });
+    return liste;
+  }, []);
 
   const switchFach = (f: string) => {
     setFach(f);
@@ -53,13 +62,13 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
           <p className="d-k font-semibold" id="vorschau-fach-titel">
             Fach
           </p>
-          <div className="mt-1 flex flex-wrap gap-x-6" role="tablist" aria-labelledby="vorschau-fach-titel">
+          {/* Einfache Umschalter (aria-pressed) statt Reitern: Sie lassen sich so bedienen, wie Vorleseprogramme sie ankündigen. */}
+          <div className="mt-1 flex flex-wrap gap-x-6" role="group" aria-labelledby="vorschau-fach-titel">
             {auswahl.map((f) => (
               <button
                 key={f}
                 type="button"
-                role="tab"
-                aria-selected={fach === f}
+                aria-pressed={fach === f}
                 onClick={() => switchFach(f)}
                 className={`j-link d-k inline-flex min-h-[44px] items-center ${fach === f ? "font-semibold text-brand-700 decoration-brand-700" : "text-tinte decoration-transparent"}`}
               >
@@ -83,7 +92,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               />
               Patient fragt danach
             </label>
-            <p id="vorschau-patient-fragt-hilfe" className="d-f">
+            <p id="vorschau-patient-fragt-hilfe" className="d-k text-tinte-2">
               Aus: Die Praxis wählt den Anlass. An: Die Patientin fragt selbst nach einer Leistung.
             </p>
           </div>
@@ -104,11 +113,16 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                 : "Nach dem Gespräch wählt die Praxis Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und die weiteren Möglichkeiten mit Eigenanteil."}
             </p>
             <ul className="mt-6 border-t border-tinte">
-              {items.map((it) => (
-                <li key={it.key} className="border-b border-linie py-4">
-                  <p className="d-f">{it.where}</p>
-                  <p className="d-g font-semibold">{it.title}</p>
-                  <p className="d-k mt-1 text-tinte-2">{it.options.map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`).join(" · ")}</p>
+              {anlaesse.map((g) => (
+                <li key={g.key} className="border-b border-linie py-4">
+                  <p className="d-f">{g.where}</p>
+                  <p className="d-g font-semibold">{g.title}</p>
+                  <p className="d-k mt-1 text-tinte-2">
+                    {g.items
+                      .flatMap((it) => it.options)
+                      .map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`)
+                      .join(" · ")}
+                  </p>
                 </li>
               ))}
             </ul>
@@ -128,34 +142,36 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               <p className="d-f">{name} am Markt</p>
               <p className="d-g mt-1 font-semibold">Hallo {vorname}, hier ist Ihr Vorschlag</p>
               <div className="mt-4 space-y-6">
-                {items.map((it) => {
-                  const cur = chosenOption(it, choices);
-                  return (
-                    <div key={it.key}>
-                      <p className="d-k font-semibold">{it.title}</p>
-                      <div className="mt-2 border-t border-linie">
-                        {it.options.map((o) => {
-                          const an = cur?.id === o.id;
-                          return (
-                            <button
-                              key={o.id}
-                              type="button"
-                              onClick={() => setChoices({ ...choices, [it.key]: o.id })}
-                              aria-pressed={an}
-                              className={`d-k flex min-h-[44px] w-full items-start justify-between gap-3 border-b py-2 text-left transition-colors ${an ? "border-brand-700 font-semibold text-brand-700" : "border-linie text-tinte hover:text-brand-700"}`}
-                            >
-                              <span className={istKasse(o.type) ? "d-kasse" : undefined}>
-                                {an && <span aria-hidden="true">✓ </span>}
-                                {o.name}
-                              </span>
-                              <span className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
+                {anlaesse.map((g) => (
+                  <div key={g.key}>
+                    <p className="d-k font-semibold">{g.title}</p>
+                    {g.items.map((it) => {
+                      const cur = chosenOption(it, choices);
+                      return (
+                        <div key={it.key} className="mt-2 border-t border-linie">
+                          {it.options.map((o) => {
+                            const an = cur?.id === o.id;
+                            return (
+                              <button
+                                key={o.id}
+                                type="button"
+                                onClick={() => setChoices({ ...choices, [it.key]: o.id })}
+                                aria-pressed={an}
+                                className={`d-k flex min-h-[44px] w-full items-start justify-between gap-3 border-b py-2 text-left transition-colors ${an ? "border-brand-700 font-semibold text-brand-700" : "border-linie text-tinte hover:text-brand-700"}`}
+                              >
+                                <span className={istKasse(o.type) ? "d-kasse" : undefined}>
+                                  {an && <span aria-hidden="true">✓ </span>}
+                                  {o.name}
+                                </span>
+                                <span className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
               <button type="button" onClick={() => setRecOpen(!recOpen)} aria-expanded={recOpen} className="j-link d-k mt-4 inline-flex min-h-[44px] items-center text-tinte">
                 Was zahlt die Kasse ganz?
@@ -227,7 +243,8 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
         </div>
       </Teil>
 
-      {/* 4. Auf Papier: Kosteninformation und Vereinbarung zum Unterschreiben als Muster-Blätter (A4), nur erfundene Daten. */}
+      {/* 4. Auf Papier: Kosteninformation und Vereinbarung zum Unterschreiben als Muster-Blätter, nur erfundene Daten. Das A4-Format
+          erst ab 1024 px, wenn beide nebeneinander stehen; darunter so hoch wie ihr Inhalt, sonst wären sie großenteils leer. */}
       <section className="d-teil scroll-mt-6" aria-labelledby="v4" data-testid="vorschau-papier">
         <div className="d-satz">
           <div className="d-text">
@@ -239,7 +256,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
           </div>
           <div className="d-tisch d-breit mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {/* Blatt A: Kosteninformation */}
-            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:aspect-[210/297] sm:p-8" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
+            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:p-8 lg:aspect-[210/297]" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
               <p className="d-k font-semibold text-brand-700">{blaetter.kosteninfo.praxis}</p>
               <h3 className="d-t2 mt-2">{blaetter.kosteninfo.titel}</h3>
               <p className="d-f mt-1">{blaetter.kosteninfo.kopf}</p>
@@ -266,7 +283,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
             </article>
 
             {/* Blatt B: Vereinbarung zum Unterschreiben */}
-            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:aspect-[210/297] sm:p-8" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
+            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:p-8 lg:aspect-[210/297]" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
               <p className="d-k font-semibold text-brand-700">{blaetter.vereinbarung.praxis}</p>
               <h3 className="d-t2 mt-2">{blaetter.vereinbarung.titel}</h3>
               <p className="d-f mt-1">{blaetter.vereinbarung.kopf}</p>

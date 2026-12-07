@@ -12,6 +12,7 @@ export function KassenSockel({
   kasseZeigen = true,
   className = "",
   schrift = "text-xs",
+  eckig = false,
 }: {
   kasse: number;
   eigen: number;
@@ -21,18 +22,23 @@ export function KassenSockel({
   className?: string;
   /** Schriftklasse der Beträge darunter; die Website setzt mindestens 13 px („d-f“). */
   schrift?: string;
+  /** Website („Das Blatt“): ohne Rundung, Farben aus Papier und Tinte. App und Portal bleiben, wie sie sind. */
+  eckig?: boolean;
 }) {
   const kasse = kasseZeigen ? kasseWert : 0;
   const total = Math.max(kasse + eigen, 1);
+  const r = eckig
+    ? { leiste: "bg-papier-2", links: "", rechts: "", allein: "", punkt: "", text: "text-tinte-2", betrag: "text-tinte" }
+    : { leiste: "rounded-full bg-slate-100", links: "rounded-l-full", rechts: "rounded-r-full", allein: "rounded-l-full", punkt: "rounded-full", text: "text-slate-600", betrag: "text-slate-900" };
   return (
     <div className={className} data-testid="kassen-sockel">
-      <div className="flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
-        {kasse > 0 && <span className="h-full rounded-l-full bg-salbei-500" style={{ width: `${(kasse / total) * 100}%` }} />}
-        {eigen > 0 && <span className={`h-full bg-brand-600 ${kasse > 0 ? "" : "rounded-l-full"} rounded-r-full`} style={{ width: `${(eigen / total) * 100}%` }} />}
+      <div className={`flex h-3 w-full gap-[2px] overflow-hidden ${r.leiste}`} aria-hidden="true">
+        {kasse > 0 && <span className={`h-full bg-salbei-500 ${r.links}`} style={{ width: `${(kasse / total) * 100}%` }} />}
+        {eigen > 0 && <span className={`h-full bg-brand-600 ${kasse > 0 ? "" : r.allein} ${r.rechts}`} style={{ width: `${(eigen / total) * 100}%` }} />}
       </div>
       <div className={`mt-1.5 flex justify-between gap-3 ${schrift}`}>
-        {kasseZeigen && <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2 rounded-full bg-salbei-500" />{labels.kasse} <b className="tabular-nums text-slate-900">{eur(kasse)}</b></span>}
-        <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2 rounded-full bg-brand-600" />{labels.eigen} <b className="tabular-nums text-slate-900">{eur(eigen)}</b></span>
+        {kasseZeigen && <span className={`flex items-center gap-1.5 ${r.text}`}><span className={`h-2 w-2 bg-salbei-500 ${r.punkt}`} />{labels.kasse} <b className={`tabular-nums ${r.betrag}`}>{eur(kasse)}</b></span>}
+        <span className={`flex items-center gap-1.5 ${r.text}`}><span className={`h-2 w-2 bg-brand-600 ${r.punkt}`} />{labels.eigen} <b className={`tabular-nums ${r.betrag}`}>{eur(eigen)}</b></span>
       </div>
     </div>
   );
