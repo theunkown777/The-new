@@ -9,6 +9,7 @@ import { pruefLage, pruefungNoetigAntwort } from "@/lib/portalPruefungServer";
 
 import { anschluss } from "@/lib/anschluss";
 import { RATEN_ANGEHALTEN } from "@/lib/installments";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 const schema = z.object({
   invoiceId: z.string().min(1).max(40),
   action: z.enum(["gezahlt", "raten", "lastschrift"]),
@@ -39,6 +40,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
   if (!patient || !patient.portalExpiresAt || patient.portalExpiresAt < new Date()) {
     return NextResponse.json({ error: "Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis." }, { status: 404 });
   }
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "rechnungen");
+  if (modulAus) return modulAus;
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben" }, { status: 400 });
 

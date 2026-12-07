@@ -10,6 +10,7 @@ import { isDental } from "@/lib/specialties";
 import { modelleFuerFach } from "@/lib/modelle/fach";
 import { PROPOSAL_STATUS_LABELS } from "@/lib/proposals";
 import { formatCent, invoiceView } from "@/lib/invoices";
+import { modulAn, moduleSet } from "@/lib/module";
 import { MAX_JE_GRUPPE, aktionenSuchen, nachRang, patientBedingung, patientRang, seitenSuchen, suchbegriffe, sucheLangGenug, type Treffer } from "@/lib/suche";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +39,10 @@ export async function GET(req: Request) {
 
   const [rechte, practice] = await Promise.all([
     menueRechteVon(session.user.id, practiceId),
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
   ]);
+  // Zusatzmodule (lib/module.ts): Rechnungen nur mit Recht UND Modul; Seiten und Aktionen nur, wenn sie an sind.
+  const module = moduleSet(practice);
   const P = fachprofil(practice?.specialty).person;
 
   const bedingung = patientBedingung(b) as { AND: Prisma.PatientWhereInput[] } | null;
@@ -63,7 +66,7 @@ export async function GET(req: Request) {
           select: { id: true, status: true, createdAt: true, patient: { select: { firstName: true, lastName: true } } },
         })
       : [],
-    rechte.zahlungen && (bedingung || nummer)
+    rechte.zahlungen && modulAn(module, "rechnungen") && (bedingung || nummer)
       ? prisma.invoice.findMany({
           where: {
             practiceId,
@@ -89,7 +92,7 @@ export async function GET(req: Request) {
       href: `/patients/${p.id}`,
       patientId: p.id,
     })),
-    ...aktionenSuchen(b.text, besteP.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })), P.sg),
+    ...aktionenSuchen(b.text, besteP.map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}` })), P.sg, MAX_JE_GRUPPE, module),
     ...vorschlaege.map((v): Treffer => ({
       id: `vorschlag-${v.id}`,
       gruppe: "vorschlaege",
@@ -106,6 +109,7 @@ export async function GET(req: Request) {
     })),
     ...seitenSuchen(b.text, {
       rechte,
+      module,
       zahn: isDental(practice?.specialty),
       gebiss: modelleFuerFach(practice?.specialty).modelle.includes("gebiss"),
       personPl: P.pl,

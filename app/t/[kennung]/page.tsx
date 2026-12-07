@@ -8,6 +8,7 @@ import { praxisKennzeichen } from "@/lib/praxisKennung";
 import { PraxisKennzeile, PraxisStreifen } from "@/components/PraxisKennung";
 import { einrichtungWoerter, fuerNeue } from "@/lib/fachWoerter";
 import { fachText } from "@/lib/fachText";
+import { modulAn } from "@/lib/module";
 
 export const dynamic = "force-dynamic";
 // Nicht in Suchmaschinen: Die Seite gehört auf die Website der Praxis, nicht in Trefferlisten.
@@ -17,7 +18,9 @@ export const metadata: Metadata = { title: "Termin online anfragen", robots: { i
 // laufen (next.config.js). Die Kennung im Pfad ist zufällig; ohne sie ist keine Praxis auffindbar.
 export default async function NeupatientSeite(props: { params: Promise<{ kennung: string }> }) {
   const params = await props.params;
-  const praxis = await praxisZurKennung(params.kennung);
+  // Modul „termine“ aus: wie eine unbekannte Kennung.
+  const gefunden = await praxisZurKennung(params.kennung);
+  const praxis = gefunden && modulAn(gefunden, "termine") ? gefunden : null;
   const l = praxis ? await oeffentlicheLage(praxis.id) : null;
   if (!praxis || !l) {
     return (

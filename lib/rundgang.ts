@@ -8,6 +8,7 @@
 // Patienten schickt. Die räumlichen Modelle kommen nicht vor (docs/GESTALTUNG.md).
 
 import { PILOT_KURZ, PILOT_ZIEL, PLANS, PRICE_SHORT, SETUP_EUR, VAT_NOTE, eur } from "@/lib/pricing";
+import { pfadAn, type ModulQuelle } from "@/lib/module";
 
 /**
  * Eintrag im Sitzungsspeicher der Website. Er wird nur geschrieben, wenn jemand bei der Einladung „Nein danke“ wählt
@@ -99,15 +100,12 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     anker: ["fuer-patienten"],
     titel: "Für Patienten und den Praxisalltag",
     text: [
-      "Für Patienten gibt es Termine ohne Telefon und eine digitale Anamnese vor dem Besuch. Alles, was Patienten schicken, steht für die Praxis in einem Eingang.",
+      "Für Patienten gibt es eine digitale Anamnese vor dem Besuch. Alles, was Patienten schicken, steht für die Praxis in einem Eingang.",
       "Nachrichten an Patienten gehen nur raus, wenn jemand in der Praxis sie auslöst. Von selbst verschickt Sorrida nichts an Patienten.",
       "In der App der Praxis gibt es außerdem:",
     ],
     punkte: [
-      "Termine mit Online-Buchung und Warteliste, dazu die Liste „Vorsorge fällig“",
-      "Praxismanager mit den Aufgaben des Tages",
-      "Zahlungen: Rechnung, GiroCode, Raten, Lastschrift, Bankabgleich und DATEV-Export",
-      "Analyse mit Vergleich zum Zeitraum davor, ohne Wertung",
+      "Zusatzmodule wie Termine oder Rechnungen. Im Pilot sind sie ausgeblendet; wir schalten sie nur nach Absprache ein.",
       "Empfang am Tablet im Wartezimmer",
       "Berichte aus der Akte, auf Wunsch per Diktat, und eine Abrechnungsprüfung: Sie zeigt, was in den letzten zwölf Monaten nicht abgerechnet oder fehlerhaft erfasst wurde.",
       `Patientenliste aus der bisherigen Software einlesen. Im Paket „${PLANS[2].name}“ mehrere Standorte mit Terminen und Auslastung je Standort.`,
@@ -292,6 +290,8 @@ export const RUNDGANG_APP: AppStation[] = [
 
 export interface AppKontext {
   rechte: { zahlungen: boolean; analyse: boolean; einstellungen: boolean };
+  /** Eingeschaltete Module (lib/module.ts). Ohne Angabe: alle Stationen wie bisher. */
+  module?: ModulQuelle;
   /** „Patienten“, „Klienten“ … (lib/fachprofile.ts) */
   personPl: string;
   /** „Behandlung“, „Versorgung“ … (lib/fachprofile.ts, abschlussWort) */
@@ -314,7 +314,7 @@ const einsetzen = (t: string, k: AppKontext) =>
 
 /** Stationen für dieses Konto: nach Rechten gefiltert, Platzhalter ersetzt. */
 export function appStationen(k: AppKontext): AppStationFertig[] {
-  return RUNDGANG_APP.filter((s) => !s.recht || k.rechte[s.recht]).map((s) => {
+  return RUNDGANG_APP.filter((s) => (!s.recht || k.rechte[s.recht]) && (k.module === undefined || pfadAn(k.module, s.pfad))).map((s) => {
     const fassung = !k.rechte.einstellungen && s.ohneEinstellungen ? s.ohneEinstellungen : s;
     return { id: s.id, pfad: s.pfad, titel: einsetzen(fassung.titel, k), text: fassung.text.map((t) => einsetzen(t, k)) };
   });

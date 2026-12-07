@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KI_ANTWORT_HINWEIS } from "@/lib/kiHilfen";
 import { menueRechte } from "@/lib/rollen";
+import { ALLE_ZUSATZMODULE } from "@/lib/module";
 
 afterEach(() => {
   for (const m of ["next-auth", "@/lib/auth", "@/lib/prisma", "@/lib/audit", "@/lib/rateLimit", "@/lib/permissions", "@/lib/anthropic"]) vi.doUnmock(m);
@@ -12,10 +13,10 @@ afterEach(() => {
 
 type Patient = { firstName: string; lastName: string };
 
-async function laden(o: { kiHilfen?: boolean; verfuegbar?: boolean; antwort?: string; patienten?: Patient[]; rolle?: "admin" | "staff" | "behandler"; sitzung?: boolean }) {
+async function laden(o: { kiHilfen?: boolean; verfuegbar?: boolean; antwort?: string; patienten?: Patient[]; rolle?: "admin" | "staff" | "behandler"; sitzung?: boolean; zusatzmodule?: string[] }) {
   vi.resetModules();
   const create = vi.fn(async (_p: unknown, _o?: unknown) => ({ content: [{ type: "text", text: o.antwort ?? '{"passt":true,"antwort":"So geht es.","quellen":["H1"]}' }], stop_reason: "end_turn" }));
-  const findUnique = vi.fn(async (_a: unknown) => ({ kiHilfen: o.kiHilfen ?? true, isDemo: false, specialty: "allgemein" }));
+  const findUnique = vi.fn(async (_a: unknown) => ({ kiHilfen: o.kiHilfen ?? true, isDemo: false, specialty: "allgemein", zusatzmodule: o.zusatzmodule ?? [...ALLE_ZUSATZMODULE] }));
   // Nachbildung von distinct: je Feld (Vor- oder Nachname) jeder Wert nur einmal, wie in der Datenbank.
   const findMany = vi.fn(async (a: { where: { practiceId: string; OR: unknown[] }; distinct?: ("firstName" | "lastName")[]; take?: number }) => {
     const feld = a.distinct?.[0];
@@ -121,6 +122,15 @@ describe("POST /api/ki/hilfe", () => {
     expect(behandler.gesendet()).not.toContain("Buchungsstapel");
     expect(admin.gesendet().length).toBeGreaterThan(behandler.gesendet().length);
     expect(admin.create.mock.calls[0][1]).toEqual({ timeout: 20_000, maxRetries: 1 });
+  });
+  it("Grundlage folgt den Modulen: im Pilot ohne DATEV, mit dem Modul Rechnungen dabei", async () => {
+    const pilot = await laden({ rolle: "admin", zusatzmodule: [] });
+    await pilot.fragen({ frage: "Wie exportiere ich für den Steuerberater?" });
+    expect(pilot.gesendet()).not.toContain("Buchungsstapel");
+    expect(pilot.gesendet()).toContain("Vorschl");
+    const mit = await laden({ rolle: "admin", zusatzmodule: ["rechnungen"] });
+    await mit.fragen({ frage: "Wie exportiere ich für den Steuerberater?" });
+    expect(mit.gesendet()).toContain("DATEV");
   });
   it("Quellen werden zu Einträgen der Sammlung; das Protokoll nennt nur die Zahl", async () => {
     const t = await laden({ antwort: '{"passt":true,"antwort":"Öffnen Sie Vorschläge.","quellen":["H1"]}' });

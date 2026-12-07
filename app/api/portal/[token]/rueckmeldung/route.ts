@@ -5,6 +5,7 @@ import { portalPatient } from "@/lib/portalAuth";
 import { fensterAb, gepruefterGoogleLink, rueckmeldungSchema } from "@/lib/rueckmeldung";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 export const dynamic = "force-dynamic";
 const KOPF = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
 
@@ -17,6 +18,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
   if (!(await consumeAttempt(`portal-rueckmeldung:${ip}`, 20, 60 * 60 * 1000))) return NextResponse.json({ error: "Zu viele Anfragen. Bitte später erneut versuchen." }, { status: 429, headers: KOPF });
   const patient = await portalPatient(params.token);
   if (!patient) return NextResponse.json({ error: "Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis." }, { status: 404, headers: KOPF });
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "rueckmeldung");
+  if (modulAus) return modulAus;
   const parsed = rueckmeldungSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Angaben" }, { status: 400, headers: KOPF });
 

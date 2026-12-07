@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { isDental } from "@/lib/specialties";
 import { fachWoerter } from "@/lib/fachprofile";
+import { modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
 // Erste Schritte für eine neue Praxis: steht oben auf der Übersicht, bis alles erledigt ist.
@@ -11,7 +12,7 @@ export async function Einrichtung({ practiceId, isAdmin }: { practiceId: string;
   if (!isAdmin) return null;
   const practice = await prisma.practice.findUnique({
     where: { id: practiceId },
-    select: { isDemo: true, specialty: true, iban: true, proposalPrices: true, medPrices: true, customOffers: true, ausgangswert: true },
+    select: { isDemo: true, specialty: true, iban: true, proposalPrices: true, medPrices: true, customOffers: true, ausgangswert: true, zusatzmodule: true },
   });
   if (!practice || practice.isDemo) return null;
   const dental = isDental(practice.specialty);
@@ -32,7 +33,8 @@ export async function Einrichtung({ practiceId, isAdmin }: { practiceId: string;
       href: dental ? "/settings/proposals" : "/settings/fachgebiet",
       fertig: dental ? practice.proposalPrices != null : practice.medPrices != null || practice.customOffers != null,
     },
-    { id: "bank", text: "Bankverbindung hinterlegen", hilfe: `Für den GiroCode: ${w.personen} zahlen direkt auf Ihr Konto.`, href: "/zahlungen#konto", fertig: !!practice.iban },
+    // Bankverbindung nur mit dem Modul Rechnungen (lib/module.ts); im Pilot ist es aus.
+    ...(modulAn(practice, "rechnungen") ? [{ id: "bank", text: "Bankverbindung hinterlegen", hilfe: `Für den GiroCode: ${w.personen} zahlen direkt auf Ihr Konto.`, href: "/zahlungen#konto", fertig: !!practice.iban }] : []),
     { id: "team", text: "Team einladen", hilfe: "Empfang und Behandelnde mit eigenem Zugang.", href: "/settings/team", fertig: nutzer > 1 || einladungen > 0 },
     { id: "pvs", text: ft("Praxissoftware anbinden (optional)"), hilfe: "Sorrida öffnet sich dann mit der Akte, die Sie dort gewählt haben.", href: "/settings/connector", fertig: connector > 0 },
     { id: "ausgang", text: "Ausgangswerte schätzen (3 Zahlen)", hilfe: "Damit Sie später sehen, was Sorrida verändert hat.", href: "/analyse/wirkung", fertig: practice.ausgangswert != null },

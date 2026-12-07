@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { Hinweis } from "@/components/Hinweis";
 import { getServerSession } from "next-auth";
@@ -13,6 +14,7 @@ export const metadata = { title: "Rückmeldung nach dem Termin" };
 
 // Eine Frage nach dem Termin im Patientenportal und der Link für den neutralen Bewertungs-Hinweis (lib/rueckmeldung.ts).
 export default async function RueckmeldungEinstellungen() {
+  await nurMitModul("rueckmeldung");
   const ft = await praxisText();
   await nurMitEinstellungen();
   const session = await getServerSession(authOptions);

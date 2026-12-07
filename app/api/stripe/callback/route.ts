@@ -2,11 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
 import { STRIPE_CONNECT, connectStatePruefen, onlineZahlungStatus, stripeForm } from "@/lib/onlineZahlung";
+import { modulFehlt } from "@/lib/moduleServer";
 
 // Rückkehr von Stripe: Code gegen die Konto-ID tauschen und an der Praxis speichern.
 export async function GET(req: Request) {
   const { session, error } = await requireAdmin();
   if (error) return error;
+  const modulAus = await modulFehlt(session.user.practiceId, "rechnungen");
+  if (modulAus) return modulAus;
   const url = new URL(req.url);
   const base = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? url.origin;
   const zurueck = (s: string) => NextResponse.redirect(`${base}/zahlungen?stripe=${s}`);

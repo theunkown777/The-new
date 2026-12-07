@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  G_FRIST_MS, KUERZEL, KUERZEL_START, MAX_JE_GRUPPE, SEITEN, aktionenSuchen, geburtsdatumLesen, gruppieren, istEingabefeld, kuerzelSchritt, nachRang, naechsterIndex, norm,
+  G_FRIST_MS, KUERZEL, KUERZEL_START, kuerzelFuer, MAX_JE_GRUPPE, SEITEN, aktionenSuchen, geburtsdatumLesen, gruppieren, istEingabefeld, kuerzelSchritt, nachRang, naechsterIndex, norm,
   patientBedingung, patientRang, seitenRang, seitenSuchen, sichtbareSeiten, startAktionen, suchbegriffe, sucheLangGenug, trefferRang, zuletztMerken, type SeitenKontext, type Treffer,
 } from "@/lib/suche";
 import { menueRechte } from "@/lib/rollen";
+import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "@/lib/module";
 
-const admin: SeitenKontext = { rechte: menueRechte("admin"), zahn: true, personPl: "Patienten", abschluss: "Behandlung" };
+// Alte Fälle mit allen Modulen (lib/module.ts); der Pilot (nur Kern) steht unten eigens.
+const admin: SeitenKontext = { rechte: menueRechte("admin"), module: ALLE_ZUSATZMODULE, zahn: true, personPl: "Patienten", abschluss: "Behandlung" };
 const behandler: SeitenKontext = { rechte: menueRechte("behandler"), zahn: false, personPl: "Kunden", abschluss: "Versorgung" };
 
 describe("norm und trefferRang", () => {
@@ -35,6 +37,31 @@ describe("Filter der Seitenliste", () => {
     expect(seitenSuchen("Diktat", admin)[0]).toMatchObject({ href: "/settings/security", titel: "Sicherheit", unter: "Einstellungen" });
     expect(seitenSuchen("2fa", admin)[0].href).toBe("/settings/security");
     expect(seitenSuchen("csv", admin)[0].href).toBe("/patients/import");
+  });
+  it("DATEV → Zahlungen nur mit dem Modul Rechnungen; im Pilot (nur Kern) fehlen Zusatzmodule", () => {
+    const pilot = { ...admin, module: PILOT_STANDARD };
+    expect(seitenSuchen("DATEV", pilot)).toEqual([]);
+    expect(seitenSuchen("DATEV", { ...admin, module: ["kern", "rechnungen"] })[0].href).toBe("/zahlungen");
+    const pfade = sichtbareSeiten(pilot).map((s) => s.href);
+    for (const h of ["/termine", "/zahlungen", "/vorsorge", "/praxismanager", "/mein-bereich", "/analyse", "/abrechnung", "/settings/termine", "/settings/standorte"]) expect(pfade, h).not.toContain(h);
+    // Kern bleibt: Wirkungsbericht, Abrechnungsprüfung, Leistungsverzeichnis.
+    for (const h of ["/analyse/wirkung", "/abrechnungspruefung", "/leistungsverzeichnis", "/patients"]) expect(pfade, h).toContain(h);
+    // Ohne Angabe der Module wie bisher.
+    expect(seitenSuchen("DATEV", { ...admin, module: undefined })[0].href).toBe("/zahlungen");
+  });
+  it("Aktionen und Kürzel folgen den Modulen", () => {
+    expect(startAktionen("Patient", PILOT_STANDARD).map((a) => a.href)).not.toContain("/termine");
+    expect(startAktionen("Patient", ALLE_ZUSATZMODULE).map((a) => a.href)).toContain("/termine");
+    expect(aktionenSuchen("termin", [], "Patient", MAX_JE_GRUPPE, PILOT_STANDARD)).toEqual([]);
+    const pilotKuerzel = kuerzelFuer(PILOT_STANDARD);
+    expect(pilotKuerzel.filter((k) => k.ziel).map((k) => k.tasten.join(" "))).toEqual(["g h", "g p", "g e", "g v", "n"]);
+    expect(kuerzelFuer(ALLE_ZUSATZMODULE)).toEqual(KUERZEL);
+    // „g t“ führt im Pilot nirgends hin.
+    let z = KUERZEL_START;
+    z = kuerzelSchritt(z, { key: "g" }, 1000, pilotKuerzel).zustand;
+    expect(kuerzelSchritt(z, { key: "t" }, 1100, pilotKuerzel).ergebnis).toBeNull();
+    z = kuerzelSchritt(KUERZEL_START, { key: "g" }, 1000, KUERZEL).zustand;
+    expect(kuerzelSchritt(z, { key: "t" }, 1100, KUERZEL).ergebnis).toEqual({ art: "ziel", href: "/termine" });
   });
   it("stellt den Titel-Treffer vor den Stichwort-Treffer", () => {
     const t = seitenSuchen("termine", admin).map((x) => x.href);

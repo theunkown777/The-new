@@ -7,6 +7,7 @@ import {
 } from "./rundgang";
 import { gastzugangOffen, istInfoSeite } from "./vorschau";
 import { PILOT_ZIEL } from "./pricing";
+import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "./module";
 
 const lesen = (datei: string) => readFileSync(datei, "utf8");
 
@@ -40,8 +41,8 @@ const startseite = () => [
   lesen("components/start/JournalKopf.tsx").split("export function JournalRahmen")[0],
 ];
 
-const ALLE_RECHTE: AppKontext = { rechte: { zahlungen: true, analyse: true, einstellungen: true }, personPl: "Patienten", abschluss: "Behandlung" };
-const KEINE_RECHTE: AppKontext = { rechte: { zahlungen: false, analyse: false, einstellungen: false }, personPl: "Klienten", abschluss: "Versorgung" };
+const ALLE_RECHTE: AppKontext = { rechte: { zahlungen: true, analyse: true, einstellungen: true }, module: ALLE_ZUSATZMODULE, personPl: "Patienten", abschluss: "Behandlung" };
+const KEINE_RECHTE: AppKontext = { rechte: { zahlungen: false, analyse: false, einstellungen: false }, module: ALLE_ZUSATZMODULE, personPl: "Klienten", abschluss: "Versorgung" };
 
 /** Alle Texte beider Rundgänge, auch die Fassung ohne Einstellungen. */
 function alleTexte(): string[] {
@@ -191,6 +192,19 @@ describe("Rundgang in der App", () => {
     const nurZahlungen = appStationen({ ...KEINE_RECHTE, rechte: { zahlungen: true, analyse: false, einstellungen: false } });
     expect(nurZahlungen.map((s) => s.pfad)).toContain("/zahlungen");
     expect(nurZahlungen.map((s) => s.pfad)).not.toContain("/analyse");
+  });
+
+  it("folgt den Modulen: im Pilot (nur Kern) fehlen Termine, Zahlungen und Analyse", () => {
+    const kern = appStationen({ ...ALLE_RECHTE, module: PILOT_STANDARD });
+    const pfade = kern.map((s) => s.pfad);
+    for (const p of ["/termine", "/zahlungen", "/analyse"]) expect(pfade, p).not.toContain(p);
+    expect(pfade).toEqual(["/dashboard", "/eingang", "/patients", "/abschluss/new", "/proposals", "/settings", "/hilfe-praxis"]);
+    // Nur Termine an: die Station Termine kommt dazu, Zahlungen bleibt aus.
+    const mitTerminen = appStationen({ ...ALLE_RECHTE, module: ["kern", "termine"] }).map((s) => s.pfad);
+    expect(mitTerminen).toContain("/termine");
+    expect(mitTerminen).not.toContain("/zahlungen");
+    // Ohne Angabe der Module bleibt alles wie bisher.
+    expect(appStationen({ ...ALLE_RECHTE, module: undefined })).toHaveLength(10);
   });
 
   it("die Rechte kommen aus menueRechte und dieselben Rechte steuern das Menü", () => {

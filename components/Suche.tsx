@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  KUERZEL, KUERZEL_START, MIN_ZEICHEN, gruppenTitel, gruppieren, istEingabefeld, kuerzelSchritt, naechsterIndex, startAktionen, zuletztMerken, type KuerzelZustand, type Treffer,
+  KUERZEL_START, kuerzelFuer, MIN_ZEICHEN, gruppenTitel, gruppieren, istEingabefeld, kuerzelSchritt, naechsterIndex, startAktionen, zuletztMerken, type KuerzelZustand, type Treffer,
 } from "@/lib/suche";
+import type { Modul } from "@/lib/module";
 import { APP_RUNDGANG_START } from "@/lib/rundgang";
 
 // Suche über alles (Strg+K / ⌘K) und Tastenkürzel für die ganze App.
@@ -61,7 +62,7 @@ function fokusFalle(e: React.KeyboardEvent, box: HTMLElement | null) {
   }
 }
 
-export function Suche({ personPl = "Patienten", personSg = "Patient" }: { personPl?: string; personSg?: string }) {
+export function Suche({ personPl = "Patienten", personSg = "Patient", module }: { personPl?: string; personSg?: string; /** Eingeschaltete Module (lib/module.ts) */ module?: Modul[] }) {
   const router = useRouter();
   const uid = useId();
   const [offen, setOffen] = useState(false);
@@ -104,7 +105,8 @@ export function Suche({ personPl = "Patienten", personSg = "Patient" }: { person
   }, []);
 
   // Was ohne Suchwort gezeigt wird: zuletzt geöffnete Patienten und Grundaktionen.
-  const leerListe = useMemo<Treffer[]>(() => [...zuletzt, ...startAktionen(personSg)], [zuletzt, personSg]);
+  const leerListe = useMemo<Treffer[]>(() => [...zuletzt, ...startAktionen(personSg, module)], [zuletzt, personSg, module]);
+  const kuerzelListe = useMemo(() => kuerzelFuer(module), [module]);
   const sucht = q.trim().length >= MIN_ZEICHEN;
   const gruppen = useMemo(() => (sucht ? gruppieren(treffer) : []), [sucht, treffer]);
   const flach = useMemo(() => (sucht ? gruppen.flatMap((g) => g.treffer) : leerListe), [sucht, gruppen, leerListe]);
@@ -117,7 +119,7 @@ export function Suche({ personPl = "Patienten", personSg = "Patient" }: { person
       const ziel = e.target as HTMLElement | null;
       // In einem offenen Dialog (auch fremden) gelten nur Strg+K und Esc.
       const imDialog = z.offen || z.hilfe || !!ziel?.closest?.('[aria-modal="true"]');
-      const r = kuerzelSchritt(kuerzel.current, { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, imEingabefeld: imDialog || istEingabefeld(ziel) }, Date.now());
+      const r = kuerzelSchritt(kuerzel.current, { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, imEingabefeld: imDialog || istEingabefeld(ziel) }, Date.now(), kuerzelListe);
       kuerzel.current = r.zustand;
       if (!r.ergebnis) return;
       e.preventDefault();
@@ -137,7 +139,7 @@ export function Suche({ personPl = "Patienten", personSg = "Patient" }: { person
       window.removeEventListener("keydown", taste);
       window.removeEventListener(OEFFNEN, oeffnen);
     };
-  }, [oeffnen, schliessen, router]);
+  }, [oeffnen, schliessen, router, kuerzelListe]);
 
   // Beim Öffnen: Fokus ins Feld, Seite dahinter nicht scrollen.
   useEffect(() => {
@@ -371,7 +373,7 @@ export function Suche({ personPl = "Patienten", personSg = "Patient" }: { person
             </div>
             <p className="mt-1 text-sm text-slate-600">Die Kürzel gelten überall in Sorrida, außer während Sie in ein Feld schreiben. Bei „g“ drücken Sie die Tasten nacheinander.</p>
             <dl className="mt-4 divide-y divide-slate-100 text-sm">
-              {KUERZEL.map((k) => (
+              {kuerzelListe.map((k) => (
                 <div key={k.tasten.join("+")} className="flex items-center justify-between gap-4 py-2">
                   <dt className="text-slate-800">{k.text === "Patienten" ? personPl : k.text}</dt>
                   <dd className="flex shrink-0 items-center gap-1">

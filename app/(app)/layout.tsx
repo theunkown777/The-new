@@ -33,6 +33,8 @@ import { appStationen } from "@/lib/rundgang";
 import { gebuehrenwerkeFuer } from "@/lib/abrechnungsarten";
 import { FachKontext } from "@/components/FachKontext";
 import { appTextFuer } from "@/lib/fachText";
+import { moduleSet } from "@/lib/module";
+import { menuePunkte, punkteFuer } from "@/lib/menue";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -40,22 +42,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const currentUser = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { emailVerifiedAt: true, role: true, totpEnabled: true, practice: { select: { isDemo: true, demoExpiresAt: true, specialty: true, require2faAll: true, kiHilfen: true } } },
+    select: { emailVerifiedAt: true, role: true, totpEnabled: true, practice: { select: { isDemo: true, demoExpiresAt: true, specialty: true, require2faAll: true, kiHilfen: true, nurTestdaten: true, zusatzmodule: true } } },
   });
   const demo = currentUser?.practice.isDemo ? currentUser.practice.demoExpiresAt : null;
   // Berichte (KI, BEMA/GOZ) gibt es bisher nur für Zahnarztpraxen.
   const dental = isDental(currentUser?.practice.specialty);
-  // Andere Fächer: Der Menüpunkt erscheint, sobald es einen Bericht gibt (z. B. „Bericht an die überweisende Praxis“
-  // aus „Behandlung abschließen“). Ohne Bericht bleibt das Menü kurz.
-  const berichte = dental || (await prisma.report.findFirst({ where: { practiceId: session.user.practiceId }, select: { id: true } }).catch(() => null)) !== null;
   const personen = fachprofil(currentUser?.practice.specialty).person.pl;
   const person = fachprofil(currentUser?.practice.specialty).person.sg;
   const team = await isSupportTeam(session.user.id);
   // Menü nach Rolle und Freigabe (lib/rollen.ts): Zahlungen, Analyse und Einstellungen der Praxis.
   const menue = await menueRechteVon(session.user.id, session.user.practiceId);
-  const analyse = menue.analyse;
+  // Zusatzmodule der Praxis (lib/module.ts): Der Kern ist immer an. Eine Menüliste für alle Navigationen (lib/menue.ts).
+  const module = moduleSet(currentUser?.practice);
+  const nav = menuePunkte({ module, rechte: menue, team, personPl: personen });
   // Rundgang durch die Hauptseiten (?rundgang=n), nach Rechten gefiltert (lib/rundgang.ts)
-  const rundgang = appStationen({ rechte: menue, personPl: personen, abschluss: abschlussWort(currentUser?.practice.specialty), zahn: dental, tabletOrt: tabletOrt(currentUser?.practice.specialty) });
+  const rundgang = appStationen({ rechte: menue, module, personPl: personen, abschluss: abschlussWort(currentUser?.practice.specialty), zahn: dental, tabletOrt: tabletOrt(currentUser?.practice.specialty) });
   const eingang = await eingangOffen(session.user.practiceId).catch(() => 0);
   // Ohne eingerichtete Zwei-Faktor-Anmeldung zeigt Sorrida bei Pflicht nur die
   // Einrichtung, keine Patientendaten.
@@ -93,7 +94,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </p>
         <EingangWaechter start={eingang} />
         {!sperre && <SucheKnopf />}
-        <SidebarNav eingang={eingang} dental={dental} berichte={berichte} team={team} analyse={analyse} zahlungen={menue.zahlungen} einstellungen={menue.einstellungen} personPl={personen} abschluss={abschlussWort(currentUser?.practice.specialty)} />
+        <SidebarNav gruppen={nav} eingang={eingang} />
         <div className="mt-auto border-t border-slate-200 pt-4 text-sm">
           <p className="truncate px-2 text-slate-700">{session.user.name}</p>
           <div className="px-2 pt-1">
@@ -113,20 +114,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
             {!sperre && <SucheKnopf variante="kopf" />}
             <nav className="auf-dunkel hidden shrink-0 items-center gap-5 text-sm text-brand-100 sm:flex" aria-label="Hauptnavigation">
-              <KopfLink href="/dashboard">Übersicht</KopfLink>
-              <KopfLink href="/eingang">Eingang{eingang > 0 ? ` (${eingang})` : ""}</KopfLink>
-              <KopfLink href="/patients">{personen}</KopfLink>
-              {berichte && <KopfLink href="/reports">Berichte</KopfLink>}
-              <KopfLink href="/proposals">Vorschläge</KopfLink>
-              {menue.zahlungen && <KopfLink href="/zahlungen">Zahlungen</KopfLink>}
-              {analyse && <KopfLink href="/analyse">Analyse</KopfLink>}
-              <KopfLink href="/settings">{menue.einstellungen ? "Einstellungen" : "Mein Konto"}</KopfLink>
+              {punkteFuer(nav, "kopf").map((p) => (
+                <KopfLink key={p.href} href={p.href}>{p.name}{p.href === "/eingang" && eingang > 0 ? ` (${eingang})` : ""}</KopfLink>
+              ))}
             </nav>
-            <MobileNav eingang={eingang} userName={session.user.name} dental={dental} berichte={berichte} team={team} analyse={analyse} zahlungen={menue.zahlungen} einstellungen={menue.einstellungen} personPl={personen} abschluss={abschlussWort(currentUser?.practice.specialty)} />
+            <MobileNav eingang={eingang} userName={session.user.name} punkte={punkteFuer(nav, "handy")} />
           </div>
         </header>
         {/* Suche über alles (Strg+K) und Tastenkürzel; ohne eingerichtete Pflicht-2FA nicht verfügbar */}
-        {!sperre && <Suche personPl={personen} personSg={person} />}
+        {!sperre && <Suche personPl={personen} personSg={person} module={[...module]} />}
         {demo && <DemoBanner expiresAt={demo} role={session.user.role} userName={session.user.name} personPl={personen} />}
         {demo && !sperre && <DemoFuehrung ueberblick={rundgang.length} />}
         {!demo && !currentUser?.emailVerifiedAt && <VerifyEmailBanner />}
@@ -154,7 +150,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Suspense>
         )}
         {/* Handy und Tablet: vier Ziele am unteren Rand; „Mehr“ öffnet das Menü aus der Kopfzeile. */}
-        {!sperre && <UntereLeiste eingang={eingang} personPl={personen} />}
+        {!sperre && <UntereLeiste eingang={eingang} punkte={punkteFuer(nav, "leiste")} />}
         {/* Frag Sorrida: schwebender Knopf unten rechts (nicht am Tablet im Wartezimmer, /empfang), und „Zeig mir wo“. */}
         {!sperre && (
           <FragSorrida
@@ -167,6 +163,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             person={person}
             abschluss={abschlussWort(currentUser?.practice.specialty)}
             gebuehrenrechner={gebuehrenwerkeFuer(currentUser?.practice.specialty).length > 0}
+            module={[...module]}
           />
         )}
         {!sperre && <HilfeZeiger />}

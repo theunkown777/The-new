@@ -22,15 +22,24 @@ import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { eingangOffen } from "@/lib/eingang";
 import { ungeoeffnetTun } from "@/lib/nachfassen";
 import { RundgangHinweis } from "@/components/RundgangHinweis";
+import { ZUSATZMODULE, istZusatzmodul, modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
-export default async function DashboardPage() {
+export default async function DashboardPage(props: { searchParams?: Promise<{ ausgeblendet?: string }> }) {
   const ft = await praxisText();
+  // Ausgeblendete Seite direkt aufgerufen (lib/moduleServer.ts nurMitModul): freundlicher Hinweis oben.
+  const ausgeblendetWert = (await props.searchParams)?.ausgeblendet;
+  const ausgeblendet = istZusatzmodul(ausgeblendetWert) ? ausgeblendetWert : null;
   const session = await getServerSession(authOptions);
   const practiceId = session!.user.practiceId;
 
   const unopenedSince = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true } });
+  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } });
+  // Zusatzmodule (lib/module.ts): Was aus ist, zeigt und lädt die Übersicht nicht.
+  const mitTerminen = modulAn(practice, "termine");
+  const mitRechnungen = modulAn(practice, "rechnungen");
+  const mitAnalyse = modulAn(practice, "analyse");
+  const mitManager = modulAn(practice, "praxismanager");
   // Arzt- und Therapiepraxen arbeiten ohne die zahnärztlichen KI-Berichte.
   const dental = isDental(practice?.specialty);
   const P = fachprofil(practice?.specialty).person;
@@ -83,10 +92,11 @@ export default async function DashboardPage() {
   ]);
   const monatsStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const standortRecht = await standortRechtVon(session!.user.id, practiceId);
+  const ohneTermine = { liste: [], heute: 0, auslastungHeute: 0, kapazitaetAngenommen: false, morgenUnbestaetigt: 0, ausfallquote: null };
   const [termine, darfUmsatz, bezahltMonat] = await Promise.all([
-    loadTermineHeute(practiceId, new Date(), standortRecht),
+    mitTerminen ? loadTermineHeute(practiceId, new Date(), standortRecht) : ohneTermine,
     canSeeAnalytics(session!.user.id),
-    prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: monatsStart } }, _sum: { amountCent: true } }),
+    mitRechnungen ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: monatsStart } }, _sum: { amountCent: true } }) : { _sum: { amountCent: 0 } },
   ]);
   // Vergleiche zum Zeitraum davor: nur Zahl und Richtung, keine Wertung (lib/analytics.ts).
   const jetzt = new Date();
@@ -95,12 +105,12 @@ export default async function DashboardPage() {
   // Vormonat bis zum gleichen Tag und zur gleichen Uhrzeit, höchstens bis zum Monatsende
   const vormonatBis = new Date(Math.min(vormonatStart.getTime() + (jetzt.getTime() - monatsStart.getTime()), monatsStart.getTime()));
   const [termineDavor, bezahltVormonat, bezahltWochen] = await Promise.all([
-    prisma.appointment.findMany({ where: { practiceId, ...terminFilter(standortRecht), start: { gte: new Date(jetzt.getTime() - 120 * TAG), lt: new Date(jetzt.getTime() - 60 * TAG) } }, select: { status: true } }),
-    // Geldbeträge lädt die Übersicht nur mit Freigabe für die Analyse.
-    darfUmsatz ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: vormonatStart, lt: vormonatBis } }, _sum: { amountCent: true } }) : null,
-    darfUmsatz ? prisma.invoice.findMany({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: new Date(jetzt.getTime() - 56 * TAG) } }, select: { paidAt: true, amountCent: true } }) : [],
+    mitTerminen ? prisma.appointment.findMany({ where: { practiceId, ...terminFilter(standortRecht), start: { gte: new Date(jetzt.getTime() - 120 * TAG), lt: new Date(jetzt.getTime() - 60 * TAG) } }, select: { status: true } }) : [],
+    // Geldbeträge lädt die Übersicht nur mit Freigabe für die Analyse und mit dem Modul Rechnungen.
+    darfUmsatz && mitRechnungen ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: vormonatStart, lt: vormonatBis } }, _sum: { amountCent: true } }) : null,
+    darfUmsatz && mitRechnungen ? prisma.invoice.findMany({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: new Date(jetzt.getTime() - 56 * TAG) } }, select: { paidAt: true, amountCent: true } }) : [],
   ]);
-  const ausfallVergleich = vergleichSatz(veraenderung(termine.ausfallquote, ausfallquote(termineDavor)), "Punkte", zeitraumDavor(60));
+  const ausfallVergleich = !mitTerminen ? null : vergleichSatz(veraenderung(termine.ausfallquote, ausfallquote(termineDavor)), "Punkte", zeitraumDavor(60));
   const eingangVergleich = bezahltVormonat ? vergleichSatz(veraenderung(Math.round((bezahltMonat._sum.amountCent ?? 0) / 100), Math.round((bezahltVormonat._sum.amountCent ?? 0) / 100)), "€", "dem Vormonat zum gleichen Tag") : null;
   const eingangWochen = wochenSummen(bezahltWochen.map((r) => ({ datum: r.paidAt, betrag: r.amountCent / 100 })), jetzt, 8);
   const anamnesenVergleich = dental ? null : vergleichSatz(veraenderung(anamnesen30, anamnesenDavor), "", zeitraumDavor(30));
@@ -131,6 +141,11 @@ export default async function DashboardPage() {
   const eingangZahl = await eingangOffen(session!.user.practiceId).catch(() => 0);
   return (
     <div>
+      {ausgeblendet && (
+        <p role="status" data-testid="ausgeblendet-hinweis" className="mb-6 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
+          „{ZUSATZMODULE[ausgeblendet].name}“ ist in Ihrer Praxis zurzeit ausgeblendet. Sie sind jetzt auf der Übersicht. Braucht Ihre Praxis diesen Bereich, sprechen Sie uns an.
+        </p>
+      )}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl text-slate-900">{ft("Heute in Ihrer Praxis")}</h1>
@@ -139,7 +154,7 @@ export default async function DashboardPage() {
             {heute ? `${heute} ${heute === 1 ? `${P.sg} braucht` : `${P.pl} brauchen`} heute Ihre Aufmerksamkeit` : "Heute ist nichts liegen geblieben"}
           </p>
         </div>
-        <Link href="/abschluss/new" className="btn-primary">{abschlussWort(practice?.specialty)} abschließen</Link>
+        <Link href="/abschluss/new" className="btn-primary" data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>
       </div>
 
       <RundgangHinweis userId={session!.user.id} practiceId={practiceId} />
@@ -148,12 +163,13 @@ export default async function DashboardPage() {
 
       {eingangZahl > 0 && (
         <Link href="/eingang" className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 hover:border-brand-400" data-testid="eingang-hinweis">
-          <span><b>{eingangZahl} {eingangZahl === 1 ? "neue Rückmeldung" : "neue Rückmeldungen"}</b> von {P.pl} im Eingang (Zahlungen, Anamnese, Vorschläge, Termine)</span>
+          <span><b>{eingangZahl} {eingangZahl === 1 ? "neue Rückmeldung" : "neue Rückmeldungen"}</b> von {P.pl} im Eingang (Anamnese, Vorschläge{mitRechnungen ? ", Zahlungen" : ""}{mitTerminen ? ", Termine" : ""})</span>
           <span aria-hidden="true">Ansehen →</span>
         </Link>
       )}
 
-      <section className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" data-testid="heute" data-hilfe="heute-termine">
+      <section className={`mb-8 grid grid-cols-1 gap-4 ${mitTerminen ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`} data-testid="heute" data-hilfe="heute-termine">
+        {mitTerminen && (
         <div className={`card p-0 ${termine.liste.length === 0 ? "self-start" : ""}`}>
           <div className="flex items-baseline justify-between px-5 pt-4">
             <h2 className="font-semibold text-slate-900">Termine heute</h2>
@@ -176,32 +192,42 @@ export default async function DashboardPage() {
             </ul>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        )}
+        <div className={`grid grid-cols-2 gap-3 ${mitTerminen ? "" : "lg:grid-cols-4"}`}>
+          {mitTerminen && (
           <Link href="/termine" className="card hover:bg-slate-50">
             <p className="text-xs text-slate-500">Auslastung</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{termine.auslastungHeute} %</p>
             <p className="text-xs text-slate-500"><span data-testid="termine-heute-zahl">{termine.heute}</span> {termine.heute === 1 ? "Termin" : "Termine"}</p>
           </Link>
-          <Link href="/praxismanager" className="card hover:bg-slate-50" data-testid="aufgaben">
+          )}
+          <Link href={mitManager ? "/praxismanager" : "/eingang"} className="card hover:bg-slate-50" data-testid="aufgaben">
             <p className="text-xs text-slate-500">Aufgaben</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{aufgaben}</p>
             <p className="text-xs text-slate-500">Freigaben, Bestätigungen</p>
           </Link>
+          {mitTerminen && (
           <Link href="/abrechnungspruefung" className="card hover:bg-slate-50">
             <p className="text-xs text-slate-500">Ausfallquote</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{termine.ausfallquote == null ? "–" : `${termine.ausfallquote} %`}</p>
             <p className="text-xs text-slate-500">60 Tage</p>
             {ausfallVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-ausfall">{ausfallVergleich}</p>}
           </Link>
-          {darfUmsatz ? (
-            <Link href="/analyse" className="card hover:bg-slate-50">
-              <p className="text-xs text-slate-500">Eingang Monat</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{formatCent(bezahltMonat._sum.amountCent ?? 0)}</p>
-              <p className="text-xs text-slate-500">bezahlte Rechnungen</p>
-              {eingangVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-eingang">{eingangVergleich}</p>}
-              {eingangWochen.some((w) => w > 0) && <Verlauf werte={eingangWochen} beschreibung={verlaufText("bezahlte Rechnungen je Woche", eingangWochen, "€")} className="mt-1" testid="verlauf-eingang" />}
-            </Link>
-          ) : (
+          )}
+          {/* Eingang des Monats: nur mit dem Modul Rechnungen; Link zur Analyse nur, wenn sie an ist. */}
+          {mitRechnungen && darfUmsatz && (() => {
+            const inhalt = (
+              <>
+                <p className="text-xs text-slate-500">Eingang Monat</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">{formatCent(bezahltMonat._sum.amountCent ?? 0)}</p>
+                <p className="text-xs text-slate-500">bezahlte Rechnungen</p>
+                {eingangVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-eingang">{eingangVergleich}</p>}
+                {eingangWochen.some((w) => w > 0) && <Verlauf werte={eingangWochen} beschreibung={verlaufText("bezahlte Rechnungen je Woche", eingangWochen, "€")} className="mt-1" testid="verlauf-eingang" />}
+              </>
+            );
+            return mitAnalyse ? <Link href="/analyse" className="card hover:bg-slate-50">{inhalt}</Link> : <div className="card">{inhalt}</div>;
+          })()}
+          {mitRechnungen && !darfUmsatz && (
             <div className="card"><p className="text-xs text-slate-500">Umsatz</p><p className="mt-1 text-xs text-slate-500">nur mit Freigabe</p></div>
           )}
         </div>
@@ -255,7 +281,7 @@ export default async function DashboardPage() {
                 </div>
                 <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
                   {r.patientResponse === "RUECKRUF" ? "Rückruf gewünscht" : "möchte besprechen"}
-                  {r.patientWantsInstallments && " · Ratenzahlung"}
+                  {mitRechnungen && r.patientWantsInstallments && " · Ratenzahlung"}
                   {r.patientRespondedAt && ` · ${r.patientRespondedAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })}`}
                 </span>
               </Link>

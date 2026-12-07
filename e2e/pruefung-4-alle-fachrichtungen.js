@@ -1,6 +1,6 @@
 // Gesamtprüfung nach dem Umbau „für alle Fachrichtungen“: Inhaltsrichtlinie, Einstiege, Ratgeber,
 // Zusatzleistungen, Diktat-Schalter, Zahn-Begriffe in Arzt- und Therapie-Demos.
-const { chromium, devices } = require('playwright'); const { L, D, abbruch, eineZeile } = require('./gemeinsam');
+const { chromium, devices } = require('playwright'); const { L, D, abbruch, eineZeile, alleModule, eigenePraxis } = require('./gemeinsam');
 let ok = 0, fehl = 0; const pruef = (name, bed, info = '') => { console.log(`${bed ? 'OK  ' : 'FEHL'} ${name}${info ? ' — ' + eineZeile(info) : ''}`); bed ? ok++ : fehl++; };
 const ctx = (b, o = {}) => b.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', extraHTTPHeaders: { 'x-forwarded-for': '10.74.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250) }, ...o });
 const horch = (p, liste) => { p.on('console', (m) => { const t = m.text(); if (/Content Security Policy|Refused to/i.test(t)) liste.push(p.url().replace(L, '') + ': ' + t.slice(0, 160)); }); p.on('pageerror', (e) => liste.push(p.url().replace(L, '') + ' Seitenfehler: ' + e.message.slice(0, 120))); p.on('response', (r) => { if (r.status() >= 500) liste.push(r.status() + ' ' + r.url().replace(L, '')); }); };
@@ -75,6 +75,7 @@ const horch = (p, liste) => { p.on('console', (m) => { const t = m.text(); if (/
   // 3. Arzt- und Therapie-Demos: keine Zahn-Begriffe in der Oberfläche
   for (const fach of ['hausarzt', 'physio', 'psych']) { const c = await ctx(b); const p = await c.newPage(); const v = []; horch(p, v); const funde = [];
     await p.goto(L + '/demo?fach=' + fach); await p.getByRole('button', { name: 'Demo-Praxis öffnen' }).click(); await p.waitForURL('**/dashboard', { timeout: 120000 });
+    alleModule(await eigenePraxis(p));
     for (const u of ['/dashboard', '/proposals', '/proposals/nachfassen', '/patients', '/eingang', '/zahlungen', '/termine', '/analyse', '/analyse/wirkung', '/abschluss/new', '/reports/new', '/settings', '/settings/connector', '/settings/security', '/settings/team', '/praxismanager', '/vorsorge', '/abrechnung']) {
       await p.goto(L + u).catch(() => {}); await p.waitForTimeout(700); const t = await p.locator('body').innerText().catch(() => '');
       const m = t.match(/[^\n]{0,40}(Zahn|GOZ|BEMA|Festzuschuss|Heil- und Kostenplan|VDDS|Bonusheft)[^\n]{0,40}/g); if (m) funde.push(u + ': ' + m.slice(0, 2).join(' / ')); }

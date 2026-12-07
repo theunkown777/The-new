@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PortalUngueltig } from "@/components/PortalUngueltig";
 import Link from "next/link";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { modulAn } from "@/lib/module";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/tokens";
 import { gelenkeFuerFach, kurzArt } from "@/lib/kurzcheck";
@@ -27,7 +29,7 @@ export default async function PortalFragenPage(props: { params: Promise<{ token:
   const searchParams = await props.searchParams;
   const lang = pickPortalLang(searchParams.lang, (await headers()).get("accept-language"));
   const gefunden = /^[A-Za-z0-9_-]{20,128}$/.test(params.token)
-    ? await prisma.patient.findUnique({ where: { portalTokenHash: hashToken(params.token) }, select: { firstName: true, birthDate: true, portalExpiresAt: true, practice: { select: { name: true, specialty: true, stammdaten: true } } } })
+    ? await prisma.patient.findUnique({ where: { portalTokenHash: hashToken(params.token) }, select: { firstName: true, birthDate: true, portalExpiresAt: true, practice: { select: { name: true, specialty: true, stammdaten: true, zusatzmodule: true } } } })
     : null;
   // Antworten die Eltern für ihr Kind, fragt der Bogen nach „Ihrem Kind“ (dieselbe Regel wie der Anamnesebogen).
   // Das Geburtsdatum bleibt auf dem Server; an den Browser geht nur das Sprachpaket.
@@ -37,6 +39,8 @@ export default async function PortalFragenPage(props: { params: Promise<{ token:
   if (!gefunden || !gefunden.portalExpiresAt || gefunden.portalExpiresAt < new Date()) {
     return <PortalUngueltig token={params.token} lang={searchParams.lang} fach={gefunden?.practice.specialty} />;
   }
+  // Modul „kurzcheck“ aus: zurück zur Startseite des Portals, Sprache bleibt.
+  if (!modulAn(gefunden.practice, "kurzcheck")) redirect(`/portal/${params.token}${searchParams.lang ? `?lang=${encodeURIComponent(searchParams.lang)}` : ""}`);
   const praxis = gefunden.practice;
   const kennung = await portalKennung(params.token);
   return (

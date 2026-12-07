@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { nurMitEinstellungen } from "@/lib/permissions";
 import { headers } from "next/headers";
@@ -15,6 +16,7 @@ import { buchungsseiteFehlt, leseStammdaten } from "@/lib/praxisStammdaten";
 export const dynamic = "force-dynamic";
 
 export default async function TermineOnlinePage() {
+  await nurMitModul("termine");
   await nurMitEinstellungen();
   const session = await getServerSession(authOptions);
   const practiceId = session!.user.practiceId;

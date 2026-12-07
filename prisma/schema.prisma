@@ -122,6 +122,15 @@ model Practice {
   terminRueckmeldungen      TerminRueckmeldung[]
   /// Empfangsmodus: geparkte Praxis-Sitzungen der Tablets (lib/empfangParkung.ts)
   empfangParkungen          EmpfangParkung[]
+  /// Pilot mit erfundenen Daten: Band auf jeder Seite, Liste einlesen gesperrt, keine E-Mails an Patienten. Umschalten nur durch das Sorrida-Team (scripts/praxis-schalter.ts), mit Eintrag im Protokoll.
+  nurTestdaten              Boolean              @default(true)
+  /// Tag, den Sorrida der Praxis schriftlich als Beginn für echte Patientendaten bestätigt hat (gesetzt mit nurTestdaten = false)
+  echteDatenAb              DateTime?
+  /// Eingeschaltete Zusatzmodule (lib/module.ts ZUSATZMODULE). Der Kern ist immer an. Leer = Pilot-Kern. Nur das Sorrida-Team schaltet.
+  zusatzmodule              String[]             @default([])
+  /// Praxis rechnet Eigenanteile über die Praxissoftware ab (Abrechnungsprüfung zählt dann den Haken "In der Praxissoftware abgerechnet")
+  abrechnungUeberPvs        Boolean              @default(true)
+  pruefungErledigt          PruefungErledigt[]
 
   @@index([isDemo, demoExpiresAt])
 }
@@ -539,6 +548,7 @@ model TreatmentProposal {
   choices                  Json
   baseTotalCent            Int
   planTotalCent            Int
+  /// Betrag, den die Praxis dem Patienten berechnet (PKV: Gesamtbetrag), ohne geschätzte Erstattung
   eigenanteilCent          Int
   letterText               String
   // Patienten-Link: Der Patient sieht seinen Vorschlag auf dem eigenen
@@ -556,15 +566,26 @@ model TreatmentProposal {
   /// Erster Versand eines Patienten-Links (bleibt beim Sperren erhalten, für die Auswertung)
   shareCreatedAt           DateTime?
   patientWantsInstallments Boolean        @default(false)
-  /// Digitales Einverständnis im Patientenportal (Name, Unterschrift als PNG-Data-URL, Zeitpunkt)
+  /// Digitale Bestätigung der Kosteninformation (Name, Zeitpunkt, Wahl). Keine Unterschrift.
   agreedAt                 DateTime?
   agreedName               String?
+  /// Nur ältere Einträge. Seit F1 speichert Sorrida kein Unterschriftsbild (ZEICHENFLAECHE_AN in lib/agreement.ts).
   agreedSignature          String?
   agreedChoices            Json?
-  /// Erklärungstext, wie er beim Unterschreiben angezeigt wurde
+  /// Erklärungstext, wie er beim Bestätigen angezeigt wurde
   agreedText               String?
-  /// Geburtsdatum im Portal vor der Unterschrift bestätigt (Zeitpunkt); null = ohne Geburtsdatum-Prüfung
+  /// Geburtsdatum im Portal vor der Bestätigung bestätigt (Zeitpunkt); null = ohne Geburtsdatum-Prüfung
   agreedGeprueftAt         DateTime?
+  /// Wo die Wahl digital bestätigt wurde: "PORTAL" oder "TABLET"; null = ältere Einträge (Patientenseite)
+  agreedWeg                String?
+  /// Schriftliche Vereinbarung auf Papier, von der Praxis von Hand vermerkt (Sorrida prüft das Papier nicht); null = offen
+  vereinbarungPapierAt     DateTime?
+  /// Name des Teammitglieds, das den Papier-Vermerk gesetzt hat
+  vereinbarungPapierVon    String?
+  /// Haken "In der Praxissoftware abgerechnet" (von Hand); null = nicht vermerkt
+  pvsAbgerechnetAt         DateTime?
+  /// Name des Teammitglieds, das den Haken gesetzt hat
+  pvsAbgerechnetVon        String?
   /// Nachfass-Liste: zuletzt an den offenen Vorschlag erinnert
   nachgefasstAt            DateTime?
   /// Heil- und Kostenplan bei der Kasse eingereicht (für den Stichtag der Festzuschüsse)
@@ -1114,4 +1135,19 @@ model EmpfangParkung {
 
   @@index([practiceId])
   @@index([expiresAt])
+}
+
+/// Abgehakter Hinweis der Abrechnungsprüfung (lib/billingCheck.ts, Schlüssel z. B. "ohne_rechnung:<vorschlagId>")
+model PruefungErledigt {
+  id            String   @id @default(cuid())
+  practiceId    String
+  practice      Practice @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  schluessel    String
+  art           String
+  erledigtAt    DateTime @default(now())
+  erledigtVon   String
+  erledigtVonId String?
+
+  @@unique([practiceId, schluessel])
+  @@index([practiceId, erledigtAt])
 }

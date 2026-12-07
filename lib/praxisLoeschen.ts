@@ -36,6 +36,7 @@ export const SCHRITTE: readonly Schritt[] = [
   // die Bereinigung erkennt Muster, keine Bedeutungen, docs/BETRIEB.md Abschnitt 10) und 30 Tage nach dem letzten
   // Auftreten ohnehin gelöscht. Entfernt wird die Verbindung zur Praxis.
   { modell: "FehlerEintrag", text: "Fehlerprotokoll des Betriebs, Kennung der Praxis entfernt", wo: direkt, leeren: { practiceId: null } },
+  { modell: "PruefungErledigt", text: "Abgehakte Hinweise der Abrechnungsprüfung", wo: direkt },
   { modell: "EmpfangParkung", text: "Empfangsmodus, geparkte Sitzungen", wo: direkt },
   { modell: "Terminanfrage", text: "Online-Terminanfragen", wo: direkt },
   { modell: "KalenderBelegung", text: "Belegte Zeiten aus dem Kalender", wo: direkt },

@@ -15,7 +15,7 @@
 //            auf Station 1 gibt den Fokus an den Link zurück; 10 Stationen; Esc nach Klick auf die Seite, ohne Suche;
 //            Kürzel-Dialog; Führung ausblenden (blitzt beim Laden nicht auf) und wieder einblenden; Hinweis auf der
 //            Übersicht für ein neues echtes Konto.
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, alleModule, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
 
 const WEBSITE = [
   ['auftakt', 'So sieht es Ihr Patient'],
@@ -252,6 +252,7 @@ async function app(b, name, opt) {
   const fehler = [];
   p.on('pageerror', (e) => fehler.push(String(e.message || e)));
   const praxisId = await demo(p);
+  alleModule(praxisId);
   const breit = opt.viewport.width >= 1024;
 
   const fuehrung = p.getByTestId('demo-fuehrung');

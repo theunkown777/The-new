@@ -6,6 +6,7 @@ import { consumeAttempt } from "@/lib/rateLimit";
 import { buildErstattungsbriefPdf } from "@/lib/pdf";
 import { briefOrdnungFuer } from "@/lib/abrechnungsarten";
 import { briefDateiname, briefMoeglich, briefSchema, briefText } from "@/lib/erstattungsbrief";
+import { modulFehlt } from "@/lib/moduleServer";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const params = await props.params;
   const { session, error } = await requireRecht("zahlungen");
   if (!session) return error;
+  const modulAus = await modulFehlt(session.user.practiceId, "rechnungen");
+  if (modulAus) return modulAus;
   const practiceId = session.user.practiceId;
 
   if (!(await consumeAttempt(`erstattungsbrief:${session.user.id}`, BRIEFE_PRO_STUNDE, 60 * 60 * 1000))) {

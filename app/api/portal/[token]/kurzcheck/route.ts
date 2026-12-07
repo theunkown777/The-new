@@ -7,6 +7,7 @@ import { ORTE_STAND, kurzArt, kurzcheckSchema } from "@/lib/kurzcheck";
 import { eingangMelden } from "@/lib/eingang";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 // Kurz-Fragebogen aus dem Patientenlink speichern. Die Praxis sieht ihn im Eingang und in der Akte.
 export async function POST(req: Request, props: { params: Promise<{ token: string }> }) {
   const params = await props.params;
@@ -17,6 +18,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
 
   const patient = await portalPatient(params.token);
   if (!patient) return NextResponse.json({ error: "Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis." }, { status: 404 });
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "kurzcheck");
+  if (modulAus) return modulAus;
   const praxis = await prisma.practice.findUnique({ where: { id: patient.practiceId }, select: { specialty: true } });
   const parsed = kurzcheckSchema(kurzArt(praxis?.specialty), praxis?.specialty ?? null).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Angaben" }, { status: 400 });

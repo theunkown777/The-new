@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright');
 const { generate } = require('otplib');
 const { execFileSync } = require('child_process');
-const { L, D, sql, abbruch } = require('./gemeinsam');
+const { L, D, sql, alleModule, abbruch } = require('./gemeinsam');
 let fehl = 0;
 const ok = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n} ${b ? '' : x}`); if (!b) { fehl++; process.exitCode = 1; } };
 const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpraxis-2026!';
@@ -20,6 +20,8 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   // Die Registrierung verlangt zwei Bestätigungen (Unternehmer, Vertragstexte gelesen) und braucht REGISTRIERUNG_OFFEN=1.
   await p.getByTestId('register-unternehmer').check(); await p.getByTestId('register-vertragstexte').check();
   await p.click('button[type=submit]'); await p.waitForURL(/dashboard/, { timeout: 60000 });
+  // Neue Praxen starten im Pilot-Kern; diese Probe prüft auch Zahlungen und Termine.
+  alleModule(sql(`select "practiceId" from "User" where email='${EMAIL}'`));
   await p.getByRole('button', { name: '2FA einrichten' }).click(); const secret = (await p.getByText('Schlüssel (manuelle Eingabe)').innerText()).split(':').pop().trim();
   await p.fill('#totp-code', await generate({ secret })); await p.getByRole('button', { name: '2FA aktivieren' }).click(); await p.waitForTimeout(1500);
   await anmelden(secret);

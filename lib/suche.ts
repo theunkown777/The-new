@@ -7,6 +7,7 @@
 // Seitenliste. Befunde, Notizen und Berichte werden nicht durchsucht.
 
 import type { MenueRechte } from "@/lib/rollen";
+import { pfadAn, type ModulQuelle } from "@/lib/module";
 
 export const MIN_ZEICHEN = 2;
 export const MAX_JE_GRUPPE = 8;
@@ -187,6 +188,8 @@ export const SEITEN: SeitenEintrag[] = [
 
 export interface SeitenKontext {
   rechte: MenueRechte;
+  /** Eingeschaltete Module der Praxis (lib/module.ts); ohne Angabe: keine Einschränkung */
+  module?: ModulQuelle;
   zahn: boolean;
   /** Hat das Fach das Gebiss-Modell (lib/modelle/fach.ts)? Ohne Angabe: nur bei zahn. */
   gebiss?: boolean;
@@ -200,7 +203,7 @@ const titelFuer = (s: SeitenEintrag, k: Pick<SeitenKontext, "personPl" | "abschl
 
 /** Seiten, die dieses Konto in dieser Praxis überhaupt hat. */
 export function sichtbareSeiten(k: SeitenKontext): SeitenEintrag[] {
-  return SEITEN.filter((s) => (!s.nurZahn || k.zahn) && (!s.recht || k.rechte[s.recht])).map((s) => ({
+  return SEITEN.filter((s) => (!s.nurZahn || k.zahn) && (!s.recht || k.rechte[s.recht]) && (k.module === undefined || pfadAn(k.module, s.href))).map((s) => ({
     ...s,
     titel: titelFuer(s, k),
     stichworte: (k.gebiss ?? k.zahn) && s.gebissStichworte ? [...s.stichworte, ...s.gebissStichworte] : s.stichworte,
@@ -233,11 +236,14 @@ const FESTE_AKTIONEN: { id: string; titel: string; href: string; stichworte: str
   { id: "patient", titel: "{P} anlegen", href: "/patients/new", stichworte: ["patient", "patienten", "neu", "anlegen", "aufnahme", "aufnehmen"] },
 ];
 
+/** Feste Aktionen, deren Ziel in der Praxis an ist (lib/module.ts); ohne module alle. */
+const festeAktionen = (module?: ModulQuelle) => (module === undefined ? FESTE_AKTIONEN : FESTE_AKTIONEN.filter((a) => pfadAn(module, a.href)));
+
 /**
  * Aktionen zur Suche: „Neuer Vorschlag für <Patient>“ für die besten Patienten-Treffer,
  * dazu feste Aktionen, wenn das Suchwort zu ihnen passt.
  */
-export function aktionenSuchen(q: string, patienten: { id: string; name: string }[], personSg = "Patient", max = MAX_JE_GRUPPE): Treffer[] {
+export function aktionenSuchen(q: string, patienten: { id: string; name: string }[], personSg = "Patient", max = MAX_JE_GRUPPE, module?: ModulQuelle): Treffer[] {
   const jePatient: Treffer[] = patienten.slice(0, 3).map((p) => ({
     id: `aktion-vorschlag-${p.id}`,
     gruppe: "aktionen",
@@ -245,15 +251,15 @@ export function aktionenSuchen(q: string, patienten: { id: string; name: string 
     href: `/proposals/new?patientId=${encodeURIComponent(p.id)}`,
   }));
   const fest: Treffer[] = nachRang(
-    FESTE_AKTIONEN.map((a) => ({ ...a, titel: a.titel.replace("{P}", personSg) })),
+    festeAktionen(module).map((a) => ({ ...a, titel: a.titel.replace("{P}", personSg) })),
     (a) => seitenRang(a, q),
   ).map((a) => ({ id: `aktion-${a.id}`, gruppe: "aktionen", titel: a.titel, href: a.href }));
   return [...jePatient, ...fest].slice(0, max);
 }
 
-/** Aktionen, die ohne Suchwort angeboten werden (leeres Suchfenster). */
-export const startAktionen = (personSg = "Patient"): Treffer[] =>
-  FESTE_AKTIONEN.map((a) => ({ id: `aktion-${a.id}`, gruppe: "aktionen" as const, titel: a.titel.replace("{P}", personSg), href: a.href }));
+/** Aktionen, die ohne Suchwort angeboten werden (leeres Suchfenster). Mit module: nur, was in der Praxis an ist. */
+export const startAktionen = (personSg = "Patient", module?: ModulQuelle): Treffer[] =>
+  festeAktionen(module).map((a) => ({ id: `aktion-${a.id}`, gruppe: "aktionen" as const, titel: a.titel.replace("{P}", personSg), href: a.href }));
 
 // --------------------------------------------------------- Rangfolge ----
 
@@ -322,25 +328,28 @@ export interface KuerzelZustand {
 
 export const KUERZEL_START: KuerzelZustand = { gSeit: null };
 
+/** Kürzel, deren Ziel in der Praxis an ist (lib/module.ts): ohne Modul Termine kein „g t“, ohne Rechnungen kein „g z“. */
+export const kuerzelFuer = (module?: ModulQuelle): Kuerzel[] => (module === undefined ? KUERZEL : KUERZEL.filter((k) => !k.ziel || pfadAn(module, k.ziel)));
+
 /**
  * Zuordnung Tasten → Ziel. Strg+K / ⌘K öffnet die Suche überall. Alle anderen
  * Kürzel lösen nie aus, wenn der Fokus in einem Eingabefeld steht oder eine
  * Umschalttaste (Strg, ⌘, Alt) gehalten wird.
  */
-export function kuerzelSchritt(z: KuerzelZustand, e: TastenEreignis, jetzt: number): { zustand: KuerzelZustand; ergebnis: KuerzelErgebnis } {
+export function kuerzelSchritt(z: KuerzelZustand, e: TastenEreignis, jetzt: number, liste: Kuerzel[] = KUERZEL): { zustand: KuerzelZustand; ergebnis: KuerzelErgebnis } {
   const taste = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && taste === "k") return { zustand: KUERZEL_START, ergebnis: { art: "suche" } };
   if (e.imEingabefeld || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return { zustand: KUERZEL_START, ergebnis: null };
 
   if (z.gSeit != null && jetzt - z.gSeit <= G_FRIST_MS) {
-    const k = KUERZEL.find((x) => x.tasten.length === 2 && x.tasten[0] === "g" && x.tasten[1] === taste && x.ziel);
+    const k = liste.find((x) => x.tasten.length === 2 && x.tasten[0] === "g" && x.tasten[1] === taste && x.ziel);
     if (k?.ziel) return { zustand: KUERZEL_START, ergebnis: { art: "ziel", href: k.ziel } };
     // „g g“ wartet weiter, alles andere bricht die Folge ab.
     return { zustand: taste === "g" ? { gSeit: jetzt } : KUERZEL_START, ergebnis: null };
   }
   if (taste === "g") return { zustand: { gSeit: jetzt }, ergebnis: null };
   if (taste === "?") return { zustand: KUERZEL_START, ergebnis: { art: "hilfe" } };
-  const einzel = KUERZEL.find((x) => x.tasten.length === 1 && x.tasten[0] === taste && x.ziel);
+  const einzel = liste.find((x) => x.tasten.length === 1 && x.tasten[0] === taste && x.ziel);
   if (einzel?.ziel) return { zustand: KUERZEL_START, ergebnis: { art: "ziel", href: einzel.ziel } };
   return { zustand: KUERZEL_START, ergebnis: null };
 }

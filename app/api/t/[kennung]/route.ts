@@ -7,6 +7,7 @@ import { oeffentlicheLage, praxisZurKennung } from "@/lib/terminanfrageLoad";
 import { audit } from "@/lib/audit";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulAn } from "@/lib/module";
 export const dynamic = "force-dynamic";
 
 // Öffentliche Terminbuchung für neue Patienten (/t/<kennung>). Ohne Anmeldung erreichbar, deshalb:
@@ -29,7 +30,8 @@ export async function GET(req: Request, props: { params: Promise<{ kennung: stri
   const params = await props.params;
   if (!(await consumeAttempt(`neuanfrage-lesen:${ipVon(req)}`, 120, STUNDE))) return zuViele();
   const praxis = await praxisZurKennung(params.kennung);
-  if (!praxis) return gibtEsNicht();
+  // Modul „termine“ aus: wie eine unbekannte Kennung.
+  if (!praxis || !modulAn(praxis, "termine")) return gibtEsNicht();
   const l = await oeffentlicheLage(praxis.id);
   if (!l) return gibtEsNicht();
   return antwort({ aktiv: l.aktiv, minuten: l.minuten, tage: l.aktiv ? l.tage : [], stempel: stempel(params.kennung) });
@@ -42,7 +44,8 @@ export async function POST(req: Request, props: { params: Promise<{ kennung: str
   // Grobe Bremse für alles, was hier ankommt; die eigentliche Grenze (5 je Stunde) zählt weiter unten nur echte Anfragen.
   if (!(await consumeAttempt(`neuanfrage-alle:${ip}`, 30, STUNDE))) return zuViele();
   const praxis = await praxisZurKennung(params.kennung);
-  if (!praxis) return gibtEsNicht();
+  // Modul „termine“ aus: wie eine unbekannte Kennung.
+  if (!praxis || !modulAn(praxis, "termine")) return gibtEsNicht();
 
   const roh = await req.text().catch(() => "");
   if (roh.length > 4000) return antwort({ error: "Ungültige Angaben" }, 400);

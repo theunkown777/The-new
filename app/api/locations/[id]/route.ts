@@ -4,11 +4,14 @@ import { requireAdmin } from "@/lib/permissions";
 import { standortSchema } from "@/lib/termine";
 import { auditFromSession } from "@/lib/audit";
 import { verliertEinschraenkung } from "@/lib/standortRechte";
+import { modulFehlt } from "@/lib/moduleServer";
 
 export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const { session, error } = await requireAdmin();
   if (error) return error;
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = standortSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe" }, { status: 400 });
   const r = await prisma.location.updateMany({ where: { id: params.id, practiceId: session.user.practiceId }, data: { ...parsed.data, address: parsed.data.address || null } });
@@ -22,6 +25,8 @@ export async function DELETE(_req: Request, props: { params: Promise<{ id: strin
   const params = await props.params;
   const { session, error } = await requireAdmin();
   if (error) return error;
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   // Rechte je Standort: Wer nur diesem Standort zugeordnet ist, stünde danach ohne
   // Zuordnung da und sähe plötzlich alle Standorte. Erst die Zuordnung ändern lassen.
   const konten = await prisma.user.findMany({

@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { nurMitEinstellungen } from "@/lib/permissions";
 import { getServerSession } from "next-auth";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Standorte" };
 
 export default async function StandortePage() {
+  await nurMitModul("termine");
   const ft = await praxisText();
   await nurMitEinstellungen();
   const session = await getServerSession(authOptions);

@@ -8,6 +8,7 @@ import { browserOrtBereinigen } from "@/lib/fehlerlog";
 import { ankerInfo, ankerSelektor, istMenueAnker, menueAnker, menueFuer, MENUE_ZIELE } from "@/lib/hilfeAnker";
 import type { HilfeEintrag } from "@/lib/hilfeWissen/typ";
 import type { MenueRechte } from "@/lib/rollen";
+import { pfadAn, type ModulQuelle } from "@/lib/module";
 
 /** Ereignis an components/HilfeZeiger.tsx (detail: ZeigAuftrag). Nach dem Muster von MENUE_UMSCHALTEN. */
 export const HILFE_ZEIGEN = "sorrida:hilfe-zeigen";
@@ -97,8 +98,12 @@ export function seitenTitel(pfad: string, w: { personPl?: string; abschluss?: st
   return SEITEN_TITEL[s].titel.replace("{P}", w.personPl ?? "Patienten").replace("{A}", w.abschluss ?? "Behandlung");
 }
 
-/** Darf dieses Konto die Seite öffnen? Unbekannte Seiten (Website, Hilfe) gelten als erlaubt. */
-export function seiteErlaubt(href: string, k: { rechte?: MenueRechte; fach?: "zahn" | "andere" } = {}): boolean {
+/**
+ * Darf dieses Konto die Seite öffnen? Unbekannte Seiten (Website, Hilfe) gelten als erlaubt.
+ * Mit module (lib/module.ts): Seiten ausgeblendeter Zusatzmodule sind nicht erlaubt. Ohne module wie bisher.
+ */
+export function seiteErlaubt(href: string, k: { rechte?: MenueRechte; fach?: "zahn" | "andere"; module?: ModulQuelle } = {}): boolean {
+  if (k.module !== undefined && !pfadAn(k.module, href)) return false;
   const s = seitenSchluessel(href);
   if (!s) return true;
   const info = SEITEN_TITEL[s];
@@ -128,9 +133,9 @@ export interface ZeigAuftrag {
  * - Eigener Anker: dessen Seite. Liegt der Anker auf einer Seite mit Kennung (/patients/[id]), nur wenn diese Seite
  *   gerade offen ist; sonst der Menüpunkt der Seite des Eintrags.
  * - Ohne Anker: der Menüpunkt, unter dem die Seite des Eintrags liegt.
- * - null: Das Konto darf die Seite nicht öffnen, oder es gibt nichts zu zeigen.
+ * - null: Das Konto darf die Seite nicht öffnen (Recht, Fach oder ausgeblendetes Modul), oder es gibt nichts zu zeigen.
  */
-export function zeigZiel(e: Pick<HilfeEintrag, "anker" | "href" | "pfad">, k: { pfad: string; rechte?: MenueRechte; fach?: "zahn" | "andere" }): ZeigAuftrag | null {
+export function zeigZiel(e: Pick<HilfeEintrag, "anker" | "href" | "pfad">, k: { pfad: string; rechte?: MenueRechte; fach?: "zahn" | "andere"; module?: ModulQuelle }): ZeigAuftrag | null {
   const mitAbfrage = k.pfad.split("#")[0];
   const aktuell = mitAbfrage.split("?")[0];
   const info = e.anker ? ankerInfo(e.anker) : null;

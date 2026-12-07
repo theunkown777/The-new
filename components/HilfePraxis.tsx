@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { HILFE_WISSEN, hilfeHinweis, type HilfeArt, type HilfeEintrag, type HinweisArt } from "@/lib/hilfeWissen";
 import { hilfeText, sichtbareHilfe, sucheHilfe } from "@/lib/hilfeSuche";
 import { seiteErlaubt, zeigZiel } from "@/lib/hilfeZeiger";
+import type { Modul } from "@/lib/module";
 import type { MenueRechte } from "@/lib/rollen";
 import { hilfeZeigen } from "@/components/HilfeZeiger";
 
@@ -22,7 +23,7 @@ const GRUPPEN: [HilfeArt, string][] = [
  * „Frag Sorrida“ als Seite: dieselbe Suche wie im Chat (lib/hilfeSuche.ts), gefiltert nach Fach und Rechten,
  * mit „Zeig mir wo“. Mit eingeschalteten KI-Hilfen zusätzlich eine Antwort als Entwurf.
  */
-export function HilfePraxis({ fach, hinweisArt, ki, rechte, personPl = "Patienten", person, abschluss = "Behandlung", gebuehrenrechner }: { fach: "zahn" | "andere"; hinweisArt?: HinweisArt; ki: boolean; rechte?: MenueRechte; personPl?: string; /** Personenwort im Singular („Kunde“, „Frau“) für den Fließtext */ person?: string; abschluss?: string; gebuehrenrechner?: boolean }) {
+export function HilfePraxis({ fach, hinweisArt, ki, rechte, personPl = "Patienten", person, abschluss = "Behandlung", gebuehrenrechner, module }: { fach: "zahn" | "andere"; hinweisArt?: HinweisArt; ki: boolean; rechte?: MenueRechte; personPl?: string; /** Personenwort im Singular („Kunde“, „Frau“) für den Fließtext */ person?: string; abschluss?: string; gebuehrenrechner?: boolean; /** Eingeschaltete Module (lib/module.ts) */ module?: Modul[] }) {
   const ft = useAppText();
   const pfad = usePathname() ?? "/hilfe-praxis";
   const [frage, setFrage] = useState("");
@@ -32,8 +33,8 @@ export function HilfePraxis({ fach, hinweisArt, ki, rechte, personPl = "Patiente
   const woerter = { personPl, person, abschluss };
 
   const merkmale = useMemo(() => (gebuehrenrechner === undefined ? undefined : { gebuehrenrechner }), [gebuehrenrechner]);
-  const treffer = useMemo(() => sucheHilfe(frage, HILFE_WISSEN, { anzahl: 3, fach, rechte, merkmale }), [frage, fach, rechte, merkmale]);
-  const alle = useMemo(() => sichtbareHilfe(HILFE_WISSEN, { fach, rechte, merkmale }), [fach, rechte, merkmale]);
+  const treffer = useMemo(() => sucheHilfe(frage, HILFE_WISSEN, { anzahl: 3, fach, rechte, merkmale, module }), [frage, fach, rechte, merkmale, module]);
+  const alle = useMemo(() => sichtbareHilfe(HILFE_WISSEN, { fach, rechte, merkmale, module }), [fach, rechte, merkmale, module]);
   const gefragt = frage.trim().length >= 3;
 
   async function mitKi() {
@@ -48,7 +49,7 @@ export function HilfePraxis({ fach, hinweisArt, ki, rechte, personPl = "Patiente
   }
 
   const zeigKnopf = (e: Pick<HilfeEintrag, "anker" | "href" | "pfad">) => {
-    const z = zeigZiel(e, { pfad, rechte, fach });
+    const z = zeigZiel(e, { pfad, rechte, fach, module });
     if (!z) return null;
     return (
       <button
@@ -62,7 +63,7 @@ export function HilfePraxis({ fach, hinweisArt, ki, rechte, personPl = "Patiente
     );
   };
   const oeffnen = (e: HilfeEintrag) =>
-    seiteErlaubt(e.href, { rechte, fach }) ? (
+    seiteErlaubt(e.href, { rechte, fach, module }) ? (
       <Link href={e.href} className="font-medium text-brand-700 underline" data-testid="hilfe-eintrag-link">Seite öffnen</Link>
     ) : null;
 

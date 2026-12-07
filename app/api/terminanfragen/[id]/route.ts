@@ -7,6 +7,7 @@ import { mitPatientenGrenze } from "@/lib/patientenImportSperre";
 import { absageText, neueKontaktdaten, zusageText } from "@/lib/terminanfrage";
 import { kandidaten } from "@/lib/terminanfrageLoad";
 import { auditFromSession } from "@/lib/audit";
+import { modulFehlt } from "@/lib/moduleServer";
 
 const schema = z.discriminatedUnion("aktion", [
   // patientId: vorhandener Patient, den Sorrida nach Name und Geburtsdatum vorgeschlagen hat; ohne = neu anlegen
@@ -24,6 +25,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Eingabe" }, { status: 400 });
   const d = parsed.data;

@@ -4,39 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/components/SignOutButton";
-
-// Gleiche Bereiche wie die Seitenleiste am Desktop, damit am Handy nichts fehlt.
-const LINKS = [
-  { href: "/dashboard", label: "Übersicht" },
-  { href: "/eingang", label: "Eingang" },
-  { href: "/mein-bereich", label: "Mein Bereich" },
-  { href: "/leistungsverzeichnis", label: "Leistungsverzeichnis" },
-  { href: "/termine", label: "Termine" },
-  { href: "/praxismanager", label: "Praxismanager" },
-  { href: "/vorsorge", label: "Vorsorge fällig" },
-  { href: "/empfang", label: "Empfang" },
-  { href: "/patients", label: "Patienten" },
-  { href: "/abschluss/new", label: "Behandlung abschließen" },
-  { href: "/proposals", label: "Vorschläge" },
-  { href: "/reports", label: "Berichte" },
-  { href: "/zahlungen", label: "Zahlungen" },
-  { href: "/abrechnung", label: "Abrechnung" },
-  { href: "/abrechnungspruefung", label: "Abrechnungsprüfung" },
-  { href: "/analyse", label: "Analyse" },
-];
+import { menueAktiv, type FertigerPunkt } from "@/lib/menue";
 
 // Die untere Leiste (components/UntereLeiste.tsx) öffnet dieses Menü über „Mehr“, „Zeig mir wo“ ebenso.
 import { MENUE_UMSCHALTEN, MENUE_ZUSTAND } from "@/lib/menueEreignisse";
 export { MENUE_UMSCHALTEN, MENUE_ZUSTAND };
 
-export function MobileNav({ userName, dental, berichte = dental, team = false, analyse = false, zahlungen = true, einstellungen = true, personPl = "Patienten", abschluss = "Behandlung", eingang = 0 }: { eingang?: number; userName?: string | null; dental: boolean; berichte?: boolean; team?: boolean; analyse?: boolean; zahlungen?: boolean; einstellungen?: boolean; personPl?: string; abschluss?: string }) {
+// Gleiche Bereiche wie die Seitenleiste, aus der einen Menüliste (lib/menue.ts, Ort „handy“), damit am Handy nichts fehlt.
+export function MobileNav({ userName, punkte, eingang = 0 }: { eingang?: number; userName?: string | null; punkte: FertigerPunkt[] }) {
   // "kopf": aufgeklappt unter der Kopfzeile (drei Striche). "leiste": als Blatt über der unteren Leiste („Mehr“).
   const [offen, setOffen] = useState<false | "kopf" | "leiste">(false);
   const open = offen !== false;
   const zu = () => setOffen(false);
   const pfad = usePathname();
   // Gleiche Regel wie in der Seitenleiste: Unterseiten zählen zum Bereich.
-  const aktiv = (href: string) => pfad === href || (href !== "/dashboard" && pfad.startsWith(href.replace("/new", "")));
+  const aktiv = (href: string) => menueAktiv(pfad, href);
 
   useEffect(() => {
     const umschalten = () => setOffen((v) => (v ? false : "leiste"));
@@ -79,7 +61,7 @@ export function MobileNav({ userName, dental, berichte = dental, team = false, a
   const inhalt = (
     <>
       <nav className="flex flex-col gap-1 text-sm" aria-label="Alle Bereiche">
-        {LINKS.filter((l) => (berichte || l.href !== "/reports") && (analyse || l.href !== "/analyse") && (zahlungen || l.href !== "/zahlungen")).map((link) => (
+        {punkte.map((link) => (
           <Link
             key={link.href}
             href={link.href}
@@ -87,40 +69,12 @@ export function MobileNav({ userName, dental, berichte = dental, team = false, a
             onClick={zu}
             aria-current={aktiv(link.href) ? "page" : undefined}
             className="rounded-md px-2 py-2 text-brand-100 hover:bg-brand-700 hover:text-white aria-[current=page]:bg-brand-700 aria-[current=page]:font-semibold aria-[current=page]:text-white"
+            data-testid={link.href === "/hilfe-praxis" ? "menue-frag-sorrida" : undefined}
           >
-            {link.href === "/patients" ? personPl : link.href === "/abschluss/new" ? `${abschluss} abschließen` : link.label}
+            {link.name}
             {link.href === "/eingang" && eingang > 0 && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-brand-700">{eingang}</span>}
           </Link>
         ))}
-        <Link
-          href="/settings"
-          data-hilfe="menue:/settings"
-          onClick={zu}
-          aria-current={aktiv("/settings") ? "page" : undefined}
-          className="rounded-md px-2 py-2 text-brand-100 hover:bg-brand-700 hover:text-white aria-[current=page]:bg-brand-700 aria-[current=page]:font-semibold aria-[current=page]:text-white"
-        >
-          {einstellungen ? "Einstellungen" : "Mein Konto"}
-        </Link>
-        <Link
-          href="/hilfe-praxis"
-          data-hilfe="menue:/hilfe-praxis"
-          onClick={zu}
-          aria-current={aktiv("/hilfe-praxis") ? "page" : undefined}
-          className="rounded-md px-2 py-2 text-brand-100 hover:bg-brand-700 hover:text-white aria-[current=page]:bg-brand-700 aria-[current=page]:font-semibold aria-[current=page]:text-white"
-          data-testid="menue-frag-sorrida"
-        >
-          Frag Sorrida
-        </Link>
-        {team && (
-          <>
-            <Link href="/anfragen" onClick={zu} aria-current={aktiv("/anfragen") ? "page" : undefined} className="rounded-md px-2 py-2 text-brand-100 hover:bg-brand-700 hover:text-white aria-[current=page]:bg-brand-700 aria-[current=page]:font-semibold aria-[current=page]:text-white">
-              Anfragen (Team)
-            </Link>
-            <Link href="/betrieb" onClick={zu} aria-current={aktiv("/betrieb") ? "page" : undefined} className="rounded-md px-2 py-2 text-brand-100 hover:bg-brand-700 hover:text-white aria-[current=page]:bg-brand-700 aria-[current=page]:font-semibold aria-[current=page]:text-white">
-              Betrieb (Team)
-            </Link>
-          </>
-        )}
       </nav>
       <div className="mt-2 flex items-center justify-between border-t border-brand-700 px-2 pt-3 text-sm text-brand-100">
         <span>{userName}</span>

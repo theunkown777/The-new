@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { anlaesseSchema, neueKennung } from "@/lib/terminanfrage";
 import { auditFromSession } from "@/lib/audit";
 import { buchungsseiteFehlt, leseStammdaten } from "@/lib/praxisStammdaten";
+import { modulFehlt } from "@/lib/moduleServer";
 
 const schema = z.discriminatedUnion("aktion", [
   z.object({ aktion: z.literal("speichern"), aktiv: z.boolean(), anlaesse: anlaesseSchema }).strict(),
@@ -17,6 +18,8 @@ const schema = z.discriminatedUnion("aktion", [
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   if (session.user.role !== "admin") return NextResponse.json({ error: "Nur die Geschäftsführung kann Online-Termine einstellen." }, { status: 403 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe" }, { status: 400 });

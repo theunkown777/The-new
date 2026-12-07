@@ -4,10 +4,13 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { terminSchema } from "@/lib/termine";
 import { standortFuerNeu, standortRechtVon } from "@/lib/standortRechte";
+import { modulFehlt } from "@/lib/moduleServer";
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = terminSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe" }, { status: 400 });
   const d = parsed.data;

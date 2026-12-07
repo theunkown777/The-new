@@ -5,6 +5,7 @@ import { icsSchreiben } from "@/lib/ics";
 import { isRateLimited, recordAttempt } from "@/lib/rateLimit";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 export const dynamic = "force-dynamic";
 
 // Kalender-Abo für die Praxis: Termine aus Sorrida im eigenen Kalender (Google, Outlook, Apple).
@@ -18,6 +19,8 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
   const token = params.token.replace(/\.ics$/i, "");
   const praxis = /^[A-Za-z0-9_-]{20,128}$/.test(token) ? await prisma.practice.findUnique({ where: { kalenderFeedHash: hashToken(token) }, select: { id: true, name: true } }) : null;
   if (!praxis) return new NextResponse("Nicht gefunden", { status: 404 });
+  const modulAus = await modulFehltOeffentlich(praxis.id, "termine");
+  if (modulAus) return modulAus;
   const jetzt = new Date();
   const termine = await prisma.appointment.findMany({
     where: { practiceId: praxis.id, start: { gte: new Date(jetzt.getTime() - 30 * 864e5), lte: new Date(jetzt.getTime() + 120 * 864e5) } },

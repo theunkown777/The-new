@@ -13,6 +13,7 @@ import { auditFromSession } from "@/lib/audit";
 import { isRateLimited, recordAttempt } from "@/lib/rateLimit";
 import { standortRechtVon, terminFilter } from "@/lib/standortRechte";
 import { darfZahlungen } from "@/lib/permissions";
+import { modulFehlt } from "@/lib/moduleServer";
 
 // Versand per E-Mail für Terminbestätigung, Terminerinnerung und
 // Zahlungserinnerung. Jede Nachricht löst ein Mensch aus (Klick), nichts geht
@@ -32,6 +33,9 @@ export async function POST(req: Request) {
 
   const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, isDemo: true, specialty: true, stammdaten: true } });
   if (practice?.isDemo) return NextResponse.json({ error: "Im Gastzugang werden keine Nachrichten verschickt." }, { status: 403 });
+  // Zusatzmodule: Terminnachrichten brauchen „termine“, Zahlungserinnerungen „rechnungen“ (lib/module.ts).
+  const modulAus = await modulFehlt(practiceId, art === "zahlungserinnerung" ? "rechnungen" : "termine");
+  if (modulAus) return modulAus;
   // An Patienten nie mit der Testadresse des E-Mail-Dienstes: Ohne eigene Absenderadresse wird nichts verschickt.
   if (mailVersandAktiv() && !eigenerAbsender()) {
     return NextResponse.json({ ok: false, error: "E-Mails an Patienten sind noch nicht eingerichtet: Es fehlt die eigene Absenderadresse. Es wurde nichts verschickt; bitte den Text kopieren." }, { status: 503 });

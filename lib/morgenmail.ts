@@ -14,13 +14,14 @@ export interface MorgenZahlen {
 
 export const morgenSumme = (z: MorgenZahlen) => Object.values(z.eingang).reduce((a, b) => a + b, 0) + z.ungeoeffnet + z.ueberfaellig;
 
-export async function morgenZahlen(practiceId: string, now = new Date()): Promise<MorgenZahlen> {
+/** `rechnungen`: Modul „rechnungen“ an (lib/module.ts). Ohne Modul zählen überfällige Rechnungen nicht, die Zeile fällt weg. */
+export async function morgenZahlen(practiceId: string, now = new Date(), opt: { rechnungen?: boolean } = {}): Promise<MorgenZahlen> {
   const [offen, ungeoeffnet, ueberfaellig] = await Promise.all([
     prisma.eingang.groupBy({ by: ["art"], where: { practiceId, erledigtAt: null }, _count: { _all: true } }),
     prisma.treatmentProposal.count({
       where: { practiceId, status: { in: ["ENTWURF", "BESPROCHEN"] }, shareCreatedAt: { lt: new Date(now.getTime() - 3 * 864e5) }, shareExpiresAt: { gt: now }, patientViewedAt: null },
     }),
-    prisma.invoice.count({ where: { practiceId, status: "OFFEN", dueDate: { lt: now } } }),
+    opt.rechnungen === false ? 0 : prisma.invoice.count({ where: { practiceId, status: "OFFEN", dueDate: { lt: now } } }),
   ]);
   const eingang: Record<string, number> = {};
   let rueckrufe = 0;

@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import { appTextFuer } from "@/lib/fachText";
 import { Leer } from "@/components/Leer";
 import Link from "next/link";
@@ -18,6 +19,7 @@ export const metadata = { title: "Vorsorge fällig" };
 // Vorsorge, die die Kasse bezahlt und die fällig ist. Kasse zuerst: Hier
 // geht es um Kassenleistungen, die Patienten sonst vergessen.
 export default async function VorsorgePage() {
+  await nurMitModul("vorsorge");
   const session = await getServerSession(authOptions);
   const practiceId = session!.user.practiceId;
   const { practice, fach, rules, due, now } = await loadRecallDue(practiceId);

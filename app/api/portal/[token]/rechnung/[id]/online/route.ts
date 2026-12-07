@@ -5,6 +5,7 @@ import { portalPatient } from "@/lib/portalAuth";
 import { STRIPE_API, checkoutParameter, onlineZahlungStatus, stripeForm } from "@/lib/onlineZahlung";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 // Patient startet die Online-Zahlung einer offenen Rechnung aus dem Portal.
 export async function POST(req: Request, props: { params: Promise<{ token: string; id: string }> }) {
   const params = await props.params;
@@ -13,6 +14,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
   await recordAttempt(`online:${ip}`, 60 * 60 * 1000);
   const patient = await portalPatient(params.token);
   if (!patient) return NextResponse.json({ error: "Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis." }, { status: 404 });
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "rechnungen");
+  if (modulAus) return modulAus;
   if (!onlineZahlungStatus().aktiv) return NextResponse.json({ error: "Online-Zahlung ist bei dieser Praxis nicht verfügbar." }, { status: 503 });
   const rechnung = await prisma.invoice.findFirst({
     where: { id: params.id, patientId: patient.id, status: { in: ["OFFEN", "GEMELDET"] }, amountCent: { gt: 0 } },

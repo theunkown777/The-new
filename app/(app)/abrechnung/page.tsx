@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -14,6 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Abrechnung" };
 
 export default async function AbrechnungPage() {
+  await nurMitModul("abrechnung");
   const ft = await praxisText();
   const session = await getServerSession(authOptions);
   const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, gozPunktwertCent: true, bemaPunktwertCent: true } });

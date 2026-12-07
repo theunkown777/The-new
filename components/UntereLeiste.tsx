@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NAV_ICONS } from "@/components/SidebarNav";
+import { NAV_ICONS, menueAktiv, type FertigerPunkt } from "@/lib/menue";
 import { MENUE_UMSCHALTEN, MENUE_ZUSTAND } from "@/components/MobileNav";
 
-// Handy und Tablet: feste Leiste am unteren Rand mit den vier häufigsten Zielen.
-// „Mehr“ öffnet das vorhandene Menü (components/MobileNav.tsx); dort greifen die Rechte je Rolle.
-// Die drei festen Ziele sieht jede Rolle auch in der Seitenleiste.
+// Handy und Tablet: feste Leiste am unteren Rand mit den häufigsten Zielen (Übersicht, {P}, Eingang) und „Mehr“.
+// Die Ziele kommen aus der einen Menüliste (lib/menue.ts, Ort „leiste“). „Mehr“ öffnet das Menü
+// (components/MobileNav.tsx); dort greifen Module und Rechte je Rolle.
 function Symbol({ name }: { name: string }) {
   return (
     <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -19,7 +19,7 @@ function Symbol({ name }: { name: string }) {
 
 const KLASSE = "relative flex min-h-[3.75rem] flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] leading-tight";
 
-export function UntereLeiste({ eingang = 0, personPl = "Patienten" }: { eingang?: number; personPl?: string }) {
+export function UntereLeiste({ punkte, eingang = 0 }: { punkte: FertigerPunkt[]; eingang?: number }) {
   const pfad = usePathname();
   const [menueOffen, setMenueOffen] = useState(false);
   useEffect(() => {
@@ -28,16 +28,11 @@ export function UntereLeiste({ eingang = 0, personPl = "Patienten" }: { eingang?
     return () => window.removeEventListener(MENUE_ZUSTAND, zustand);
   }, []);
 
-  const ziele: [string, string, string, string][] = [
-    ["/dashboard", "Heute", "dashboard", "leiste-heute"],
-    ["/patients", personPl, "patients", "leiste-patienten"],
-    ["/eingang", "Eingang", "eingang", "leiste-eingang"],
-  ];
   return (
     <nav className="leiste-unten" aria-label="Schnellzugriff" data-testid="leiste-unten">
       <div className="mx-auto flex max-w-xl items-stretch">
-        {ziele.map(([href, name, symbol, testid]) => {
-          const aktiv = !menueOffen && (pfad === href || (href !== "/dashboard" && pfad.startsWith(href)));
+        {punkte.map(({ href, leisteName: name, symbol, leisteTestid: testid }) => {
+          const aktiv = !menueOffen && menueAktiv(pfad, href);
           return (
             <Link key={href} href={href} data-hilfe={`menue:${href}`} aria-current={aktiv ? "page" : undefined} data-testid={testid} className={`${KLASSE} ${aktiv ? "font-semibold text-brand-700" : "text-slate-600 hover:text-brand-700"}`}>
               {aktiv && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b bg-brand-700" aria-hidden="true" />}

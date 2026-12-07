@@ -7,6 +7,7 @@ import type { HilfeEintrag, HinweisArt } from "@/lib/hilfeWissen/typ";
 import type { ErkannteMeldung } from "@/lib/hilfeSuche";
 import type { MenueRechte } from "@/lib/rollen";
 import { CHAT_START, FRAGE_MAX, chatSchritt, frueheFragen, kiKnopfZeigen, praxismanagerThema, type ChatNachricht } from "@/lib/hilfeChat";
+import { modulAn, type Modul } from "@/lib/module";
 import { appChatErlaubt, seiteErlaubt, seitenMuster, seitenTitel, websiteChatErlaubt, zeigZiel, type ZeigAuftrag } from "@/lib/hilfeZeiger";
 import { MENUE_ZUSTAND } from "@/lib/menueEreignisse";
 import { FRAGEN } from "@/lib/praxisManagerFragen";
@@ -67,8 +68,11 @@ export function FragSorrida({
   person,
   abschluss = "Behandlung",
   gebuehrenrechner,
+  module,
 }: {
   modus?: Modus;
+  /** Eingeschaltete Module der Praxis (lib/module.ts). Ohne Angabe: keine Einschränkung (Website). */
+  module?: Modul[];
   fach?: "zahn" | "andere";
   /** Gibt es unter Abrechnung den Gebührenrechner (lib/abrechnungsarten.ts, gebuehrenwerkeFuer)? Ohne Angabe: ja. */
   gebuehrenrechner?: boolean;
@@ -101,7 +105,7 @@ export function FragSorrida({
   // Auf der Website gibt es kein Menü im Sinn der App; die Pfade dort nennen Abschnitte und Seiten.
   const ortWort = modus === "website" ? "Ort" : "Menü";
   const woerter = useMemo(() => ({ personPl, person, abschluss }), [personPl, person, abschluss]);
-  const kontext = useMemo(() => ({ fach, rechte, merkmale: gebuehrenrechner === undefined ? undefined : { gebuehrenrechner } }), [fach, rechte, gebuehrenrechner]);
+  const kontext = useMemo(() => ({ fach, rechte, module, merkmale: gebuehrenrechner === undefined ? undefined : { gebuehrenrechner } }), [fach, rechte, module, gebuehrenrechner]);
 
   const erlaubt = modus === "website" ? websiteChatErlaubt(pfad) : appChatErlaubt(pfad);
 
@@ -181,7 +185,7 @@ export function FragSorrida({
     if (!paket) return;
     const f = roh.trim().slice(0, FRAGE_MAX);
     if (f.length < 2) return;
-    const thema = modus === "app" ? praxismanagerThema(f, { analyse: rechte?.analyse }) : null;
+    const thema = modus === "app" && (module === undefined || modulAn(module, "praxismanager")) ? praxismanagerThema(f, { analyse: rechte?.analyse }) : null;
     const treffer = paket.such.sucheHilfe(f, paket.wissen, { ...kontext, seite: pfad, anzahl: 3 });
     senden({ typ: "frage", text: f, eintraege: treffer.map((t) => t.eintrag.id), thema });
     setFrage("");
@@ -210,7 +214,7 @@ export function FragSorrida({
     senden({ typ: "ki-antwort", zu: n.id, passt: d.passt, antwort: String(d.antwort ?? ""), quellen });
   }
 
-  const zielFuer = useCallback((e: Pick<HilfeEintrag, "anker" | "href" | "pfad">) => zeigZiel(e, { pfad, rechte, fach }), [pfad, rechte, fach]);
+  const zielFuer = useCallback((e: Pick<HilfeEintrag, "anker" | "href" | "pfad">) => zeigZiel(e, { pfad, rechte, fach, module }), [pfad, rechte, fach, module]);
 
   const startFragen = useMemo(() => {
     if (!paket) return [];

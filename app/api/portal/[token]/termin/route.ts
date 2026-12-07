@@ -9,6 +9,7 @@ import { eingangErledigen, eingangMelden } from "@/lib/eingang";
 import { nachErinnerungGebucht } from "@/lib/recall";
 
 import { anschluss } from "@/lib/anschluss";
+import { modulFehltOeffentlich } from "@/lib/moduleServer";
 export const dynamic = "force-dynamic";
 const MAX_OFFEN = 2;
 const ABSAGE_BIS_STD = 24;
@@ -27,6 +28,8 @@ export async function GET(_req: Request, props: { params: Promise<{ token: strin
   const params = await props.params;
   const patient = await patientVon(params.token);
   if (!patient) return abgelaufen();
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "termine");
+  if (modulAus) return modulAus;
   const lage = await buchungsLage(patient.practiceId);
   if (!lage) return abgelaufen();
   const meine = await prisma.appointment.findMany({ where: { patientId: patient.id, start: { gte: new Date() }, status: { in: ["GEPLANT", "BESTAETIGT"] } }, orderBy: { start: "asc" }, select: { id: true, start: true, minutes: true, reason: true, quelle: true, status: true } });
@@ -41,6 +44,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
   await recordAttempt(`buchung:${ip}`, 3600e3);
   const patient = await patientVon(params.token);
   if (!patient) return abgelaufen();
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = buchenSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Angaben" }, { status: 400 });
   const lage = await buchungsLage(patient.practiceId);
@@ -76,6 +81,8 @@ export async function DELETE(req: Request, props: { params: Promise<{ token: str
   const params = await props.params;
   const patient = await patientVon(params.token);
   if (!patient) return abgelaufen();
+  const modulAus = await modulFehltOeffentlich(patient.practiceId, "termine");
+  if (modulAus) return modulAus;
   const id = new URL(req.url).searchParams.get("id") ?? "";
   const termin = await prisma.appointment.findFirst({ where: { id, patientId: patient.id, status: { in: ["GEPLANT", "BESTAETIGT"] } }, select: { id: true, start: true } });
   if (!termin) return NextResponse.json({ error: "Termin nicht gefunden." }, { status: 404 });

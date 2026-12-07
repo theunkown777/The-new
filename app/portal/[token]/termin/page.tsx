@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PortalUngueltig } from "@/components/PortalUngueltig";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { modulAn } from "@/lib/module";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/tokens";
 import { PortalTermin } from "@/components/PortalTermin";
@@ -15,15 +17,18 @@ export async function generateMetadata(props: { params: Promise<{ token: string 
 export const dynamic = "force-dynamic";
 
 // Patientenportal: Termin online buchen. Zugang nur über den geheimen Patientenlink.
-export default async function PortalTerminPage(props: { params: Promise<{ token: string }>; searchParams: Promise<{ anlass?: string }> }) {
+export default async function PortalTerminPage(props: { params: Promise<{ token: string }>; searchParams: Promise<{ anlass?: string; lang?: string }> }) {
   const params = await props.params;
-  const anlassVor = ((await props.searchParams).anlass ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const searchParams = await props.searchParams;
+  const anlassVor = (searchParams.anlass ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   const gefunden = /^[A-Za-z0-9_-]{20,128}$/.test(params.token)
-    ? await prisma.patient.findUnique({ where: { portalTokenHash: hashToken(params.token) }, select: { portalExpiresAt: true, practice: { select: { name: true, stammdaten: true, specialty: true, buchungAktiv: true } } } })
+    ? await prisma.patient.findUnique({ where: { portalTokenHash: hashToken(params.token) }, select: { portalExpiresAt: true, practice: { select: { name: true, stammdaten: true, specialty: true, buchungAktiv: true, zusatzmodule: true } } } })
     : null;
   if (!gefunden || !gefunden.portalExpiresAt || gefunden.portalExpiresAt < new Date()) {
     return <PortalUngueltig token={params.token} fach={gefunden?.practice.specialty} />;
   }
+  // Modul „termine“ aus: zurück zur Startseite des Portals, Sprache bleibt.
+  if (!modulAn(gefunden.practice, "termine")) redirect(`/portal/${params.token}${searchParams.lang ? `?lang=${encodeURIComponent(searchParams.lang)}` : ""}`);
   const kennung = await portalKennung(params.token);
   return (
     <main className="min-h-screen bg-[#F5F2EE]">

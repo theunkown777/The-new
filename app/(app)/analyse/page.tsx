@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -34,6 +35,7 @@ const STUFE: Record<Risk["stufe"], { label: string; cls: string; dot: string }> 
 
 
 export default async function AnalysePage(props: { searchParams: Promise<{ tage?: string }> }) {
+  await nurMitModul("analyse");
   const ft = await praxisText();
   const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);

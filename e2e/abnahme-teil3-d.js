@@ -1,9 +1,10 @@
 const fs = require('fs');
-const { L, D, sql, rechnungenSicher, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, alleModule, rechnungenSicher, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
 lauf('D Begleitbrief', async (b) => {
   const c = await b.newContext({ ...KONTEXT, acceptDownloads: true }); const p = await c.newPage();
   const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
   const pr = await demo(p);
+  alleModule(pr);
   // Zwei Rechnungen bei verschiedenen Patienten: eine wird privat versichert, mindestens eine bleibt gesetzlich.
   rechnungenSicher(pr, 2);
   await p.goto(L + '/zahlungen'); await p.waitForTimeout(500);

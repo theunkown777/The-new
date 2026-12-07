@@ -6,6 +6,7 @@ import { hinweisArt } from "@/lib/praxisKennung";
 import { fragenZurSeite, hilfeText, meldungenErkennen, seitePasst, sichtbareHilfe, sucheHilfe, trennbareVerben } from "@/lib/hilfeSuche";
 import { ankerInfo, PM_THEMEN } from "@/lib/hilfeAnker";
 import { menueRechte } from "@/lib/rollen";
+import { ALLE_ZUSATZMODULE, PILOT_STANDARD, modulFuerPfad } from "@/lib/module";
 import { gebuehrenwerkeFuer } from "@/lib/abrechnungsarten";
 import { abschlussWort, fachprofil } from "@/lib/fachprofile";
 
@@ -43,7 +44,8 @@ describe("Wissenssammlung", () => {
       const saetze = e.antwort.split(/(?<=[.!?])\s+(?=[„A-ZÄÖÜ])/).length;
       expect(saetze, `${e.id}: ${saetze} Sätze`).toBeGreaterThanOrEqual(2);
       expect(saetze, `${e.id}: ${saetze} Sätze`).toBeLessThanOrEqual(4);
-      expect(e.pfad.length, e.id).toBeGreaterThan(3);
+      // Menüpfad nach dem Einsetzen der Wörter des Fachs (ein Pfad wie „{P}“ wird zu „Patienten“).
+      expect(hilfeText(e).pfad.length, e.id).toBeGreaterThan(3);
       expect(e.href, e.id).toMatch(/^\/[a-z0-9/#-]*(\?[a-z]+=[a-z]+)?$/);
       expect(e.stichwoerter.length, e.id).toBeGreaterThanOrEqual(3);
     }
@@ -232,6 +234,17 @@ describe("sucheHilfe", () => {
     expect(sichtbareHilfe(HILFE_WISSEN, { rechte: admin }).length).toBe(HILFE_WISSEN.length);
     expect(sichtbareHilfe(HILFE_WISSEN, { rechte: behandler }).length).toBeLessThan(HILFE_WISSEN.length);
   });
+  it("Module: nur Einträge zu Seiten, die in der Praxis an sind; Website immer; ohne Angabe wie bisher", () => {
+    const pilot = sichtbareHilfe(HILFE_WISSEN, { module: PILOT_STANDARD });
+    expect(pilot.length).toBeLessThan(HILFE_WISSEN.length);
+    const ids = pilot.map((e) => e.id);
+    expect(ids).not.toContain("datev");
+    expect(ids).toContain("vorschlag-neu");
+    for (const e of pilot) expect(modulFuerPfad(e.href) === null || ["kern", "oeffentlich"].includes(modulFuerPfad(e.href) as string), `${e.id}: ${e.href}`).toBe(true);
+    expect(sichtbareHilfe(HILFE_WISSEN, { module: ALLE_ZUSATZMODULE }).length).toBe(HILFE_WISSEN.length);
+    expect(sichtbareHilfe(WEBSITE_WISSEN, { module: PILOT_STANDARD }).length).toBe(WEBSITE_WISSEN.length);
+    expect(sucheHilfe("DATEV Export Steuerberater", HILFE_WISSEN, { module: PILOT_STANDARD }).map((t) => t.eintrag.id)).not.toContain("datev");
+  });
   it("Einträge der geöffneten Seite bekommen einen Aufschlag", () => {
     const ohne = sucheHilfe("Link senden", HILFE_WISSEN, { anzahl: 5 });
     const mit = sucheHilfe("Link senden", HILFE_WISSEN, { anzahl: 5, seite: "/proposals/clx123abc" });
@@ -264,12 +277,16 @@ describe("Seite, Platzhalter und Meldungen", () => {
     expect(fragenZurSeite("/zahlungen", HILFE_WISSEN, { rechte: menueRechte("behandler", false) })).toEqual([]);
   });
   it("{P} und {A} werden mit den Wörtern des Fachs aufgelöst", () => {
+    // „{A} abschließen“ ist ein Knopf auf der Übersicht, kein Menüpunkt mehr.
     const e = HILFE_WISSEN.find((x) => x.id === "behandlung-abschliessen") as HilfeEintrag;
-    expect(e.pfad).toContain("{P}");
+    expect(e.pfad).toContain("{A}");
     const t = hilfeText(e, { personPl: "Klienten", abschluss: "Sitzung" });
-    expect(t.pfad).toBe("Klienten → Sitzung abschließen");
+    expect(t.pfad).toBe("Übersicht → Sitzung abschließen");
     expect(t.antwort).toContain("„Sitzung abschließen“");
-    expect(hilfeText(e).pfad).toBe("Patienten → Behandlung abschließen");
+    expect(hilfeText(e).pfad).toBe("Übersicht → Behandlung abschließen");
+    const liste = HILFE_WISSEN.find((x) => x.id === "patient-liste") as HilfeEintrag;
+    expect(liste.pfad).toBe("{P}");
+    expect(hilfeText(liste, { personPl: "Klienten", abschluss: "Sitzung" }).pfad).toBe("Klienten");
     for (const x of ALLES) expect(`${hilfeText(x).frage} ${hilfeText(x).antwort} ${hilfeText(x).pfad}`, x.id).not.toMatch(/\{[A-Z]\}/);
   });
   describe("Personenwort des Fachs im Fließtext", () => {

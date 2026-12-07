@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/permissions";
 import { buildPain008, fruehestesEinzugsdatum, mandatsReferenz } from "@/lib/sepa";
 import { auditFromSession } from "@/lib/audit";
+import { modulFehlt } from "@/lib/moduleServer";
 
 // pain.008-Datei für alle offenen Rechnungen mit Lastschriftmandat, die noch
 // nicht exportiert wurden. Die Praxis lädt sie im Online-Banking hoch.
@@ -10,6 +11,8 @@ import { auditFromSession } from "@/lib/audit";
 export async function POST() {
   const { session, error } = await requireAdmin();
   if (error) return error;
+  const modulAus = await modulFehlt(session.user.practiceId, "rechnungen");
+  if (modulAus) return modulAus;
   const practiceId = session.user.practiceId;
   const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, accountHolder: true, iban: true, bic: true, glaeubigerId: true } });
   if (!practice?.iban || !practice.glaeubigerId) {

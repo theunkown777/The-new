@@ -23,6 +23,7 @@ import { BehandlerWahl } from "@/components/BehandlerWahl";
 import { ModellWahl } from "@/components/modelle/ModellWahl";
 import { MODELL_BEFUNDE } from "@/lib/modelle/markierung";
 import { KurzcheckKarte } from "@/components/kurzcheck/KurzcheckKarte";
+import { modulAn } from "@/lib/module";
 import { standortRechtVon, terminFilter } from "@/lib/standortRechte";
 import { fachWoerter } from "@/lib/fachprofile";
 
@@ -56,12 +57,14 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
   ]);
   const de = (d: Date) => d.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
   const [praxis, team] = await Promise.all([
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
     prisma.user.findMany({ where: { practiceId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const fach = praxis?.specialty ?? "andere";
   const w = fachWoerter(fach);
-  const kurzchecks = await prisma.kurzcheck.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, antworten: true, createdAt: true } });
+  // Fragen vor dem Termin (Portal) sind ein Zusatzmodul (lib/module.ts): ohne Modul keine Karte.
+  const mitKurzcheck = modulAn(praxis, "kurzcheck");
+  const kurzchecks = !mitKurzcheck ? [] : await prisma.kurzcheck.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, antworten: true, createdAt: true } });
   const modellMarken = await prisma.modellMarkierung.findMany({ where: { practiceId, patientId: patient.id }, select: { modell: true, teil: true, notiz: true, befund: true }, orderBy: { createdAt: "asc" } });
 
   return (
@@ -130,9 +133,11 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
       </div>
 
       {/* Anker für „Zeig mir wo“ hier am Rahmen: Anamnese und Kurzcheck selbst tragen keine (lib/hilfeAnker.test.ts) */}
-      <div className="mb-8" data-hilfe="patient-kurzcheck">
-        <KurzcheckKarte eintraege={kurzchecks} />
-      </div>
+      {mitKurzcheck && (
+        <div className="mb-8" data-hilfe="patient-kurzcheck">
+          <KurzcheckKarte eintraege={kurzchecks} />
+        </div>
+      )}
 
       <div className="mb-8" data-hilfe="patient-anamnese">
         <AnamnesisPanel patientId={patient.id} firstName={patient.firstName} summary={anamnesis} />

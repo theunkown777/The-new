@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { auditFromSession } from "@/lib/audit";
 import { BEREICH_COOKIE, BEREICH_MINUTEN, MAX_FEHLVERSUCHE, SPERRE_MINUTEN, bereichToken, passwortProblem } from "@/lib/bereichSchutz";
+import { modulFehlt } from "@/lib/moduleServer";
 
 // Passwort für "Mein Bereich": jede Person vergibt es selbst.
 // - setzen:      erstes Passwort; außerhalb der Demo mit dem Anmeldepasswort bestätigt
@@ -36,6 +37,8 @@ function mitCookie(res: NextResponse, token: string | null) {
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "meinBereich");
+  if (modulAus) return modulAus;
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Eingabe" }, { status: 400 });
   const d = parsed.data;

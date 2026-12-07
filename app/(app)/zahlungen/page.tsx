@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { Leer } from "@/components/Leer";
 import { getServerSession } from "next-auth";
@@ -47,6 +48,7 @@ function Status({ tone, label }: { tone: string; label: string }) {
 }
 
 export default async function ZahlungenPage(props: { searchParams: Promise<{ f?: string; stripe?: string }> }) {
+  await nurMitModul("rechnungen");
   const ft = await praxisText();
   const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);

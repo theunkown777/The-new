@@ -10,6 +10,7 @@ import { PORTAL_TTL_MS } from "@/lib/invoices";
 import { generateToken } from "@/lib/tokens";
 import { auditFromSession } from "@/lib/audit";
 import { isRateLimited, recordAttempt } from "@/lib/rateLimit";
+import { modulFehlt } from "@/lib/moduleServer";
 
 const schema = z.object({ terminId: z.string().min(1).max(40) }).strict();
 
@@ -20,6 +21,8 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Eingabe" }, { status: 400 });
   const practiceId = session.user.practiceId;

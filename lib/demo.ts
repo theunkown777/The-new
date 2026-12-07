@@ -178,6 +178,9 @@ export async function createDemoPractice(now: Date, fach: string): Promise<{ ema
         name: spec ? `${spec.kurz} am Markt (Demo)` : DEMO_PRACTICE_NAME,
         specialty: spec ? spec.id : DENTAL_ID,
         isDemo: true,
+        // Demo zeigt die Kern-Ansicht wie im Pilot (lib/module.ts); Zusatzmodule schaltet nur das Sorrida-Team ein.
+        // nurTestdaten bleibt beim Standard (true); in Demo-Praxen steht statt des Testdaten-Bands das Demo-Band.
+        zusatzmodule: [],
         // Demo mit erfundenen Daten: Diktat über den Browser-Dienst ist zum Ausprobieren erlaubt.
         diktatCloud: true,
         // Demo zeigt regionale KV-Ziffern beispielhaft für Nordrhein (in der Praxis unter Leistungsverzeichnis änderbar)

@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -20,6 +21,7 @@ export const metadata = { title: "Mein Bereich" };
 const eur = (c: number) => `${Math.round(c / 100).toLocaleString("de-DE")} €`;
 
 export default async function MeinBereichPage(props: { searchParams: Promise<{ q?: string }> }) {
+  await nurMitModul("meinBereich");
   const ft = await praxisText();
   const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);

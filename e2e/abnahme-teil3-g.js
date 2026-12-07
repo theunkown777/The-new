@@ -1,9 +1,10 @@
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, alleModule, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
 lauf('G Empfang', async (b) => {
   const TABLET = { ...KONTEXT, viewport: { width: 1024, height: 768 } };
   const c = await b.newContext(TABLET); const p = await c.newPage();
   const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
   const pr = await demo(p);
+  alleModule(pr);
   const pats = sql(`select id||'|'||"lastName"||'|'||"firstName" from "Patient" where "practiceId"='${pr}' and not "ohneAkte" order by "lastName" limit 2`).split('\n').map((x) => x.split('|'));
   const [pid, nach, vor] = pats[0]; const andere = pats[1];
   const sitzung = async () => (await c.cookies()).filter((k) => /next-auth\.session-token/.test(k.name)).length;

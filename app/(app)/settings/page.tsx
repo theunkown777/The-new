@@ -7,10 +7,12 @@ import { kontoDarf } from "@/lib/permissions";
 import { systemGruppe } from "@/lib/fachprofile";
 import { gruppeHatPunkte } from "@/lib/katalogBeispiele";
 import { anbindungGruppe } from "@/lib/pvsGuides";
+import { modulAn, modulFuerPfad } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
 // Was jedes Konto sieht, auch ohne Zugang zu den Einstellungen der Praxis (Rolle Behandler/in).
-const FUER_ALLE = ["/settings/security", "/settings/lexikon"];
+// Das Leistungsverzeichnis stand bisher für alle im Menü; es bleibt für alle erreichbar.
+const FUER_ALLE = ["/settings/security", "/settings/lexikon", "/leistungsverzeichnis"];
 
 // `nur`: Karte nur für Zahnarztpraxen (Punktwerte GOZ/BEMA, Preise der Zahn-Vorschläge, Leistungslexikon).
 const CARDS: { href: string; title: string; description: string; nur?: "zahn" }[] = [
@@ -18,6 +20,11 @@ const CARDS: { href: string; title: string; description: string; nur?: "zahn" }[
     href: "/settings/fachgebiet",
     title: "Fachgebiet und Leistungen",
     description: "Fachgebiet der Praxis wählen, Preise und eigene Selbstzahlerleistungen pflegen.",
+  },
+  {
+    href: "/leistungsverzeichnis",
+    title: "Leistungsverzeichnis",
+    description: "Amtliche Positionen Ihres Fachs nachschlagen und eigene Leistungen anlegen.",
   },
   {
     href: "/settings/praxis",
@@ -104,7 +111,7 @@ const CARDS: { href: string; title: string; description: string; nur?: "zahn" }[
 export default async function SettingsPage() {
   const ft = await praxisText();
   const session = await getServerSession(authOptions);
-  const practice = session ? await prisma.practice.findUnique({ where: { id: session.user.practiceId }, select: { specialty: true } }) : null;
+  const practice = session ? await prisma.practice.findUnique({ where: { id: session.user.practiceId }, select: { specialty: true, zusatzmodule: true } }) : null;
   const zahn = isDental(practice?.specialty);
   // Anbindung je Fach: Zahnarztpraxen über VDDS-media, Arztpraxen über GDT, sonst im Browser neben der eigenen Software.
   // Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (wie auf der Website).
@@ -120,7 +127,8 @@ export default async function SettingsPage() {
     ? "Leistungspositionen anlegen, bearbeiten, Punktzahlen/Festbeträge pflegen."
     : "Leistungspositionen anlegen, bearbeiten, Festbeträge pflegen.";
   const praxisEinstellungen = !!session && (await kontoDarf(session.user.id, "einstellungen.ansehen", session.user.practiceId));
-  const karten = CARDS.filter((c) => (!c.nur || zahn) && (praxisEinstellungen || FUER_ALLE.includes(c.href))).map((c) => (c.href === "/settings/connector" ? { ...c, description: anbindung } : c.href === "/settings/catalog" ? { ...c, description: katalogText } : c));
+  // Karten ausgeblendeter Zusatzmodule fallen weg (lib/module.ts), z. B. Bankverbindung ohne Rechnungen, Termine, Standorte.
+  const karten = CARDS.filter((c) => (!c.nur || zahn) && (praxisEinstellungen || FUER_ALLE.includes(c.href)) && modulAn(practice, modulFuerPfad(c.href))).map((c) => (c.href === "/settings/connector" ? { ...c, description: anbindung } : c.href === "/settings/catalog" ? { ...c, description: katalogText } : c));
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-6 font-display text-3xl text-slate-900">Einstellungen</h1>

@@ -1,3 +1,4 @@
+import { nurMitModul } from "@/lib/moduleServer";
 import Link from "next/link";
 import { Leer } from "@/components/Leer";
 import { getServerSession } from "next-auth";
@@ -28,6 +29,7 @@ const verschiebe = (tag: string, n: number) => {
 };
 
 export default async function TerminePage(props: { searchParams: Promise<{ tag?: string; ort?: string }> }) {
+  await nurMitModul("termine");
   const ft = await praxisText();
   const searchParams = await props.searchParams;
   const session = await getServerSession(authOptions);

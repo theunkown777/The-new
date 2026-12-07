@@ -19,6 +19,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { MATRIX, SITZUNGS_BELEGE, type Datensatz, type Eintrag, type Fall, type Liste, type Methode } from "./mandantentrennung.matrix";
+import { ALLE_ZUSATZMODULE } from "@/lib/module";
 
 // Keine Mail, kein KI-Dienst, kein Zahlungsdienst, kein fremder Zähler: Die Schlüssel werden beim Laden
 // der Module gelesen, deshalb hier vor allen Importen leeren.
@@ -145,7 +146,8 @@ async function praxisAnlegen(k: string): Promise<Ids> {
   const schluesselRoh = `sor_conn_${marke}0123456789abcdef`;
   // Empfangs-PIN gesetzt, damit die Übergabe bis zur Prüfung des Patienten kommt.
   // Zahnarztpraxis ausdrücklich: Die Vorschläge unten sind Zahnvorschläge (teeth).
-  const p = (await prisma.practice.create({ data: { name: `Praxis ${marke}`, accountHolder: `Inhaber ${marke}`, specialty: "zahn", empfangPinHash: bcrypt.hashSync("2580", 4) } })).id;
+  // Alle Zusatzmodule an und ohne Testdaten-Schutz: Die Prüfung erreicht jede Route bis zur Suche nach dem Datensatz.
+  const p = (await prisma.practice.create({ data: { name: `Praxis ${marke}`, accountHolder: `Inhaber ${marke}`, specialty: "zahn", empfangPinHash: bcrypt.hashSync("2580", 4), nurTestdaten: false, zusatzmodule: [...ALLE_ZUSATZMODULE] } })).id;
   angelegt.push(p);
   const nutzer = await prisma.user.create({ data: { email: `leitung-${mail}@pruef.invalid`, passwordHash: "x", name: `Leitung ${marke}`, role: "admin", practiceId: p, emailVerifiedAt: new Date() } });
   const mitarbeit = await prisma.user.create({ data: { email: `empfang-${mail}@pruef.invalid`, passwordHash: "x", name: `Empfang ${marke}`, role: "staff", practiceId: p } });

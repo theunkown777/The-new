@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { APP_BEREICHE, SEITEN_TITEL, ankerWaehlen, appChatErlaubt, seiteErlaubt, seitenMuster, seitenSchluessel, seitenTitel, websiteChatErlaubt, zeigZiel, zielBlock } from "@/lib/hilfeZeiger";
 import { HILFE_WISSEN, WEBSITE_WISSEN } from "@/lib/hilfeWissen";
 import { menueRechte } from "@/lib/rollen";
+import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "@/lib/module";
 
 const eintrag = (id: string) => {
   const e = [...HILFE_WISSEN, ...WEBSITE_WISSEN].find((x) => x.id === id);
@@ -44,6 +45,15 @@ describe("Seiten ohne Kennungen", () => {
     expect(seiteErlaubt("/settings/billing", { rechte: admin, fach: "zahn" })).toBe(true);
     expect(seiteErlaubt("/hilfe", { rechte: behandler })).toBe(true);
   });
+  it("seiteErlaubt beachtet die Module der Praxis (ohne Angabe wie bisher)", () => {
+    expect(seiteErlaubt("/zahlungen", { rechte: admin, module: PILOT_STANDARD })).toBe(false);
+    expect(seiteErlaubt("/zahlungen#konto", { rechte: admin, module: ["kern", "rechnungen"] })).toBe(true);
+    expect(seiteErlaubt("/termine?tag=heute", { rechte: admin, module: PILOT_STANDARD })).toBe(false);
+    expect(seiteErlaubt("/analyse/wirkung", { rechte: admin, module: PILOT_STANDARD })).toBe(true);
+    expect(seiteErlaubt("/patients/abc", { module: PILOT_STANDARD })).toBe(true);
+    expect(seiteErlaubt("/leistungen", { module: PILOT_STANDARD })).toBe(true);
+    expect(seiteErlaubt("/zahlungen", { rechte: admin })).toBe(true);
+  });
 });
 
 describe("zeigZiel", () => {
@@ -68,6 +78,13 @@ describe("zeigZiel", () => {
   it("ohne eigenen Anker: Menüpunkt; ohne Menüpunkt: nichts zu zeigen", () => {
     expect(zeigZiel(eintrag("rechnung-stornieren"), { pfad: "/dashboard", rechte: admin })).toMatchObject({ anker: "menue:/zahlungen", href: "/zahlungen" });
     expect(zeigZiel(eintrag("hilfe"), { pfad: "/dashboard" })).toBeNull();
+  });
+  it("Module: Seiten ausgeblendeter Module werden nicht gezeigt", () => {
+    expect(zeigZiel(eintrag("datev"), { pfad: "/dashboard", rechte: admin, module: PILOT_STANDARD })).toBeNull();
+    expect(zeigZiel(eintrag("datev"), { pfad: "/dashboard", rechte: admin, module: ALLE_ZUSATZMODULE })?.href).toBe("/zahlungen");
+    expect(zeigZiel(eintrag("vorschlag-neu"), { pfad: "/dashboard", rechte: admin, module: PILOT_STANDARD })?.href).toBe("/proposals");
+    // „{A} abschließen“: Knopf auf der Übersicht
+    expect(zeigZiel(eintrag("behandlung-abschliessen"), { pfad: "/patients", module: PILOT_STANDARD })).toMatchObject({ href: "/dashboard", anker: "uebersicht-abschluss", menue: false });
   });
   it("Rechte: Seiten ohne Recht werden nicht gezeigt", () => {
     expect(zeigZiel(eintrag("datev"), { pfad: "/dashboard", rechte: behandler })).toBeNull();

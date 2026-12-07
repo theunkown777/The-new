@@ -23,6 +23,7 @@ export interface AnkerInfo {
 export const SEITEN_ANKER = {
   // Heute
   einrichtung: { seite: "/dashboard", name: "Liste „Ihre Praxis einrichten“" },
+  "uebersicht-abschluss": { seite: "/dashboard", name: "Knopf „abschließen“" },
   "heute-termine": { seite: "/dashboard", name: "Bereich „Termine heute“" },
   "eingang-liste": { seite: "/eingang", name: "Liste im Eingang" },
   "eingang-wege": { seite: "/eingang", name: "Hinweis „Was wo ankommt“" },
@@ -111,7 +112,8 @@ export type SeitenAnker = keyof typeof SEITEN_ANKER;
 
 /**
  * Menüpunkte (Seitenleiste, Menü am Handy, untere Leiste) tragen data-hilfe="menue:<href>".
- * Damit lässt sich jede Seite zeigen, auch ohne eigenen Anker.
+ * Damit lässt sich jede Seite zeigen, auch ohne eigenen Anker. Dieselben Ziele wie in lib/menue.ts (ohne die Punkte
+ * des Sorrida-Teams); lib/menue.test.ts prüft das. Ob ein Punkt in einer Praxis zu sehen ist, entscheiden Modul und Recht.
  */
 export const MENUE_ZIELE = {
   "/dashboard": "Übersicht",
@@ -122,14 +124,11 @@ export const MENUE_ZIELE = {
   "/vorsorge": "Vorsorge fällig",
   "/empfang": "Empfang",
   "/patients": "{P}",
-  "/abschluss/new": "{A} abschließen",
   "/proposals": "Vorschläge",
-  "/reports": "Berichte",
   "/zahlungen": "Zahlungen",
   "/abrechnung": "Abrechnung",
   "/abrechnungspruefung": "Abrechnungsprüfung",
   "/analyse": "Analyse",
-  "/leistungsverzeichnis": "Leistungsverzeichnis",
   "/settings": "Einstellungen",
   "/hilfe-praxis": "Frag Sorrida",
 } as const;

@@ -1,10 +1,10 @@
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, alleModule, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
 lauf('H Rauchtest', async (b) => {
   const c = await b.newContext(KONTEXT); const p = await c.newPage();
   let fehler = [], csp = [], kaputt = [];
   const horchen = (s) => { s.on('pageerror', (e) => fehler.push(e.message)); s.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text().slice(0, 160)); }); s.on('response', (r) => { if (r.status() >= 500) kaputt.push(r.status() + ' ' + r.url().replace(L, '')); }); };
   horchen(p);
-  await demo(p);
+  alleModule(await demo(p));
   const SEITEN = ['/dashboard', '/patients', '/termine', '/eingang', '/zahlungen', '/settings', '/vorsorge', '/proposals/new', '/rechner', '/rechner/zuzahlung-2027', '/rechner/eigenanteil-zahnersatz', '/rechner/goae-rechnung', '/empfang', '/mein-bereich', '/praxismanager', '/settings/team', '/settings/termine', '/patients/import'];
   for (const u of SEITEN) {
     fehler = []; csp = []; kaputt = [];

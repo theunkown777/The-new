@@ -34,7 +34,8 @@ describe("Anker für „Zeig mir wo“", () => {
   });
   it("die Menüpunkte tragen ihren Anker in Seitenleiste, Handy-Menü und unterer Leiste", () => {
     for (const d of ["components/SidebarNav.tsx", "components/MobileNav.tsx", "components/UntereLeiste.tsx"]) expect(TEXT.get(d), d).toMatch(/data-hilfe=\{`menue:\$\{/);
-    const menue = `${TEXT.get("components/SidebarNav.tsx")}\n${TEXT.get("components/MobileNav.tsx")}`;
+    // Die Menüpunkte selbst stehen in der einen Menüliste (lib/menue.ts), die alle Navigationen lesen.
+    const menue = readFileSync("lib/menue.ts", "utf8");
     for (const href of Object.keys(MENUE_ZIELE)) expect(menue.includes(`"${href}"`), href).toBe(true);
   });
   it("die Themen des Praxismanagers tragen Anker und stimmen mit lib/praxisManager.ts überein", () => {
@@ -79,7 +80,8 @@ describe("Hilfsfunktionen", () => {
   it("menueFuer: längster passender Menüpunkt", () => {
     expect(menueFuer("/settings/team")).toBe("/settings");
     expect(menueFuer("/proposals/new")).toBe("/proposals");
-    expect(menueFuer("/abschluss/new")).toBe("/abschluss/new");
+    // „{A} abschließen“ ist kein Menüpunkt mehr (Knopf auf der Übersicht, Anker „uebersicht-abschluss“).
+    expect(menueFuer("/abschluss/new")).toBeNull();
     expect(menueFuer("/zahlungen#konto")).toBe("/zahlungen");
     expect(menueFuer("/hilfe-praxis")).toBe("/hilfe-praxis");
     expect(menueFuer("/hilfe")).toBeNull();

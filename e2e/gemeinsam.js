@@ -48,6 +48,14 @@ const rechnungenSicher = (pr, anzahl = 1) => {
   frei.forEach((pid, i) => sql(`insert into "Invoice" (id, "practiceId", "patientId", number, title, "amountCent", "dueDate", status) values (gen_random_uuid()::text, '${pr}', '${pid}', 'T-${Date.now()}-${i + 1}', 'Privatleistung (Test)', 12000, now() + interval '14 days', 'OFFEN')`));
 };
 
+/**
+ * Alle Zusatzmodule einschalten und den Testdaten-Schutz lösen (lib/module.ts). Neue Praxen und Demo-Praxen zeigen
+ * nur den Pilot-Kern; Prüfungen, die Termine, Zahlungen, Vorsorge, Praxismanager oder Mein Bereich besuchen, rufen
+ * das nach dem Start der Demo auf.
+ */
+const ALLE_MODULE = ['termine', 'rueckmeldung', 'rechnungen', 'vorsorge', 'analyse', 'abrechnung', 'praxismanager', 'meinBereich', 'kurzcheck', 'zweitmeinung', 'leselink', 'geraet'];
+const alleModule = (praxisId) => sql(`update "Practice" set "zusatzmodule" = ARRAY[${ALLE_MODULE.map((m) => `'${m}'`).join(',')}]::text[], "nurTestdaten" = false where id = '${praxisId}'`);
+
 let ok = 0, fehl = 0;
 /** Eine Zeile je Prüfung: mehrzeilige Seitentexte in der Angabe werden mit „ · “ verbunden, damit das Protokoll lesbar bleibt. */
 const eineZeile = (x) => String(x).trim().replace(/\s*\n+\s*/g, ' · ');
@@ -88,4 +96,4 @@ function abbruch(e) {
   process.exit(1);
 }
 
-module.exports = { chromium, devices, L, D, DB, WURZEL, sql, rechnungenSicher, eineZeile, pruef, stand, KONTEXT, HANDY, demo, eigenePraxis, lauf, abbruch };
+module.exports = { chromium, devices, L, D, DB, WURZEL, sql, alleModule, ALLE_MODULE, rechnungenSicher, eineZeile, pruef, stand, KONTEXT, HANDY, demo, eigenePraxis, lauf, abbruch };

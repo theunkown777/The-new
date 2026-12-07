@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { tagAlsDatum, wartelisteSchema } from "@/lib/warteliste";
+import { modulFehlt } from "@/lib/moduleServer";
 
 const MAX_OFFEN = 300;
 
@@ -10,6 +11,8 @@ const MAX_OFFEN = 300;
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const modulAus = await modulFehlt(session.user.practiceId, "termine");
+  if (modulAus) return modulAus;
   const parsed = wartelisteSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Ungültige Eingabe" }, { status: 400 });
   const d = parsed.data;

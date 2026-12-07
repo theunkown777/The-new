@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   const ergebnis = await aufraeumen();
   console.log("Löschfristen angewendet", ergebnis);
   // Kalender der Praxen mit Online-Terminen abgleichen und alte Belegungen entfernen (zusätzlich zum Abgleich bei Bedarf)
-  const praxen = await prisma.practice.findMany({ where: { kalenderUrl: { not: null } }, select: { id: true }, take: 300 });
+  // Nur Praxen mit dem Modul „termine“ (lib/module.ts); Erinnerungen und Löschen unten laufen für alle.
+  const praxen = await prisma.practice.findMany({ where: { kalenderUrl: { not: null }, zusatzmodule: { has: "termine" } }, select: { id: true }, take: 300 });
   let kalender = 0;
   for (const p of praxen) { const r = await kalenderAbgleichen(p.id).catch(() => null); if (r?.ok) kalender++; }
   await prisma.kalenderBelegung.deleteMany({ where: { ende: { lt: new Date(Date.now() - 2 * 864e5) } } });

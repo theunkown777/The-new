@@ -1,6 +1,6 @@
 // Probe Teil 3: Portal-Termin, Vorsorge, Sammelaktionen, Gespräch, Schnellvorschlag, Favoriten, Eingang.
 const { chromium, devices } = require('playwright');
-const { L, D, sql, abbruch, demo, eineZeile } = require('./gemeinsam');
+const { L, D, sql, alleModule, abbruch, demo, eineZeile } = require('./gemeinsam');
 let ok = 0, fehl = 0;
 const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? ' — ' + eineZeile(x) : ''}`); b ? ok++ : fehl++; };
 (async () => {
@@ -10,6 +10,7 @@ const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? 
   const fehler = []; p.on('pageerror', (e) => fehler.push(p.url() + ' ' + e.message));
   try {
     const pr = await demo(p, 'hausarzt');
+    alleModule(pr);
     // 3.1 Recall-Kette
     await p.goto(L + '/vorsorge'); pruef('Vorsorge: Hinweis, solange Online-Termine aus sind', await p.getByTestId('vorsorge-kette-aus').count() === 1);
     sql(`update "Practice" set "buchungAktiv"=true where id='${pr}'`);

@@ -16,23 +16,23 @@ const KOPF = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: KOPF });
 const ABGELAUFEN = "Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis.";
 
-export type PatientZugang = { proposalId: string; status: string; quelle: "LINK" | "PORTAL"; expiresAt: Date; zugangHash: string };
+export type PatientZugang = { proposalId: string; practiceId: string; status: string; quelle: "LINK" | "PORTAL"; expiresAt: Date; zugangHash: string };
 
 /** Zugang über den Patienten-Link: derselbe Test wie auf der Seite /p/<token>. */
 export async function zugangLink(token: string): Promise<PatientZugang | null> {
   if (!TOKEN_FORM.test(token)) return null;
-  const p = await prisma.treatmentProposal.findUnique({ where: { shareTokenHash: hashToken(token) }, select: { id: true, status: true, shareExpiresAt: true } });
+  const p = await prisma.treatmentProposal.findUnique({ where: { shareTokenHash: hashToken(token) }, select: { id: true, practiceId: true, status: true, shareExpiresAt: true } });
   if (!p || !p.shareExpiresAt || p.shareExpiresAt < new Date()) return null;
-  return { proposalId: p.id, status: p.status, quelle: "LINK", expiresAt: p.shareExpiresAt, zugangHash: hashToken(token) };
+  return { proposalId: p.id, practiceId: p.practiceId, status: p.status, quelle: "LINK", expiresAt: p.shareExpiresAt, zugangHash: hashToken(token) };
 }
 
 /** Zugang über das Portal: Portal-Link des Patienten und ein Vorschlag, den er dort sehen darf. */
 export async function zugangPortal(token: string, id: string): Promise<PatientZugang | null> {
   const patient = await portalPatient(token);
   if (!patient) return null;
-  const p = await prisma.treatmentProposal.findFirst({ where: { id, ...portalProposalWhere(patient.id) }, select: { id: true, status: true } });
+  const p = await prisma.treatmentProposal.findFirst({ where: { id, ...portalProposalWhere(patient.id) }, select: { id: true, practiceId: true, status: true } });
   if (!p) return null;
-  return { proposalId: p.id, status: p.status, quelle: "PORTAL", expiresAt: patient.portalExpiresAt!, zugangHash: hashToken(token) };
+  return { proposalId: p.id, practiceId: p.practiceId, status: p.status, quelle: "PORTAL", expiresAt: patient.portalExpiresAt!, zugangHash: hashToken(token) };
 }
 
 async function begrenzt(req: Request): Promise<boolean> {
