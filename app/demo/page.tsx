@@ -3,15 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
-import { AUTH_UNAVAILABLE_MESSAGE, authServiceAvailable } from "@/lib/authAvailable";
+import { authServiceAvailable } from "@/lib/authAvailable";
 import { FACH_GRUPPEN } from "@/lib/specialties";
+import { BETREIBER } from "@/lib/betreiber";
+import { DEMO_FEHLER, DEMO_PROTOKOLL } from "@/lib/demoFehler";
+import { fehlerMelden } from "@/components/fehlerMelden";
+
+/**
+ * Was der Besucher sieht: „fach“ (Fach fehlt), „zuViele“ (Grenze je Anschluss) oder „allgemein“ (alles andere).
+ * Bei „allgemein“ steht nur DEMO_FEHLER da; die Technik geht ins Fehlerprotokoll (lib/demoFehler.ts).
+ */
+type DemoFehlerZustand = { art: "fach" | "zuViele"; text: string } | { art: "allgemein" };
 
 // Einstieg "Als Gast ansehen": legt per Klick eine eigene Demo-Praxis an und
 // meldet direkt an. Bewusst per Knopf statt automatisch, damit Suchmaschinen
 // und Link-Vorschauen keine Gastzugänge erzeugen.
 export default function DemoPage() {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<DemoFehlerZustand | null>(null);
   const [fach, setFach] = useState<string>("");
   const authPruefung = useRef<Promise<boolean> | null>(null);
 
@@ -29,9 +38,15 @@ export default function DemoPage() {
 
   async function start() {
     if (!fach) {
-      setError("Bitte wählen Sie zuerst Ihr Fachgebiet.");
+      setError({ art: "fach", text: "Bitte wählen Sie zuerst Ihr Fachgebiet." });
       return;
     }
+    // Technische Ursache ins Fehlerprotokoll, dem Besucher nur der einfache Satz.
+    const allgemein = (meldung: string) => {
+      fehlerMelden(new Error(meldung));
+      setBusy(false);
+      setError({ art: "allgemein" });
+    };
     setBusy(true);
     setError(null);
     // Erst den Anmeldedienst prüfen (läuft schon seit dem Öffnen der Seite), dann anlegen. So entsteht
@@ -39,20 +54,23 @@ export default function DemoPage() {
     const authOk = await (authPruefung.current ?? authServiceAvailable());
     if (!authOk) {
       authPruefung.current = null; // beim nächsten Klick neu prüfen
-      setBusy(false);
-      setError(AUTH_UNAVAILABLE_MESSAGE);
+      allgemein(DEMO_PROTOKOLL.anmeldedienst);
       return;
     }
     const res = await fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fach }) }).catch(() => null);
     if (!res) {
-      setBusy(false);
-      setError("Der Gastzugang konnte nicht angelegt werden (keine Verbindung). Bitte erneut versuchen.");
+      allgemein(DEMO_PROTOKOLL.verbindung);
       return;
     }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setBusy(false);
-      setError(data.error ?? `Der Gastzugang konnte nicht angelegt werden (Fehler ${res.status}). Details unter /api/status.`);
+      // Nur die Texte für „Fach fehlt“ (400) und „zu viele“ (429) sind für Besucher gedacht. Alles andere geht ins Protokoll.
+      if ((res.status === 400 || res.status === 429) && typeof data.error === "string") {
+        setBusy(false);
+        setError({ art: res.status === 429 ? "zuViele" : "fach", text: data.error });
+        return;
+      }
+      allgemein(DEMO_PROTOKOLL.antwort(res.status));
       return;
     }
     let result: Awaited<ReturnType<typeof signIn>>;
@@ -62,15 +80,13 @@ export default function DemoPage() {
       result = undefined;
     }
     if (!result || result.error) {
-      setBusy(false);
-      setError(`Anmeldung im Gastzugang fehlgeschlagen (${result?.error ?? "Anmeldedienst antwortet nicht"}). Meist fehlt NEXTAUTH_SECRET oder NEXTAUTH_URL passt nicht zur Adresse. Details unter /api/status.`);
+      allgemein(DEMO_PROTOKOLL.anmeldung);
       return;
     }
     // Prüfen, ob die Sitzung wirklich steht; sonst landet man stumm wieder auf dem Login.
     const session = await fetch("/api/auth/session").then((r) => r.json()).catch(() => null);
     if (!session?.user) {
-      setBusy(false);
-      setError("Angemeldet, aber die Sitzung wird nicht gespeichert. Meist passt NEXTAUTH_URL nicht zur geöffneten Adresse oder NEXTAUTH_SECRET fehlt. Details unter /api/status.");
+      allgemein(DEMO_PROTOKOLL.sitzung);
       return;
     }
     window.location.assign("/dashboard");
@@ -112,7 +128,18 @@ export default function DemoPage() {
             <li>Bitte keine echten Patientendaten eingeben</li>
             <li>Der Zugang und alle Eingaben werden nach 24 Stunden gelöscht</li>
           </ul>
-          {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" data-testid="demo-fehler">
+              {error.art === "allgemein" ? (
+                <>
+                  {DEMO_FEHLER.replace(/ schreiben Sie uns\.$/, " ")}
+                  <a href={`mailto:${BETREIBER.email}`} className="font-medium underline">schreiben Sie uns</a>.
+                </>
+              ) : (
+                error.text
+              )}
+            </p>
+          )}
           <button type="button" onClick={start} disabled={busy} className="btn-primary w-full">
             {busy ? "Demo-Praxis wird angelegt …" : "Demo-Praxis öffnen"}
           </button>

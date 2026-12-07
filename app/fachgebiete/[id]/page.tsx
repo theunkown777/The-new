@@ -137,7 +137,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                 <h2 className="font-display text-4xl text-slate-900">So sieht es Ihr Patient</h2>
                 <p className="mt-1 max-w-3xl text-slate-600">{s.marketing.beispiel} Beispielpreise, in den Einstellungen anpassbar.</p>
               </div>
-              <Link prefetch={false} href="/vorschau" className="text-sm text-brand-700 underline">
+              <Link prefetch={false} href={`/vorschau?fach=${s.id}`} className="text-sm text-brand-700 underline">
                 Interaktive Vorschau öffnen
               </Link>
             </div>

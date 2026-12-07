@@ -1,5 +1,5 @@
 // next-auth leitet bei fehlerhafter Server-Konfiguration (z. B. ohne
-// NEXTAUTH_SECRET) auf eine leere Fehlerseite um. Vorab prüfen, damit Login
+// geheimen Schlüssel) auf eine leere Fehlerseite um. Vorab prüfen, damit Login
 // und Gastzugang stattdessen einen verständlichen Hinweis zeigen.
 export async function authServiceAvailable(): Promise<boolean> {
   try {
@@ -10,5 +10,7 @@ export async function authServiceAvailable(): Promise<boolean> {
   }
 }
 
+// Für Besucher ohne Technik: Die Ursache (z. B. fehlende Einstellungen des Anmeldedienstes) zeigt die Statusseite
+// für den Betrieb, nicht die Anmeldeseite.
 export const AUTH_UNAVAILABLE_MESSAGE =
-  "Der Anmeldedienst ist nicht richtig eingerichtet (meist fehlt NEXTAUTH_SECRET in den Vercel-Einstellungen). Details unter /api/status.";
+  "Die Anmeldung ist gerade gestört. Bitte versuchen Sie es in einer Minute noch einmal oder schreiben Sie uns.";

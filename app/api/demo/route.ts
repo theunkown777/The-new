@@ -5,6 +5,8 @@ import { aufraeumen } from "@/lib/aufraeumen";
 import { DENTAL_ID, specialty, istSichtbar } from "@/lib/specialties";
 import { anschluss } from "@/lib/anschluss";
 import { prisma } from "@/lib/prisma";
+import { fehlerSchreiben } from "@/lib/fehlerSpeicher";
+import { DEMO_FEHLER, DEMO_ZU_VIELE } from "@/lib/demoFehler";
 
 let letztesAufraeumen = 0;
 /** So viele abgelaufene Demo-Praxen löscht ein Gastzugang höchstens nebenbei. Den Rest erledigt der tägliche Cron. */
@@ -31,13 +33,10 @@ export async function POST(req: Request) {
   try {
     return await handle(req);
   } catch (err) {
-    // Letzte Sicherung: immer eine lesbare Antwort statt einer leeren 500.
+    // Letzte Sicherung: immer eine lesbare Antwort statt einer leeren 500. Die Technik steht im Fehlerprotokoll.
     console.error("Gastzugang fehlgeschlagen:", err);
-    const message = err instanceof Error ? err.message.split("\n").filter(Boolean).pop()?.slice(0, 200) : undefined;
-    return NextResponse.json(
-      { error: `Der Gastzugang konnte nicht angelegt werden${message ? `: ${message}` : ""}. Details unter /api/status.` },
-      { status: 500 }
-    );
+    await protokollieren(err);
+    return NextResponse.json({ error: DEMO_FEHLER }, { status: 500 });
   }
 }
 
@@ -45,7 +44,7 @@ async function handle(req: Request) {
   const ip = anschluss(req.headers);
   const key = `demo:${ip}`;
   if (await isRateLimited(key, LIMIT, WINDOW_MS)) {
-    return NextResponse.json({ error: "Zu viele Gastzugänge von diesem Anschluss. Bitte später erneut versuchen." }, { status: 429 });
+    return NextResponse.json({ error: DEMO_ZU_VIELE }, { status: 429 });
   }
   await recordAttempt(key, WINDOW_MS);
 
@@ -61,12 +60,20 @@ async function handle(req: Request) {
     return NextResponse.json({ email, password }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("Gastzugang konnte nicht angelegt werden:", err);
-    const code = (err as { code?: string }).code;
-    return NextResponse.json(
-      { error: `Der Gastzugang konnte nicht angelegt werden${code ? ` (Datenbankfehler ${code})` : ""}. Details unter /api/status.` },
-      { status: 500 }
-    );
+    await protokollieren(err);
+    return NextResponse.json({ error: DEMO_FEHLER }, { status: 500 });
   }
+}
+
+/**
+ * Ursache ins Fehlerprotokoll (/betrieb), als Fehler aus einer Demo-Praxis. Bereinigt wird dort (lib/fehlerlog.ts).
+ * Ein Fehler beim Schreiben darf die Antwort an den Besucher nicht aufhalten.
+ */
+async function protokollieren(err: unknown) {
+  const meldung = err instanceof Error ? err.message : String(err);
+  const code = (err as { code?: unknown } | null)?.code;
+  const stack = err instanceof Error ? err.stack : undefined;
+  await fehlerSchreiben({ quelle: "server", ort: "/api/demo", meldung: typeof code === "string" ? `${code}: ${meldung}` : meldung, stack }, null, new Date(), true).catch(() => false);
 }
 
 /** Löschfristen auch ohne Cron anwenden: höchstens einmal pro Stunde je Instanz alles, sonst nur abgelaufene Demos. */

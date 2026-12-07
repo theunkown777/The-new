@@ -14,6 +14,7 @@ import { pruefVermerk } from "@/lib/portalPruefung";
 import { fachWoerter, vereinbarungFuer } from "@/lib/fachprofile";
 import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
 import { VorschlagVermerk } from "@/components/VorschlagVermerk";
+import { VereinbarungDruckenLink } from "@/components/VereinbarungDruckenLink";
 
 import { praxisText } from "@/lib/praxisFach";
 export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
@@ -200,9 +201,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
                       )}
                     </div>
                     <div className="flex flex-wrap items-start gap-3">
-                      <a className="btn-secondary" href={`/api/proposals/${proposal.id}/einverstaendnis`} data-testid="vereinbarung-drucken">
-                        Vereinbarung zum Unterschreiben drucken
-                      </a>
+                      <VereinbarungDruckenLink proposalId={proposal.id} />
                       <VorschlagVermerk proposalId={proposal.id} vermerk="papier" am={null} von={null} />
                     </div>
                     <p className="text-xs text-slate-600">Prüfen Sie, ob das Blatt alle Angaben Ihrer {vereinbarungFuer(proposal.practice.specialty)} enthält.</p>

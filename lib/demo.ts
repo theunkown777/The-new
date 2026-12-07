@@ -13,10 +13,51 @@ import { computeProposal } from "@/lib/proposalSchema";
 import { demoAnamneseBeispiel } from "@/lib/demoAnamnese";
 import { LoeschAbbruch, praxisLoeschen } from "@/lib/praxisLoeschen";
 import { vereinbarungNoetig } from "@/lib/vereinbarung";
+import { agreementContext } from "@/lib/agreementContext";
 
 /** Demo: Angenommene Vorschläge, die eine schriftliche Vereinbarung brauchen, haben sie auf Papier vermerkt (erfundener Name). */
 export const demoPapierVermerk = (v: { status: string; baseTotalCent: number; planTotalCent: number }, am: Date) =>
   v.status === "ANGENOMMEN" && vereinbarungNoetig(v) ? { vereinbarungPapierAt: am, vereinbarungPapierVon: "Praxisteam (Demo)" } : {};
+
+/** Demo-Patientin, deren Vorschlag digital bestätigt ist, aber ohne Papier-Vermerk (Führung Schritt 3 und 4). */
+export const DEMO_BESTAETIGT_NACHNAME = "Krüger";
+
+/**
+ * Demo: erfundene digitale Bestätigung der Kosteninformation im Portal, ohne Papier-Vermerk und ohne Unterschriftsbild.
+ * So zeigt die Karte „Kosteninformation und Vereinbarung“ Zeile 1 erledigt und Zeile 2 offen, und die
+ * Abrechnungsprüfung hat einen Treffer „Vereinbarung auf Papier nicht vermerkt“ (Führung im Gastzugang, Schritt 3 und 4).
+ * Der Erklärungstext entsteht wie im Portal (lib/agreementContext.ts). Leer, wenn keine Vereinbarung nötig ist.
+ */
+export function demoDigitalBestaetigt(v: {
+  status: string;
+  baseTotalCent: number;
+  planTotalCent: number;
+  input: ProposalInput;
+  choices: Record<string, string>;
+  name: string;
+  practiceName: string;
+  am: Date;
+}) {
+  if (!vereinbarungNoetig(v)) return null;
+  const ctx = agreementContext({
+    id: "demo",
+    status: v.status,
+    createdAt: v.am,
+    input: v.input as unknown as Prisma.JsonValue,
+    choices: v.choices,
+    patientChoices: null,
+    practice: { name: v.practiceName, proposalPrices: null },
+  });
+  if (!ctx) return null;
+  return {
+    agreedAt: v.am,
+    agreedName: v.name,
+    agreedWeg: "PORTAL",
+    agreedChoices: ctx.choices,
+    agreedText: ctx.text,
+    agreedSignature: null,
+  };
+}
 
 // Gastzugang: Jeder Gast bekommt eine eigene, abgeschottete Demo-Praxis mit
 // erfundenen Beispielpatienten, damit er Sorrida so sieht wie ein Kunde,
@@ -65,7 +106,7 @@ type DemoPatient = {
   };
 };
 
-const PATIENTS: DemoPatient[] = [
+export const PATIENTS: DemoPatient[] = [
   {
     firstName: "Martina",
     geschlecht: "W",
@@ -332,6 +373,12 @@ export async function createDemoPractice(now: Date, fach: string): Promise<{ ema
             practiceName: DEMO_PRACTICE_NAME,
             date: now,
           });
+          const angelegt = new Date(now.getTime() + i);
+          // Anna Krüger: digital bestätigt, Vereinbarung auf Papier offen (Führung Schritt 3 und 4).
+          const bestaetigt =
+            p.lastName === DEMO_BESTAETIGT_NACHNAME
+              ? demoDigitalBestaetigt({ status: p.proposal.status, ...computed, input, name: `${p.firstName} ${p.lastName}`, practiceName: practice.name, am: angelegt })
+              : null;
           await prisma.treatmentProposal.create({
             data: {
               practiceId: practice.id,
@@ -340,9 +387,9 @@ export async function createDemoPractice(now: Date, fach: string): Promise<{ ema
               status: p.proposal.status,
               input: input as unknown as Prisma.InputJsonValue,
               reportId,
-              createdAt: new Date(now.getTime() + i),
+              createdAt: angelegt,
               ...computed,
-              ...demoPapierVermerk({ status: p.proposal.status, ...computed }, now),
+              ...(bestaetigt ?? demoPapierVermerk({ status: p.proposal.status, ...computed }, now)),
               ...(p.proposal.patientResponse && {
                 shareTokenHash: crypto.randomBytes(32).toString("hex"),
                 shareExpiresAt: new Date(now.getTime() + DEMO_TTL_MS),
@@ -409,6 +456,12 @@ async function seedMedicalProposals(
       ? Object.fromEntries(items.filter((it, n) => !it.zusatz || n % 2 === 1).map((it) => [it.key, it.options.find((o) => o.type === "igel")?.id ?? it.options[0].id]))
       : {};
     const computed = computeProposal({ input, choices, prices: DEFAULT_PRICES, patientName: `${p.firstName} ${p.lastName}`, practiceName, date: now });
+    const angelegt = new Date(now.getTime() + i);
+    // Anna Krüger: digital bestätigt, Vereinbarung auf Papier offen (Führung Schritt 3 und 4), in jedem Fach gleich.
+    const bestaetigt =
+      p.lastName === DEMO_BESTAETIGT_NACHNAME
+        ? demoDigitalBestaetigt({ status: plan.status, ...computed, input, name: `${p.firstName} ${p.lastName}`, practiceName, am: angelegt })
+        : null;
     await prisma.treatmentProposal.create({
       data: {
         practiceId,
@@ -416,9 +469,9 @@ async function seedMedicalProposals(
         authorId,
         status: plan.status,
         input: input as unknown as Prisma.InputJsonValue,
-        createdAt: new Date(now.getTime() + i),
+        createdAt: angelegt,
         ...computed,
-        ...demoPapierVermerk({ status: plan.status, ...computed }, now),
+        ...(bestaetigt ?? demoPapierVermerk({ status: plan.status, ...computed }, now)),
         ...(plan.response && {
           shareTokenHash: crypto.randomBytes(32).toString("hex"),
           shareExpiresAt: new Date(now.getTime() + DEMO_TTL_MS),

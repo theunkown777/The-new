@@ -2,46 +2,39 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  DEFAULT_PRICES,
-  buildProposal,
-  chosenOption,
-  formatEuro,
-  money,
-  typeLabelOf,
-  summarize,
-  type PatientFactors,
-  type ProposalInput,
-} from "@/lib/proposals";
+import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/proposals";
 import { buildNextSteps } from "@/lib/nextSteps";
-import { SPECIALTIES, specialty } from "@/lib/specialties";
+import { DENTAL_ID, specialty } from "@/lib/specialties";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
+import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
 
-// Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk,
-// speichert nichts. Fach umschalten, Option antippen, Ergebnis sehen.
+// Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk, speichert nichts (auch nicht im Browser).
+// Fach umschalten, Option antippen, Ergebnis sehen. Am Ende stehen Kosteninformation und Vereinbarung als
+// Muster-Blätter in HTML (lib/vorschauDemo.ts). Alle Namen und Daten sind erfunden.
 
-const PATIENT: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
-const AUSWAHL = ["hausarzt", "haut", "ortho", "zahn", "psych", "physio", "radiologie"];
+const PATIENT = VORSCHAU_PATIENT;
 
-function inputFor(fach: string): ProposalInput {
-  if (fach === "zahn") return { teeth: { "36": "fehlt", "25": "karies_klein" }, globals: {}, patient: PATIENT };
-  const s = specialty(fach)!;
-  return { teeth: {}, globals: {}, patient: PATIENT, fach, anlaesse: s.anlaesse.filter((a) => !a.nurAufWunsch).slice(0, 2).map((a) => a.id) };
-}
-
-export function VorschauDemo() {
-  const [fach, setFach] = useState(AUSWAHL[0]);
+export function VorschauDemo({ startFach }: { startFach?: string | null }) {
+  const auswahl = useMemo(() => vorschauAuswahl(startFach ?? null), [startFach]);
+  const [fach, setFach] = useState(startFach ?? "hausarzt");
+  const [patientFragt, setPatientFragt] = useState(false);
   const [choices, setChoices] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   const [recOpen, setRecOpen] = useState(false);
-  const input = useMemo(() => inputFor(fach), [fach]);
-  const items = useMemo(() => buildProposal(input, DEFAULT_PRICES).filter((i) => i.options.length), [input]);
+  const input = useMemo(() => vorschauInput(fach, patientFragt), [fach, patientFragt]);
+  const items = useMemo(() => vorschauItems(input), [input]);
   const sum = summarize(items, choices, PATIENT);
-  const steps = buildNextSteps({ items, choices, patient: PATIENT, reportFinal: true, hasProposal: true, today: new Date("2026-11-02"), fach: fach === "zahn" ? undefined : fach });
-  const name = fach === "zahn" ? "Zahnarztpraxis" : specialty(fach)?.kurz ?? "Praxis";
+  const steps = buildNextSteps({ items, choices, patient: PATIENT, reportFinal: true, hasProposal: true, today: VORSCHAU_HEUTE, fach: fach === DENTAL_ID ? undefined : fach });
+  const name = vorschauPraxis(fach);
+  const blaetter = vorschauBlaetter({ fach, items, choices, gesendet: sent, patientFragt });
 
   const switchFach = (f: string) => {
     setFach(f);
+    setChoices({});
+    setSent(false);
+  };
+  const umschalten = (an: boolean) => {
+    setPatientFragt(an);
     setChoices({});
     setSent(false);
   };
@@ -49,7 +42,7 @@ export function VorschauDemo() {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Beispiel-Fach">
-        {AUSWAHL.map((f) => (
+        {auswahl.map((f) => (
           <button
             key={f}
             type="button"
@@ -59,17 +52,47 @@ export function VorschauDemo() {
             className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${fach === f ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-600"}`}
           >
             <SpecialtyIcon id={f} className="h-4 w-4" />
-            {f === "zahn" ? "Zahnmedizin" : SPECIALTIES.find((s) => s.id === f)?.kurz}
+            {f === DENTAL_ID ? "Zahnmedizin" : specialty(f)?.kurz}
           </button>
         ))}
+      </div>
+
+      {/* Ablauf „Patient fragt danach“: Die Patientin fragt selbst nach einer Leistung, die Praxis vermerkt das. */}
+      <div className="flex flex-wrap items-start gap-3">
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-tinte">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={patientFragt}
+            aria-checked={patientFragt}
+            aria-describedby="vorschau-patient-fragt-hilfe"
+            onChange={(e) => umschalten(e.target.checked)}
+            className="h-4 w-4 accent-brand-700"
+            data-testid="vorschau-patient-fragt"
+          />
+          Patient fragt danach
+        </label>
+        <p id="vorschau-patient-fragt-hilfe" className="text-sm text-slate-600">
+          Aus: Die Praxis wählt den Anlass. An: Die Patientin fragt selbst nach einer Leistung.
+        </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* 1. Praxis */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="v1">
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Praxis</p>
-          <h2 id="v1" className="mt-1 font-semibold text-slate-900">Nach dem Gespräch: Befund anklicken</h2>
-          <p className="mt-1 text-sm text-slate-500">Sorrida zeigt die Kassenleistung zuerst und die Alternativen mit Eigenanteil.</p>
+          {patientFragt ? (
+            <>
+              <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Patientin fragt danach</p>
+              <h2 id="v1" className="mt-1 font-semibold text-slate-900">Die Praxis wählt die gefragte Leistung</h2>
+              <p className="mt-1 text-sm text-slate-500">Die Praxis vermerkt ‚Patient fragt danach‘. Die Kassenleistung steht trotzdem zuerst.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Praxis wählt</p>
+              <h2 id="v1" className="mt-1 font-semibold text-slate-900">Nach dem Gespräch: Befund oder Anlass wählen</h2>
+              <p className="mt-1 text-sm text-slate-500">Sorrida zeigt die Kassenleistung zuerst und die weiteren Möglichkeiten mit Eigenanteil.</p>
+            </>
+          )}
           <ul className="mt-4 space-y-3 text-sm">
             {items.map((it) => (
               <li key={it.key} className="rounded-xl bg-slate-50 p-3">
@@ -119,12 +142,12 @@ export function VorschauDemo() {
                 type="button"
                 onClick={() => setRecOpen(!recOpen)}
                 aria-expanded={recOpen}
-                className="rounded-full border border-salbei-300 bg-salbei-50 px-3 py-2 text-xs text-salbei-800"
+                className="rounded-full border border-linie bg-papier-2 px-3 py-2 text-xs text-tinte"
               >
                 Was zahlt die Kasse ganz?
               </button>
               {recOpen && (
-                <div className="rounded-xl border border-salbei-200 bg-salbei-50 p-2 text-[11px] text-slate-700" data-testid="vorschau-empfehlung">
+                <div className="rounded-xl border border-linie bg-papier-2 p-2 text-[11px] text-tinte" data-testid="vorschau-empfehlung">
                   {items.map((it) => {
                     // Vorauswahl ist immer die Kassen- bzw. Regelleistung.
                     const rec = it.options.find((o) => o.id === it.recommended);
@@ -155,9 +178,9 @@ export function VorschauDemo() {
 
         {/* 3. Ergebnis */}
         <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="v3">
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-700">3 · Praxis, automatisch</p>
+          <p className="font-mono text-xs uppercase tracking-wider text-brand-700">3 · Praxis</p>
           <h2 id="v3" className="mt-1 font-semibold text-slate-900">Rückmeldung und To-dos</h2>
-          <div className={`mt-4 rounded-xl border p-3 text-sm ${sent ? "border-emerald-300 bg-emerald-50 text-emerald-900" : "border-dashed border-slate-300 text-slate-500"}`} data-testid="vorschau-rueckmeldung">
+          <div className={`mt-4 rounded-xl border p-3 text-sm ${sent ? "border-linie bg-papier-2 text-tinte" : "border-dashed border-slate-300 text-slate-500"}`} data-testid="vorschau-rueckmeldung">
             {sent ? (
               <>
                 <b>Martina Weber möchte besprechen</b>
@@ -183,6 +206,73 @@ export function VorschauDemo() {
           </ul>
         </section>
       </div>
+
+      {/* 4. Auf Papier: Kosteninformation und Vereinbarung zum Unterschreiben als Muster-Blätter (A4), nur erfundene Daten. */}
+      <section className="rounded-2xl border border-linie bg-papier p-5" aria-labelledby="v4" data-testid="vorschau-papier">
+        <p className="font-mono text-xs uppercase tracking-wider text-brand-700">4 · Auf Papier</p>
+        <h2 id="v4" className="mt-1 font-semibold text-tinte">Kosteninformation und Vereinbarung zum Unterschreiben</h2>
+        <p className="mt-1 text-sm text-slate-600">So sehen die Blätter aus, die die Praxis druckt. Muster mit erfundenen Daten.</p>
+        <div className="mt-5 grid gap-6 rounded-xl bg-papier-2 p-4 sm:p-6 lg:grid-cols-2">
+          {/* Blatt A: Kosteninformation */}
+          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
+            <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.kosteninfo.praxis}</p>
+            <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.kosteninfo.titel}</h3>
+            <p className="mt-1 text-slate-600">{blaetter.kosteninfo.kopf}</p>
+            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
+              {blaetter.kosteninfo.befunde.map((b, n) => (
+                <div key={n}>
+                  <p className="font-semibold">
+                    {b.titel}
+                    {b.wo && b.wo !== b.titel ? <span className="font-normal text-slate-600"> · {b.wo}</span> : null}
+                  </p>
+                  <ul className="mt-0.5 space-y-0.5 pl-3">
+                    {b.moeglichkeiten.map((m, k) => (
+                      <li key={k}>
+                        {m.text}
+                        {m.gewaehlt && <b className="text-brand-700"> · von der Patientin gewählt</b>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 border-t border-linie pt-2 font-semibold">{blaetter.kosteninfo.summe}</p>
+            <p className="mt-2 text-[10px] text-slate-600">{blaetter.kosteninfo.fuss}</p>
+          </article>
+
+          {/* Blatt B: Vereinbarung zum Unterschreiben */}
+          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
+            <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.vereinbarung.praxis}</p>
+            <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.vereinbarung.titel}</h3>
+            <p className="mt-1 text-slate-600">{blaetter.vereinbarung.kopf}</p>
+            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
+              {blaetter.vereinbarung.ohneAuswahl ? (
+                <p className="border border-dashed border-linie p-2 text-slate-600" data-testid="vorschau-ohne-auswahl">{blaetter.vereinbarung.ohneAuswahl}</p>
+              ) : (
+                <ul className="list-disc space-y-0.5 pl-4 font-semibold">
+                  {blaetter.vereinbarung.leistungen.map((l, n) => (
+                    <li key={n}>{l}</li>
+                  ))}
+                </ul>
+              )}
+              {blaetter.vereinbarung.saetze.map((t, n) => (
+                <p key={n}>{t}</p>
+              ))}
+              {blaetter.vereinbarung.vermerk && <p className="text-slate-600" data-testid="vorschau-vermerk">{blaetter.vereinbarung.vermerk}</p>}
+            </div>
+            <div className="mt-4 space-y-6">
+              {blaetter.vereinbarung.linien.map((zeile, n) => (
+                <div key={n} className="flex gap-6">
+                  {zeile.map((l) => (
+                    <p key={l} className="flex-1 border-t border-tinte pt-1 text-[10px] text-slate-600">{l}</p>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-[10px] text-slate-600">{blaetter.vereinbarung.fuss}</p>
+          </article>
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-700 p-6 text-white">
         <p className="mr-auto text-lg font-semibold">Gefällt Ihnen das? Mit Ihren eigenen Leistungen sieht es genauso aus.</p>

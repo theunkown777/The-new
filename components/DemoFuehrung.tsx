@@ -5,11 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Haken } from "@/components/Haken";
 import { patientenansichtOeffnen } from "@/components/DemoPatientButton";
-import { FUEHRUNG_LEER, FUEHRUNG_SCHLUESSEL, FUEHRUNG_SCHRITTE, fuehrungAktuell, fuehrungErledigt, fuehrungFertig, fuehrungLesen, fuehrungNachSeite, type FuehrungZustand } from "@/lib/demoFuehrung";
+import { FUEHRUNG_LEER, FUEHRUNG_SCHLUESSEL, FUEHRUNG_SCHRITTE, fuehrungAktuell, fuehrungErledigt, fuehrungFertig, fuehrungLesen, fuehrungNachSeite, fuehrungZiel, type FuehrungSchritt, type FuehrungZustand } from "@/lib/demoFuehrung";
 import { APP_RUNDGANG_START, FUEHRUNG_SCHRITT_EREIGNIS, FUEHRUNG_WIEDER_EREIGNIS } from "@/lib/rundgang";
 import { useAppText } from "@/components/FachKontext";
 
-// Nur im Gastzugang: schmale Leiste über dem Inhalt mit drei Schritten zum Mitklicken und dem Link zum Rundgang
+// Nur im Gastzugang: schmale Leiste über dem Inhalt mit vier Schritten zum Mitklicken und dem Link zum Rundgang
 // (durch alle Hauptseiten, components/AppRundgang.tsx). Der Stand liegt im sessionStorage dieses Tabs.
 // Wegklicken blendet die Leiste für diesen Tab aus; „Führung wieder einblenden“ (im „Mehr“ des Hinweises oben und
 // unter Frag Sorrida) holt sie über ein Ereignis zurück; ist sie schon offen, springt der Fokus auf den aktuellen Schritt.
@@ -75,8 +75,9 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
     ziel?.focus();
   };
 
-  // Wieder einblenden und Schritt 2 abhaken, ausgelöst von Knöpfen an anderer Stelle. Ist die Leiste schon offen,
-  // ändert sich am Stand nichts: Dann geht der Fokus gleich auf den aktuellen Schritt.
+  // Wieder einblenden und Schritt 2 oder 3 abhaken, ausgelöst von Knöpfen an anderer Stelle (Patientenansicht öffnen,
+  // Vereinbarung drucken). Ist die Leiste schon offen, ändert sich am Stand nichts: Dann geht der Fokus gleich auf
+  // den aktuellen Schritt.
   useEffect(() => {
     const wieder = () => {
       if (!aktuellRef.current.zu && leiste.current) {
@@ -87,7 +88,8 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
       merken({ ...aktuellRef.current, zu: false });
     };
     const schritt = (e: Event) => {
-      if ((e as CustomEvent<number>).detail === 2) merken(fuehrungErledigt(aktuellRef.current, 2));
+      const detail = (e as CustomEvent<number>).detail;
+      if (detail === 2 || detail === 3) merken(fuehrungErledigt(aktuellRef.current, detail as FuehrungSchritt));
     };
     window.addEventListener(FUEHRUNG_WIEDER_EREIGNIS, wieder);
     window.addEventListener(FUEHRUNG_SCHRITT_EREIGNIS, schritt);
@@ -123,10 +125,11 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
       <div ref={platz ? undefined : leiste} className="demo-fuehrung border-b border-slate-200 bg-white" data-testid={tid("demo-fuehrung")}>
         <div className="flex items-center gap-3 px-4 py-1.5 text-sm sm:px-6 lg:px-10">
           {/* Sind alle Schritte erledigt, macht der Vorspann Platz: So bleibt die Leiste mit dem Knopf eine Zeile. */}
-          {!fertig && <p className="hidden shrink-0 text-slate-500 md:block" aria-hidden="true">In drei Schritten ausprobieren</p>}
-          <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1" aria-label="Führung im Gastzugang: in drei Schritten ausprobieren">
+          {!fertig && <p className="hidden shrink-0 text-slate-500 md:block" aria-hidden="true">In vier Schritten ausprobieren</p>}
+          <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1" aria-label="Führung im Gastzugang: in vier Schritten ausprobieren">
             {FUEHRUNG_SCHRITTE.map((s) => {
               const erledigt = z.erledigt.includes(s.nr);
+              const ziel = fuehrungZiel(s, pfad);
               const dran = aktuell === s.nr;
               const klasse = `ziel rounded-md px-2 py-1 ${dran ? "font-semibold text-brand-700" : erledigt ? "text-slate-600" : "text-slate-700"} hover:bg-slate-50 hover:text-brand-700`;
               const inhalt = (
@@ -144,16 +147,16 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
                 // Am Handy steht nur der aktuelle Schritt da, damit die Leiste eine Zeile bleibt.
                 <li key={s.nr} className={`${dran ? "flex" : "hidden sm:flex"} items-center`} aria-current={dran ? "step" : undefined} data-testid={tid(`demo-schritt-${s.nr}`)} data-erledigt={erledigt ? "ja" : "nein"}>
                   {s.nr > 1 && <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>}
-                  {s.href ? (
-                    <Link href={s.href} className={klasse}>{inhalt}</Link>
+                  {ziel ? (
+                    <Link href={ziel} className={klasse}>{inhalt}</Link>
                   ) : (
                     <button type="button" onClick={platz ? undefined : patientenansicht} disabled={busy} className={`${klasse} disabled:opacity-60`}>{inhalt}</button>
                   )}
                 </li>
               );
             })}
-            {!fertig && aktuell && <li className="text-xs text-slate-500 sm:hidden" aria-hidden="true">{aktuell} von 3</li>}
-            {fertig && <li className="text-slate-600 sm:hidden">Alle 3 Schritte erledigt</li>}
+            {!fertig && aktuell && <li className="text-xs text-slate-500 sm:hidden" aria-hidden="true">{aktuell} von {FUEHRUNG_SCHRITTE.length}</li>}
+            {fertig && <li className="text-slate-600 sm:hidden">Alle 4 Schritte erledigt</li>}
             {fertig && (
               <li className="flex items-center">
                 <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>
