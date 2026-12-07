@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildKosteninfoPdf } from "@/lib/pdf";
+import { pdfDateiname } from "@/lib/pdfDatei";
 import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, buildProposal, chosenOption, erstattungFalls, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { pruefVermerk } from "@/lib/portalPruefung";
@@ -93,6 +94,6 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     erstelltVon: session.user.name ?? "Praxis",
   });
   return new NextResponse(new Uint8Array(pdf), {
-    headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="kosteninformation-${p.patient.lastName.replace(/[^\p{L}\d-]/gu, "")}-${p.id.slice(0, 6)}.pdf"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${pdfDateiname("kosteninformation", p.id)}"`, "Cache-Control": "no-store" },
   });
 }

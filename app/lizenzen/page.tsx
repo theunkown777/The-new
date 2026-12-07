@@ -15,6 +15,7 @@ const SCHRIFTEN: [string, string, string][] = [
   ["Caveat", "Copyright 2014 The Caveat Project Authors (github.com/googlefonts/caveat)", "https://scripts.sil.org/OFL"],
   ["Cormorant Garamond", "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)", "https://openfontlicense.org"],
   ["JetBrains Mono", "Copyright 2020 The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono)", "https://scripts.sil.org/OFL"],
+  ["Open Sans", "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)", "https://openfontlicense.org"],
   ["Schibsted Grotesk", "Copyright 2023 The Schibsted-Grotesk Project Authors (github.com/schibsted/schibsted-grotesk)", "https://scripts.sil.org/OFL"],
 ];
 
@@ -116,7 +117,10 @@ export default function LizenzenPage() {
             </li>
           ))}
         </ul>
-        <p>Für den Fließtext nutzt Sorrida außerdem die Schrift Open Sans. Auch sie wird vom eigenen Server geladen, nicht von Google.</p>
+        <p>
+          Für den Fließtext nutzt Sorrida die Schrift Open Sans. Auch sie wird vom eigenen Server geladen, nicht von Google. In die PDF-Dokumente,
+          die Sorrida erzeugt, sind Open Sans und Cormorant Garamond eingebettet.
+        </p>
       </section>
 
       <section id="verzeichnisse" className="scroll-mt-6">

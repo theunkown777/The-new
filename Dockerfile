@@ -31,6 +31,8 @@ COPY --from=bauen --chown=sorrida /app/.next ./.next
 COPY --from=bauen --chown=sorrida /app/public ./public
 COPY --from=bauen --chown=sorrida /app/prisma ./prisma
 COPY --from=bauen --chown=sorrida /app/next.config.js ./
+# Schriften, die in die PDFs eingebettet werden (lib/pdf.ts liest sie zur Laufzeit)
+COPY --from=bauen --chown=sorrida /app/lib/pdfSchriften ./lib/pdfSchriften
 USER sorrida
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s CMD node -e "fetch('http://127.0.0.1:3000/api/status').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

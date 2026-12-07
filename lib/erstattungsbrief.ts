@@ -140,7 +140,8 @@ export type BriefPosten = z.infer<typeof postenSchema>;
 
 // --------------------------------------------------------------- Text ----
 
-// Die PDF-Schicht (pdfkit, Standardschrift) kennt nur westeuropäische Zeichen.
+// Die PDFs betten Open Sans ein (lib/pdf.ts). Erlaubt sind Latein mit Erweiterung A (z. B. Ł ą ş ı), Ș ș Ț ț,
+// das kyrillische Grundalphabet und die Zusatzzeichen aus Windows-1252 (€ „ “ – …). Alles andere wird zu „?“.
 const CP1252_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
 
 /** Text für das PDF: einzeilig, nur druckbare Zeichen; Unbekanntes wird zu „?“. */
@@ -157,7 +158,7 @@ export function druckbar(s: string, mehrzeilig = false): string {
     const c = ch.codePointAt(0)!;
     if (ch === "\n") out += mehrzeilig ? "\n" : " ";
     else if (c < 0x20 || (c >= 0x7f && c <= 0x9f)) continue;
-    else if (c <= 0xff || CP1252_EXTRA.includes(ch)) out += ch;
+    else if (c <= 0x17f || (c >= 0x218 && c <= 0x21b) || (c >= 0x400 && c <= 0x45f) || CP1252_EXTRA.includes(ch)) out += ch;
     else out += "?";
   }
   return (mehrzeilig ? out.split("\n").map((z) => z.replace(/ +/g, " ").trim()).join("\n").replace(/\n{2,}/g, "\n") : out.replace(/ +/g, " ")).trim();

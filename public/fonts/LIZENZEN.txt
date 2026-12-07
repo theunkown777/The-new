@@ -35,6 +35,17 @@ Schibsted Grotesk (600, 800)
   Urheber:  Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)
   Lizenz:   SIL Open Font License 1.1, https://scripts.sil.org/OFL
 
+In PDF-Dokumente eingebettet
+----------------------------
+In PDF-Dokumente eingebettet (Ordner lib/pdfSchriften, nicht öffentlich ausgeliefert): Open Sans Regular und SemiBold,
+Version 3.003, Quelle github.com/googlefonts/opensans; Cormorant Garamond Medium, Version 4.004, Quelle
+github.com/CatharsisFonts/Cormorant. Lizenz: SIL Open Font License 1.1.
+  Dateien:  OpenSans-Regular.ttf, OpenSans-SemiBold.ttf, CormorantGaramond-Medium.ttf
+  Urheber:  Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans);
+            Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+  Lizenztext: liegt den Dateien bei (lib/pdfSchriften/OFL-OpenSans.txt, lib/pdfSchriften/OFL-Cormorant.txt).
+  pdfkit bettet nur die benutzten Zeichen als Teilmenge ein.
+
 Wortlaut der Lizenz
 -------------------
 Der vollständige Text der SIL Open Font License 1.1 steht unter https://openfontlicense.org

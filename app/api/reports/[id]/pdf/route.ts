@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildReportPdf } from "@/lib/pdf";
+import { pdfDateiname } from "@/lib/pdfDatei";
 
 export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -33,7 +34,7 @@ export async function GET(req: Request, props: { params: Promise<{ id: string }>
   return new NextResponse(new Uint8Array(pdfBuffer), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="bericht-${report.patient.lastName}-${report.id.slice(0, 6)}.pdf"`,
+      "Content-Disposition": `attachment; filename="${pdfDateiname("bericht", report.id)}"`,
     },
   });
 }

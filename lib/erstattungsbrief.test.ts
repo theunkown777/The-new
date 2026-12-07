@@ -170,11 +170,15 @@ describe("Brieftext", () => {
 });
 
 describe("Hilfen", () => {
-  it("macht Text druckbar: einzeilig, ohne Steuerzeichen, Fremdes wird zu ?", () => {
+  it("macht Text druckbar: einzeilig, ohne Steuerzeichen, Latein, Ș/Ț und Kyrillisch bleiben, Fremdes wird zu ?", () => {
     expect(druckbar("  Meier\n Anna\t ")).toBe("Meier Anna");
     expect(druckbar("Zeile 1\r\n\r\nZeile 2", true)).toBe("Zeile 1\nZeile 2");
     expect(druckbar("Größe „groß“ – 5 €")).toBe("Größe „groß“ – 5 €");
-    expect(druckbar("Praxis 😀 Łódź")).toBe("Praxis ? ?ód?");
+    expect(druckbar("Praxis 😀 Łódź")).toBe("Praxis ? Łódź");
+    expect(druckbar("Ștefan Țepeș, Şeyma Kılıç")).toBe("Ștefan Țepeș, Şeyma Kılıç");
+    expect(druckbar("Жанна Петрова")).toBe("Жанна Петрова");
+    // Außerhalb der eingebetteten Zeichen: Griechisch, Arabisch, CJK
+    expect(druckbar("Ωμέγα مرحبا 漢字")).toBe("????? ????? ??");
   });
   it("Dateiname ohne Patientennamen", () => {
     expect(briefDateiname("2026-0042")).toBe("Begleitbrief-Rechnung-2026-0042.pdf");

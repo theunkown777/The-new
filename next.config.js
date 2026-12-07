@@ -55,6 +55,8 @@ const nextConfig = {
     ];
   },
   serverExternalPackages: ["pdfkit"],
+  // Schriften für die PDFs (lib/pdf.ts liest sie zur Laufzeit von der Platte): mit in die Server-Funktionen packen.
+  outputFileTracingIncludes: { "/api/**/*": ["./lib/pdfSchriften/**/*"] },
 };
 
 module.exports = nextConfig;
