@@ -25,6 +25,9 @@ export const agreementSchema = z.object({
     .optional(),
 });
 
+/** Letzter Satz der Bestätigung: Unterschrift erst in der Praxis. Auch auf dem Beispielblatt der Website (lib/beispielblatt.ts). */
+export const UNTERSCHRIFT_VORAB = "Die schriftliche Vereinbarung unterschreibe ich vor der Behandlung in der Praxis. Ich kann meine Entscheidung bis dahin jederzeit ändern.";
+
 /**
  * Erklärungstext, der dem Patienten gezeigt und mit gespeichert wird. Mit `fach` in den Wörtern des Fachs
  * („Beratungsvorschlag“, „vor der Beratung in der Apotheke“); der Name der Praxis bleibt, wie er ist.
@@ -52,7 +55,7 @@ export function agreementText(a: {
       ? ft(`Mir ist bekannt, dass die Praxis mir voraussichtlich ${eur(a.eigen)} berechnet. Ob und wie viel meine Versicherung erstattet, hängt von meinem Tarif ab. Das ist nicht Teil dieser Bestätigung.`)
       : ft(`Mir ist bekannt, dass meine Krankenkasse voraussichtlich ${eur(a.kasse)} übernimmt und die Praxis mir voraussichtlich ${eur(a.eigen)} berechnet.`),
     !a.privat && a.zusatz ? "Ob meine Zusatzversicherung davon etwas erstattet, kläre ich selbst mit ihr." : "",
-    ft("Die schriftliche Vereinbarung unterschreibe ich vor der Behandlung in der Praxis. Ich kann meine Entscheidung bis dahin jederzeit ändern."),
+    ft(UNTERSCHRIFT_VORAB),
   ]
     .filter(Boolean)
     .join(" ");

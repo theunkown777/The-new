@@ -53,6 +53,14 @@ export const PILOT_PREISZEILE = `${PILOT_KURZ}. Die Preise gelten ab dem allgeme
 export const PREIS_AB_START = `Geplante Preise ab dem allgemeinen Start: ab ${eur(PLANS[0].preis)} im Monat.`;
 /** Wohin „Pilotplatz anfragen“ führt, wenn die Seite selbst kein Anfrageformular hat. */
 export const PILOT_ZIEL = "/hilfe#pilot";
+/**
+ * Ziel für „Pilotplatz anfragen“ mit vorausgewähltem Fach (Fachseiten, Vorschau, Register). Ohne Fach: PILOT_ZIEL.
+ * Das Fach steht in der Adresse, damit das Formular es vorauswählt.
+ */
+export function pilotZiel(fach?: string): string {
+  if (!fach) return PILOT_ZIEL;
+  return `/hilfe?fach=${encodeURIComponent(fach)}#pilot`;
+}
 // Die frühere Zusage „die Preise bleiben auch danach Endpreise, ohne Aufschlag“ steht hier bewusst nicht mehr:
 // Sie wäre eine bindende Preisgarantie. Sie kommt erst wieder hinein, wenn sie mit der Steuerberatung
 // durchgerechnet und im Nutzungsvertrag geregelt ist.

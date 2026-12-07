@@ -1,0 +1,118 @@
+// Regeln für die Website „Das Blatt“ (Spezifikation 2 und 12): Was in umgebauten Dateien nicht mehr vorkommen darf.
+// GEPRUEFT wächst mit jedem Umbau. Ersetzt die frühere Prüfung des Lächeln-Zitats.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const lies = (d: string) => readFileSync(d, "utf8");
+
+/** Umgebaute Dateien der Website. */
+const GEPRUEFT = [
+  "components/start/JournalKopf.tsx",
+  "components/start/KopfLink.tsx",
+  ...readdirSync("components/website")
+    .filter((d) => d.endsWith(".tsx"))
+    .map((d) => join("components", "website", d)),
+];
+
+/** Klassen und Muster, die auf der Website nicht mehr vorkommen. */
+const VERBOTEN: [string, RegExp][] = [
+  ["feste Hex-Farbe in einer Klasse", /\b(bg|text|border)-\[#/],
+  ["Handschrift", /(?<![\w-])font-hand(?![\w-])/],
+  ["alte Journal-Klassen", /(?<![\w-])(j-marke|j-schau|j-titel|j-kachel|j-ein|j-staffel|j-ziffer|auf-dunkel)(?![\w-])/],
+  ["große Rundung", /(?<![\w-])rounded-(xl|2xl|3xl|full)(?![\w-])/],
+  ["freie Rundung außer 6 px", /(?<![\w-])rounded-\[(?!6px\])/],
+  ["Schatten", /(?<![\w-])shadow-/],
+  ["weiße Fläche", /(?<![\w-])bg-white(?![\w-])/],
+  ["kühle oder grüne Farbskala", /(?<![\w-])[a-z]+-(slate|emerald|green|sky|blue)-\d/],
+  ["Schrift unter 13 px oder frei", /(?<![\w-])text-(xs|\[10px\]|\[11px\]|\[12px\]|\[clamp)/],
+  ["Nelly-Wortlaut", /Gespräch vereinbaren|Am beliebtesten|Mittleres Paket|\bbis zu\b/],
+];
+
+/** Wie oft ein Muster in einem Text vorkommt. */
+const anzahl = (text: string, re: RegExp) => [...text.matchAll(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"))].length;
+
+describe("Website „Das Blatt“: umgebaute Dateien", () => {
+  it("die Liste ist nicht leer und enthält Kopf, Fuß und alle Bausteine", () => {
+    expect(GEPRUEFT).toContain("components/start/JournalKopf.tsx");
+    for (const b of ["Teil", "Seitenkopf", "Randnotiz", "Beispielblatt", "SoBeginnenSie", "OffeneFragen"]) expect(GEPRUEFT).toContain(join("components", "website", `${b}.tsx`));
+  });
+
+  it.each(GEPRUEFT)("%s: keine verbotenen Muster", (d) => {
+    const text = lies(d);
+    for (const [name, re] of VERBOTEN) expect(text, `${d}: ${name}`).not.toMatch(re);
+  });
+
+  it.each(GEPRUEFT)("%s: höchstens zwei Hauptknöpfe", (d) => {
+    expect(anzahl(lies(d), /j-knopf-voll/)).toBeLessThanOrEqual(2);
+  });
+
+  it("<em> nur in der H1 der Startseite, dort genau einmal", () => {
+    for (const d of GEPRUEFT) {
+      const n = anzahl(lies(d), /<em\b/);
+      if (d === "app/page.tsx") expect(n, d).toBe(1);
+      else expect(n, d).toBe(0);
+    }
+  });
+
+  it("kein Knopf im Kopf, kein Link auf /demo im Kopf, „Fragen“ genau einmal", () => {
+    const kopf = lies("components/start/JournalKopf.tsx").split("export function JournalFuss")[0];
+    expect(kopf).not.toMatch(/j-knopf/);
+    expect(kopf).not.toMatch(/"\/demo/);
+    expect(kopf).not.toMatch(/\bsticky\b/);
+    expect(anzahl(kopf, /data-testid="frag-sorrida-knopf"/)).toBe(1);
+    expect(kopf).toMatch(/<a href="\/hilfe"[^>]*data-frag-oeffnen=""[^>]*data-testid="frag-sorrida-knopf"/);
+  });
+
+  it("der Bogen steht nur im Fuß, und dort einmal", () => {
+    const [kopf, fuss] = lies("components/start/JournalKopf.tsx").split("export function JournalFuss");
+    expect(kopf).not.toMatch(/<Laechelbogen/);
+    expect(anzahl(fuss, /<Laechelbogen/)).toBe(1);
+  });
+});
+
+describe("Frag Sorrida auf der Website", () => {
+  const quelle = lies("components/FragSorrida.tsx");
+  it("hat keinen schwebenden Knopf, sondern öffnet über Links mit data-frag-oeffnen", () => {
+    expect(quelle).toMatch(/\{!web && !offen && !menueOffen && \(/);
+    expect(quelle).toMatch(/closest<HTMLElement>\("\[data-frag-oeffnen\]"\)/);
+    expect(quelle).toMatch(/e\.preventDefault\(\);\s*ausloeser\.current = el;/);
+  });
+  it("„Zeig mir wo“ findet den Kopf-Link weiter über die testid", () => {
+    expect(lies("components/HilfeZeiger.tsx")).toContain('[data-testid="frag-sorrida-knopf"]');
+  });
+});
+
+describe("app/globals.css: Abschnitt „Website: Das Blatt“", () => {
+  const css = lies("app/globals.css");
+  const start = css.indexOf("   Website: Das Blatt");
+  const ende = css.indexOf("/* ---- Kopf, Auftakt, Fuß", start);
+  const blatt = css.slice(start, ende);
+
+  it("enthält alle Bausteine", () => {
+    expect(start).toBeGreaterThan(0);
+    expect(ende).toBeGreaterThan(start);
+    for (const k of ["d-t1", "d-t2", "d-t3", "d-g", "d-k", "d-f", "d-nr", "d-hoch", "d-rahmen", "d-satz", "d-text", "d-rand", "d-breit", "d-teil", "d-tisch", "d-blatt", "d-tabelle", "d-kasse", "d-summe", "d-notiz", "d-auftakt"])
+      expect(blatt, k).toMatch(new RegExp(`\\.${k}[\\s,{.:]`));
+    expect(blatt).toMatch(/\.d-t1 em \{[^}]*italic/);
+    expect(blatt).toMatch(/td\[data-kopf\]::before \{ content: attr\(data-kopf\)/);
+    expect(blatt).toMatch(/prefers-reduced-motion: reduce\)[^}]*\.d-auftakt \{ animation: none/);
+  });
+
+  it("nutzt nur die Farben der Website", () => {
+    const erlaubt = new Set(["#F5F2EE", "#ECE5DC", "#24201F", "#5E5650", "#DCD2C6", "#C4B6A6", "#5A1D1D", "#431515", "#557350"]);
+    const farben = [...blatt.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
+    expect(farben.length).toBeGreaterThan(0);
+    for (const f of farben) expect(erlaubt.has(f), f).toBe(true);
+    expect(blatt).not.toMatch(/box-shadow|border-radius|@keyframes/);
+  });
+
+  // Ab Paket 2 (altes CSS der Startseite entfernt): Im Website-Teil gibt es nur noch diese drei Bewegungen.
+  const KEYFRAMES_SCHARF = false;
+  it.skipIf(!KEYFRAMES_SCHARF)("Website-Teil ohne @keyframes außer j-blende, j-menue-ein, frag-ein", () => {
+    const a = css.indexOf("   Website als Fachjournal");
+    const b = css.indexOf("/* ---- Erklärungsansicht (Modelle)");
+    const namen = [...css.slice(a, b).matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
+    expect(namen.filter((n) => !["j-blende", "j-menue-ein", "frag-ein"].includes(n))).toEqual([]);
+  });
+});

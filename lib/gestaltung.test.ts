@@ -128,3 +128,35 @@ describe("App, dunkel (Beta): Schrift ist auf allen Flächen lesbar", () => {
     }
   });
 });
+
+describe("Website", () => {
+  // Werte wie in tailwind.config.ts (papier, papier-2, tinte, tinte-2) und app/globals.css (Abschnitt „Website: Das Blatt“).
+  const PAPIER = "#F5F2EE", PAPIER_2 = "#ECE5DC", TINTE = "#24201F", TINTE_2 = "#5E5650";
+  const web = aufgeloest(grund);
+
+  it("Tinte, Tinte-2 und Bordeaux sind auf Papier und Papier-2 lesbar", () => {
+    for (const flaeche of [PAPIER, PAPIER_2]) {
+      pruefe(web, TINTE, flaeche);
+      pruefe(web, TINTE_2, flaeche);
+      pruefe(web, "--brand-700", flaeche);
+      pruefe(web, "#5A1D1D", flaeche);
+    }
+  });
+
+  it("Salbei für die Kasse: salbei-600 nur auf Papier, auf Papier-2 höchstens salbei-700", () => {
+    pruefe(web, "--salbei-600", PAPIER);
+    pruefe(web, "--salbei-700", PAPIER_2);
+    expect(web["--salbei-600"]).toBe("85 115 80");
+    // Darum nie Salbei-600 auf dem Tisch (Papier-2): zu schwach für Text.
+    expect(kontrast(web["--salbei-600"], PAPIER_2)).toBeLessThan(KONTRAST_TEXT);
+  });
+
+  it("Hinweise und Fehler (amber-800, red-700) auf Papier", () => {
+    pruefe(web, "--amber-800", PAPIER);
+    pruefe(web, "--red-700", PAPIER);
+  });
+
+  it("Seite der Website hat die Farbe des Papiers", () => {
+    expect(css).toMatch(/html:has\(\.website\) body \{ background-color: #F5F2EE;/);
+  });
+});

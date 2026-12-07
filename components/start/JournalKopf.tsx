@@ -1,72 +1,72 @@
 import Link from "next/link";
+import { Laechelbogen } from "@/components/Behandlungsweg";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
+import { KopfLink } from "@/components/start/KopfLink";
 import { MenueSchliessen } from "@/components/start/MenueSchliessen";
+import { PILOT_ZIEL } from "@/lib/pricing";
 import { RUNDGANG_HREF } from "@/lib/rundgang";
 import { gastzugangOffen } from "@/lib/vorschau";
 
-// Kopfzeile der Website im Journal-Stil: Wortmarke links, Textnavigation, ein Knopf.
-// Am Handy wandert die Navigation in ein aufklappbares Menü (ohne JavaScript, mit <details>). Es wächst aus dem Knopf
-// oben rechts (app/globals.css, .j-menue) und schließt sich mit Escape, beim Tippen daneben und nach einem Link (MenueSchliessen).
-const LINKS: [string, string, string?][] = [
-  ["/#fach", "Fachgebiete"],
-  ["/#preise", "Preise"],
-  ["/ratgeber", "Ratgeber"],
-  ["/rechner", "Rechner"],
-];
+// Kopf und Fuß der Website („Das Blatt“): eine ruhige Zeile mit Haarlinie, nicht klebend, kein Knopf.
+// Links drei Ziele (Vorschau, Fachgebiete, Preise), rechts drei Werkzeuge (Rundgang, Fragen, Anmelden).
+// Am Handy: Wortmarke, „Fragen“ und „Menü“. Das Menü ist ein <details> (geht ohne JavaScript) und schließt sich mit
+// Escape, beim Tippen daneben und nach einem Link (MenueSchliessen).
+// „Fragen“ öffnet „Frag Sorrida“ (components/FragSorrida.tsx hört auf data-frag-oeffnen); ohne JavaScript und auf
+// Seiten ohne Chat führt der Link zur Hilfe. Den Link gibt es nur einmal, er steht am PC und am Handy an derselben Stelle.
 
-/** gastzugang: Ist /demo für Besucher offen (lib/vorschau.ts)? Sonst führt der Knopf zur Vorschau. */
-export function JournalKopf({ angemeldet, gastzugang = gastzugangOffen() }: { angemeldet: boolean; gastzugang?: boolean }) {
+const ziel = "j-link d-k inline-flex min-h-[44px] items-center decoration-transparent";
+const menuePunkt = "flex min-h-[44px] items-center border-b border-linie d-k text-tinte hover:text-brand-700";
+
+/** gastzugang: bleibt in der Signatur (die Startseite übergibt ihn); der Kopf selbst führt nicht mehr auf /demo. */
+export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: boolean }) {
   return (
-    <header className="relative z-20 border-b border-linie">
-      <div className="mx-auto flex max-w-[78rem] items-center justify-between gap-3 px-5 py-4 sm:gap-6 sm:px-8">
+    <header className="border-b border-linie">
+      <div className="d-rahmen flex items-center gap-4 py-3 sm:gap-6 lg:gap-12">
         <Link href="/" className="j-link flex shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sorrida-mark.webp" alt="" className="h-10 w-10" />
+          <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
           <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
         </Link>
-        <nav className="hidden items-center gap-8 text-[15px] lg:flex" aria-label="Hauptnavigation">
-          {LINKS.map(([href, name, id]) => (
-            <Link key={href} href={href} className="j-link text-tinte-2 decoration-transparent hover:text-tinte" data-testid={id}>
-              {name}
-            </Link>
-          ))}
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Hauptnavigation">
+          <KopfLink href="/vorschau" className={`${ziel} text-tinte`} testid="kopf-knopf">
+            Vorschau
+          </KopfLink>
+          <Link href="/#fach" className={`${ziel} text-tinte`}>
+            Fachgebiete
+          </Link>
+          <Link href="/#preise" className={`${ziel} text-tinte`}>
+            Preise
+          </Link>
+        </nav>
+        <div className="ml-auto flex items-center gap-4 sm:gap-6 lg:gap-8">
           {/* Rundgang: einfacher Link (kein next/link), damit die Startseite ihn auch von anderen Seiten aus öffnet.
               data-rundgang-ausloeser: Hierhin geht der Fokus nach dem Rundgang, wenn es sonst kein Ziel gibt. */}
-          <a href={RUNDGANG_HREF} className="j-link text-tinte-2 decoration-transparent hover:text-tinte" data-rundgang-ausloeser="" data-testid="rundgang-link-kopf">
+          <a href={RUNDGANG_HREF} className={`${ziel} hidden text-tinte-2 lg:inline-flex`} data-rundgang-ausloeser="" data-testid="rundgang-link-kopf">
             Rundgang
           </a>
-        </nav>
-        <div className="flex items-center gap-3 sm:gap-4">
+          <a href="/hilfe" className={`${ziel} text-tinte-2`} data-frag-oeffnen="" data-testid="frag-sorrida-knopf">
+            Fragen
+          </a>
           {angemeldet ? (
-            <Link href="/dashboard" className="j-link hidden text-[15px] font-semibold text-brand-700 sm:inline" data-testid="zur-uebersicht">
+            <Link href="/dashboard" className={`${ziel} hidden font-semibold text-brand-700 lg:inline-flex`} data-testid="zur-uebersicht">
               Zur Übersicht
             </Link>
           ) : (
-            <Link href="/login" className="j-link hidden text-[15px] text-tinte-2 decoration-transparent hover:text-tinte sm:inline">
+            <KopfLink href="/login" className={`${ziel} hidden text-tinte-2 lg:inline-flex`}>
               Anmelden
-            </Link>
+            </KopfLink>
           )}
-          <Link href={gastzugang ? "/demo" : "/vorschau"} className="j-knopf j-knopf-voll !min-h-[42px] whitespace-nowrap !px-4 text-sm" data-testid="kopf-knopf">
-            {/* Unter 380 px nur „Demo“, sonst stößt der Knopf an die Wortmarke. */}
-            {gastzugang ? <span>Demo<span className="max-[379px]:hidden"> öffnen</span></span> : "Vorschau"}
-          </Link>
-          <details className="j-menue group relative lg:hidden">
-            <summary className="j-menue-knopf grid h-11 w-11 cursor-pointer list-none place-items-center rounded-[6px] border border-linie-stark" aria-label="Menü">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
-                <path className="group-open:hidden" d="M4 8h16M4 16h16" />
-                <path className="hidden group-open:block" d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </summary>
-            <nav className="j-menue-liste absolute right-0 top-12 w-60 border border-linie bg-papier p-2 shadow-[0_20px_40px_-24px_rgba(60,40,30,.5)]" aria-label="Menü">
-              {LINKS.map(([href, name]) => (
-                <Link key={href} href={href} className="block border-b border-linie px-3 py-3 text-[15px] last:border-0 hover:text-brand-700">
-                  {name}
-                </Link>
-              ))}
-              <a href={RUNDGANG_HREF} className="block border-b border-linie px-3 py-3 text-[15px] hover:text-brand-700" data-testid="rundgang-link-menue">
-                Rundgang
-              </a>
-              <Link href={angemeldet ? "/dashboard" : "/login"} className="block px-3 py-3 text-[15px] font-semibold text-brand-700">
+          <details className="j-menue relative lg:hidden">
+            <summary className={`j-menue-knopf ${ziel} cursor-pointer list-none text-tinte-2`}>Menü</summary>
+            <nav className="j-menue-liste absolute right-0 top-full z-30 mt-2 w-64 border border-linie bg-papier px-4 py-1" aria-label="Menü">
+              <KopfLink href="/vorschau" className={menuePunkt}>Vorschau</KopfLink>
+              <Link href="/#fach" className={menuePunkt}>Fachgebiete</Link>
+              <Link href="/#preise" className={menuePunkt}>Preise</Link>
+              <a href={RUNDGANG_HREF} className={menuePunkt} data-testid="rundgang-link-menue">Rundgang</a>
+              <KopfLink href="/ratgeber" className={menuePunkt}>Ratgeber</KopfLink>
+              <KopfLink href="/hilfe" className={menuePunkt}>Hilfe und Kontakt</KopfLink>
+              <Link href={PILOT_ZIEL} className={`${menuePunkt} font-semibold !text-brand-700`}>Pilotplatz anfragen</Link>
+              <Link href={angemeldet ? "/dashboard" : "/login"} className={`${menuePunkt} border-b-0`}>
                 {angemeldet ? "Zur Übersicht" : "Anmelden"}
               </Link>
             </nav>
@@ -78,53 +78,57 @@ export function JournalKopf({ angemeldet, gastzugang = gastzugangOffen() }: { an
   );
 }
 
-/** Fußzeile: Wortmarke, drei Spalten Links, rechtlicher Hinweis. Den Demo-Link gibt es nur mit offenem Gastzugang. */
+/** Fußzeile: Wortmarke mit Bogen und Namenszeile, drei Spalten Links, rechtlicher Hinweis. Den Demo-Link gibt es nur mit offenem Gastzugang. */
 export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: boolean } = {}) {
   const demo: [string, string][] = gastzugang ? [["/demo", "Demo-Praxis öffnen"]] : [];
   const spalten: [string, [string, string][]][] = [
-    ["Sorrida", [["/#fach", "Fachgebiete"], ["/leistungen", "Leistungen A–Z"], ["/#preise", "Preise"], ["/neu", "Neu"]]],
-    ["Ausprobieren", [[RUNDGANG_HREF, "Rundgang"], ...demo, ["/vorschau", "Vorschau"], ["/hilfe", "Hilfe und Kontakt"], ["/ratgeber", "Ratgeber"], ["/rechner", "Rechner"]]],
-    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "Umgang mit Daten"], ["/status", "Status"], ["/lizenzen", "Lizenzen und Quellen"], ["/impressum#zweck", "Wofür Sorrida bestimmt ist"]]],
+    ["Sorrida", [["/vorschau", "Vorschau"], ["/#fach", "Fachgebiete"], ["/#preise", "Preise"], [PILOT_ZIEL, "Pilotplatz anfragen"], ["/hilfe", "Hilfe und Kontakt"], [RUNDGANG_HREF, "Rundgang"], ...demo]],
+    ["Lesen", [["/ratgeber", "Ratgeber"], ["/rechner", "Rechner"], ["/leistungen", "Leistungen A–Z"], ["/neu", "Neu in Sorrida"]]],
+    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "Umgang mit Daten"], ["/status", "Status"], ["/impressum#zweck", "Wofür Sorrida bestimmt ist"]]],
   ];
-  const fussLink = "j-link flex min-h-[36px] items-center text-tinte-2 decoration-transparent hover:text-brand-700 md:inline md:min-h-0";
+  const fussLink = "j-link d-k flex min-h-[44px] items-center text-tinte-2 decoration-transparent md:inline-flex md:min-h-0";
   return (
     <footer className="border-t border-linie">
-      <div className="mx-auto grid max-w-[78rem] gap-12 px-5 py-16 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
+      <div className="d-rahmen py-16">
+        <div className="max-w-[20rem]">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+            <img src="/brand/sorrida-mark.webp" alt="" className="h-8 w-8" />
             <span className="font-brand text-brand-700">SORRIDA</span>
           </div>
-          <p className="j-titel mt-5 max-w-[16rem] text-[1.7rem] text-tinte">
-            Damit beide Seiten <em>lächeln</em>.
-          </p>
+          <Laechelbogen className="mt-4 h-2 w-10 text-brand-700" />
+          <p className="d-k mt-4 text-tinte-2">Sorrida ist italienisch und heißt „lächeln“. Damit beide Seiten lächeln.</p>
         </div>
-        {spalten.map(([titel, links]) => (
-          <div key={titel}>
-            <p className="j-marke">{titel}</p>
-            {/* Am Handy ist jede Zeile 36 px hoch und in voller Breite antippbar, dafür ohne Zwischenraum; ab md wie gewohnt. */}
-            <ul className="mt-2 text-[15px] md:mt-4 md:space-y-2.5">
-              {links.map(([href, name]) => (
-                <li key={href}>
-                  {href === RUNDGANG_HREF ? (
-                    <a href={href} className={fussLink} data-testid="rundgang-link-fuss">
-                      {name}
-                    </a>
-                  ) : (
-                    <Link prefetch={false} href={href} className={fussLink}>
-                      {name}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <div className="mt-12 grid gap-12 md:grid-cols-3 lg:max-w-[61rem]">
+          {spalten.map(([titel, links]) => (
+            <nav key={titel} aria-label={titel}>
+              <p className="d-k font-semibold text-tinte">{titel}</p>
+              {/* Am Handy ist jede Zeile 44 px hoch und in voller Breite antippbar; ab md enger. */}
+              <ul className="mt-2 md:mt-4 md:space-y-2">
+                {links.map(([href, name]) => (
+                  <li key={href}>
+                    {href === RUNDGANG_HREF ? (
+                      <a href={href} className={fussLink} data-testid="rundgang-link-fuss">
+                        {name}
+                      </a>
+                    ) : (
+                      <Link prefetch={false} href={href} className={fussLink}>
+                        {name}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
       </div>
       <div className="border-t border-linie">
-        <p className="mx-auto max-w-[78rem] px-5 pb-20 pt-6 text-xs text-tinte-2 sm:px-8 sm:pb-6">
-          Keine Abrechnungs- oder Rechtsberatung. Genannte Produktnamen sind Marken ihrer Inhaber.
+        <p className="d-rahmen d-f py-6">
+          Keine Abrechnungs- oder Rechtsberatung. Genannte Produktnamen sind Marken ihrer Inhaber. ·{" "}
+          <Link prefetch={false} href="/lizenzen" className="j-link">
+            Lizenzen und Quellen
+          </Link>
         </p>
       </div>
     </footer>
@@ -134,6 +138,7 @@ export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: b
 /**
  * Rahmen für alle öffentlichen Seiten außer der Startseite: Papier, Kopf, Inhalt, Fuß und „Frag Sorrida“.
  * `hilfe={false}` auf Seiten, die auch hinter dem Vorschau-Schloss erreichbar sind (Pflichtseiten, siehe LegalPage).
+ * Dort hört niemand auf „Fragen“ im Kopf; der Link führt dann einfach zur Hilfe.
  */
 export function JournalRahmen({ children, hilfe = true }: { children: React.ReactNode; hilfe?: boolean }) {
   return (

@@ -14,12 +14,14 @@ import { FRAGEN } from "@/lib/praxisManagerFragen";
 import { hilfeZeigen } from "@/components/HilfeZeiger";
 
 import { useAppText } from "@/components/FachKontext";
-// „Frag Sorrida“ als Chat: schwebender Knopf unten rechts, Fenster mit Fokusfalle, Escape schließt.
+// „Frag Sorrida“ als Chat: in der App ein schwebender Knopf unten rechts, Fenster mit Fokusfalle, Escape schließt.
 // Antworten kommen aus der festen Wissenssammlung (lib/hilfeWissen), gesucht wird im Browser (lib/hilfeSuche).
 // Die Sammlung wird erst beim ersten Öffnen geladen. Der Verlauf lebt nur im Zustand von React, nichts wird
 // gespeichert. Mit eingeschalteten KI-Hilfen gibt es je Frage den Knopf „Mit KI beantworten“, nie automatisch.
-// Modus "website": öffentliches Wissen, ohne KI, „Zeig mir wo“ auf Abschnitte der Startseite. Dort trägt das Fenster
-// Papier und Haarlinie wie das Journal und wächst aus dem Knopf (app/globals.css, „Frag Sorrida auf der Website“).
+// Modus "website": öffentliches Wissen, ohne KI, „Zeig mir wo“ auf Abschnitte der Startseite. Dort gibt es keinen
+// schwebenden Knopf: Das Fenster öffnet sich über Links mit data-frag-oeffnen (der Link „Fragen“ im Kopf,
+// components/start/JournalKopf.tsx). Ohne JavaScript führt derselbe Link zur Hilfe. Beim Schließen geht der Fokus an den
+// zuletzt benutzten Link zurück. Das Fenster trägt Papier und Haarlinie (app/globals.css, „Frag Sorrida auf der Website“).
 
 type Modus = "app" | "website";
 
@@ -97,6 +99,8 @@ export function FragSorrida({
   const [meldungen, setMeldungen] = useState<ErkannteMeldung[]>([]);
   const [zustand, senden] = useReducer(chatSchritt, CHAT_START);
   const knopf = useRef<HTMLButtonElement>(null);
+  /** Website: der Link, über den das Fenster zuletzt geöffnet wurde (Ziel für den Fokus beim Schließen). */
+  const ausloeser = useRef<HTMLElement | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const feld = useRef<HTMLInputElement>(null);
   const verlaufEnde = useRef<HTMLDivElement>(null);
@@ -145,8 +149,32 @@ export function FragSorrida({
 
   const schliessen = useCallback(() => {
     setOffen(false);
-    window.setTimeout(() => knopf.current?.focus(), 0);
-  }, []);
+    window.setTimeout(() => {
+      if (!web) return knopf.current?.focus();
+      const ziel = ausloeser.current?.isConnected ? ausloeser.current : document.querySelector<HTMLElement>("[data-frag-oeffnen]");
+      ziel?.focus();
+    }, 0);
+  }, [web]);
+
+  // Website: Links mit data-frag-oeffnen öffnen das Fenster, statt zur Hilfe zu führen. Ein Listener am Dokument,
+  // damit es für jeden solchen Link gilt. Mit Strg, Umschalt oder mittlerer Maustaste bleibt es ein normaler Link.
+  const oeffnenAktuell = useRef<() => void>(() => {});
+  useEffect(() => {
+    oeffnenAktuell.current = oeffnen;
+  });
+  useEffect(() => {
+    if (!web || !erlaubt) return;
+    const klick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-frag-oeffnen]") : null;
+      if (!el) return;
+      e.preventDefault();
+      ausloeser.current = el;
+      oeffnenAktuell.current();
+    };
+    document.addEventListener("click", klick);
+    return () => document.removeEventListener("click", klick);
+  }, [web, erlaubt]);
 
   // Solange der Chat offen ist, bleiben die erkannten Meldungen aktuell: nach einem Seitenwechsel und wenn eine
   // Meldung erst nach dem Öffnen erscheint (etwa nach dem Speichern). Änderungen im Chat selbst zählen nicht.
@@ -398,7 +426,7 @@ export function FragSorrida({
 
   return (
     <div data-frag-sorrida={modus}>
-      {!offen && !menueOffen && (
+      {!web && !offen && !menueOffen && (
         <button
           ref={knopf}
           type="button"
@@ -428,9 +456,9 @@ export function FragSorrida({
             aria-labelledby={`${uid}-titel`}
             aria-describedby={`${uid}-unter`}
             className={`ein-dialog fixed bottom-4 left-2 right-2 z-[60] flex flex-col overflow-hidden rounded-2xl border sm:left-auto sm:right-4 sm:w-[25rem] ${
-              web ? "frag-fenster border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)]" : "border-slate-200 bg-white text-slate-900 shadow-2xl"
+              web ? "frag-fenster border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:bottom-auto sm:top-[4.5rem]" : "border-slate-200 bg-white text-slate-900 shadow-2xl"
             }`}
-            style={{ maxHeight: "min(40rem, calc(100dvh - var(--leiste-unten, 0px) - 2rem))" }}
+            style={{ maxHeight: web ? "min(40rem, calc(100dvh - 6rem))" : "min(40rem, calc(100dvh - var(--leiste-unten, 0px) - 2rem))" }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
