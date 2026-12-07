@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Open_Sans } from "next/font/google";
 import "./globals.css";
 import { WegAnimationen } from "@/components/WegAnimationen";
+import { KERNSATZ_TEXT, KERNSATZ_TITEL } from "@/lib/kernsatz";
 
 const openSans = Open_Sans({
   subsets: ["latin"],
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   title: "Sorrida",
   // Bestätigung für die Google Search Console (kein Geheimnis; Wert aus der Search Console als Variable setzen).
   ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
-  description: "Sorrida – damit beide Seiten lächeln. Nach der Behandlung ein Klick: Leistungen, Bericht, Behandlungsvorschlag, Patienten-Link und Anamnese für Praxen jeder Fachrichtung",
+  description: `Sorrida – damit beide Seiten lächeln. ${KERNSATZ_TITEL} ${KERNSATZ_TEXT}`,
 };
 
 /** Setzt .js-weg und .js-ein sofort; WegAnimationen meldet sich mit .ein-bereit. Fehlt die Meldung, fällt die Pause weg (.ein-aus), und es bleibt dabei. */

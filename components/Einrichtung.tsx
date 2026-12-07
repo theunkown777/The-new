@@ -42,7 +42,7 @@ export async function Einrichtung({ practiceId, isAdmin }: { practiceId: string;
     practice.nurTestdaten
       ? { id: "patient", text: ft("Erfundenen Testpatienten anlegen"), hilfe: ft("Bitte keine echten Patientendaten. Der Pilot läuft mit erfundenen Daten."), href: "/patients/new", fertig: patienten > 0 }
       : { id: "patient", text: `${w.erstePerson} anlegen`, hilfe: ft("Oder über die Praxissoftware übernehmen."), href: "/patients/new", fertig: patienten > 0 },
-    { id: "abschluss", text: `${w.ersterAbschluss} abschließen`, hilfe: "Ein Klick: Bericht, Vorschlag, Link und To-dos.", href: "/abschluss/new", fertig: berichte + vorschlaege > 0 },
+    { id: "abschluss", text: `${w.ersterAbschluss} abschließen`, hilfe: "Bericht, Vorschlag, Link und To-dos in einem Ablauf.", href: "/abschluss/new", fertig: berichte + vorschlaege > 0 },
   ];
   const offen = schritte.filter((s) => !s.fertig).length;
   if (offen === 0) return null;

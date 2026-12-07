@@ -19,16 +19,16 @@ import { Laechelbogen } from "@/components/Behandlungsweg";
 import { websiteBasis } from "@/lib/betreiber";
 import { Rundgang } from "@/components/start/Rundgang";
 import { gastzugangOffen } from "@/lib/vorschau";
+import { KERNSATZ_TEXT, KERNSATZ_TITEL } from "@/lib/kernsatz";
 
 export const metadata: Metadata = {
   title: "Sorrida – damit beide Seiten lächeln",
   alternates: { canonical: "/" },
-  description:
-    "Behandlungsvorschlag mit Kassenleistung und Eigenanteil, Patienten-Link, digitale Anamnese und To-dos, zugeschnitten auf Ihr Fach: Hausarzt, Fachärzte von Augen bis Radiologie, Zahnmedizin, Psychotherapie, Physio- und Ergotherapie, Logopädie und Podologie.",
+  description: `${KERNSATZ_TITEL} ${KERNSATZ_TEXT} Für Arzt-, Zahnarzt- und Therapiepraxen.`,
+  // Kein Vorschaubild: Das alte Bild unter public/og zeigt einen Satz, den Sorrida nicht mehr verwendet (F8). Die Datei bleibt liegen.
   openGraph: {
     title: "Sorrida – damit beide Seiten lächeln",
-    description: "Kassenleistung zuerst, Selbstzahlerleistungen mit Preis, Patient entscheidet zu Hause und meldet sich zurück.",
-    images: [{ url: "/og/sorrida.png", width: 1200, height: 630 }],
+    description: KERNSATZ_TEXT,
   },
 };
 
@@ -68,7 +68,7 @@ const SYMBOLE: Record<string, React.ReactNode> = {
 };
 
 const SCHRITTE = [
-  ["Aus der Praxissoftware öffnen", "Ein Klick in der Patientenakte: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media. Ohne Anbindung geht es genauso."],
+  ["Neben Ihrer Praxissoftware", "Sorrida läuft im Browser neben Ihrer Software. Die Anbindung über GDT bzw. VDDS-media ist gebaut und wird im Pilot getestet."],
   ["Befund oder Anlass wählen", "Sorrida zeigt die Kassenleistung zuerst und daneben die Leistungen aus Ihrer Preisliste mit dem Eigenanteil."],
   ["Patient entscheidet zu Hause", "Per QR-Code oder SMS. Die Antwort geht direkt an die Praxis."],
   ["Das Team erledigt den Rest", "Vereinbarungen, Anträge, Fristen und Termine stehen fertig auf der To-do-Liste."],
@@ -98,7 +98,7 @@ export default async function Start() {
                 applicationCategory: "BusinessApplication",
                 operatingSystem: "Web",
                 inLanguage: "de-DE",
-                description: "Software für Kostenaufklärung und Patientenkommunikation in Arzt-, Zahnarzt- und Therapiepraxen: Kassenleistung zuerst, weitere Leistungen der Praxis mit Eigenanteil, Patienten-Link.",
+                description: `Kostenaufklärung für Arzt-, Zahnarzt- und Therapiepraxen. ${KERNSATZ_TITEL} ${KERNSATZ_TEXT}`,
                 url: websiteBasis(),
               },
             ],
@@ -126,11 +126,10 @@ export default async function Start() {
                 Für Praxen jeder Fachrichtung
               </p>
               <h1 className="j-schau mt-7 text-[clamp(3.2rem,7.4vw,6.6rem)]">
-                Nach dem Gespräch ein Klick. <em>Der Rest ist erledigt.</em>
+                Was die Kasse zahlt. Was nicht. <em>Schriftlich vorab.</em>
               </h1>
               <p className="j-text mt-8 max-w-xl text-[19px] leading-relaxed">
-                Sorrida zeigt Patienten zuerst, was die Kasse zahlt, und dann die weiteren Leistungen Ihrer Praxis mit dem Betrag, den sie selbst zahlen.
-                Die Antwort kommt direkt in die Praxis; Vereinbarungen, Fristen und Termine stehen dann fertig auf der To-do-Liste Ihres Teams.
+                {KERNSATZ_TEXT}
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Link href={gast ? "/demo" : "/vorschau"} className="j-knopf j-knopf-voll">

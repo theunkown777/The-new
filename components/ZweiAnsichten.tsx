@@ -11,7 +11,7 @@ const STATIONEN_TEXT: [string, string, string][] = [
   ["Gespräch", "Wählt Befund oder Anlass mit einem Klick", "Hört zu, fragt nach"],
   ["Vorschlag", "Kasse zuerst, weitere Optionen mit Erklärung, Link per SMS", "Bekommt den Link aufs Handy"],
   ["Entscheidung", "Sieht die Antwort des Patienten", "Vergleicht zu Hause, tippt eine Antwort"],
-  ["Vereinbart", "Erstellt Vereinbarung und Rechnung mit einem Klick", "Weiß vorher, was die Kasse zahlt"],
+  ["Vereinbart", "Druckt die Vereinbarung zum Unterschreiben auf Papier", "Weiß vorher, was die Kasse zahlt"],
   ["Bezahlt", "Zahlungseingang bestätigen, nichts abtippen", "Zahlt per GiroCode aus der Banking-App"],
 ];
 

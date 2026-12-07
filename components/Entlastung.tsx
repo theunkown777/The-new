@@ -19,7 +19,7 @@ export type EntlastungGruppe = "zahn" | "arzt" | "therapie" | "andere";
 export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
   const alle = !gruppe;
   const aerztlich = alle || gruppe === "arzt";
-  // Das Lächeln-Zitat der Startseite (lib/laecheln.ts) fasst „ein Klick nach dem Gespräch“ in eigenen Worten zusammen: bei Änderungen dort mitpflegen.
+  // Das Lächeln-Zitat der Startseite (lib/laecheln.ts) fasst „ein Ablauf nach dem Gespräch“ in eigenen Worten zusammen: bei Änderungen dort mitpflegen.
   return [
     aerztlich
       ? {
@@ -27,12 +27,12 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
           zahl: "76 %",
           fakt: "76 % der Ärztinnen und Ärzte sagen, dass Verwaltung ihre medizinische Arbeit einschränkt.",
           quelle: QUELLEN.buerokratie,
-          sorrida: "Ein Klick nach dem Gespräch erzeugt Patienteninformation, Vereinbarungs-Hinweis und To-dos.",
+          sorrida: "Nach dem Gespräch in einem Ablauf: Kosteninformation, Hinweis zur Vereinbarung und To-dos.",
         }
       : {
           titel: "Weniger Bürokratie",
           fakt: "Nach jedem Termin fallen Notizen, Informationen und Aufgaben an.",
-          sorrida: "Ein Klick nach dem Gespräch erzeugt die Information zum Mitnehmen, den Hinweis zur Vereinbarung und die To-dos.",
+          sorrida: "Nach dem Gespräch in einem Ablauf: Information zum Mitnehmen, Hinweis zur Vereinbarung und To-dos.",
         },
     aerztlich
       ? {

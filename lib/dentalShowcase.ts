@@ -12,7 +12,7 @@ export const DENTAL_SHOWCASE: Specialty = {
   arztDativ: "Ihrer Zahnärztin oder Ihrem Zahnarzt",
   teaser: "Zahnschema, Festzuschuss 2027, Mehrkostenvereinbarung",
   marketing: {
-    headline: "Nach dem Gespräch ein Klick: Bericht, Vorschlag mit Eigenanteil, Patienten-Link.",
+    headline: "Festzuschuss und Mehrkosten: zuerst die Kassenleistung, dann jede Alternative mit Eigenanteil.",
     problem:
       "Mehrkostenvereinbarung, Festzuschuss und Heil- und Kostenplan sind für Patienten schwer zu verstehen. Weitere Möglichkeiten kommen im vollen Praxisalltag oft nicht zur Sprache, und die Rezeption erklärt dieselben Fragen jeden Tag aufs Neue.",
     beispiel: "Befund am Zahnschema wählen: Sorrida zeigt die Kassenleistung zuerst und daneben die weiteren Optionen mit Eigenanteil und Festzuschuss.",

@@ -63,7 +63,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
   const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 6);
   const nav: [string, string][] = [
     ["#beispiel", "So sieht es Ihr Patient"],
-    ["#automatisch", "Was automatisch entsteht"],
+    ["#automatisch", "Was nach dem Gespräch entsteht"],
     ["#entlastung", "Was Sorrida abnimmt"],
     ["#pilot", "Pilotprogramm"],
     ["#faq", "Häufige Fragen"],
@@ -229,7 +229,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
 
           <section id="automatisch" className="mt-14 grid scroll-mt-6 gap-5 lg:grid-cols-3">
             <div className="rounded-2xl bg-white p-5">
-              <h2 className="font-display text-2xl text-slate-900">Was nach dem Gespräch automatisch entsteht</h2>
+              <h2 className="font-display text-2xl text-slate-900">Was nach dem Gespräch entsteht</h2>
               <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
                 {dental && <li>Befund- und Behandlungsbericht mit erfassten Leistungen (BEMA/GOZ)</li>}
                 <li>Patienteninformation mit Kosten je Option, zum Ausdrucken oder Mitgeben (Unterstützung für § 630c Abs. 3 BGB)</li>

@@ -3,7 +3,7 @@
 // Der Ablauf läuft von selbst, sobald der Abschnitt im Bild ist. Zu klicken gibt es nichts.
 //
 // Pflegehinweis: Die Seitentexte sind je ein kurzer Satz in eigenen Worten. Sie stützen sich nur auf Aussagen, die schon
-// auf der Startseite stehen (components/Entlastung.tsx: ein Klick nach dem Gespräch; components/ZweiAnsichten.tsx:
+// auf der Startseite stehen (components/Entlastung.tsx: ein Ablauf nach dem Gespräch; components/ZweiAnsichten.tsx:
 // ohne App), übernehmen aber nicht deren Wortlaut, weil die Entlastung-Karten direkt darunter folgen.
 // Ändert sich dort eine Produktaussage, diese Texte mitpflegen. Keine Zahlen, keine neuen Versprechen.
 
