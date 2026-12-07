@@ -33,6 +33,8 @@ export default async function NeupatientSeite(props: { params: Promise<{ kennung
   const kennung = praxisKennzeichen(praxis);
   // Wörter des Fachs: „neue Kundinnen und Kunden“, „das Fachgeschäft bestätigt“ (lib/fachprofile.ts)
   const fuerWen = fuerNeue(praxis.specialty);
+  // Demo-Praxis oder Pilot mit erfundenen Daten (F3): Hinweis „Beispiel“, die Anfrage wird als Beispiel gespeichert.
+  const beispiel = praxis.isDemo || praxis.nurTestdaten;
   return (
     <main className="min-h-screen bg-[#F5F2EE]">
       <PraxisStreifen k={kennung} />
@@ -41,13 +43,13 @@ export default async function NeupatientSeite(props: { params: Promise<{ kennung
         <PraxisKennzeile k={kennung} className="mt-0.5" />
         <h1 className="mt-1 font-display text-2xl text-slate-900 sm:text-3xl">Termin online anfragen</h1>
         <p className="mt-1 text-sm text-slate-600">{fuerWen}. Wählen Sie eine freie Zeit; {einrichtungWoerter(praxis.specialty).dieNom} bestätigt Ihre Anfrage.</p>
-        {praxis.isDemo && (
+        {beispiel && (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="neutermin-beispiel">
             <b>Beispiel:</b> Dies ist ein Beispiel zum Ausprobieren. Ihre Anfrage wird als Beispiel gespeichert und mit den Beispieldaten gelöscht. Bitte keine echten Daten eintragen.
           </p>
         )}
         <div className="mt-5">
-          <NeupatientTermin kennung={params.kennung} praxis={praxis.name} aktiv={l.aktiv} minuten={l.minuten} tage={l.aktiv ? l.tage : []} anlaesse={praxis.anlaesse} stempel={stempel(params.kennung)} beispiel={praxis.isDemo} datenschutzUrl={leseStammdaten(praxis.stammdaten).datenschutzUrl || null} fach={praxis.specialty} />
+          <NeupatientTermin kennung={params.kennung} praxis={praxis.name} aktiv={l.aktiv} minuten={l.minuten} tage={l.aktiv ? l.tage : []} anlaesse={praxis.anlaesse} stempel={stempel(params.kennung)} beispiel={beispiel} datenschutzUrl={leseStammdaten(praxis.stammdaten).datenschutzUrl || null} fach={praxis.specialty} />
         </div>
         {/* Wer die Praxis ist (Anschrift, Kontakt, Impressum, Datenschutzhinweise) und wer die Seite technisch bereitstellt. */}
         <PraxisFuss name={praxis.name} stammdaten={praxis.stammdaten} fach={praxis.specialty} className="mt-8 border-t border-slate-200 pt-4" />

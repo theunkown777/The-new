@@ -254,15 +254,8 @@ export function argumenteLesen(argv: readonly string[]): Aufruf | { fehler: stri
   return { praxisId, ausfuehren, bestaetigen: werte["--bestaetigen"], datenbank: werte["--datenbank"], sicherungTage: Number(tage) };
 }
 
-/** Rechner, Port und Datenbank aus der Adresse, ohne Benutzer und Passwort. */
-export function datenbankZiel(url: string): string {
-  try {
-    const u = new URL(url);
-    return `${u.hostname}${u.port ? `:${u.port}` : ""}${u.pathname}`;
-  } catch {
-    return "(Adresse nicht lesbar)";
-  }
-}
+// Rechner, Port und Datenbank aus der Adresse (ohne Benutzer und Passwort); auch für scripts/praxis-schalter.ts.
+export { datenbankZiel } from "./databaseUrl";
 
 const summe = (zeilen: readonly Zeile[]) => zeilen.filter((z) => !z.geleert).reduce((n, z) => n + z.anzahl, 0);
 

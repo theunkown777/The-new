@@ -11,8 +11,8 @@ export const REGISTRIERUNG_GESCHLOSSEN =
   "Sorrida nimmt zurzeit nur Pilotpraxen auf. Ein eigenes Konto können Sie noch nicht selbst anlegen. Bitte fragen Sie auf der Seite Hilfe einen Pilotplatz an.";
 
 /** Stand der Texte, die bei der Registrierung bestätigt werden (AVV-Muster, Zweckbestimmung). Wird mit dem Zeitpunkt gespeichert. */
-export const VERTRAGSTEXTE_FASSUNG = "2026-11-16";
+export const VERTRAGSTEXTE_FASSUNG = "2026-12-07";
 
 export const BESTAETIGUNG_UNTERNEHMER = "Ich handle für eine Praxis oder ein anderes Unternehmen (§ 14 BGB) und bin berechtigt, für sie Verträge zu schließen.";
 export const BESTAETIGUNG_VERTRAGSTEXTE =
-  "Ich habe das Muster des Vertrags zur Auftragsverarbeitung und die Angaben dazu gelesen, wofür Sorrida bestimmt ist. Echte Patientendaten gebe ich erst ein, wenn der Nutzungsvertrag und der Vertrag zur Auftragsverarbeitung mit Sorrida unterschrieben sind.";
+  "Ich habe das Muster des Vertrags zur Auftragsverarbeitung und die Angaben dazu gelesen, wofür Sorrida bestimmt ist. Echte Patientendaten gebe ich erst ab dem Tag ein, den Sorrida mir schriftlich bestätigt. Bis dahin arbeiten wir mit erfundenen Testdaten.";

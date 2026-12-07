@@ -12,7 +12,7 @@ export async function Einrichtung({ practiceId, isAdmin }: { practiceId: string;
   if (!isAdmin) return null;
   const practice = await prisma.practice.findUnique({
     where: { id: practiceId },
-    select: { isDemo: true, specialty: true, iban: true, proposalPrices: true, medPrices: true, customOffers: true, ausgangswert: true, zusatzmodule: true },
+    select: { isDemo: true, specialty: true, iban: true, proposalPrices: true, medPrices: true, customOffers: true, ausgangswert: true, zusatzmodule: true, nurTestdaten: true },
   });
   if (!practice || practice.isDemo) return null;
   const dental = isDental(practice.specialty);
@@ -38,7 +38,10 @@ export async function Einrichtung({ practiceId, isAdmin }: { practiceId: string;
     { id: "team", text: "Team einladen", hilfe: "Empfang und Behandelnde mit eigenem Zugang.", href: "/settings/team", fertig: nutzer > 1 || einladungen > 0 },
     { id: "pvs", text: ft("Praxissoftware anbinden (optional)"), hilfe: "Sorrida öffnet sich dann mit der Akte, die Sie dort gewählt haben.", href: "/settings/connector", fertig: connector > 0 },
     { id: "ausgang", text: "Ausgangswerte schätzen (3 Zahlen)", hilfe: "Damit Sie später sehen, was Sorrida verändert hat.", href: "/analyse/wirkung", fertig: practice.ausgangswert != null },
-    { id: "patient", text: `${w.erstePerson} anlegen`, hilfe: ft("Oder über die Praxissoftware übernehmen."), href: "/patients/new", fertig: patienten > 0 },
+    // Pilot mit erfundenen Daten (F3): Der erste Patient ist ein erfundener Testpatient.
+    practice.nurTestdaten
+      ? { id: "patient", text: ft("Erfundenen Testpatienten anlegen"), hilfe: ft("Bitte keine echten Patientendaten. Der Pilot läuft mit erfundenen Daten."), href: "/patients/new", fertig: patienten > 0 }
+      : { id: "patient", text: `${w.erstePerson} anlegen`, hilfe: ft("Oder über die Praxissoftware übernehmen."), href: "/patients/new", fertig: patienten > 0 },
     { id: "abschluss", text: `${w.ersterAbschluss} abschließen`, hilfe: "Ein Klick: Bericht, Vorschlag, Link und To-dos.", href: "/abschluss/new", fertig: berichte + vorschlaege > 0 },
   ];
   const offen = schritte.filter((s) => !s.fertig).length;

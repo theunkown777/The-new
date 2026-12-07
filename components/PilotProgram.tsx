@@ -36,10 +36,11 @@ export function PilotProgram({ fach, kurz, dental = false, therapie = false }: {
         <p className="text-sm font-semibold text-brand-700">Pilotprogramm {kurz}</p>
         <h2 className="font-display text-4xl text-slate-900">Wir suchen zehn Pilotpraxen in Ihrem Fach</h2>
         <p className="text-slate-600">
-          Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach im echten Alltag und schärfen das Regelwerk
-          gemeinsam mit Ihnen.
+          Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit
+          Ihnen.
         </p>
         <ul className="space-y-2 text-slate-700">
+          <li><b>Erfundene Testdaten:</b> Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.</li>
           <li><b>Drei Monate kostenlos</b>, danach 30 % Nachlass auf den Listenpreis, solange der Pilotvertrag läuft; Einzelheiten im Pilotvertrag</li>
           <li><b>Persönliche Einrichtung</b> mit Ihren Leistungen und Preisen</li>
           <li><b>Ihr Fach-Regelwerk</b> mitgestalten: was Patienten am häufigsten fragen, steht danach im Vorschlag</li>

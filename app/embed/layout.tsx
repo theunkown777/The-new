@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { TestdatenBand } from "@/components/TestdatenBand";
 
 // Schlankes Layout für das Fenster, das die Praxissoftware über den
 // Sorrida-Connector öffnet: keine Hauptnavigation, damit es neben der PVS
@@ -8,6 +10,8 @@ import { authOptions } from "@/lib/auth";
 export default async function EmbedLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
+  // Pilot mit erfundenen Daten (F3): Band auch im Fenster aus der Praxissoftware, nicht in Demo-Praxen.
+  const praxis = await prisma.practice.findUnique({ where: { id: session.user.practiceId }, select: { nurTestdaten: true, isDemo: true } });
 
   return (
     <div className="min-h-screen">
@@ -21,6 +25,7 @@ export default async function EmbedLayout({ children }: { children: React.ReactN
           <span className="font-brand shrink-0 text-xs text-brand-200">SORRIDA</span>
         </div>
       </header>
+      {praxis?.nurTestdaten && !praxis.isDemo && <TestdatenBand />}
       <main className="px-4 py-4">
         {session.user.mfaPending ? (
           // Ohne Zwei-Faktor-Anmeldung gibt Sorrida keine Patientendaten heraus. Statt eines leeren

@@ -73,3 +73,13 @@ export function describeDatabaseEnv(env: Env): string[] {
     .sort()
     .map((k) => `${k}${isPg(env[k]) ? " (postgres-Adresse)" : env[k] ? " (anderer Wert)" : " (leer)"}`);
 }
+
+/** Rechner, Port und Datenbank aus der Adresse, ohne Benutzer und Passwort (Skripte praxis-loeschen und praxis-schalter). */
+export function datenbankZiel(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname}${u.port ? `:${u.port}` : ""}${u.pathname}`;
+  } catch {
+    return "(Adresse nicht lesbar)";
+  }
+}

@@ -17,7 +17,7 @@ export default async function ConnectorSettingsPage() {
     select: { id: true, name: true, keyPrefix: true, createdAt: true, lastUsedAt: true, revokedAt: true, gdtKennung: true, connectorInfo: true },
   });
   const server = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? "";
-  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true } });
+  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, nurTestdaten: true, isDemo: true } });
   // Drei Fassungen: Zahnmedizin mit VDDS-media, Arztpraxen mit GDT, alle anderen neutral (GDT nur als Möglichkeit).
   const gruppe = anbindungGruppe(practice?.specialty, systemGruppe);
   const zahn = gruppe === "zahn";
@@ -36,6 +36,12 @@ export default async function ConnectorSettingsPage() {
               ? ft(" Die Anbindung läuft über GDT, die Standardschnittstelle der Arztsoftware. Programme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Freigegebene Berichte gibt Sorrida über GDT an die Karteikarte zurück. Unterstützt Ihre Software kein GDT, nutzen Sie Sorrida im Browser daneben.")
               : ""}
         </p>
+        {/* Pilot mit erfundenen Daten (F3): nur ein Hinweis, keine Sperre. */}
+        {practice?.nurTestdaten && !practice.isDemo && (
+          <p className="mt-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-brand-900" role="note" data-testid="connector-testdaten-hinweis">
+            {ft("Im Pilot nur mit einem erfundenen Testpatienten in der Praxissoftware ausprobieren.")}
+          </p>
+        )}
       </div>
 
       <ol className="space-y-6">

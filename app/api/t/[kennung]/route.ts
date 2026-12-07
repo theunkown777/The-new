@@ -46,6 +46,8 @@ export async function POST(req: Request, props: { params: Promise<{ kennung: str
   const praxis = await praxisZurKennung(params.kennung);
   // Modul „termine“ aus: wie eine unbekannte Kennung.
   if (!praxis || !modulAn(praxis, "termine")) return gibtEsNicht();
+  // Demo-Praxis oder Pilot mit erfundenen Daten (F3): Die Anfrage gilt als Beispiel.
+  const beispiel = praxis.isDemo || praxis.nurTestdaten;
 
   const roh = await req.text().catch(() => "");
   if (roh.length > 4000) return antwort({ error: "Ungültige Angaben" }, 400);
@@ -56,7 +58,7 @@ export async function POST(req: Request, props: { params: Promise<{ kennung: str
   const d = parsed.data;
 
   // Automat: gleiche Antwort wie bei Erfolg, aber es wird nichts gespeichert.
-  if (lockfeldGefuellt(d)) return antwort({ ok: true, start: new Date(d.start).toISOString(), reserviertStd: 24, beispiel: praxis.isDemo }, 201);
+  if (lockfeldGefuellt(d)) return antwort({ ok: true, start: new Date(d.start).toISOString(), reserviertStd: 24, beispiel }, 201);
 
   const st = stempelPruefen(d.stempel, params.kennung);
   if (st === "zu-schnell") return antwort({ error: "Das ging sehr schnell. Bitte prüfen Sie Ihre Angaben und senden Sie in ein paar Sekunden noch einmal." }, 400);
@@ -90,7 +92,7 @@ export async function POST(req: Request, props: { params: Promise<{ kennung: str
   const anfrage = await prisma.terminanfrage.create({
     data: {
       practiceId: praxis.id, firstName: sauber(d.vorname), lastName: sauber(d.nachname), birthDate: geburtstag(d.geburtsdatum), phone, email,
-      anlass: d.anlass, start, minutes: minuten, reserviertBis: reserviertBis(now), datenschutzAt: now, beispiel: praxis.isDemo,
+      anlass: d.anlass, start, minutes: minuten, reserviertBis: reserviertBis(now), datenschutzAt: now, beispiel,
     },
     select: { id: true, createdAt: true },
   });
@@ -111,5 +113,5 @@ export async function POST(req: Request, props: { params: Promise<{ kennung: str
   }
 
   await audit({ practiceId: praxis.id, userName: "Buchungsseite für neue Patienten", action: "terminanfrage", entityType: "Terminanfrage", entityId: anfrage.id, summary: "eingegangen" });
-  return antwort({ ok: true, start: start.toISOString(), reserviertStd: 24, beispiel: praxis.isDemo }, 201);
+  return antwort({ ok: true, start: start.toISOString(), reserviertStd: 24, beispiel }, 201);
 }

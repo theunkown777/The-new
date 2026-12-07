@@ -62,6 +62,11 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
       </>,
     ],
     [
+      // Pilot mit erfundenen Daten (F3). Gleicher Text in lib/hilfeWissen/website.ts (web-echte-daten).
+      "Können wir schon mit echten Patientendaten arbeiten?",
+      "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.",
+    ],
+    [
       "Müssen wir unsere Praxissoftware wechseln?",
       therapie
         ? "Nein. Sorrida läuft im Browser neben Ihrer Software. Abrechnung und Terminplanung bleiben, wo sie sind."

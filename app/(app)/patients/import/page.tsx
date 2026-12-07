@@ -17,9 +17,11 @@ export default async function PatientenImportPage() {
   const practiceId = session!.user.practiceId;
   const [darf, practice] = await Promise.all([
     kontoDarf(session!.user.id, "patienten.import", practiceId),
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { isDemo: true, specialty: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { isDemo: true, specialty: true, nurTestdaten: true } }),
   ]);
   const P = fachprofil(practice?.specialty).person;
+  // Pilot mit erfundenen Daten (F3): Listen einlesen ist gesperrt, bis Sorrida den Tag für echte Daten bestätigt hat.
+  const testdatenSperre = !!practice?.nurTestdaten && !practice.isDemo;
 
   return (
     <div className="mx-auto max-w-4xl space-y-5" data-testid="patienten-import-seite">
@@ -31,7 +33,12 @@ export default async function PatientenImportPage() {
           Höchstens {MAX_ZEILEN.toLocaleString("de-DE")} Zeilen je Datei.
         </p>
       </div>
-      {!darf ? (
+      {testdatenSperre ? (
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900" role="note" data-testid="import-testdaten-sperre">
+          <p>{ft("Liste einlesen ist im Pilot gesperrt. Bis Sorrida Ihnen den Tag für echte Patientendaten schriftlich bestätigt, arbeiten Sie mit erfundenen Testdaten. Legen Sie dafür einzelne Testpatienten an.")}</p>
+          <Link href="/patients/new" className="btn-primary mt-3 inline-block" data-testid="import-testpatient-anlegen">{ft("Testpatient anlegen")}</Link>
+        </div>
+      ) : !darf ? (
         <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800" data-testid="import-kein-recht">{ft("Listen einlesen kann nur die Praxisleitung (Geschäftsführung).")}</p>
       ) : (
         <>

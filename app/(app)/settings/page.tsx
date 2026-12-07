@@ -7,7 +7,7 @@ import { kontoDarf } from "@/lib/permissions";
 import { systemGruppe } from "@/lib/fachprofile";
 import { gruppeHatPunkte } from "@/lib/katalogBeispiele";
 import { anbindungGruppe } from "@/lib/pvsGuides";
-import { modulAn, modulFuerPfad } from "@/lib/module";
+import { ALLE_ZUSATZMODULE, ZUSATZMODULE, modulAn, modulFuerPfad } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
 // Was jedes Konto sieht, auch ohne Zugang zu den Einstellungen der Praxis (Rolle Behandler/in).
@@ -111,7 +111,7 @@ const CARDS: { href: string; title: string; description: string; nur?: "zahn" }[
 export default async function SettingsPage() {
   const ft = await praxisText();
   const session = await getServerSession(authOptions);
-  const practice = session ? await prisma.practice.findUnique({ where: { id: session.user.practiceId }, select: { specialty: true, zusatzmodule: true } }) : null;
+  const practice = session ? await prisma.practice.findUnique({ where: { id: session.user.practiceId }, select: { specialty: true, zusatzmodule: true, nurTestdaten: true, echteDatenAb: true } }) : null;
   const zahn = isDental(practice?.specialty);
   // Anbindung je Fach: Zahnarztpraxen über VDDS-media, Arztpraxen über GDT, sonst im Browser neben der eigenen Software.
   // Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (wie auf der Website).
@@ -129,9 +129,24 @@ export default async function SettingsPage() {
   const praxisEinstellungen = !!session && (await kontoDarf(session.user.id, "einstellungen.ansehen", session.user.practiceId));
   // Karten ausgeblendeter Zusatzmodule fallen weg (lib/module.ts), z. B. Bankverbindung ohne Rechnungen, Termine, Standorte.
   const karten = CARDS.filter((c) => (!c.nur || zahn) && (praxisEinstellungen || FUER_ALLE.includes(c.href)) && modulAn(practice, modulFuerPfad(c.href))).map((c) => (c.href === "/settings/connector" ? { ...c, description: anbindung } : c.href === "/settings/catalog" ? { ...c, description: katalogText } : c));
+  // Pilot-Stand, nur lesend (F3): Umschalten darf nur das Sorrida-Team (scripts/praxis-schalter.ts).
+  const eingeschaltet = ["Kern", ...ALLE_ZUSATZMODULE.filter((m) => modulAn(practice, m)).map((m) => ZUSATZMODULE[m].name)];
+  const freigabeTag = practice?.echteDatenAb?.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" });
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-6 font-display text-3xl text-slate-900">Einstellungen</h1>
+      {practice && (
+        <section className="mb-4 rounded-xl border border-linie bg-papier-2 px-4 py-3 text-sm text-tinte" data-testid="pilot-stand">
+          <p className="font-medium">
+            {practice.nurTestdaten
+              ? ft("Pilot mit erfundenen Daten. Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt.")
+              : ft(freigabeTag ? `Echte Patientendaten freigegeben ab ${freigabeTag}.` : "Echte Patientendaten freigegeben.")}
+          </p>
+          <p className="mt-1" data-testid="pilot-stand-module">
+            Eingeschaltet: {eingeschaltet.join(", ")}. Weitere Bereiche schaltet das Sorrida-Team nach Absprache ein.
+          </p>
+        </section>
+      )}
       {!praxisEinstellungen && (
         <p className="mb-4 rounded-lg bg-[#F5F2EE] px-3 py-2 text-sm text-slate-600" data-testid="einstellungen-eingeschraenkt">
           {ft("Mit Ihrer Rolle sehen Sie hier Ihr eigenes Konto. Die Einstellungen der Praxis verwaltet die Praxisleitung.")}

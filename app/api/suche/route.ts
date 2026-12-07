@@ -37,10 +37,12 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Zu viele Suchanfragen. Bitte kurz warten." }, { status: 429 });
   }
 
-  const [rechte, practice] = await Promise.all([
+  const [menue, practice] = await Promise.all([
     menueRechteVon(session.user.id, practiceId),
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true, nurTestdaten: true, isDemo: true } }),
   ]);
+  // Pilot mit erfundenen Daten (F3): „Liste einlesen“ ist gesperrt und erscheint deshalb nicht in der Suche.
+  const rechte = { ...menue, import: menue.import && !(!!practice?.nurTestdaten && !practice.isDemo) };
   // Zusatzmodule (lib/module.ts): Rechnungen nur mit Recht UND Modul; Seiten und Aktionen nur, wenn sie an sind.
   const module = moduleSet(practice);
   const P = fachprofil(practice?.specialty).person;

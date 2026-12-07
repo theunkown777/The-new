@@ -99,6 +99,16 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     art: W,
   },
   {
+    id: "web-echte-daten",
+    frage: "Können wir schon mit echten Patientendaten arbeiten?",
+    antwort: "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.",
+    pfad: "Häufige Fragen",
+    href: "/#faq",
+    stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"],
+    anker: "website:faq",
+    art: W,
+  },
+  {
     id: "web-avv",
     frage: "Gibt es einen Vertrag zur Auftragsverarbeitung (AVV)?",
     antwort: "Ja. Das Muster für den Vertrag zur Auftragsverarbeitung steht auf der Seite AVV-Muster. Dort lesen Sie, was der Vertrag regelt.",

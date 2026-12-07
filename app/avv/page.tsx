@@ -11,15 +11,15 @@ export const metadata: Metadata = {
 // Muster-AVV. § 2 (Daten) und die Anlagen beschreiben, was der Code tatsächlich speichert und wohin Daten gehen
 // (prisma/schema.prisma, lib/connector.ts, lib/email.ts, lib/anthropic.ts, lib/rateLimit.ts,
 // lib/onlineZahlung.ts). Bei Änderungen an Datenfeldern, Sicherheit oder Dienstleistern hier mitpflegen.
-const STAND = "03.12.2026";
+const STAND = "07.12.2026";
 
 export default function AvvPage() {
   const b = BETREIBER;
   return (
     <LegalPage title="Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO (Muster)">
       <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900" data-testid="avv-muster">
-        <b>Muster. Der Vertrag kommt erst mit der Unterschrift beider Seiten zustande.</b> Bis dahin dürfen in Sorrida keine echten
-        Patientendaten verarbeitet werden. Die Angaben zur Praxis und die im Text genannten Einzelheiten je Dienstleister werden bei
+        <b>Muster. Der Vertrag kommt erst mit der Unterschrift beider Seiten zustande.</b> Echte Patientendaten erst ab dem Tag, den
+        Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten. Die Angaben zur Praxis und die im Text genannten Einzelheiten je Dienstleister werden bei
         Vertragsschluss eingetragen.
       </p>
       <p className="text-sm text-slate-500">Stand: {STAND}</p>

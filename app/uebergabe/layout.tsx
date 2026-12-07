@@ -4,6 +4,7 @@ import { LEERLAUF_MINUTEN } from "@/lib/empfang";
 import { EmpfangWaechter } from "@/components/EmpfangWaechter";
 import { EmpfangSperre } from "@/components/EmpfangSperre";
 import { PraxisFussLaden } from "@/components/PraxisFussLaden";
+import { TestdatenBand } from "@/components/TestdatenBand";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Empfang", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -24,6 +25,8 @@ export default async function UebergabeLayout({ children }: { children: React.Re
   return (
     <div className="min-h-screen bg-[#F5F2EE]" data-testid="uebergabe">
       <header className="sticky top-0 z-20 border-b border-[#E9E2DA] bg-white/95 backdrop-blur">
+        {/* Pilot mit erfundenen Daten (F3): auch am Tablet sichtbar, nicht in Demo-Praxen. */}
+        {a.patient.practice.nurTestdaten && !a.patient.practice.isDemo && <TestdatenBand />}
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3">
           <p className="min-w-0 text-sm">
             <span className="block truncate font-medium text-brand-700">{a.patient.practice.name}</span>

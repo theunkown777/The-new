@@ -343,3 +343,27 @@ Eingabe je Frage. Die Antwort selbst ist kurz.
 - Weitere Wege: nur die Treffer der Suche ohne KI mitschicken statt der ganzen Hilfe, oder die Grenze je Stunde senken.
 
 Was davon gilt, entscheidet der Betreiber. Bis dahin den Verbrauch einmal im Monat in der Konsole des Anbieters ansehen.
+
+## 13. Pilot mit erfundenen Daten und Zusatzmodule (Skript `scripts/praxis-schalter.ts`)
+
+Jede Praxis startet im Pilot mit erfundenen Daten (`Practice.nurTestdaten`, Standard an) und nur mit dem Kern
+(`Practice.zusatzmodule` leer, `lib/module.ts`). Solange `nurTestdaten` an ist, steht auf jeder Praxisseite ein Band,
+„Liste einlesen“ ist gesperrt und Sorrida verschickt keine E-Mails an Patienten. Umschalten darf nur das Sorrida-Team, mit
+dem Skript. Eine Oberfläche dafür gibt es nicht, weder für die Praxis noch für das Team.
+
+- `DATABASE_URL` in der Shell auf die Datenbank der Anwendung setzen (wie in Abschnitt 11; die Datei `.env` zählt nicht).
+- Erst der Probelauf. Er ändert nichts und zeigt Datenbank, Name, Kennung, Stand der Daten und die eingeschalteten Module:
+  `npx tsx scripts/praxis-schalter.ts --praxis <Kennung>` (oder `npm run praxis:schalter -- --praxis <Kennung>`)
+- Mit einer Änderung, aber ohne `--ausfuehren`, zeigt der Probelauf die geplante Änderung und den fertigen Befehl.
+- Echte Patientendaten erst ab dem Tag, den Sorrida der Praxis schriftlich bestätigt hat (Pilotvertrag, AVV unterschrieben).
+  Der Tag darf nicht in der Zukunft liegen: am Tag selbst umschalten. Demo-Praxen bekommen nie echte Daten.
+  `--echte-daten-ab JJJJ-MM-TT --wer "<Name>" --bestaetigen "<genauer Praxisname>" --ausfuehren --datenbank <Rechner:Port/Datenbank>`
+- Zurück auf erfundene Testdaten: `--testdaten-an --wer "<Name>" --ausfuehren --datenbank …`
+- Zusatzmodule: `--module termine,rechnungen --wer "<Name>" --ausfuehren --datenbank …`. Die Liste ersetzt die bisherige,
+  `--module keine` heißt nur Kern. Unbekannte Schlüssel lehnt das Skript ab, `rueckmeldung` geht nur zusammen mit `termine`.
+  Bei `rechnungen` gilt: nur für reine Privatpraxen (Ideen-Check 5.1). Das im Pilotvertrag festhalten.
+- Jede Änderung steht im Protokoll der Praxis (Einstellungen → Protokoll) als „Sorrida-Team: <Name>“, mit einer kurzen
+  Zusammenfassung ohne Patientendaten (z. B. „Echte Daten ab 08.06.2027“ oder „an: termine, rechnungen · vorher: keine“).
+  Änderung und Eintrag laufen in einer Transaktion.
+- Die Praxis sieht den Stand nur lesend: Einstellungen, Karte oben („Pilot mit erfundenen Daten …“ bzw. „Echte Patientendaten
+  freigegeben ab …“, darunter die eingeschalteten Bereiche).

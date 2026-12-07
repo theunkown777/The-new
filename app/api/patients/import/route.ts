@@ -26,6 +26,14 @@ export async function POST(req: Request) {
   if (!session) return error;
   const practiceId = session.user.practiceId;
 
+  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { isDemo: true, nurTestdaten: true } });
+  if (!practice) return NextResponse.json({ error: "Praxis nicht gefunden" }, { status: 404 });
+  // Pilot mit erfundenen Daten (F3): keine Listen einlesen, bevor das Sorrida-Team echte Daten freigegeben hat
+  // (scripts/praxis-schalter.ts). Vor allem anderen, damit keine Zeile verarbeitet wird.
+  if (practice.nurTestdaten && !practice.isDemo) {
+    return NextResponse.json({ error: "Im Pilot mit erfundenen Daten ist das Einlesen von Listen gesperrt." }, { status: 403 });
+  }
+
   if (!(await consumeAttempt(`patienten-import:${practiceId}`, ANFRAGEN_PRO_STUNDE, 60 * 60 * 1000))) {
     return NextResponse.json({ error: "Zu viele Anfragen in dieser Stunde. Bitte später erneut versuchen." }, { status: 429 });
   }
@@ -44,9 +52,6 @@ export async function POST(req: Request) {
     if (grund) ergebnis.push({ zeile: p.zeile, status: "fehler", grund });
     else gueltig.push(p);
   }
-
-  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { isDemo: true } });
-  if (!practice) return NextResponse.json({ error: "Praxis nicht gefunden" }, { status: 404 });
 
   // Einordnen (neu / schon vorhanden) und, beim Speichern, Obergrenze prüfen und anlegen. Beim Speichern läuft das
   // Ganze unter der Import-Sperre der Praxis (lib/patientenImportSperre.ts): Gleichzeitige Blöcke lesen sonst

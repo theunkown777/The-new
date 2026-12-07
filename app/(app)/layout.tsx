@@ -10,6 +10,7 @@ import { SidebarNav } from "@/components/SidebarNav";
 import { EingangWaechter } from "@/components/EingangAktion";
 import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
 import { DemoBanner } from "@/components/DemoBanner";
+import { TestdatenBand } from "@/components/TestdatenBand";
 import { isDental } from "@/lib/specialties";
 import { isSupportTeam } from "@/lib/supportTeam";
 import { menueRechteVon } from "@/lib/permissions";
@@ -51,7 +52,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const person = fachprofil(currentUser?.practice.specialty).person.sg;
   const team = await isSupportTeam(session.user.id);
   // Menü nach Rolle und Freigabe (lib/rollen.ts): Zahlungen, Analyse und Einstellungen der Praxis.
-  const menue = await menueRechteVon(session.user.id, session.user.practiceId);
+  const menueRoh = await menueRechteVon(session.user.id, session.user.practiceId);
+  // Pilot mit erfundenen Daten (F3): Liste einlesen ist gesperrt, also auch nicht im Menü, im Rundgang und in der Hilfe.
+  // menueRechte selbst bleibt rein (lib/rollen.ts); die Sperre kommt hier dazu.
+  const testdatenSperre = !!currentUser?.practice.nurTestdaten && !currentUser.practice.isDemo;
+  const menue = { ...menueRoh, import: menueRoh.import && !testdatenSperre };
   // Zusatzmodule der Praxis (lib/module.ts): Der Kern ist immer an. Eine Menüliste für alle Navigationen (lib/menue.ts).
   const module = moduleSet(currentUser?.practice);
   const nav = menuePunkte({ module, rechte: menue, team, personPl: personen });
@@ -124,6 +129,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Suche über alles (Strg+K) und Tastenkürzel; ohne eingerichtete Pflicht-2FA nicht verfügbar */}
         {!sperre && <Suche personPl={personen} personSg={person} module={[...module]} />}
         {demo && <DemoBanner expiresAt={demo} role={session.user.role} userName={session.user.name} personPl={personen} />}
+        {/* Pilot mit erfundenen Daten (F3): Band auf jeder Praxisseite; in Demo-Praxen steht das Demo-Band. */}
+        {currentUser?.practice.nurTestdaten && !demo && <TestdatenBand />}
         {demo && !sperre && <DemoFuehrung ueberblick={rundgang.length} />}
         {!demo && !currentUser?.emailVerifiedAt && <VerifyEmailBanner />}
         <main id="inhalt" className="praxis-inhalt px-4 py-6 sm:px-6 sm:py-8 lg:px-10">

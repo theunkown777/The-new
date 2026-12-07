@@ -31,8 +31,11 @@ export async function POST(req: Request) {
   const key = `nachricht:${practiceId}`;
   if (await isRateLimited(key, 300, 3600e3)) return NextResponse.json({ error: "Zu viele Nachrichten in kurzer Zeit." }, { status: 429 });
 
-  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, isDemo: true, specialty: true, stammdaten: true } });
+  const practice = await prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, isDemo: true, nurTestdaten: true, specialty: true, stammdaten: true } });
   if (practice?.isDemo) return NextResponse.json({ error: "Im Gastzugang werden keine Nachrichten verschickt." }, { status: 403 });
+  // Pilot mit erfundenen Daten (F3): keine E-Mails an Patienten, bis das Sorrida-Team echte Daten freigegeben hat.
+  // Vor dem Laden von Termin oder Rechnung: Es wird nichts gelesen und nichts vermerkt.
+  if (practice?.nurTestdaten) return NextResponse.json({ error: "Im Pilot mit erfundenen Daten verschickt Sorrida keine E-Mails an Patienten. Es wurde nichts verschickt; bitte den Text kopieren." }, { status: 403 });
   // Zusatzmodule: Terminnachrichten brauchen „termine“, Zahlungserinnerungen „rechnungen“ (lib/module.ts).
   const modulAus = await modulFehlt(practiceId, art === "zahlungserinnerung" ? "rechnungen" : "termine");
   if (modulAus) return modulAus;
