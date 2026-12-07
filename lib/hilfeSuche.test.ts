@@ -31,9 +31,9 @@ function seiteExistiert(href: string): boolean {
 }
 
 describe("Wissenssammlung", () => {
-  it("hat 140 bis 180 Einträge mit eindeutigen Kennungen, die Website eigene", () => {
+  it("hat 140 bis 190 Einträge mit eindeutigen Kennungen, die Website eigene", () => {
     expect(HILFE_WISSEN.length).toBeGreaterThanOrEqual(140);
-    expect(HILFE_WISSEN.length).toBeLessThanOrEqual(180);
+    expect(HILFE_WISSEN.length).toBeLessThanOrEqual(190);
     expect(HILFE_WISSEN.length).toBe(BEDIENUNG.length + FEHLER.length + PRAXISMANAGER.length);
     expect(WEBSITE_WISSEN.length).toBeGreaterThanOrEqual(15);
     expect(new Set(ALLES.map((e) => e.id)).size).toBe(ALLES.length);
@@ -244,6 +244,18 @@ describe("sucheHilfe", () => {
     expect(sichtbareHilfe(HILFE_WISSEN, { module: ALLE_ZUSATZMODULE }).length).toBe(HILFE_WISSEN.length);
     expect(sichtbareHilfe(WEBSITE_WISSEN, { module: PILOT_STANDARD }).length).toBe(WEBSITE_WISSEN.length);
     expect(sucheHilfe("DATEV Export Steuerberater", HILFE_WISSEN, { module: PILOT_STANDARD }).map((t) => t.eintrag.id)).not.toContain("datev");
+  });
+  it("Module: im Pilot-Kern erklärt keine Antwort ein ausgeblendetes Zusatzmodul, auch nicht an einer Kern-Seite", () => {
+    const pilot = sichtbareHilfe(HILFE_WISSEN, { module: PILOT_STANDARD });
+    const verboten = /Rechnung|Zahlung|online gebucht|Online-Termin|Zweitmeinung|Lese-Link|Vertrauensperson|Vor Ihrem Termin|Kurz-Fragebogen|merken|„Mein Bereich“|Praxismanager/;
+    // Rollen und Freigaben beschreiben die Rechte selbst (Zahlungen als Recht), die Ausgangswerte eine Kennzahl (Tage bis zur Zahlung).
+    const ausnahmen = new Set(["rollen", "freigabe", "ausgangswerte"]);
+    for (const e of pilot.filter((x) => !ausnahmen.has(x.id))) expect(`${e.frage} ${e.antwort} ${e.pfad}`, e.id).not.toMatch(verboten);
+    const ids = pilot.map((e) => e.id);
+    for (const id of ["patient-kurzcheck", "meine-praxen", "vorschlag-zweitmeinung", "eingang-wege-zahlung", "eingang-wege-termin", "suche-rechnung"]) expect(ids, id).not.toContain(id);
+    // Mit den Modulen sind die Einträge wieder da.
+    const alle = sichtbareHilfe(HILFE_WISSEN, { module: ALLE_ZUSATZMODULE }).map((e) => e.id);
+    for (const id of ["patient-kurzcheck", "meine-praxen", "vorschlag-zweitmeinung", "eingang-wege-zahlung", "eingang-wege-termin", "suche-rechnung"]) expect(alle, id).toContain(id);
   });
   it("Einträge der geöffneten Seite bekommen einen Aufschlag", () => {
     const ohne = sucheHilfe("Link senden", HILFE_WISSEN, { anzahl: 5 });

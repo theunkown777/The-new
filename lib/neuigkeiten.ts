@@ -23,7 +23,7 @@ export const NEUIGKEITEN: Neuigkeit[] = [
   {
     datum: "2026-11-15",
     titel: "Empfangsmodus am Tablet",
-    text: "Das Praxis-Tablet lässt sich für ein paar Minuten an einen Patienten übergeben, für Kontaktdaten, Anamnese oder Unterschrift. Zurück in die Praxis-Ansicht führt nur die Empfangs-PIN.",
+    text: "Das Praxis-Tablet lässt sich für ein paar Minuten an einen Patienten übergeben, für Kontaktdaten, Anamnese oder die Bestätigung der Wahl. Zurück in die Praxis-Ansicht führt nur die Empfangs-PIN.",
     fuerWen: "Empfang",
   },
   {

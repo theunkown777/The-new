@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import type { Session } from "next-auth";
 import { darf, menueRechte, type Aktion, type MenueRechte } from "@/lib/rollen";
+import { mitTestdatenSperre } from "@/lib/testdatenSperre";
+import { moduleSet, type Modul } from "@/lib/module";
 
 // Gemeinsame Admin-Prüfung für API-Routen, die praxisweite Einstellungen
 // ändern (Abrechnung, Katalog, Team) statt reiner Tagesarbeit (Patienten,
@@ -62,6 +64,19 @@ export const darfZahlungen = (userId: string | undefined | null, practiceId?: st
 export async function menueRechteVon(userId: string | undefined | null, practiceId?: string): Promise<MenueRechte> {
   const r = await rechteVon(userId, practiceId);
   return r ? menueRechte(r.role, r.freigabe) : menueRechte(undefined, false);
+}
+
+/**
+ * Was dieses Konto in Menü, Rundgang, Hilfe und Suche sieht: Rechte inklusive Testdaten-Sperre (F3) und die
+ * eingeschalteten Module der Praxis (F4). Eine Quelle für Layout, Suche, Frag Sorrida, KI-Hilfe und Rundgang.
+ */
+export async function sichtRechteVon(userId: string | undefined | null, practiceId: string): Promise<{ rechte: MenueRechte; module: Set<Modul> }> {
+  const { prisma } = await import("@/lib/prisma");
+  const [roh, praxis] = await Promise.all([
+    menueRechteVon(userId, practiceId),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { nurTestdaten: true, isDemo: true, zusatzmodule: true } }),
+  ]);
+  return { rechte: mitTestdatenSperre(roh, praxis), module: moduleSet(praxis) };
 }
 
 /** API-Routen: Sitzung prüfen und Recht verlangen. Antwortet mit 401 bzw. 403. */

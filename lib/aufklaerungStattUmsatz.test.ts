@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEITEN_ANKER } from "@/lib/hilfeAnker";
 import { BEDIENUNG } from "@/lib/hilfeWissen/bedienung";
-import { RUNDGANG_APP } from "@/lib/rundgang";
+import { RUNDGANG_APP, absatzText } from "@/lib/rundgang";
 
 // F9: Aufklärung statt Umsatz. Keine Umsatzkennzahl in Editor, Vorschlagsliste und Übersicht;
 // die Übersicht beginnt mit „Was gerade offen ist“ und zeigt ohne Freigabe keinen Eurobetrag.
@@ -118,9 +118,9 @@ describe("Aufklärung statt Umsatz (F9)", () => {
     const hilfe = BEDIENUNG.find((e) => e.id === "uebersicht")!;
     expect(hilfe.anker).toBe("heute-kern");
     expect(hilfe.antwort).toContain("vier Zahlen");
-    const station = RUNDGANG_APP.find((s) => s.id === "uebersicht")!;
-    expect(station.text[0]).toContain("Oben stehen vier Zahlen");
-    expect(station.text[1]).toContain("Nutzen Sie Termine in Sorrida");
-    for (const satz of [hilfe.antwort, ...station.text]) expect(satz).not.toMatch(/Mehrumsatz|mehr Umsatz|liegen bleibt|[–—]| - /);
+    const station = RUNDGANG_APP.find((s) => s.id === "uebersicht")!.text.map(absatzText);
+    expect(station[0]).toContain("Oben stehen vier Zahlen");
+    expect(station.join(" ")).toContain("Nutzen Sie Termine in Sorrida");
+    for (const satz of [hilfe.antwort, ...station]) expect(satz).not.toMatch(/Mehrumsatz|mehr Umsatz|liegen bleibt|[–—]| - /);
   });
 });

@@ -1,5 +1,6 @@
 import type { HilfeAnker } from "@/lib/hilfeAnker";
 import type { MenueRechte } from "@/lib/rollen";
+import type { Zusatzmodul } from "@/lib/module";
 
 // „Frag Sorrida“: Form eines Eintrags der Wissenssammlung. Wer hier etwas ergänzt: kurze Sätze, Sie-Form,
 // nichts versprechen, was nicht gebaut ist. Keine Abrechnungs-, Rechts- oder Medizinauskunft.
@@ -27,6 +28,11 @@ export interface HilfeEintrag {
   recht?: keyof MenueRechte;
   /** Nur sichtbar, wenn die Praxis das hat (HilfeKontext.merkmale in lib/hilfeSuche.ts). */
   nurMit?: HilfeMerkmal;
+  /**
+   * Nur sichtbar, wenn dieses Zusatzmodul an ist (lib/module.ts). Für Einträge, die an einer Kern-Seite hängen,
+   * aber ein Zusatzmodul erklären. Einträge an einer Modul-Seite filtert schon ihre href.
+   */
+  modul?: Zusatzmodul;
   /** Seiten, auf denen die Frage naheliegt („Fragen zu dieser Seite“), z. B. "/patients/[id]". */
   seiten?: string[];
   /** Ohne Angabe: bedienung. */

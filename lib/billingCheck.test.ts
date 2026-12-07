@@ -57,6 +57,20 @@ describe("Abrechnungsprüfung", () => {
     expect(billingCheck(eingabe).map((b) => b.schluessel).sort()).toEqual(a);
     for (const k of a) expect(artAusSchluessel(k), k).not.toBeNull();
   });
+
+  it("Häufigkeit: derselbe Schlüssel, egal in welcher Reihenfolge die Berichte kommen", () => {
+    const reports = [
+      { id: "r1", patientId: "p", createdAt: new Date("2026-05-01"), treatmentDate: null, entries: [en("f")] },
+      { id: "r2", patientId: "p", createdAt: new Date("2026-08-01"), treatmentDate: null, entries: [en("f")] },
+      { id: "r3", patientId: "p", createdAt: new Date("2026-11-01"), treatmentDate: null, entries: [en("f")] },
+    ];
+    const frequenz = (rs: typeof reports) => billingCheck({ ...base, reports: rs }).filter((b) => b.art === "frequenz").map((b) => b.schluessel);
+    expect(frequenz(reports)).toEqual(["frequenz:r2:f"]);
+    expect(frequenz([...reports].reverse())).toEqual(["frequenz:r2:f"]);
+    // Ein später dazukommender Bericht ändert den Schlüssel nicht.
+    const r4 = { id: "r0", patientId: "p", createdAt: new Date("2026-11-15"), treatmentDate: null, entries: [en("f")] };
+    expect(frequenz([r4, ...reports])).toEqual(["frequenz:r2:f"]);
+  });
 });
 
 const vorschlag = (x: Partial<CheckInput["proposals"][number]> = {}): CheckInput["proposals"][number] => ({

@@ -8,6 +8,7 @@ import {
   type Prices,
 } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { vereinbarungNoetig } from "@/lib/vereinbarung";
 
 // Nachfass-Liste: offene Vorschläge, bei denen die Praxis nachhaken sollte. Vor dem 1.1.2027 stehen
 // Zahnersatz-Vorschläge oben, weil die Kasse bei späterer Bewilligung weniger zuzahlt. Danach bleibt
@@ -77,7 +78,11 @@ export function nachfassZeile(p: NachfassQuelle, prices: Prices, now = new Date(
   if (p.agreedAt) {
     stand = "unterschrieben";
     standText = "Kosteninformation digital bestätigt";
-    tun = "Vereinbarung auf Papier unterschreiben lassen (Blatt drucken), danach als angenommen eintragen.";
+    // Gleiche Regel wie lib/vereinbarung.ts (vereinbarungNoetig): nur wenn mehr als die Kassen- bzw. Basisleistung gewählt ist.
+    const noetig = vereinbarungNoetig({ status: p.status, baseTotalCent: Math.round(sum.baseTotal * 100), planTotalCent: Math.round(sum.planTotal * 100) });
+    tun = noetig
+      ? "Vereinbarung auf Papier unterschreiben lassen (Blatt drucken) und im Vorschlag vermerken. Danach als angenommen eintragen."
+      : "Als angenommen eintragen und Termin planen.";
   } else if (p.patientRespondedAt) {
     stand = "rueckmeldung";
     standText = p.patientResponse === "RUECKRUF" ? "bittet um Rückruf" : "hat geantwortet";

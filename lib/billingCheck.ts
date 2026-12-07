@@ -207,8 +207,11 @@ export function billingCheck(i: CheckInput): Befund[] {
   }
 
   // Häufigkeit je Patient und Position über alle Berichte im Zeitraum.
+  // Fest sortiert (Behandlungsdatum, dann ID): Der Schlüssel hängt am frühesten Bericht, mit dem die Grenze überschritten ist,
+  // und bleibt so bei jedem Laden gleich, egal in welcher Reihenfolge die Berichte ankommen.
   const gemeldet = new Set<string>();
-  for (const r of i.reports) {
+  const nachDatum = [...i.reports].sort((a, b) => datum(a).getTime() - datum(b).getTime() || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const r of nachDatum) {
     for (const e of r.entries.filter((x) => x.performed)) {
       const c = i.catalog.get(e.catalogItemId);
       if (!c?.frequenzlimitAnzahl || !c.frequenzlimitZeitraumTage) continue;

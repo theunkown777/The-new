@@ -36,6 +36,7 @@ import { FachKontext } from "@/components/FachKontext";
 import { appTextFuer } from "@/lib/fachText";
 import { moduleSet } from "@/lib/module";
 import { menuePunkte, punkteFuer } from "@/lib/menue";
+import { mitTestdatenSperre } from "@/lib/testdatenSperre";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
@@ -55,8 +56,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const menueRoh = await menueRechteVon(session.user.id, session.user.practiceId);
   // Pilot mit erfundenen Daten (F3): Liste einlesen ist gesperrt, also auch nicht im Menü, im Rundgang und in der Hilfe.
   // menueRechte selbst bleibt rein (lib/rollen.ts); die Sperre kommt hier dazu.
-  const testdatenSperre = !!currentUser?.practice.nurTestdaten && !currentUser.practice.isDemo;
-  const menue = { ...menueRoh, import: menueRoh.import && !testdatenSperre };
+  const menue = mitTestdatenSperre(menueRoh, currentUser?.practice);
   // Zusatzmodule der Praxis (lib/module.ts): Der Kern ist immer an. Eine Menüliste für alle Navigationen (lib/menue.ts).
   const module = moduleSet(currentUser?.practice);
   const nav = menuePunkte({ module, rechte: menue, team, personPl: personen });

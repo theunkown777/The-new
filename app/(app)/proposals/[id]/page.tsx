@@ -15,6 +15,7 @@ import { fachWoerter, vereinbarungFuer } from "@/lib/fachprofile";
 import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
 import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { VereinbarungDruckenLink } from "@/components/VereinbarungDruckenLink";
+import { modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
 export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
@@ -28,7 +29,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
     include: {
       patient: { select: { id: true, firstName: true, lastName: true, insuranceType: true, birthDate: true, externalId: true, geschlecht: true, ohneAkte: true } },
       author: { select: { name: true } },
-      practice: { select: { name: true, proposalPrices: true, specialty: true } },
+      practice: { select: { name: true, proposalPrices: true, specialty: true, zusatzmodule: true } },
       // Nur, was die Patientin bzw. der Patient ausdrücklich geteilt hat.
       zweitmeinungen: { where: { geteiltAt: { not: null } }, orderBy: { createdAt: "asc" } },
       // Lese-Links für Vertrauenspersonen: nur, dass es sie gibt (nie für wen).
@@ -42,6 +43,9 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
   const p = proposal.patient;
   const w = fachWoerter(proposal.practice.specialty);
   const stand = vereinbarungStand(proposal);
+  // Geteilte Zweitmeinungen nur mit dem Modul „zweitmeinung“: Ohne Modul kann der Patient die Freigabe im Portal nicht zurücknehmen,
+  // darum zeigt die Praxis sie dann auch nicht (die Daten bleiben gespeichert).
+  const zweitmeinungen = modulAn(proposal.practice, "zweitmeinung") ? proposal.zweitmeinungen : [];
   // Etiketten: Salbei nur für Erledigt.
   const erledigtEtikett = <span className="shrink-0 rounded-full bg-salbei-100 px-2.5 py-0.5 text-xs font-medium text-salbei-800">✓ Erledigt</span>;
   const offenEtikett = <span className="shrink-0 rounded-full bg-papier-2 px-2.5 py-0.5 text-xs font-medium text-tinte">Offen</span>;
@@ -111,7 +115,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
         </section>
       )}
 
-      {proposal.zweitmeinungen.length > 0 && (
+      {zweitmeinungen.length > 0 && (
         <section className="card mt-6" data-testid="zweitmeinung-praxis">
           <h2 className="font-display text-2xl text-slate-900">Zweitmeinung, {w.vonPerson} geteilt</h2>
           <p className="mt-1 text-sm text-slate-600">
@@ -119,7 +123,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
             Nachsorge, nicht nur über den Preis.
           </p>
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
-            {proposal.zweitmeinungen.map((z) => (
+            {zweitmeinungen.map((z) => (
               <li key={z.id} className="flex flex-wrap items-start justify-between gap-3 py-2">
                 <span>
                   <span className="block text-slate-900">{z.praxis || ft("Andere Praxis")}: {z.leistung}</span>
@@ -186,7 +190,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
               <div className="min-w-0 flex-1 space-y-2 text-sm text-slate-800">
                 {stand.papier ? (
                   <>
-                    <p className="font-semibold text-slate-900">Schriftliche Vereinbarung: auf Papier unterschrieben</p>
+                    <p className="font-semibold text-slate-900">Schriftliche Vereinbarung: auf Papier vermerkt</p>
                     <VorschlagVermerk proposalId={proposal.id} vermerk="papier" am={stand.papier.am.toISOString()} von={stand.papier.von} />
                   </>
                 ) : (

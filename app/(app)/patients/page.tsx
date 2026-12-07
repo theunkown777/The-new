@@ -6,6 +6,7 @@ import { getServerSession } from "next-auth";
 import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { kontoDarf } from "@/lib/permissions";
+import { importGesperrt } from "@/lib/testdatenSperre";
 import { prisma } from "@/lib/prisma";
 import { PROPOSAL_STATUS_LABELS, ageFromBirthDate } from "@/lib/proposals";
 import { loadAnamnesis } from "@/lib/anamnesisView";
@@ -45,7 +46,12 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
   const session = await getServerSession(authOptions);
   const practiceId = session!.user.practiceId;
   // Listen einlesen darf nur die Praxisleitung (lib/rollen.ts); ohne Recht entfällt der Link.
-  const darfEinlesen = await kontoDarf(session!.user.id, "patienten.import", practiceId);
+  // Im Pilot mit erfundenen Daten ist „Liste einlesen“ gesperrt (F3): dann auch kein Link.
+  const [rechtEinlesen, praxisDaten] = await Promise.all([
+    kontoDarf(session!.user.id, "patienten.import", practiceId),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { nurTestdaten: true, isDemo: true } }),
+  ]);
+  const darfEinlesen = rechtEinlesen && !importGesperrt(praxisDaten);
   const w = fachWoerter(await praxisFach(practiceId));
   const P = { sg: w.person, pl: w.personen };
   const q = (searchParams.q ?? "").trim().slice(0, 60);

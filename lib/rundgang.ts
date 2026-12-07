@@ -8,7 +8,7 @@
 // Patienten schickt. Die räumlichen Modelle kommen nicht vor (docs/GESTALTUNG.md).
 
 import { PILOT_KURZ, PILOT_ZIEL, PLANS, PRICE_SHORT, SETUP_EUR, VAT_NOTE, eur } from "@/lib/pricing";
-import { pfadAn, type ModulQuelle } from "@/lib/module";
+import { modulAn, pfadAn, type ModulQuelle, type Zusatzmodul } from "@/lib/module";
 
 /**
  * Eintrag im Sitzungsspeicher der Website. Er wird nur geschrieben, wenn jemand bei der Einladung „Nein danke“ wählt
@@ -168,19 +168,28 @@ export function rundgangWebsite(gastzugang: boolean): WebsiteStation[] {
 
 export type AppRecht = "zahlungen" | "analyse";
 
+/**
+ * Ein Absatz einer Station. Als Text gilt er immer; als Objekt nur, wenn das Modul an ist (lib/module.ts) bzw. das
+ * Konto das Recht hat. So nennt der Rundgang im Pilot-Kern keine ausgeblendeten Bereiche (F4).
+ */
+export type AppAbsatz = string | { text: string; modul?: Zusatzmodul; recht?: "import" };
+/** Text eines Absatzes, egal ob mit oder ohne Bedingung. */
+export const absatzText = (a: AppAbsatz): string => (typeof a === "string" ? a : a.text);
+
 export interface AppStation {
   id: string;
   /** Seite unter app/(app). */
   pfad: string;
   titel: string;
-  text: string[];
+  text: AppAbsatz[];
   /** Nur für Konten mit diesem Recht (lib/rollen.ts, menueRechte). */
   recht?: AppRecht;
   /** Ohne Recht auf die Einstellungen der Praxis: andere Fassung (wie im Menü „Mein Konto“). */
-  ohneEinstellungen?: { titel: string; text: string[] };
+  ohneEinstellungen?: { titel: string; text: AppAbsatz[] };
 }
 
 // Platzhalter: {personen} (Patienten, Klienten …), {abschluss} (Behandlung, Versorgung …).
+// Sätze zu Zusatzmodulen stehen als eigener Absatz mit `modul`; im Pilot-Kern fallen sie weg.
 export const RUNDGANG_APP: AppStation[] = [
   {
     id: "uebersicht",
@@ -188,8 +197,11 @@ export const RUNDGANG_APP: AppStation[] = [
     titel: "Übersicht",
     text: [
       "Hier beginnt der Tag. Oben stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, fehlende Vermerke zur Vereinbarung und Berichte zur Freigabe.",
-      "Darunter sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen. Nutzen Sie Termine in Sorrida, folgen die Termine von heute.",
-      "Im Menü stehen außerdem: Mein Bereich mit nur Ihren eigenen {personen} und Zahlen, der Praxismanager mit Antworten aus Ihren Daten nach festen Regeln und der Empfang für das Tablet {tabletort}.",
+      "Darunter sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen.",
+      { text: "Nutzen Sie Termine in Sorrida, folgen die Termine von heute.", modul: "termine" },
+      "Im Menü steht außerdem der Empfang für das Tablet {tabletort}.",
+      { text: "Mein Bereich zeigt nur Ihre eigenen {personen} und Zahlen.", modul: "meinBereich" },
+      { text: "Der Praxismanager beantwortet Fragen aus Ihren Daten nach festen Regeln.", modul: "praxismanager" },
     ],
   },
   {
@@ -197,7 +209,9 @@ export const RUNDGANG_APP: AppStation[] = [
     pfad: "/eingang",
     titel: "Eingang",
     text: [
-      "Was {personen} von sich aus schicken, steht hier gesammelt: gemeldete Zahlungen, abgeschickte Anamnesebögen, Antworten auf Vorschläge und gebuchte Termine.",
+      "Was {personen} von sich aus schicken, steht hier gesammelt: abgeschickte Anamnesebögen, Antworten auf Vorschläge und bestätigte Kosteninformationen.",
+      { text: "Dazu kommen gemeldete Zahlungen.", modul: "rechnungen" },
+      { text: "Dazu kommen online gebuchte Termine.", modul: "termine" },
       "Jeder Eintrag sagt, was jetzt zu tun ist. Von selbst geht keine Nachricht an {personen} raus.",
     ],
   },
@@ -207,8 +221,11 @@ export const RUNDGANG_APP: AppStation[] = [
     titel: "{personen} und Wege",
     text: [
       "Die Liste aller {personen}. Jede Zeile zeigt den Weg mit fünf Stationen: Gespräch, Vorschlag, Entscheidung, Vereinbart, Bezahlt.",
-      "In der Akte stehen Vorschläge, Rechnungen, Anamnese, Termine und Einwilligungen. Dort legen Sie auch Berichte an, auf Wunsch per Diktat.",
-      "Neue {personen} legen Sie hier an. Eine Liste aus Ihrer bisherigen Software liest die Praxisleitung hier ein.",
+      "In der Akte stehen Vorschläge, Anamnese und Einwilligungen. Dort legen Sie auch Berichte an, auf Wunsch per Diktat.",
+      { text: "In der Akte stehen auch die Rechnungen.", modul: "rechnungen" },
+      { text: "In der Akte stehen auch die Termine.", modul: "termine" },
+      "Neue {personen} legen Sie hier an.",
+      { text: "Eine Liste aus Ihrer bisherigen Software lesen Sie hier ein.", recht: "import" },
     ],
   },
   {
@@ -227,7 +244,8 @@ export const RUNDGANG_APP: AppStation[] = [
     text: [
       "Alle Vorschläge mit ihrem Stand. Ein Vorschlag zeigt zuerst die Kassenleistung und dann die weiteren Leistungen mit dem Eigenanteil.",
       "Den persönlichen Link erzeugen Sie im Vorschlag. Er geht per QR-Code, SMS oder E-Mail raus, wenn Sie das auslösen.",
-      "Im Menü finden Sie außerdem die Abrechnung mit den Abrechnungsarten Ihres Fachs und die Abrechnungsprüfung. Sie zeigt, was in den letzten zwölf Monaten offen oder fehlerhaft erfasst ist.",
+      "Im Menü finden Sie außerdem die Abrechnungsprüfung. Sie zeigt, was in den letzten zwölf Monaten offen oder fehlerhaft erfasst ist.",
+      { text: "Die Seite Abrechnung zeigt die Abrechnungsarten Ihres Fachs.", modul: "abrechnung" },
     ],
   },
   {
@@ -236,7 +254,8 @@ export const RUNDGANG_APP: AppStation[] = [
     titel: "Termine",
     text: [
       "Der Tagesplan der Praxis. Hier tragen Sie Termine ein, sehen Anfragen aus der Online-Buchung und führen die Warteliste.",
-      "Bei der Online-Buchung sehen {personen} nur Zeiten, die frei sind. Wer zur Vorsorge fällig ist, steht im Menü unter „Vorsorge fällig“.",
+      "Bei der Online-Buchung sehen {personen} nur Zeiten, die frei sind.",
+      { text: "Wer zur Vorsorge fällig ist, steht im Menü unter „Vorsorge fällig“.", modul: "vorsorge" },
     ],
   },
   {
@@ -264,15 +283,16 @@ export const RUNDGANG_APP: AppStation[] = [
     pfad: "/settings",
     titel: "Einstellungen",
     text: [
-      "Fachgebiet und Preise, Angaben der Praxis, Team und Rollen, Online-Termine und die Anbindung an die Praxissoftware.",
-      "Das Leistungsverzeichnis im Menü zeigt die amtlichen Leistungen Ihres Fachs. Was Ihre Praxis anbietet, übernehmen Sie von dort in Ihren Katalog.",
+      "Fachgebiet und Preise, Angaben der Praxis, Team und Rollen und die Anbindung an die Praxissoftware.",
+      { text: "Hier richten Sie auch die Online-Termine ein.", modul: "termine" },
+      "Hier finden Sie auch das Leistungsverzeichnis mit den amtlichen Leistungen Ihres Fachs. Was Ihre Praxis anbietet, übernehmen Sie von dort in Ihren Katalog.",
       "Unter Sicherheit richten Sie die Zwei-Faktor-Anmeldung ein und schalten die KI-Hilfen ein oder aus. Sie sind anfangs aus.",
     ],
     ohneEinstellungen: {
       titel: "Mein Konto",
       text: [
         "Ihr eigenes Konto: Unter Sicherheit richten Sie die Zwei-Faktor-Anmeldung ein.{lexikon}",
-        "Im Leistungsverzeichnis im Menü schlagen Sie die amtlichen Leistungen Ihres Fachs nach.",
+        "Hier finden Sie auch das Leistungsverzeichnis mit den amtlichen Leistungen Ihres Fachs.",
         "Die Einstellungen der Praxis verwaltet die Praxisleitung.",
       ],
     },
@@ -283,13 +303,15 @@ export const RUNDGANG_APP: AppStation[] = [
     titel: "Frag Sorrida",
     text: [
       "Fragen zur Bedienung stellen Sie hier in eigenen Worten. Die Antworten kommen aus einer festen Sammlung von Hilfetexten. „Zeig mir wo“ führt zur passenden Stelle und markiert sie. Dieselbe Hilfe erreichen Sie auf jeder Seite über den Knopf „Frag Sorrida“ unten rechts.",
-      "Mit Strg+K (am Mac ⌘K) suchen Sie überall nach {personen}, Vorschlägen, Rechnungen und Seiten. Die Taste ? zeigt alle Tastenkürzel. Diesen Rundgang starten Sie auf dieser Seite jederzeit neu.",
+      "Mit Strg+K (am Mac ⌘K) suchen Sie überall nach {personen}, Vorschlägen und Seiten. Die Taste ? zeigt alle Tastenkürzel. Diesen Rundgang starten Sie auf dieser Seite jederzeit neu.",
+      { text: "Die Suche findet auch Rechnungen.", modul: "rechnungen" },
     ],
   },
 ];
 
 export interface AppKontext {
-  rechte: { zahlungen: boolean; analyse: boolean; einstellungen: boolean };
+  /** import: „Liste einlesen“ (mit Testdaten-Sperre, lib/rollen.ts mitTestdatenSperre). Ohne Angabe: aus. */
+  rechte: { zahlungen: boolean; analyse: boolean; einstellungen: boolean; import?: boolean };
   /** Eingeschaltete Module (lib/module.ts). Ohne Angabe: alle Stationen wie bisher. */
   module?: ModulQuelle;
   /** „Patienten“, „Klienten“ … (lib/fachprofile.ts) */
@@ -312,11 +334,15 @@ export interface AppStationFertig {
 const einsetzen = (t: string, k: AppKontext) =>
   t.replaceAll("{personen}", k.personPl).replaceAll("{abschluss}", k.abschluss).replaceAll("{tabletort}", k.tabletOrt ?? "im Wartezimmer").replaceAll("{lexikon}", k.zahn ? " Dazu gibt es das Leistungslexikon zum Nachschlagen." : "");
 
-/** Stationen für dieses Konto: nach Rechten gefiltert, Platzhalter ersetzt. */
+/** Gilt dieser Absatz für das Konto? Ohne Angabe der Module zählen alle Module als an (wie bei den Stationen). */
+const absatzAn = (a: AppAbsatz, k: AppKontext) =>
+  typeof a === "string" || ((!a.modul || k.module === undefined || modulAn(k.module, a.modul)) && (!a.recht || !!k.rechte[a.recht]));
+
+/** Stationen für dieses Konto: nach Rechten und Modulen gefiltert (auch einzelne Absätze), Platzhalter ersetzt. */
 export function appStationen(k: AppKontext): AppStationFertig[] {
   return RUNDGANG_APP.filter((s) => (!s.recht || k.rechte[s.recht]) && (k.module === undefined || pfadAn(k.module, s.pfad))).map((s) => {
     const fassung = !k.rechte.einstellungen && s.ohneEinstellungen ? s.ohneEinstellungen : s;
-    return { id: s.id, pfad: s.pfad, titel: einsetzen(fassung.titel, k), text: fassung.text.map((t) => einsetzen(t, k)) };
+    return { id: s.id, pfad: s.pfad, titel: einsetzen(fassung.titel, k), text: fassung.text.filter((a) => absatzAn(a, k)).map((a) => einsetzen(absatzText(a), k)) };
   });
 }
 

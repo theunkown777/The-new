@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KI_ANTWORT_HINWEIS } from "@/lib/kiHilfen";
 import { menueRechte } from "@/lib/rollen";
-import { ALLE_ZUSATZMODULE } from "@/lib/module";
+import { ALLE_ZUSATZMODULE, moduleSet } from "@/lib/module";
 
 afterEach(() => {
   for (const m of ["next-auth", "@/lib/auth", "@/lib/prisma", "@/lib/audit", "@/lib/rateLimit", "@/lib/permissions", "@/lib/anthropic"]) vi.doUnmock(m);
@@ -29,7 +29,11 @@ async function laden(o: { kiHilfen?: boolean; verfuegbar?: boolean; antwort?: st
   vi.doMock("@/lib/prisma", () => ({ prisma: { practice: { findUnique }, patient: { findMany } } }));
   vi.doMock("@/lib/audit", () => ({ auditFromSession: audit }));
   vi.doMock("@/lib/rateLimit", () => ({ consumeAttempt: async () => true }));
-  vi.doMock("@/lib/permissions", () => ({ menueRechteVon: async () => menueRechte(o.rolle ?? "admin", false) }));
+  vi.doMock("@/lib/permissions", () => ({
+    menueRechteVon: async () => menueRechte(o.rolle ?? "admin", false),
+    // Wie lib/permissions.ts: Rechte mit Testdaten-Sperre (hier keine Testdaten) und die Module der Praxis.
+    sichtRechteVon: async () => ({ rechte: menueRechte(o.rolle ?? "admin", false), module: moduleSet({ zusatzmodule: o.zusatzmodule ?? [...ALLE_ZUSATZMODULE] }) }),
+  }));
   vi.doMock("@/lib/anthropic", async (original) => ({
     ...(await original<typeof import("@/lib/anthropic")>()),
     kiVerfuegbar: () => o.verfuegbar ?? true,

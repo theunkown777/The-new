@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { menueRechteVon } from "@/lib/permissions";
+import { sichtRechteVon } from "@/lib/permissions";
 import { APP_RUNDGANG_START, appStationen } from "@/lib/rundgang";
 import { FuehrungWiederKnopf } from "@/components/FuehrungWiederKnopf";
 
 /** Unter „Frag Sorrida“: Rundgang durch die Hauptseiten neu starten; im Gastzugang auch die Führung wieder einblenden. */
 export async function RundgangStart({ userId, practiceId }: { userId: string; practiceId: string }) {
-  const [praxis, rechte] = await Promise.all([
+  // Rechte mit Testdaten-Sperre und Module wie im Layout: Die Zahl passt zum Rundgang, den das Konto wirklich sieht.
+  const [praxis, { rechte, module }] = await Promise.all([
     prisma.practice.findUnique({ where: { id: practiceId }, select: { isDemo: true } }),
-    menueRechteVon(userId, practiceId),
+    sichtRechteVon(userId, practiceId),
   ]);
-  const anzahl = appStationen({ rechte, personPl: "", abschluss: "" }).length;
+  const anzahl = appStationen({ rechte, module, personPl: "", abschluss: "" }).length;
   return (
     <section className="card mt-8" aria-labelledby="rundgang-start-titel" data-testid="rundgang-start" data-hilfe="rundgang-start">
       <h2 id="rundgang-start-titel" className="font-semibold text-slate-900">

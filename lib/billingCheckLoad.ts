@@ -26,6 +26,7 @@ export async function loadBillingCheckMitErledigt(practiceId: string, now = new 
     prisma.appointment.findMany({ where: { practiceId, start: { gte: seit, lt: now } }, select: { id: true, patientId: true, start: true, status: true, reason: true } }),
     prisma.report.findMany({
       where: { practiceId, createdAt: { gte: seit } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: { id: true, patientId: true, createdAt: true, treatmentDate: true, serviceEntries: { select: { catalogItemId: true, performed: true, faktor: true, begruendung: true, quantity: true } } },
     }),
     // Angenommene Vorschläge und solche, deren Kosteninformation digital bestätigt ist (für „Vereinbarung nicht vermerkt“).

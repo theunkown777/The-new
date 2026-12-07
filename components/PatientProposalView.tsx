@@ -56,7 +56,7 @@ type Props = {
   /** Adresse der Kostenübersicht als PDF; ohne Angabe gibt es den Knopf nicht. */
   pdfUrl?: string;
   /** Lese-Link für Vertrauenspersonen: Schnittstelle, aktive Links und Obergrenze. */
-  share?: { apiUrl: string; links: LeseLinkZeile[]; max: number };
+  share?: { apiUrl: string; links: LeseLinkZeile[]; max: number; neuErlaubt?: boolean };
   /** „Erinnern Sie mich“: Schnittstelle und der schon gewählte Tag. Nur bei offenen Vorschlägen übergeben. */
   remind?: { apiUrl: string; am: string | null };
   /**
@@ -493,7 +493,7 @@ export function PatientProposalView(props: Props) {
         </section>
       )}
 
-      {!readOnly && props.share && <TeilenBlock apiUrl={props.share.apiUrl} anfang={props.share.links} max={props.share.max} lang={lang} t={t} />}
+      {!readOnly && props.share && <TeilenBlock apiUrl={props.share.apiUrl} anfang={props.share.links} max={props.share.max} neuErlaubt={props.share.neuErlaubt ?? true} lang={lang} t={t} />}
 
       {!readOnly && props.zweitmeinung && (
         // Der Abschnitt „Zweitmeinung vergleichen“ (eigene Komponente) liegt nur auf Deutsch vor: in jeder

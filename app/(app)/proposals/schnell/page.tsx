@@ -31,7 +31,7 @@ export default async function SchnellPage() {
         <Link href="/proposals/new" className="text-sm text-brand-700 underline">{ft("Vorschlag für einen Patienten aus der Liste")}</Link>
       </div>
       <p className="mb-6 max-w-3xl text-sm text-slate-600" data-testid="schnell-erklaerung">
-        {ft("Sie brauchen weder Namen noch Geburtsdatum. Geben Sie ein Kürzel ein, wählen Sie aus, worum es geht, und speichern Sie. Danach erscheint ein QR-Code, den Ihre Patientin oder Ihr Patient mit dem Handy scannt. Unterschrift und Lastschrift sind ohne Akte nicht möglich; dafür legen Sie später aus dem Kürzel eine Akte an.")}
+        {ft("Sie brauchen weder Namen noch Geburtsdatum. Geben Sie ein Kürzel ein, wählen Sie aus, worum es geht, und speichern Sie. Danach erscheint ein QR-Code, den Ihre Patientin oder Ihr Patient mit dem Handy scannt. Die Bestätigung der Wahl und die Lastschrift sind ohne Akte nicht möglich. Dafür legen Sie später aus dem Kürzel eine Akte an.")}
       </p>
       <ProposalEditor
         patients={[]}

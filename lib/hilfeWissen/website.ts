@@ -61,10 +61,10 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-vorschau",
     frage: "Kann ich Sorrida ansehen, ohne ein Fach zu wählen?",
-    antwort: "Ja. Die Vorschau zeigt alle Bereiche von Sorrida auf einen Blick, ohne ein Fach festzulegen. Sie finden den Link unter der Fachauswahl auf der Startseite.",
+    antwort: "Ja. In der Vorschau wählen Sie ein Fach oder sehen sich ohne Fach um. Am Ende sehen Sie Kosteninformation und Vereinbarung als Muster, alles mit erfundenen Daten. Sie finden den Link auf der Startseite.",
     pfad: "Startseite → Vorschau ansehen",
     href: "/vorschau",
-    stichwoerter: ["Vorschau", "ohne Fach", "Bereiche", "auf einen Blick"],
+    stichwoerter: ["Vorschau", "ohne Fach", "Bereiche", "auf einen Blick", "Muster", "Vereinbarung"],
     anker: "website:fach",
     art: W,
   },
@@ -207,7 +207,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-entlastung",
     frage: "Wobei entlastet Sorrida das Praxisteam?",
-    antwort: "Kostenvorschlag, Patienten-Link, Rechnung mit GiroCode, Anamnese, Termine und Erinnerungen laufen an einem Ort. Daten müssen nicht zwischen Programmen abgetippt werden. Was wo hilft, steht im Abschnitt Entlastung der Startseite.",
+    antwort: "Nach dem Gespräch entstehen in einem Ablauf die Kosteninformation, der Hinweis zur Vereinbarung und die To-dos für das Team. Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Mehr dazu steht im Abschnitt Entlastung der Startseite.",
     pfad: "Startseite → Entlastung",
     href: "/",
     stichwoerter: ["entlasten", "Entlastung", "Team", "Empfang", "Arbeit", "abtippen"],

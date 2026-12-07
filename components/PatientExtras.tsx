@@ -87,8 +87,11 @@ export function VorlesenKnopf({ teile, lang, t }: { teile: () => VorleseTeil[]; 
   );
 }
 
-/** „Mit einer Vertrauensperson teilen“: zweiter Link nur zum Lesen, höchstens drei, jederzeit widerrufbar. */
-export function TeilenBlock({ apiUrl, anfang, max, lang, t }: { apiUrl: string; anfang: LeseLinkZeile[]; max: number; lang: PatientLang; t: Ui }) {
+/**
+ * „Mit einer Vertrauensperson teilen“: zweiter Link nur zum Lesen, höchstens drei, jederzeit widerrufbar.
+ * neuErlaubt = false (Modul „leselink“ aus): keine neuen Links, vorhandene bleiben sichtbar und widerrufbar.
+ */
+export function TeilenBlock({ apiUrl, anfang, max, lang, t, neuErlaubt = true }: { apiUrl: string; anfang: LeseLinkZeile[]; max: number; lang: PatientLang; t: Ui; neuErlaubt?: boolean }) {
   const [links, setLinks] = useState(anfang);
   const [neu, setNeu] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
@@ -135,6 +138,9 @@ export function TeilenBlock({ apiUrl, anfang, max, lang, t }: { apiUrl: string; 
     await navigator.share({ title: t.readOnlyTitle, url: neu }).catch(() => null);
   }
 
+  // Ohne neue Links: Der Block erscheint nur, solange es noch einen aktiven Link zum Widerrufen gibt.
+  if (!neuErlaubt && links.length === 0 && !fehler) return null;
+
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="teilen-titel" data-testid="teilen">
       <h2 id="teilen-titel" className="font-semibold text-slate-900">
@@ -174,7 +180,7 @@ export function TeilenBlock({ apiUrl, anfang, max, lang, t }: { apiUrl: string; 
           ))}
         </ul>
       )}
-      {voll ? (
+      {!neuErlaubt ? null : voll ? (
         <p className="mt-3 text-xs text-slate-500" data-testid="lese-link-grenze">
           {t.shareLimit}
         </p>

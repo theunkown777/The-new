@@ -8,9 +8,8 @@ import { kiFehlerGrund } from "@/lib/anthropic";
 import { KI_ANTWORT_HINWEIS, KiAntwortFehler, gefundeneNamen, kiHilfeBeantworten, kiHilfenZugang, namensFilter, namensKandidaten } from "@/lib/kiHilfen";
 import { HILFE_WISSEN } from "@/lib/hilfeWissen";
 import { hilfeText, sichtbareHilfe } from "@/lib/hilfeSuche";
-import { moduleSet } from "@/lib/module";
 import { seitenTitel } from "@/lib/hilfeZeiger";
-import { menueRechteVon } from "@/lib/permissions";
+import { sichtRechteVon } from "@/lib/permissions";
 import { isDental } from "@/lib/specialties";
 import { abschlussWort, fachprofil } from "@/lib/fachprofile";
 import { gebuehrenwerkeFuer } from "@/lib/abrechnungsarten";
@@ -38,16 +37,17 @@ export async function POST(req: Request) {
   const zugang = await kiHilfenZugang(practiceId, "hilfe");
   if (!zugang.ok) return NextResponse.json({ error: zugang.error }, { status: zugang.status });
 
-  const [praxis, rechte] = await Promise.all([
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
-    menueRechteVon(session.user.id, practiceId),
+  // Rechte mit Testdaten-Sperre und Module wie im Layout (lib/permissions.ts).
+  const [praxis, { rechte, module }] = await Promise.all([
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true } }),
+    sichtRechteVon(session.user.id, practiceId),
   ]);
   const { sg: person, pl: personPl } = fachprofil(praxis?.specialty).person;
   const woerter = { personPl, person, abschluss: abschlussWort(praxis?.specialty) };
   const merkmale = { gebuehrenrechner: gebuehrenwerkeFuer(praxis?.specialty).length > 0 };
   // Wie /hilfe-praxis: Zahn-Einträge nur bei Fach "zahn" (isDental ist ohne Fach false).
   // Nur Einträge zu Bereichen, die in der Praxis an sind (lib/module.ts): Die KI erklärt nichts Ausgeblendetes.
-  const eintraege = sichtbareHilfe(HILFE_WISSEN, { fach: isDental(praxis?.specialty) ? "zahn" : "andere", rechte, module: moduleSet(praxis), merkmale }).map((e) => hilfeText(e, woerter));
+  const eintraege = sichtbareHilfe(HILFE_WISSEN, { fach: isDental(praxis?.specialty) ? "zahn" : "andere", rechte, module, merkmale }).map((e) => hilfeText(e, woerter));
 
   // Namen eigener Patienten in Frage und Verlauf finden, damit genau diese ersetzt werden. Nur in dieser Praxis.
   // Vor- und Nachnamen getrennt und je Name nur einmal (distinct): Auch 60 Patienten „Thomas“ verdrängen keinen

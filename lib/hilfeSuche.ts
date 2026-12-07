@@ -2,7 +2,7 @@ import { normWort, wortstamm } from "@/lib/anlassErkennung";
 import { abschlussText, personText } from "@/lib/fachText";
 import type { HilfeEintrag, HilfeMerkmal } from "@/lib/hilfeWissen/typ";
 import type { MenueRechte } from "@/lib/rollen";
-import { pfadAn, type ModulQuelle } from "@/lib/module";
+import { modulAn, pfadAn, type ModulQuelle } from "@/lib/module";
 
 // Suche in der Wissenssammlung ohne KI: Die Wörter der Frage werden mit Stichwörtern, Meldungen, Frage, Menüpfad
 // und Antwort der Einträge verglichen (Umlaute, Endungen und zusammengesetzte Wörter ausgeglichen).
@@ -156,7 +156,7 @@ export interface HilfeKontext {
 
 /**
  * Einträge, die für dieses Fach, diese Praxis und dieses Konto gelten. Mit module: nur Einträge, deren Seite (href)
- * in der Praxis an ist; Seiten der Website sind immer an. Ohne module wie bisher.
+ * in der Praxis an ist und deren Modul (e.modul) an ist; Seiten der Website sind immer an. Ohne module wie bisher.
  */
 export function sichtbareHilfe(eintraege: HilfeEintrag[], k: Pick<HilfeKontext, "fach" | "rechte" | "merkmale" | "module"> = {}): HilfeEintrag[] {
   return eintraege.filter(
@@ -164,7 +164,7 @@ export function sichtbareHilfe(eintraege: HilfeEintrag[], k: Pick<HilfeKontext, 
       (!e.nur || !k.fach || e.nur === k.fach) &&
       (!e.recht || !k.rechte || k.rechte[e.recht]) &&
       (!e.nurMit || k.merkmale?.[e.nurMit] !== false) &&
-      (k.module === undefined || pfadAn(k.module, e.href)),
+      (k.module === undefined || (pfadAn(k.module, e.href) && modulAn(k.module, e.modul))),
   );
 }
 

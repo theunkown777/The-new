@@ -29,6 +29,8 @@ import { PraxisKennzeile, PraxisStreifen } from "@/components/PraxisKennung";
 import { PraxisMerken } from "@/components/PraxisMerken";
 import { PortalUngueltig } from "@/components/PortalUngueltig";
 import { datumDE } from "@/lib/datum";
+// Privat versichert: „Gesamt“ statt „Ihr Anteil“ (F2). Den Schlüssel gibt es schon übersetzt in der Patientenansicht.
+import { UI } from "@/lib/patientI18n";
 
 export const dynamic = "force-dynamic";
 // Tab-Titel, Titel der Web-App auf dem iPhone und Symbol tragen Praxisname und Gruppe (lib/praxisKennung.ts), damit
@@ -245,7 +247,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             </div>
           )}
           {split && split.kasse + split.eigen > 0 && current?.status !== "ABGELEHNT" && (
-            <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: t.yourShare }} />
+            <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: privat ? UI[lang].total : t.yourShare }} />
           )}
           {/* Offener Betrag, wenn es Rechnungen gibt. „Alles erledigt“ sagt die Karte darüber selbst, und nur, wenn nichts mehr aussteht. */}
           {mitRechnungen && open.length > 0 && (

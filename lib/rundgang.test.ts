@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   APP_RUNDGANG_START, RUNDGANG_APP, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_WEBSITE, RUNDGANG_ZU,
-  appStationHref, appStationen, rundgangHinweisZeigen, rundgangNummer, rundgangWebsite, type AppKontext,
+  absatzText, appStationHref, appStationen, rundgangHinweisZeigen, rundgangNummer, rundgangWebsite, type AppKontext,
 } from "./rundgang";
 import { gastzugangOffen, istInfoSeite } from "./vorschau";
 import { PILOT_ZIEL } from "./pricing";
@@ -47,7 +47,7 @@ const KEINE_RECHTE: AppKontext = { rechte: { zahlungen: false, analyse: false, e
 /** Alle Texte beider Rundgänge, auch die Fassung ohne Einstellungen. */
 function alleTexte(): string[] {
   const web = RUNDGANG_WEBSITE.flatMap((s) => [s.titel, ...s.text, ...(s.punkte ?? []), ...(s.links ?? []).map((l) => l.name)]);
-  const app = RUNDGANG_APP.flatMap((s) => [s.titel, ...s.text, ...(s.ohneEinstellungen ? [s.ohneEinstellungen.titel, ...s.ohneEinstellungen.text] : [])]);
+  const app = RUNDGANG_APP.flatMap((s) => [s.titel, ...s.text.map(absatzText), ...(s.ohneEinstellungen ? [s.ohneEinstellungen.titel, ...s.ohneEinstellungen.text.map(absatzText)] : [])]);
   return [...web, ...app];
 }
 
@@ -207,6 +207,19 @@ describe("Rundgang in der App", () => {
     expect(appStationen({ ...ALLE_RECHTE, module: undefined })).toHaveLength(10);
   });
 
+  it("im Pilot-Kern nennen die Texte keine ausgeblendeten Bereiche und das Leistungsverzeichnis steht unter Einstellungen", () => {
+    const kern = appStationen({ ...ALLE_RECHTE, rechte: { ...ALLE_RECHTE.rechte, import: false }, module: PILOT_STANDARD });
+    const text = kern.flatMap((s) => s.text).join(" ");
+    expect(text).not.toMatch(/Mein Bereich|Praxismanager|Rechnung|Zahlung|Termin|Abrechnung mit|Abrechnungsarten|Online-|Vorsorge|bisherigen Software/);
+    expect(text).toContain("Leistungsverzeichnis");
+    expect(text).not.toMatch(/Leistungsverzeichnis im Menü/);
+    const ohne = appStationen({ ...KEINE_RECHTE, module: PILOT_STANDARD }).flatMap((s) => s.text).join(" ");
+    expect(ohne).not.toMatch(/Leistungsverzeichnis im Menü/);
+    // Mit allen Modulen und dem Recht „import“ stehen die Sätze wieder da.
+    const voll = appStationen({ ...ALLE_RECHTE, rechte: { ...ALLE_RECHTE.rechte, import: true } }).flatMap((s) => s.text).join(" ");
+    for (const w of ["Mein Bereich", "Praxismanager", "gemeldete Zahlungen", "Abrechnungsarten", "bisherigen Software", "Online-Termine"]) expect(voll, w).toContain(w);
+  });
+
   it("die Rechte kommen aus menueRechte und dieselben Rechte steuern das Menü", () => {
     const rollen = lesen("lib/rollen.ts");
     for (const r of ["zahlungen", "analyse", "einstellungen"]) expect(rollen).toMatch(new RegExp(`${r}: darf\\(`));
@@ -244,9 +257,10 @@ describe("Rundgang in der App", () => {
   it("die Station „Frag Sorrida“ ist die letzte und nennt den Chat-Knopf und die Kürzel", () => {
     const letzte = RUNDGANG_APP[RUNDGANG_APP.length - 1];
     expect(letzte.pfad).toBe("/hilfe-praxis");
-    expect(letzte.text.join(" ")).toMatch(/Knopf „Frag Sorrida“ unten rechts/);
-    expect(letzte.text.join(" ")).toMatch(/„Zeig mir wo“/);
-    expect(letzte.text.join(" ")).toMatch(/Strg\+K/);
+    const text = letzte.text.map(absatzText).join(" ");
+    expect(text).toMatch(/Knopf „Frag Sorrida“ unten rechts/);
+    expect(text).toMatch(/„Zeig mir wo“/);
+    expect(text).toMatch(/Strg\+K/);
   });
 
   it("Wieder aufrufbar: Frag Sorrida, Kürzel-Dialog, Übersicht und Gastzugang", () => {

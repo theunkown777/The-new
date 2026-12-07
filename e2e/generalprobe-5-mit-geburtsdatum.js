@@ -127,7 +127,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   ok('Wahl bestätigen: keine Zeichenfläche, Knopf „Wahl bestätigen“ und Hinweis auf die Papier-Vereinbarung', (await hp.locator('canvas').count()) === 0 && (await hp.getByRole('button', { name: 'Wahl bestätigen' }).count()) === 1 && /Das ist noch nicht die schriftliche Vereinbarung/.test(ve), ve.slice(0, 700));
   ok('Privat: Bestätigung nennt den Gesamtbetrag 980 €, keine feste Erstattung', /Gesamtbetrag\s*980 €/.test(ve) && /Praxis mir voraussichtlich 980 € berechnet/.test(ve) && /hängt von meinem Tarif ab/.test(ve) && !/784 €|196 €|Kasse zahlt/.test(ve), ve.slice(0, 700));
   await hp.goto(portal2.replace(/^https?:\/\/[^/]+/, L)); await hp.waitForTimeout(1500); po = await hp.locator('body').innerText();
-  ok('Privat: Portal zeigt den ganzen Betrag 980 € ohne „Kasse zahlt“ und ohne feste Erstattung', /Ihr Anteil\s*980 €/.test(po) && !/Kasse zahlt|784 €/.test(po), po.slice(0, 400));
+  ok('Privat: Portal zeigt den ganzen Betrag 980 € ohne „Kasse zahlt“ und ohne feste Erstattung', /Gesamt\s*980 €/.test(po) && !/Kasse zahlt|784 €/.test(po), po.slice(0, 400));
   await hp.screenshot({ path: `${D}/06-portal-privat.png` });
 
   // Sonstiges

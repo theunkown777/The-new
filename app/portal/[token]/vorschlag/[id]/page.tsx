@@ -66,7 +66,9 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
   const zweitmeinungen = m.has("zweitmeinung") ? await prisma.zweitmeinung.findMany({ where: { proposalId: proposal.id }, orderBy: { createdAt: "asc" } }) : [];
   const now = new Date();
   const decided = proposal.status === "ANGENOMMEN" || proposal.status === "ABGELEHNT";
-  const leseLinks = m.has("leselink") ? await leseLinksAktiv(proposal.id, now) : [];
+  // Ohne Modul „leselink“ keine neuen Lese-Links; vorhandene aktive Links bleiben sichtbar und widerrufbar (lib/module.ts, Ausnahme).
+  const leseLinks = await leseLinksAktiv(proposal.id, now);
+  const leselinkAn = m.has("leselink");
   const api = `/api/portal/${params.token}/vorschlag/${proposal.id}`;
   const kennung = await portalKennung(params.token);
 
@@ -106,7 +108,7 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
           : undefined
       }
       pdfUrl={`${api}/pdf`}
-      share={m.has("leselink") ? { apiUrl: `${api}/lesen`, links: leseLinks, max: LESE_LINK_MAX } : undefined}
+      share={leselinkAn || leseLinks.length > 0 ? { apiUrl: `${api}/lesen`, links: leseLinks, max: LESE_LINK_MAX, neuErlaubt: leselinkAn } : undefined}
       remind={decided ? undefined : { apiUrl: `${api}/erinnern`, am: proposal.erinnernAm?.toISOString() ?? null }}
     />
     <PraxisFussLaden patientId={patient.id} className="mx-auto max-w-xl px-4 pb-10 pt-2" />

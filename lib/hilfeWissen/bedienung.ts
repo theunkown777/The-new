@@ -28,7 +28,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang",
     frage: "Was kommt im Eingang an?",
-    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: gemeldete Zahlungen, Anamnesebögen, Rückmeldungen zu Vorschlägen und online gebuchte Termine. Jeder Eintrag sagt, was zu tun ist. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
+    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: Anamnesebögen, Rückmeldungen zu Vorschlägen und digitale Bestätigungen der Wahl. Jeder Eintrag sagt, was zu tun ist. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
     pfad: "Eingang",
     href: "/eingang",
     stichwoerter: ["Eingang", "Rückmeldung", "Anfrage", "gemeldet", "abhaken", "erledigt", "Posteingang"],
@@ -48,11 +48,34 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang-wege",
     frage: "Wo landet, was ein Patient im Portal abschickt?",
-    antwort: "Meldungen wie „Ich habe überwiesen“ stehen unter Zahlungen bei der Rechnung. Anamnesebögen stehen in der Akte, Rückmeldungen und digitale Bestätigungen der Wahl im jeweiligen Vorschlag. Online gebuchte Termine stehen unter Termine mit dem Hinweis „online gebucht“.",
+    antwort: "Anamnesebögen stehen in der Akte, Rückmeldungen und digitale Bestätigungen der Wahl im jeweiligen Vorschlag. Im Eingang sehen Sie, was neu ist und was zu tun ist.",
     pfad: "Eingang → Was wo ankommt",
     href: "/eingang",
-    stichwoerter: ["Portal", "abgeschickt", "landet", "ankommt", "überwiesen", "Unterschrift", "bestätigen", "Bestätigung", "online gebucht"],
+    stichwoerter: ["Portal", "abgeschickt", "landet", "ankommt", "Unterschrift", "bestätigen", "Bestätigung"],
     anker: "eingang-wege",
+    seiten: ["/eingang"],
+  },
+  // Teile von „Was wo ankommt“, die zu einem Zusatzmodul gehören (lib/module.ts): im Pilot-Kern ausgeblendet.
+  {
+    id: "eingang-wege-zahlung",
+    frage: "Wo landet „Ich habe überwiesen“ aus dem Portal?",
+    antwort: "Meldungen wie „Ich habe überwiesen“ stehen unter Zahlungen bei der Rechnung. Im Eingang steht dazu ein Eintrag, bis Sie ihn erledigen.",
+    pfad: "Eingang → Was wo ankommt",
+    href: "/eingang",
+    stichwoerter: ["überwiesen", "Zahlung gemeldet", "bezahlt", "Überweisung"],
+    anker: "eingang-wege",
+    modul: "rechnungen",
+    seiten: ["/eingang"],
+  },
+  {
+    id: "eingang-wege-termin",
+    frage: "Wo landen online gebuchte Termine?",
+    antwort: "Online gebuchte Termine stehen unter Termine mit dem Hinweis „online gebucht“. Im Eingang steht dazu ein Eintrag, bis Sie ihn erledigen.",
+    pfad: "Eingang → Was wo ankommt",
+    href: "/eingang",
+    stichwoerter: ["online gebucht", "Online-Buchung", "gebucht", "Terminbuchung"],
+    anker: "eingang-wege",
+    modul: "termine",
     seiten: ["/eingang"],
   },
   {
@@ -264,7 +287,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "patient-suchen",
     frage: "Wie finde ich einen Patienten schnell?",
-    antwort: "Tippen Sie den Namen oben in die Suche der Liste. Schneller geht es von jeder Seite mit Strg und K, am Mac mit ⌘ und K. Dort finden Sie auch Geburtsdatum (TT.MM.JJJJ) und Rechnungsnummern.",
+    antwort: "Tippen Sie den Namen oben in die Suche der Liste. Schneller geht es von jeder Seite mit Strg und K, am Mac mit ⌘ und K. Dort suchen Sie auch nach dem Geburtsdatum (TT.MM.JJJJ).",
     pfad: "{P} → Suchen",
     href: "/patients",
     stichwoerter: ["finden", "suchen", "Suche", "Name", "Geburtsdatum", "schnell"],
@@ -326,7 +349,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "patient-behandler",
     frage: "Wie ordne ich einen Patienten einer Behandlerin oder einem Behandler zu?",
-    antwort: "In der Akte wählen Sie unter „Behandelt von“ die Person aus dem Team. Der Patient erscheint dann in deren „Mein Bereich“.",
+    antwort: "In der Akte wählen Sie unter „Behandelt von“ die Person aus dem Team. Die Zuordnung steht dann in der Akte.",
     pfad: "{P} → Patient öffnen → Behandelt von",
     href: "/patients",
     stichwoerter: ["Behandler", "zuordnen", "Behandelt von", "Stammbehandler", "zuständig"],
@@ -381,6 +404,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
     href: "/patients",
     stichwoerter: ["Kurz-Fragebogen", "Schmerz", "Schmerzen", "Beschwerden", "Stelle", "Modell", "Stärke", "fünf Fragen", "angetippt"],
     anker: "patient-kurzcheck",
+    modul: "kurzcheck",
     seiten: ["/patients/[id]"],
   },
   {
@@ -400,6 +424,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
     href: "/patients",
     stichwoerter: ["Meine Praxen", "merken", "Gerät", "Handy", "speichern", "Lesezeichen", "mehrere Praxen"],
     anker: "menue:/patients",
+    modul: "geraet",
   },
   {
     id: "behandlung-abschliessen",
@@ -557,6 +582,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
     pfad: "Vorschläge → Vorschlag öffnen",
     href: "/proposals",
     stichwoerter: ["Zweitmeinung", "andere Praxis", "geteilt", "Vergleich", "Angebot"],
+    modul: "zweitmeinung",
     seiten: ["/proposals/[id]"],
   },
   {
@@ -633,7 +659,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "rechnung-anlegen",
     frage: "Wie erstelle ich eine Rechnung?",
-    antwort: "Unter Zahlungen stehen bei „Abzurechnen“ angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben. Mit „Rechnung erstellen“ tragen Sie Bezeichnung, Betrag und Zahlungsziel ein und legen die Rechnung an. Für andere Rechnungen finden Sie den Knopf in der Liste unter {P} beim Patienten. Rechnen Sie über Ihre Praxissoftware ab, setzen Sie stattdessen den Haken „In der Praxissoftware abgerechnet“.",
+    antwort: "Unter Zahlungen stehen bei „Abzurechnen“ angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben und nicht als in der Praxissoftware abgerechnet vermerkt sind. Mit „Rechnung erstellen“ tragen Sie Bezeichnung, Betrag und Zahlungsziel ein und legen die Rechnung an. Für andere Rechnungen finden Sie den Knopf in der Liste unter {P} beim Patienten. Rechnen Sie über Ihre Praxissoftware ab, setzen Sie stattdessen den Haken „In der Praxissoftware abgerechnet“.",
     pfad: "Zahlungen → Abzurechnen → Rechnung erstellen",
     href: "/zahlungen",
     stichwoerter: ["Rechnung erstellen", "Rechnung anlegen", "abrechnen", "Eigenanteil", "Betrag", "neue Rechnung"],
@@ -772,7 +798,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "abrechnungspruefung",
     frage: "Was zeigt die Abrechnungsprüfung?",
-    antwort: "Die Abrechnungsprüfung zeigt, was in den letzten zwölf Monaten in Sorrida offen oder unvollständig erfasst ist. Ganz oben stehen Vorschläge ohne vermerkte Vereinbarung auf Papier, dann angenommene Vorschläge, die noch nicht als abgerechnet vermerkt sind. Jeden Hinweis können Sie abhaken. Die Prüfung ersetzt nicht die Prüfung durch Ihre Praxissoftware.",
+    antwort: "Die Abrechnungsprüfung zeigt, was in den letzten zwölf Monaten in Sorrida offen oder unvollständig erfasst ist. Ganz oben stehen Vorschläge ohne vermerkte Vereinbarung auf Papier, dann angenommene Vorschläge, die noch nicht als abgerechnet vermerkt sind. Hinweise haken Sie ab, nicht abgerechnete Vorschläge mit dem Haken „In der Praxissoftware abgerechnet“ (hier oder im Vorschlag). Die Prüfung ersetzt nicht die Prüfung durch Ihre Praxissoftware.",
     pfad: "Abrechnungsprüfung",
     href: "/abrechnungspruefung",
     stichwoerter: ["Abrechnungsprüfung", "vergessen", "nicht abgerechnet", "Lücken", "ohne Dokumentation", "Vereinbarung", "abhaken"],
@@ -943,7 +969,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "punktwerte",
     frage: "Wo trage ich die Punktwerte ein?",
-    antwort: "Unter Einstellungen → Abrechnung trägt die Praxisleitung die Punktwerte für GOZ und BEMA ein. Sorrida rechnet daraus geschätzte Rechnungsbeträge.",
+    antwort: "Unter Einstellungen → Abrechnung trägt die Praxisleitung die Punktwerte für GOZ und BEMA ein. Sorrida rechnet daraus geschätzte Beträge.",
     pfad: "Einstellungen → Abrechnung",
     href: "/settings/billing",
     stichwoerter: ["Punktwert", "Punktwerte", "GOZ", "BEMA", "KZV", "Rechnungsbetrag"],
@@ -1204,7 +1230,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "passwort-aendern",
     frage: "Wie ändere ich mein Passwort?",
-    antwort: "Ein eigenes Feld zum Ändern gibt es in den Einstellungen nicht. Sie setzen ein neues Passwort über „Passwort vergessen?“ auf der Anmeldeseite: Sorrida schickt Ihnen einen Link per E-Mail, der eine Stunde gilt. Das Bereichs-Passwort für „Mein Bereich“ ist ein eigenes Passwort und wird dort geändert.",
+    antwort: "Ein eigenes Feld zum Ändern gibt es in den Einstellungen nicht. Sie setzen ein neues Passwort über „Passwort vergessen?“ auf der Anmeldeseite: Sorrida schickt Ihnen einen Link per E-Mail, der eine Stunde gilt.",
     pfad: "Anmeldeseite → Passwort vergessen?",
     href: "/forgot-password",
     stichwoerter: ["Passwort ändern", "neues Passwort", "Passwort vergessen", "Kennwort", "zurücksetzen"],
@@ -1213,7 +1239,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "einstellungen",
     frage: "Was kann ich unter Einstellungen einstellen?",
-    antwort: "Die Einstellungen zeigen alle Bereiche als Liste: Fachgebiet und Leistungen, Angaben der Praxis, Sicherheit, Online-Termine, Team und mehr. Jeder Eintrag sagt in einem Satz, worum es geht. Ändern kann vieles nur die Praxisleitung, Mitarbeitende können lesen.",
+    antwort: "Die Einstellungen zeigen alle Bereiche als Liste: Fachgebiet und Leistungen, Angaben der Praxis, Sicherheit, Team und mehr. Jeder Eintrag sagt in einem Satz, worum es geht. Ändern kann vieles nur die Praxisleitung, Mitarbeitende können lesen.",
     pfad: "Einstellungen",
     href: "/settings",
     stichwoerter: ["Einstellungen", "einstellen", "Optionen", "Konfiguration", "Bereiche"],
@@ -1222,17 +1248,28 @@ export const BEDIENUNG: HilfeEintrag[] = [
   // ------------------------------------------------------------------ Suche und Hilfe
   {
     id: "suche",
-    frage: "Wie finde ich schnell eine Seite oder eine Rechnung?",
-    antwort: "Drücken Sie auf jeder Seite Strg und K, am Mac ⌘ und K, oder klicken Sie auf „Suchen“. Gesucht wird nach Namen, Geburtsdatum, Rechnungsnummer und Seiten. Befunde und Notizen durchsucht Sorrida nicht.",
+    frage: "Wie finde ich schnell eine Seite oder einen Patienten?",
+    antwort: "Drücken Sie auf jeder Seite Strg und K, am Mac ⌘ und K, oder klicken Sie auf „Suchen“. Gesucht wird nach Namen, Geburtsdatum und Seiten. Befunde und Notizen durchsucht Sorrida nicht.",
     pfad: "Suchen (Strg+K)",
     href: "/dashboard",
-    stichwoerter: ["Suche", "Strg+K", "Rechnungsnummer", "Seite finden", "schnell", "Tastatur"],
+    stichwoerter: ["Suche", "Strg+K", "Seite finden", "schnell", "Tastatur"],
     anker: "suche-oeffnen",
+  },
+  {
+    id: "suche-rechnung",
+    frage: "Wie finde ich schnell eine Rechnung?",
+    antwort: "Drücken Sie auf jeder Seite Strg und K, am Mac ⌘ und K, und geben Sie die Rechnungsnummer ein. Rechnungen zeigt die Suche nur Konten mit Zugriff auf Zahlungen.",
+    pfad: "Suchen (Strg+K)",
+    href: "/dashboard",
+    stichwoerter: ["Rechnung finden", "Rechnungsnummer", "Rechnung suchen"],
+    anker: "suche-oeffnen",
+    recht: "zahlungen",
+    modul: "rechnungen",
   },
   {
     id: "tastenkuerzel",
     frage: "Welche Tastenkürzel gibt es?",
-    antwort: "Die Taste „?“ zeigt alle Kürzel. Zum Beispiel führt „g“ und danach „p“ zu den {P}, „g“ und „z“ zu den Zahlungen, und „n“ öffnet einen neuen Vorschlag. Während Sie in ein Feld schreiben, gelten die Kürzel nicht.",
+    antwort: "Die Taste „?“ zeigt alle Kürzel. Zum Beispiel führt „g“ und danach „p“ zu den {P}, und „n“ öffnet einen neuen Vorschlag. Während Sie in ein Feld schreiben, gelten die Kürzel nicht.",
     pfad: "Taste ?",
     href: "/dashboard",
     stichwoerter: ["Tastenkürzel", "Tastatur", "Kürzel", "Shortcut", "Taste"],

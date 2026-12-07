@@ -46,6 +46,7 @@ export const FEHLER: HilfeEintrag[] = [
     stichwoerter: ["nicht freigegeben", "Zahlungen", "Rechnungen", "gesperrt", "kein Zugriff", "Behandler"],
     art: F,
     meldungen: ["Zahlungen und Rechnungen sind für Ihr Konto nicht freigegeben."],
+    modul: "rechnungen",
   },
   {
     id: "meldung-nur-praxisleitung",
@@ -59,11 +60,11 @@ export const FEHLER: HilfeEintrag[] = [
   },
   {
     id: "meldung-nur-geschaeftsfuehrung",
-    frage: "Warum kann ich Online-Termine, Kalender oder Empfangs-PIN nicht einstellen?",
+    frage: "Warum kann ich die Empfangs-PIN oder andere Einstellungen der ganzen Praxis nicht ändern?",
     antwort: "Diese Einstellungen gelten für die ganze Praxis und sind der Geschäftsführung vorbehalten. Sie sehen die Seite, können aber nichts speichern. Die Geschäftsführung kann die Einstellung selbst vornehmen.",
-    pfad: "Einstellungen → Online-Termine und Kalender",
+    pfad: "Einstellungen",
     href: "/settings",
-    stichwoerter: ["Geschäftsführung", "Online-Termine", "Kalender", "Empfangs-PIN", "nicht einstellen", "gesperrt"],
+    stichwoerter: ["Geschäftsführung", "Empfangs-PIN", "nicht einstellen", "gesperrt"],
     art: F,
     meldungen: ["Nur die Geschäftsführung kann Online-Termine einstellen.", "Nur die Geschäftsführung kann den Kalender übertragen.", "Nur die Geschäftsführung kann die Empfangs-PIN festlegen."],
   },

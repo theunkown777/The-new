@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { consumeAttempt } from "@/lib/rateLimit";
 import { menueRechteVon } from "@/lib/permissions";
+import { mitTestdatenSperre } from "@/lib/testdatenSperre";
 import { fachprofil, abschlussWort } from "@/lib/fachprofile";
 import { isDental } from "@/lib/specialties";
 import { modelleFuerFach } from "@/lib/modelle/fach";
@@ -42,7 +43,7 @@ export async function GET(req: Request) {
     prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true, nurTestdaten: true, isDemo: true } }),
   ]);
   // Pilot mit erfundenen Daten (F3): „Liste einlesen“ ist gesperrt und erscheint deshalb nicht in der Suche.
-  const rechte = { ...menue, import: menue.import && !(!!practice?.nurTestdaten && !practice.isDemo) };
+  const rechte = mitTestdatenSperre(menue, practice);
   // Zusatzmodule (lib/module.ts): Rechnungen nur mit Recht UND Modul; Seiten und Aktionen nur, wenn sie an sind.
   const module = moduleSet(practice);
   const P = fachprofil(practice?.specialty).person;

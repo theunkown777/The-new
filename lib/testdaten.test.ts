@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { TESTDATEN_BAND_TEXT, TestdatenBand } from "@/components/TestdatenBand";
 import { BESTAETIGUNG_VERTRAGSTEXTE, VERTRAGSTEXTE_FASSUNG } from "./registrierung";
 import { WEBSITE_WISSEN } from "./hilfeWissen/website";
+import { mitTestdatenSperre } from "@/lib/testdatenSperre";
 
 const lies = (datei: string) => readFileSync(path.join(process.cwd(), datei), "utf8");
 const SATZ = "Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt";
@@ -60,10 +61,23 @@ describe("Sperren im Pilot", () => {
     expect(sperre).toBeLessThan(route.indexOf("consumeAttempt("));
   });
 
-  it("Liste einlesen fällt aus Menü und Suche, menueRechte bleibt rein", () => {
-    expect(lies("app/(app)/layout.tsx")).toMatch(/import: menueRoh\.import && !testdatenSperre/);
-    expect(lies("app/api/suche/route.ts")).toMatch(/import: menue\.import && !\(!!practice\?\.nurTestdaten && !practice\.isDemo\)/);
+  it("Liste einlesen fällt aus Menü, Suche, Rundgang, Hilfe und Patientenliste, menueRechte bleibt rein", () => {
+    expect(lies("app/(app)/layout.tsx")).toMatch(/const menue = mitTestdatenSperre\(menueRoh, currentUser\?\.practice\)/);
+    expect(lies("app/api/suche/route.ts")).toMatch(/const rechte = mitTestdatenSperre\(menue, practice\)/);
+    expect(lies("lib/permissions.ts")).toMatch(/rechte: mitTestdatenSperre\(roh, praxis\)/);
+    for (const d of ["app/(app)/hilfe-praxis/page.tsx", "app/api/ki/hilfe/route.ts", "components/RundgangHinweis.tsx", "components/RundgangStart.tsx"]) {
+      expect(lies(d), d).toContain("sichtRechteVon(");
+      expect(lies(d), d).not.toContain("menueRechteVon(");
+    }
+    expect(lies("app/(app)/patients/page.tsx")).toMatch(/darfEinlesen = rechtEinlesen && !importGesperrt\(praxisDaten\)/);
     expect(lies("lib/rollen.ts")).not.toMatch(/nurTestdaten/);
+    // Die Regel selbst: gesperrt nur im Pilot mit Testdaten, nie in der Demo, und nie mehr Rechte als vorher.
+    const r = { import: true, zahlungen: false };
+    expect(mitTestdatenSperre(r, { nurTestdaten: true, isDemo: false }).import).toBe(false);
+    expect(mitTestdatenSperre(r, { nurTestdaten: true, isDemo: true }).import).toBe(true);
+    expect(mitTestdatenSperre(r, { nurTestdaten: false, isDemo: false }).import).toBe(true);
+    expect(mitTestdatenSperre({ ...r, import: false }, null).import).toBe(false);
+    expect(mitTestdatenSperre(r, null)).toEqual(r);
   });
 
   it("E-Mails an Patienten: Sperre direkt nach der Demo-Sperre, vor Termin und Rechnung", () => {

@@ -94,7 +94,9 @@ export default async function PatientLinkPage(props: {
   // Arztpraxen), bleiben deutsch; die Ansicht weist dann selbst darauf hin.
   const patientChoices = choicesSchema.safeParse(proposal.patientChoices);
   const now = new Date();
-  const leseLinks = m.has("leselink") ? await leseLinksAktiv(proposal.id, now) : [];
+  // Ohne Modul „leselink“ keine neuen Lese-Links; vorhandene aktive Links bleiben sichtbar und widerrufbar (lib/module.ts, Ausnahme).
+  const leseLinks = await leseLinksAktiv(proposal.id, now);
+  const leselinkAn = m.has("leselink");
 
   return (
     <>
@@ -129,7 +131,7 @@ export default async function PatientLinkPage(props: {
           : undefined
       }
       pdfUrl={`/api/p/${params.token}/pdf`}
-      share={m.has("leselink") ? { apiUrl: `/api/p/${params.token}/lesen`, links: leseLinks, max: LESE_LINK_MAX } : undefined}
+      share={leselinkAn || leseLinks.length > 0 ? { apiUrl: `/api/p/${params.token}/lesen`, links: leseLinks, max: LESE_LINK_MAX, neuErlaubt: leselinkAn } : undefined}
       remind={erinnernMoeglich(proposal.status) ? { apiUrl: `/api/p/${params.token}/erinnern`, am: proposal.erinnernAm?.toISOString() ?? null } : undefined}
     />
     <PraxisFussLaden practiceId={proposal.practiceId} className="mx-auto max-w-xl px-4 pb-10 pt-2" />

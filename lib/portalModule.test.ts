@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ALLE_ZUSATZMODULE, PILOT_STANDARD, moduleSet } from "@/lib/module";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TeilenBlock } from "@/components/PatientExtras";
+import { UI } from "@/lib/patientI18n";
 
 // F7: Patientenportal im Pilot-Kern. Ohne die passenden Zusatzmodule zeigt das Portal keine Rechnungen, kein QR,
 // keinen Bezahlt-Teil, keine Rückmeldung, keinen Termin, keinen Kurzcheck, keine Zweitmeinung, keinen Lese-Link
@@ -92,10 +96,34 @@ describe("Portal-Module im Pilot-Kern (F7)", () => {
     expect(q).toContain("zusatzmodule: true");
     // Abfragen nur, wenn das Modul an ist
     expect(q).toMatch(/const zweitmeinungen = m\.has\("zweitmeinung"\) \? await prisma\.zweitmeinung\.findMany/);
-    expect(q).toMatch(/const leseLinks = m\.has\("leselink"\) \? await leseLinksAktiv/);
-    expect(q).toMatch(/share=\{m\.has\("leselink"\) \?/);
+    // Lese-Links: ohne Modul keine neuen, vorhandene bleiben sichtbar und widerrufbar (Ausnahme in lib/module.ts)
+    expect(q).toMatch(/const leseLinks = await leseLinksAktiv/);
+    expect(q).toMatch(/const leselinkAn = m\.has\("leselink"\)/);
+    expect(q).toMatch(/share=\{leselinkAn \|\| leseLinks\.length > 0 \? \{.*neuErlaubt: leselinkAn \}/);
     // Bedenkzeit-Erinnerung ist Kern
     expect(q).toMatch(/remind=\{/);
     expect(q).not.toMatch(/m\.has\("[a-z]+"\)[^\n]*remind/);
+  });
+});
+
+describe("Lese-Links ohne Modul (Ausnahme in lib/module.ts)", () => {
+  const links = [{ id: "l1", createdAt: "2026-12-01T10:00:00.000Z" }];
+  const zeigen = (neuErlaubt: boolean, anfang = links) =>
+    renderToStaticMarkup(createElement(TeilenBlock, { apiUrl: "/api/x", anfang, max: 3, lang: "de", t: UI.de, neuErlaubt }));
+
+  it("vorhandene Links bleiben sichtbar und widerrufbar, neue gibt es nicht", () => {
+    const html = zeigen(false);
+    expect(html).toContain('data-testid="lese-link-widerrufen"');
+    expect(html).not.toContain('data-testid="lese-link-erzeugen"');
+    expect(html).not.toContain('data-testid="lese-link-grenze"');
+  });
+  it("ohne aktive Links und ohne Modul kein Block", () => expect(zeigen(false, [])).toBe(""));
+  it("mit Modul wie bisher: Links und Knopf für neue", () => {
+    const html = zeigen(true);
+    expect(html).toContain('data-testid="lese-link-widerrufen"');
+    expect(html).toContain('data-testid="lese-link-erzeugen"');
+  });
+  it("die Praxis zeigt geteilte Zweitmeinungen nur mit dem Modul (ohne Modul kann der Patient die Freigabe nicht zurücknehmen)", () => {
+    expect(lies("app/(app)/proposals/[id]/page.tsx")).toMatch(/const zweitmeinungen = modulAn\(proposal\.practice, "zweitmeinung"\) \? proposal\.zweitmeinungen : \[\]/);
   });
 });

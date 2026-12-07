@@ -13,7 +13,7 @@ export const EINGANG_ARTEN = {
   KURZCHECK: { titel: "Kurz-Fragebogen ausgefüllt", tun: "Vor dem Termin in der Akte ansehen: wo, wie stark, seit wann.", gruppe: "Unterlagen" },
   VORSCHLAG_INTERESSE: { titel: "Interesse am Vorschlag", tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Termin anbieten oder annehmen.", gruppe: "Vorschläge" },
   VORSCHLAG_RUECKRUF: { titel: "Rückruf zum Vorschlag gewünscht", tun: "Patient anrufen.", gruppe: "Vorschläge" },
-  VEREINBARUNG: { titel: "Kosteninformation digital bestätigt", tun: "Vereinbarung auf Papier unterschreiben lassen (Blatt drucken), danach als angenommen eintragen.", gruppe: "Vorschläge" },
+  VEREINBARUNG: { titel: "Kosteninformation digital bestätigt", tun: "Vorschlag öffnen. Falls eine Vereinbarung nötig ist: auf Papier unterschreiben lassen (Blatt drucken) und im Vorschlag vermerken. Danach als angenommen eintragen.", gruppe: "Vorschläge" },
   ZWEITMEINUNG: { titel: "Zweitmeinung geteilt", tun: "Im Vorschlag ansehen und im Gespräch darauf eingehen.", gruppe: "Vorschläge" },
   // Der Patient hat in seiner Ansicht „Erinnern Sie mich“ gewählt (lib/erinnerungWunsch.ts). Sorrida verschickt nichts von selbst.
   ERINNERUNG_GEWUENSCHT: { titel: "Erinnerung vom Patienten gewünscht", tun: "Vorschlag öffnen und den Patienten über den Knopf dort erinnern. Von selbst geht nichts raus.", gruppe: "Vorschläge" },
