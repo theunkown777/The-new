@@ -52,7 +52,7 @@ const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? 
     const vor = await p.locator('main').innerText();
     await p.getByTestId('gespraech-schalter').click(); await p.waitForTimeout(300);
     const im = await p.locator('main').innerText();
-    pruef('Gesprächsansicht: Praxiszahlen ausgeblendet, Eigenanteil groß', /MEHRUMSATZ/i.test(vor) && !/Mehrumsatz|Volumen|Nicht vorgeschlagen/i.test(im) && await p.getByTestId('gespraech-summen').count() === 1 && !(await p.getByTestId('schnell-kuerzel').isVisible()));
+    pruef('Gesprächsansicht: Praxiszahlen ausgeblendet, Eigenanteil groß', /DAVON ZAHLT|GESAMTBETRAG/i.test(vor) && !/Volumen|Nicht vorgeschlagen/i.test(im) && await p.getByTestId('editor-summen').count() === 0 && await p.getByTestId('gespraech-summen').count() === 1 && !(await p.getByTestId('schnell-kuerzel').isVisible()));
     await p.screenshot({ path: D + '/04-gespraech.png' });
     await p.getByTestId('gespraech-schalter').click();
     await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c.*qr=1/, { timeout: 20000 });

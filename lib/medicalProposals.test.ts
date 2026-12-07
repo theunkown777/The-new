@@ -56,13 +56,13 @@ describe("Vorschläge für Arztpraxen", () => {
     expect(eigen.options[0]).toMatchObject({ id: "eigen_tropfen", type: "igel", total: 60 });
   });
 
-  it("Mehrumsatz zählt IGeL ohne Kassenalternative voll", () => {
+  it("Selbstzahleranteil zählt IGeL ohne Kassenalternative voll", () => {
     const input: ProposalInput = { teeth: {}, globals: {}, patient: patient(50), fach: "hausarzt", anlaesse: ["sport"] };
     const items = buildProposal(input, DEFAULT_PRICES);
     const s = summarize(items, { a_sport: "sportcheck" }, input.patient);
     expect(s.baseTotal).toBe(0);
     expect(s.planTotal).toBe(120);
-    // IGeL zusätzlich zur Kassenleistung: Mehrumsatz = Selbstzahleranteil, nie negativ
+    // IGeL zusätzlich zur Kassenleistung: Plan minus Basis = Selbstzahleranteil, nie negativ
     const haut = buildProposal({ teeth: {}, globals: {}, patient: patient(50), fach: "haut", anlaesse: ["hautkrebs"] }, DEFAULT_PRICES);
     const mit = summarize(haut, { a_hautkrebs__auflicht: "auflicht" }, patient(50));
     expect(mit.planTotal - mit.baseTotal).toBe(35);

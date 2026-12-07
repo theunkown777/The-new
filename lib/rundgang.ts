@@ -187,8 +187,8 @@ export const RUNDGANG_APP: AppStation[] = [
     pfad: "/dashboard",
     titel: "Übersicht",
     text: [
-      "Hier beginnt der Tag. Oben stehen die Termine von heute, daneben Auslastung, Aufgaben und Ausfallquote.",
-      "Darunter sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen. Neue Rückmeldungen meldet ein Hinweis zum Eingang.",
+      "Hier beginnt der Tag. Oben stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, fehlende Vermerke zur Vereinbarung und Berichte zur Freigabe.",
+      "Darunter sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen. Nutzen Sie Termine in Sorrida, folgen die Termine von heute.",
       "Im Menü stehen außerdem: Mein Bereich mit nur Ihren eigenen {personen} und Zahlen, der Praxismanager mit Antworten aus Ihren Daten nach festen Regeln und der Empfang für das Tablet {tabletort}.",
     ],
   },

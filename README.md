@@ -188,12 +188,11 @@ Regelwerk: `lib/proposals.ts` (reine Funktionen, Tests in
 `lib/proposals.test.ts`); Preise je Praxis unter Einstellungen →
 Vorschlagspreise (Beispielwerte, bitte ersetzen).
 
-**Offenes Risiko:** Die Kennzahl „Mehrumsatz angenommen“ auf Übersicht und
-Vorschlagsliste ist eine Umsatzkennzahl. Genau die Funktion eines Features
-(„steuert es Richtung Umsatz?“) ist der Maßstab der unten genannten
-Kritik. Vor dem Verkauf an Praxen sollten Regelwerk und Darstellung von
-einer Zahnärztin/einem Zahnarzt und standesrechtlich (Kammer bzw.
-Medizinrechtler:in) geprüft werden.
+**Offenes Risiko:** Die frühere Umsatzkennzahl auf Übersicht und
+Vorschlagsliste ist ersetzt durch „Kassenleistung gewählt in X von Y
+Fällen“ und „Davon zahlt der Patient selbst“. Regelwerk und Darstellung
+sollten vor dem Verkauf trotzdem fachlich und standesrechtlich geprüft
+werden.
 
 ### Ursprüngliche Abwägung gegen automatisierte Zusatzverkaufs-Empfehlungen
 

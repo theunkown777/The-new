@@ -6,7 +6,7 @@ import { annahmeSatz } from "@/lib/analyseSatz";
 import { KassenSockel } from "@/components/KassenSockel";
 
 // Interaktive Analyse: Ansicht, Kennzahl und Sortierung wählen, Zeilen aufklappen und Monate anklicken. Nur Zahlen mit
-// ihrer Grundlage; keine Hochrechnung von Mehrumsatz durch höhere Annahmequoten oder Preise.
+// ihrer Grundlage; keine Hochrechnung von Einnahmen durch höhere Annahmequoten oder Preise.
 
 type Ansicht = "leistung" | "thema" | "art";
 type Kennzahl = "privat" | "umsatz" | "anzahl";

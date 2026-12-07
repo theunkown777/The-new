@@ -5,7 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PROPOSAL_STATUS_LABELS, formatEuro } from "@/lib/proposals";
 import { PROPOSAL_STATUS_BADGE } from "@/lib/proposalLabels";
-import { MIN_DECIDED_FOR_COMPARISON, proposalStats } from "@/lib/proposalStats";
+import { MIN_DECIDED_FOR_COMPARISON, kasseGewaehlt, kasseGewaehltText, proposalStats } from "@/lib/proposalStats";
 import { praxisFach } from "@/lib/katalogScope";
 import { fachWoerter } from "@/lib/fachprofile";
 
@@ -38,7 +38,8 @@ export default async function ProposalsPage() {
 
   const stats = proposalStats(zahlen);
   const rate = stats.all.rate;
-  const acceptedDeltaCent = stats.acceptedDeltaCent;
+  // Statt einer Umsatzkennzahl: in wie vielen angenommenen Vorschlägen blieb es bei der Kassenleistung (F9).
+  const kasse = kasseGewaehlt(zahlen);
   const f = stats.funnel;
   const pct = (n: number) => (f.sent ? Math.round((n / f.sent) * 100) : 0);
 
@@ -64,9 +65,9 @@ export default async function ProposalsPage() {
           <p className="text-xs text-slate-500">von {stats.all.decided} entschiedenen</p>
         </div>
         <div className="card">
-          <p className="text-sm text-slate-500">Mehrumsatz angenommen</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-700">{formatEuro(acceptedDeltaCent / 100)}</p>
-          <p className="text-xs text-slate-500">ggü. reiner Kassenleistung</p>
+          <p className="text-sm text-slate-500">Kassenleistung gewählt</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900" data-testid="kasse-gewaehlt">{kasseGewaehltText(kasse)}</p>
+          <p className="text-xs text-slate-500">angenommenen Vorschlägen</p>
         </div>
       </div>
 

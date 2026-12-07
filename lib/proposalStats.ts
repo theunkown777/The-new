@@ -61,3 +61,25 @@ export function proposalStats(list: StatInput[]): ProposalStats {
     linkEffectPoints: comparable ? withLink.rate! - withoutLink.rate! : null,
   };
 }
+
+export interface KasseGewaehlt {
+  /** Angenommene Vorschläge, bei denen der gewählte Plan nicht über der Kassen- bzw. Basisleistung liegt. */
+  kasse: number;
+  /** Alle angenommenen Vorschläge. */
+  von: number;
+}
+
+/**
+ * Kennzahl „Kassenleistung gewählt“ (F9): In wie vielen angenommenen Vorschlägen blieb es bei der
+ * Kassen- oder Basisleistung? Ersetzt die frühere Umsatzkennzahl. Abgelehnte und offene zählen nicht.
+ * Ärzte: base 0, plan = IGeL-Anteil; ohne IGeL (0/0) zählt der Vorschlag als Kassenleistung.
+ */
+export function kasseGewaehlt(list: Pick<StatInput, "status" | "baseTotalCent" | "planTotalCent">[]): KasseGewaehlt {
+  const angenommen = list.filter((p) => p.status === "ANGENOMMEN");
+  return { kasse: angenommen.filter((p) => p.planTotalCent <= p.baseTotalCent).length, von: angenommen.length };
+}
+
+/** Anzeige „X von Y“, ohne angenommene Vorschläge „–“. */
+export function kasseGewaehltText(k: KasseGewaehlt): string {
+  return k.von ? `${k.kasse} von ${k.von}` : "–";
+}

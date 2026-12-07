@@ -7,7 +7,7 @@ import type { Stammdaten } from "@/lib/praxisStammdaten";
 // Der Inhalt entspricht dem, was die Ansicht zeigt: alle Möglichkeiten je Position mit Art, Kassenanteil und dem Betrag,
 // den die Praxis berechnet (PKV: Gesamtbetrag). Eine Erstattung von Tarif oder Zusatzversicherung steht nur als „falls“ dabei.
 // Bewusst NICHT enthalten: Geburtsdatum, Versichertennummer, Nachname, Nachricht des Patienten, Zahlen der Praxis
-// (Mehrumsatz, Volumen) und Raten. Die Software hebt nichts hervor: markiert ist nur, was der Patient gesendet
+// (Selbstzahleranteil, Volumen) und Raten. Die Software hebt nichts hervor: markiert ist nur, was der Patient gesendet
 // oder die Praxis ausdrücklich vorgemerkt hat; ohne beides rechnet die Summe mit der Kassen- bzw. Regelleistung.
 
 export const KOSTEN_EINREICHEN = "Zum Einreichen bei Zusatzversicherung oder Beihilfe geeignet; maßgeblich sind Heil- und Kostenplan bzw. Rechnung.";

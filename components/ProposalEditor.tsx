@@ -168,7 +168,6 @@ export function ProposalEditor({
   const erstattungLabel = `${privat ? "PKV-Tarif erstattet" : "Zusatzversicherung erstattet"}: ${satz ? `${satz} %` : "unbekannt"}`;
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
   const letter = buildLetter({ items, choices, patient: factors, patientName, practiceName, date: new Date(), fach });
-  const delta = summary.planTotal - summary.baseTotal;
   const jv = vergleicheJahre(items, choices, factors);
   const jahr: ZuschussJahr = factors.zuschussJahr ?? defaultZuschussJahr();
   const zeigeVergleich = factors.insurance === "GKV" && !factors.haertefall;
@@ -653,16 +652,11 @@ export function ProposalEditor({
               </div>
             )
           ) : (
-          <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4 [&>div]:bg-white">
+          // Praxisansicht: was gewählt ist und was der Patient selbst zahlt. Keine Umsatz-Kennzahl (F9).
+          <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3 [&>div]:bg-white" data-testid="editor-summen">
             {dental ? <Stat label={factors.insurance === "PKV" ? "Nur Basis" : "Nur Kasse"} value={formatEuro(summary.baseTotal)} /> : <Stat label="Anlässe" value={String(items.filter((i) => !i.zusatz).length)} />}
             <Stat label="Gewählter Plan" value={formatEuro(summary.planTotal)} />
-            <Stat
-              label="Mehrumsatz"
-              value={`${delta >= 0 ? "+" : ""}${formatEuro(delta)}`}
-              hint={summary.baseTotal ? `+${Math.round((delta / summary.baseTotal) * 100)} % ggü. ${factors.insurance === "PKV" ? "Basis" : "Kasse"}` : undefined}
-              accent
-            />
-            <Stat label={privat ? "Gesamtbetrag" : `Eigenanteil ${w.person}`} value={formatEuro(summary.eigen)} />
+            <Stat label={privat ? "Gesamtbetrag, den die Praxis berechnet" : `Davon zahlt ${w.derPerson.replace(/^D/, "d")} selbst`} value={formatEuro(summary.eigen)} />
           </div>
           )}
 

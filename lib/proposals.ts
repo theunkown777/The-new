@@ -842,7 +842,7 @@ export function summarize(items: ProposalItem[], choices: Record<string, string>
     const o = chosenOption(item, choices);
     if (!o) continue;
     if (item.options.some((x) => x.type === "igel")) {
-      // Arztpraxen: Die IGeL kommt zur Kassenleistung hinzu; Mehrumsatz ist nur der Selbstzahleranteil.
+      // Arztpraxen: Die IGeL kommt zur Kassenleistung hinzu; Plan zählt nur den Selbstzahleranteil.
       planTotal += o.type === "igel" ? o.total : o.type === "mehrkosten" ? o.total - (o.base ?? 0) : 0;
     } else {
       // Zahnmedizin: Basis = Kassen-/Regelleistung, Plan = gewählte Option.

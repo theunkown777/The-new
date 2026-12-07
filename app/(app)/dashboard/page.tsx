@@ -6,7 +6,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { REPORT_TYPE_LABELS, REPORT_STATUS_LABELS } from "@/lib/reportLabels";
-import { PROPOSAL_STATUS_LABELS, formatEuro } from "@/lib/proposals";
+import { PROPOSAL_STATUS_LABELS } from "@/lib/proposals";
+import { kasseGewaehlt, kasseGewaehltText } from "@/lib/proposalStats";
+import { zahlOhneVereinbarung } from "@/lib/billingCheckLoad";
 import { isDental } from "@/lib/specialties";
 import { journey, STATIONEN } from "@/lib/journey";
 import { loadTermineHeute } from "@/lib/termineLoad";
@@ -25,6 +27,9 @@ import { RundgangHinweis } from "@/components/RundgangHinweis";
 import { ZUSATZMODULE, istZusatzmodul, modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
+/** Spalten der unteren Zeile ab „lg“ je nach Zahl der Karten (feste Klassen, damit Tailwind sie findet). */
+const UNTERE_SPALTEN: Record<number, string> = { 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" };
+
 export default async function DashboardPage(props: { searchParams?: Promise<{ ausgeblendet?: string }> }) {
   const ft = await praxisText();
   // Ausgeblendete Seite direkt aufgerufen (lib/moduleServer.ts nurMitModul): freundlicher Hinweis oben.
@@ -56,7 +61,8 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
           select: { id: true, status: true, createdAt: true, patient: { select: { firstName: true, lastName: true } } },
         }),
       ]);
-  const [patientCount, draftCount, recentReports, openProposals, accepted, responses, unopened] = await Promise.all([
+  const jetztKern = new Date();
+  const [patientCount, draftCount, recentReports, openProposals, accepted, responses, unopened, kosteninfoUngeoeffnet, rueckmeldungOffen, ohneVereinbarung] = await Promise.all([
     prisma.patient.count({ where: { practiceId } }),
     prisma.report.count({ where: { practiceId, status: "ENTWURF" } }),
     prisma.report.findMany({
@@ -68,7 +74,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
     prisma.treatmentProposal.count({ where: { practiceId, status: { in: ["ENTWURF", "BESPROCHEN"] } } }),
     prisma.treatmentProposal.findMany({
       where: { practiceId, status: "ANGENOMMEN" },
-      select: { baseTotalCent: true, planTotalCent: true },
+      select: { status: true, baseTotalCent: true, planTotalCent: true },
     }),
     prisma.treatmentProposal.findMany({
       where: { practiceId, patientResponse: { not: null }, status: { in: ["ENTWURF", "BESPROCHEN"] } },
@@ -89,14 +95,21 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
       take: 10,
       select: { id: true, shareCreatedAt: true, patient: { select: { firstName: true, lastName: true, nachfassConsentAt: true } } },
     }),
+    // „Was gerade offen ist“ (F9): Link gesendet, Kosteninformation noch nicht angesehen.
+    prisma.treatmentProposal.count({
+      where: { practiceId, status: { in: ["ENTWURF", "BESPROCHEN"] }, shareTokenHash: { not: null }, shareExpiresAt: { gt: jetztKern }, patientViewedAt: null },
+    }),
+    // Rückmeldungen zu Vorschlägen, die im Eingang noch nicht erledigt sind.
+    prisma.eingang.count({ where: { practiceId, erledigtAt: null, art: { in: ["VORSCHLAG_INTERESSE", "VORSCHLAG_RUECKRUF"] } } }),
+    // Vorschläge, bei denen die schriftliche Vereinbarung auf Papier noch nicht vermerkt ist (wie in der Abrechnungsprüfung).
+    zahlOhneVereinbarung(practiceId, jetztKern).catch(() => 0),
   ]);
   const monatsStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const standortRecht = await standortRechtVon(session!.user.id, practiceId);
   const ohneTermine = { liste: [], heute: 0, auslastungHeute: 0, kapazitaetAngenommen: false, morgenUnbestaetigt: 0, ausfallquote: null };
-  const [termine, darfUmsatz, bezahltMonat] = await Promise.all([
+  const [termine, darfUmsatz] = await Promise.all([
     mitTerminen ? loadTermineHeute(practiceId, new Date(), standortRecht) : ohneTermine,
     canSeeAnalytics(session!.user.id),
-    mitRechnungen ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: monatsStart } }, _sum: { amountCent: true } }) : { _sum: { amountCent: 0 } },
   ]);
   // Vergleiche zum Zeitraum davor: nur Zahl und Richtung, keine Wertung (lib/analytics.ts).
   const jetzt = new Date();
@@ -104,9 +117,10 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
   const vormonatStart = new Date(monatsStart.getFullYear(), monatsStart.getMonth() - 1, 1);
   // Vormonat bis zum gleichen Tag und zur gleichen Uhrzeit, höchstens bis zum Monatsende
   const vormonatBis = new Date(Math.min(vormonatStart.getTime() + (jetzt.getTime() - monatsStart.getTime()), monatsStart.getTime()));
-  const [termineDavor, bezahltVormonat, bezahltWochen] = await Promise.all([
+  const [termineDavor, bezahltMonat, bezahltVormonat, bezahltWochen] = await Promise.all([
     mitTerminen ? prisma.appointment.findMany({ where: { practiceId, ...terminFilter(standortRecht), start: { gte: new Date(jetzt.getTime() - 120 * TAG), lt: new Date(jetzt.getTime() - 60 * TAG) } }, select: { status: true } }) : [],
     // Geldbeträge lädt die Übersicht nur mit Freigabe für die Analyse und mit dem Modul Rechnungen.
+    darfUmsatz && mitRechnungen ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: monatsStart } }, _sum: { amountCent: true } }) : { _sum: { amountCent: 0 } },
     darfUmsatz && mitRechnungen ? prisma.invoice.aggregate({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: vormonatStart, lt: vormonatBis } }, _sum: { amountCent: true } }) : null,
     darfUmsatz && mitRechnungen ? prisma.invoice.findMany({ where: { practiceId, status: "BEZAHLT", paidAt: { gte: new Date(jetzt.getTime() - 56 * TAG) } }, select: { paidAt: true, amountCent: true } }) : [],
   ]);
@@ -115,7 +129,8 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
   const eingangWochen = wochenSummen(bezahltWochen.map((r) => ({ datum: r.paidAt, betrag: r.amountCent / 100 })), jetzt, 8);
   const anamnesenVergleich = dental ? null : vergleichSatz(veraenderung(anamnesen30, anamnesenDavor), "", zeitraumDavor(30));
   const aufgaben = draftCount + termine.morgenUnbestaetigt;
-  const acceptedDeltaCent = accepted.reduce((sum, p) => sum + p.planTotalCent - p.baseTotalCent, 0);
+  // Statt einer Umsatzkennzahl: wie oft blieb es bei der Kassenleistung (F9).
+  const kasse = kasseGewaehlt(accepted);
 
   // Wege der letzten 90 Tage: wie viele Patienten stehen an welcher Station?
   const wege = await prisma.treatmentProposal.findMany({
@@ -140,6 +155,10 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
     if (j.praxis.tone === "achtung") heute++;
   }
 
+  // Untere Zeile: Patienten, (Anamnesen), Wartet auf Entscheidung, Kassenleistung gewählt und höchstens eine Geld-Karte.
+  const geldKarte = !darfUmsatz || mitRechnungen;
+  const untereKarten = 3 + (dental ? 0 : 1) + (geldKarte ? 1 : 0);
+
   const eingangZahl = await eingangOffen(session!.user.practiceId).catch(() => 0);
   return (
     <div>
@@ -153,7 +172,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
           <h1 className="font-display text-3xl text-slate-900">{ft("Heute in Ihrer Praxis")}</h1>
           <p className="mt-0.5 flex items-center gap-2 text-sm text-slate-500">
             <Laechelbogen className="h-2 w-8 text-brand-600" />
-            {heute ? `${heute} ${heute === 1 ? `${P.sg} braucht` : `${P.pl} brauchen`} heute Ihre Aufmerksamkeit` : "Heute ist nichts liegen geblieben"}
+            {heute ? `${heute} ${heute === 1 ? `${P.sg} braucht` : `${P.pl} brauchen`} heute Ihre Aufmerksamkeit` : "Heute braucht niemand dringend Ihre Aufmerksamkeit"}
           </p>
         </div>
         <Link href="/abschluss/new" className="btn-primary" data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>
@@ -170,8 +189,48 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
         </Link>
       )}
 
-      <section className={`mb-8 grid grid-cols-1 gap-4 ${mitTerminen ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`} data-testid="heute" data-hilfe="heute-termine">
-        {mitTerminen && (
+      {/* Was gerade offen ist (F9): vier Zahlen aus dem Kern, jede führt zur passenden Liste. Kein Eurobetrag. */}
+      <section className="mb-8" data-testid="kern-zahlen" data-hilfe="heute-kern">
+        <h2 className="mb-3 font-semibold text-slate-900">Was gerade offen ist</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Link href="/proposals/nachfassen" className="card hover:bg-slate-50" data-testid="kern-ungeoeffnet">
+            <p className="text-sm text-slate-500">Kosteninformation noch nicht geöffnet</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{kosteninfoUngeoeffnet}</p>
+            <p className="text-xs text-slate-500">Link gesendet, noch nicht angesehen</p>
+          </Link>
+          <Link href="/eingang" className="card hover:bg-slate-50" data-testid="kern-rueckmeldung">
+            <p className="text-sm text-slate-500">Rückmeldung offen</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{rueckmeldungOffen}</p>
+            <p className="text-xs text-slate-500">{`von ${P.pl}, im Eingang`}</p>
+          </Link>
+          <Link href="/abrechnungspruefung#ohne_vereinbarung" className="card hover:bg-slate-50" data-testid="kern-vereinbarung">
+            <p className="text-sm text-slate-500">Vereinbarung nicht vermerkt</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{ohneVereinbarung}</p>
+            <p className="text-xs text-slate-500">Papier noch nicht als unterschrieben eingetragen</p>
+          </Link>
+          <Link href="/reports?status=ENTWURF" className="card hover:bg-slate-50" data-testid="kern-berichte">
+            <p className="text-sm text-slate-500">Berichte zur Freigabe</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{draftCount}</p>
+            <p className="text-xs text-slate-500">Entwürfe, noch nicht freigegeben</p>
+          </Link>
+        </div>
+      </section>
+
+      {/* Sorrida-Signatur: Wege der letzten 90 Tage auf dem Lächelbogen */}
+      <section className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6" data-testid="wege-trichter">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold text-slate-900">{ft("Wo Ihre Patienten gerade stehen")}</h2>
+          <Link href="/patients" className="ziel text-sm text-brand-700 underline">Zur Arbeitsliste</Link>
+        </div>
+        <div className="mx-auto mt-4 max-w-2xl">
+          <Behandlungsweg erreicht={5} aktuell={null} size="gross" labels={STATIONEN.map((st, i) => `${st} · ${proStation[i]}`)} animate />
+        </div>
+        <p className="mt-1 text-xs text-slate-500">Je {P.sg} der jüngste Vorschlag der letzten 90 Tage, abgelehnte nicht mitgezählt.</p>
+      </section>
+
+      {/* Termine nur, wenn die Praxis Termine in Sorrida nutzt (Modul termine). */}
+      {mitTerminen && (
+      <section className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]" data-testid="heute" data-hilfe="heute-termine">
         <div className={`card p-0 ${termine.liste.length === 0 ? "self-start" : ""}`}>
           <div className="flex items-baseline justify-between px-5 pt-4">
             <h2 className="font-semibold text-slate-900">Termine heute</h2>
@@ -194,77 +253,68 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
             </ul>
           )}
         </div>
-        )}
-        <div className={`grid grid-cols-2 gap-3 ${mitTerminen ? "" : "lg:grid-cols-4"}`}>
-          {mitTerminen && (
+        <div className="grid grid-cols-2 gap-3 self-start">
           <Link href="/termine" className="card hover:bg-slate-50">
             <p className="text-xs text-slate-500">Auslastung</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{termine.auslastungHeute} %</p>
             <p className="text-xs text-slate-500"><span data-testid="termine-heute-zahl">{termine.heute}</span> {termine.heute === 1 ? "Termin" : "Termine"}</p>
           </Link>
-          )}
           <Link href={mitManager ? "/praxismanager" : "/eingang"} className="card hover:bg-slate-50" data-testid="aufgaben">
             <p className="text-xs text-slate-500">Aufgaben</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{aufgaben}</p>
             <p className="text-xs text-slate-500">Freigaben, Bestätigungen</p>
           </Link>
-          {mitTerminen && (
-          <Link href="/abrechnungspruefung" className="card hover:bg-slate-50">
+          <Link href="/termine" className="card hover:bg-slate-50" data-testid="ausfallquote">
             <p className="text-xs text-slate-500">Ausfallquote</p>
             <p className="mt-1 text-xl font-semibold tabular-nums">{termine.ausfallquote == null ? "–" : `${termine.ausfallquote} %`}</p>
             <p className="text-xs text-slate-500">60 Tage</p>
             {ausfallVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-ausfall">{ausfallVergleich}</p>}
           </Link>
-          )}
-          {/* Eingang des Monats: nur mit dem Modul Rechnungen; Link zur Analyse nur, wenn sie an ist. */}
-          {mitRechnungen && darfUmsatz && (() => {
-            const inhalt = (
-              <>
-                <p className="text-xs text-slate-500">Eingang Monat</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums">{formatCent(bezahltMonat._sum.amountCent ?? 0)}</p>
-                <p className="text-xs text-slate-500">bezahlte Rechnungen</p>
-                {eingangVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-eingang">{eingangVergleich}</p>}
-                {eingangWochen.some((w) => w > 0) && <Verlauf werte={eingangWochen} beschreibung={verlaufText("bezahlte Rechnungen je Woche", eingangWochen, "€")} className="mt-1" testid="verlauf-eingang" />}
-              </>
-            );
-            return mitAnalyse ? <Link href="/analyse" className="card hover:bg-slate-50">{inhalt}</Link> : <div className="card">{inhalt}</div>;
-          })()}
-          {mitRechnungen && !darfUmsatz && (
-            <div className="card"><p className="text-xs text-slate-500">Umsatz</p><p className="mt-1 text-xs text-slate-500">nur mit Freigabe</p></div>
-          )}
         </div>
       </section>
+      )}
 
-      {/* Sorrida-Signatur: Wege der letzten 90 Tage auf dem Lächelbogen */}
-      <section className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 sm:p-6" data-testid="wege-trichter">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold text-slate-900">{ft("Wo Ihre Patienten gerade stehen")}</h2>
-          <Link href="/patients" className="ziel text-sm text-brand-700 underline">Zur Arbeitsliste</Link>
-        </div>
-        <div className="mx-auto mt-4 max-w-2xl">
-          <Behandlungsweg erreicht={5} aktuell={null} size="gross" labels={STATIONEN.map((st, i) => `${st} · ${proStation[i]}`)} animate />
-        </div>
-        <p className="mt-1 text-xs text-slate-500">Je {P.sg} der jüngste Vorschlag der letzten 90 Tage, abgelehnte nicht mitgezählt.</p>
-      </section>
-
-      <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className={`mb-8 grid grid-cols-2 gap-4 ${UNTERE_SPALTEN[untereKarten]}`} data-testid="untere-zahlen">
         <div className="card">
           <p className="text-sm text-slate-500">{P.pl}</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{patientCount.toLocaleString("de-DE")}</p>
         </div>
-        <div className="card">
-          <p className="text-sm text-slate-500">{dental ? "Offene Entwürfe" : "Anamnesen (30 Tage)"}</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">{dental ? draftCount : anamnesen30}</p>
-          {anamnesenVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-anamnesen">{anamnesenVergleich}</p>}
-        </div>
+        {!dental && (
+          <div className="card">
+            <p className="text-sm text-slate-500">Anamnesen (30 Tage)</p>
+            <p className="mt-1 text-2xl font-semibold text-slate-900">{anamnesen30}</p>
+            {anamnesenVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-anamnesen">{anamnesenVergleich}</p>}
+          </div>
+        )}
         <Link href="/proposals" className="card hover:bg-slate-50">
-          <p className="text-sm text-slate-500">Offene Vorschläge</p>
+          <p className="text-sm text-slate-500">Wartet auf Entscheidung</p>
           <p className="mt-1 text-2xl font-semibold text-slate-900">{openProposals}</p>
+          <p className="text-xs text-slate-500">offene Vorschläge (Bedenkzeit)</p>
         </Link>
         <Link href="/proposals" className="card hover:bg-slate-50">
-          <p className="text-sm text-slate-500">Mehrumsatz angenommen</p>
-          <p className="mt-1 text-2xl font-semibold text-brand-700">{formatEuro(acceptedDeltaCent / 100)}</p>
+          <p className="text-sm text-slate-500">Kassenleistung gewählt</p>
+          <p className="mt-1 text-2xl font-semibold text-slate-900" data-testid="kasse-gewaehlt">{kasseGewaehltText(kasse)}</p>
+          <p className="text-xs text-slate-500">angenommenen Vorschlägen</p>
         </Link>
+        {/* Geldbeträge nur mit Freigabe für die Analyse; Eingang des Monats nur mit dem Modul Rechnungen. */}
+        {mitRechnungen && darfUmsatz && (() => {
+          const inhalt = (
+            <>
+              <p className="text-sm text-slate-500">Eingang Monat</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{formatCent(bezahltMonat._sum.amountCent ?? 0)}</p>
+              <p className="text-xs text-slate-500">bezahlte Rechnungen</p>
+              {eingangVergleich && <p className="mt-1 text-xs text-slate-600" data-testid="vergleich-eingang">{eingangVergleich}</p>}
+              {eingangWochen.some((w) => w > 0) && <Verlauf werte={eingangWochen} beschreibung={verlaufText("bezahlte Rechnungen je Woche", eingangWochen, "€")} className="mt-1" testid="verlauf-eingang" />}
+            </>
+          );
+          return mitAnalyse ? <Link href="/analyse" className="card hover:bg-slate-50">{inhalt}</Link> : <div className="card">{inhalt}</div>;
+        })()}
+        {!darfUmsatz && (
+          <div className="card" data-testid="geld-ohne-freigabe">
+            <p className="text-sm text-slate-500">Geldbeträge</p>
+            <p className="mt-1 text-sm text-slate-500">nur mit Freigabe für die Analyse</p>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-8 xl:grid-cols-2">

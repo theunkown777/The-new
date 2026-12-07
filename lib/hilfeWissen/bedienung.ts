@@ -8,11 +8,11 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "uebersicht",
     frage: "Was zeigt die Übersicht?",
-    antwort: "Die Übersicht „Heute in Ihrer Praxis“ zeigt, was heute Ihre Aufmerksamkeit braucht. Von dort kommen Sie mit einem Klick zum Eingang und zu den offenen Schritten.",
+    antwort: "Die Übersicht „Heute in Ihrer Praxis“ zeigt oben vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, Vorschläge ohne vermerkte Vereinbarung auf Papier und Berichte zur Freigabe. Darunter sehen Sie, wo Ihre {P} gerade stehen. Jede Zahl führt zur passenden Liste.",
     pfad: "Übersicht",
     href: "/dashboard",
     stichwoerter: ["Übersicht", "Startseite", "heute", "Dashboard", "Aufgaben"],
-    anker: "heute-termine",
+    anker: "heute-kern",
     seiten: ["/dashboard"],
   },
   {

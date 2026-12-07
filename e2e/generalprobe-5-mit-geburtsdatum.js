@@ -88,7 +88,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.goto(L + '/proposals/' + propId); await p.getByTestId('patient-wahl').waitFor();
   await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
   const nachAnnahme = await p.locator('main').innerText();
-  ok('Nach „Wahl des Patienten annehmen“ zeigt die Ansicht sofort die Wahl', !/Festgehalten ist eine andere Wahl/.test(nachAnnahme) && new RegExp(`EIGENANTEIL PATIENT\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`, 'i').test(nachAnnahme), nachAnnahme.match(/Eigenanteil Patient\s*[^\n]*/i)?.[0]);
+  ok('Nach „Wahl des Patienten annehmen“ zeigt die Ansicht sofort die Wahl', !/Festgehalten ist eine andere Wahl/.test(nachAnnahme) && new RegExp(`DAVON ZAHLT DER PATIENT SELBST\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`, 'i').test(nachAnnahme), nachAnnahme.match(/Davon zahlt der Patient selbst\s*[^\n]*/i)?.[0]);
   // Nachweis-PDF
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.getByTestId('nachweis-pdf').click()]); const pfad = `${D}/kosteninformation.pdf`; await dl.saveAs(pfad);
   const pdfText = execFileSync('pdftotext', ['-layout', pfad, '-']).toString(); // ohne Shell; braucht pdftotext (poppler-utils)

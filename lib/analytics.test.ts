@@ -260,7 +260,7 @@ describe("Texte der Analyse", () => {
     expect(a.faktoren[0].a.label).toBe("mit Link");
   });
 
-  it("kein Mehrumsatz-Rechner, keine Wertung der Annahme, keine behauptete Ursache auf der Seite", async () => {
+  it("kein Einnahmen-Rechner, keine Wertung der Annahme, keine behauptete Ursache auf der Seite", async () => {
     for (const datei of DATEIEN) {
       const text = await lies(datei);
       expect(text, datei).not.toMatch(/Was wäre, wenn|am meisten verdienen|Geld verdient|mehr Patienten zusagen|Preise um|aufs Jahr gerechnet|Wird (oft|meist)|Preis, Erklärung und Anlass|mögliche Probleme|warum Patienten zusagen|mit Grund und Vorschlag/i);

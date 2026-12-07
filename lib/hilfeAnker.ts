@@ -24,6 +24,7 @@ export const SEITEN_ANKER = {
   // Heute
   einrichtung: { seite: "/dashboard", name: "Liste „Ihre Praxis einrichten“" },
   "uebersicht-abschluss": { seite: "/dashboard", name: "Knopf „abschließen“" },
+  "heute-kern": { seite: "/dashboard", name: "Bereich „Was gerade offen ist“" },
   "heute-termine": { seite: "/dashboard", name: "Bereich „Termine heute“" },
   "eingang-liste": { seite: "/eingang", name: "Liste im Eingang" },
   "eingang-wege": { seite: "/eingang", name: "Hinweis „Was wo ankommt“" },

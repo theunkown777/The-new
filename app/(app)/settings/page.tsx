@@ -66,7 +66,7 @@ const CARDS: { href: string; title: string; description: string; nur?: "zahn" }[
   {
     href: "/settings/proposals",
     title: "Vorschlagspreise",
-    description: "Preise je Behandlungsoption für Eigenanteil und Mehrumsatz in Vorschlägen.",
+    description: "Preise je Behandlungsweg für den Eigenanteil in Vorschlägen.",
     nur: "zahn",
   },
   {
