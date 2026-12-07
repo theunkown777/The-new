@@ -10,6 +10,13 @@ const lies = (d: string) => readFileSync(d, "utf8");
 const GEPRUEFT = [
   "components/start/JournalKopf.tsx",
   "components/start/KopfLink.tsx",
+  // Paket 2: Startseite und was dazugehört
+  "app/page.tsx",
+  "components/FachWahl.tsx",
+  "components/PricingPlans.tsx",
+  "components/start/Rundgang.tsx",
+  "components/Grundsaetze.tsx",
+  "components/ZeitRechner.tsx",
   ...readdirSync("components/website")
     .filter((d) => d.endsWith(".tsx"))
     .map((d) => join("components", "website", d)),
@@ -35,6 +42,7 @@ const anzahl = (text: string, re: RegExp) => [...text.matchAll(new RegExp(re.sou
 describe("Website „Das Blatt“: umgebaute Dateien", () => {
   it("die Liste ist nicht leer und enthält Kopf, Fuß und alle Bausteine", () => {
     expect(GEPRUEFT).toContain("components/start/JournalKopf.tsx");
+    for (const d of ["app/page.tsx", "components/FachWahl.tsx", "components/PricingPlans.tsx", "components/start/Rundgang.tsx", "components/Grundsaetze.tsx", "components/ZeitRechner.tsx"]) expect(GEPRUEFT).toContain(d);
     for (const b of ["Teil", "Seitenkopf", "Randnotiz", "Beispielblatt", "SoBeginnenSie", "OffeneFragen"]) expect(GEPRUEFT).toContain(join("components", "website", `${b}.tsx`));
   });
 
@@ -107,12 +115,14 @@ describe("app/globals.css: Abschnitt „Website: Das Blatt“", () => {
     expect(blatt).not.toMatch(/box-shadow|border-radius|@keyframes/);
   });
 
-  // Ab Paket 2 (altes CSS der Startseite entfernt): Im Website-Teil gibt es nur noch diese drei Bewegungen.
-  const KEYFRAMES_SCHARF = false;
-  it.skipIf(!KEYFRAMES_SCHARF)("Website-Teil ohne @keyframes außer j-blende, j-menue-ein, frag-ein", () => {
+  // Seit Paket 2 (altes CSS der Startseite entfernt): Im Website-Teil gibt es nur noch diese drei Bewegungen.
+  it("Website-Teil ohne @keyframes außer j-blende, j-menue-ein, frag-ein", () => {
     const a = css.indexOf("   Website als Fachjournal");
     const b = css.indexOf("/* ---- Erklärungsansicht (Modelle)");
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
     const namen = [...css.slice(a, b).matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]);
     expect(namen.filter((n) => !["j-blende", "j-menue-ein", "frag-ein"].includes(n))).toEqual([]);
+    expect(namen).toContain("j-blende");
   });
 });

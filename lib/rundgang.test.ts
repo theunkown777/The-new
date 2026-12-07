@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   APP_RUNDGANG_START, RUNDGANG_APP, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_WEBSITE, RUNDGANG_ZU,
@@ -7,6 +7,7 @@ import {
 } from "./rundgang";
 import { gastzugangOffen, istInfoSeite } from "./vorschau";
 import { PILOT_ZIEL } from "./pricing";
+import { beispielBlatt } from "./beispielblatt";
 import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "./module";
 
 const lesen = (datei: string) => readFileSync(datei, "utf8");
@@ -25,18 +26,15 @@ function zweig(datei: string, journal: boolean): string {
 const ids = (text: string) => [...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const doppelte = (liste: string[]) => liste.filter((id, i) => liste.indexOf(id) !== i);
 
-// Alles, was auf der Startseite gerendert wird und eine feste id tragen kann. Entlastung und PraxisFaq nur in der
-// Fassung der Startseite (journal), JournalKopf ohne JournalRahmen (den nutzen nur die übrigen Seiten).
+// Alles, was auf der Startseite gerendert wird und eine feste id tragen kann: die Seite, ihre Bausteine
+// (components/website) und JournalKopf ohne JournalRahmen (den nutzen nur die übrigen Seiten).
 const startseite = () => [
   lesen("app/page.tsx"),
-  lesen("components/ZweiAnsichten.tsx"),
-  lesen("components/Grundsaetze.tsx"),
-  zweig("components/Entlastung.tsx", true),
-  lesen("components/ZeitRechner.tsx"),
-  lesen("components/PricingPlans.tsx"),
-  zweig("components/PraxisFaq.tsx", true),
   lesen("components/FachWahl.tsx"),
-  lesen("components/start/PatientenKarte.tsx"),
+  lesen("components/PricingPlans.tsx"),
+  ...readdirSync("components/website")
+    .filter((d) => d.endsWith(".tsx"))
+    .map((d) => lesen(join("components", "website", d))),
   lesen("components/start/Rundgang.tsx"),
   lesen("components/start/JournalKopf.tsx").split("export function JournalRahmen")[0],
 ];
@@ -52,20 +50,21 @@ function alleTexte(): string[] {
 }
 
 describe("Rundgang auf der Website", () => {
-  it("hat 8 Stationen mit eindeutigen Namen", () => {
-    expect(RUNDGANG_WEBSITE).toHaveLength(8);
-    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(8);
+  it("hat 5 Stationen mit eindeutigen Namen, in der Reihenfolge der Startseite", () => {
+    expect(RUNDGANG_WEBSITE).toHaveLength(5);
+    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(5);
+    expect(RUNDGANG_WEBSITE.map((s) => s.anker[0])).toEqual(["blatt", "ablauf", "fach", "preise", "start"]);
     for (const s of RUNDGANG_WEBSITE) {
       expect(s.titel.length, s.id).toBeGreaterThan(3);
       expect(s.text.length, s.id).toBeGreaterThan(0);
+      expect(s.text.length, s.id).toBeLessThanOrEqual(2);
       expect(s.anker.length, s.id).toBeGreaterThan(0);
     }
   });
 
-  it("die Startseite nutzt Entlastung und Häufige Fragen in der Fassung „journal“", () => {
+  it("die Startseite zeigt weder Entlastung noch Häufige Fragen, Zeitrechner oder Lächeln-Zitat", () => {
     const seite = lesen("app/page.tsx");
-    expect(seite).toMatch(/<Entlastung journal \/>/);
-    expect(seite).toMatch(/<PraxisFaq journal alle \/>/);
+    for (const b of ["Entlastung", "PraxisFaq", "ZeitRechner", "LaechelnZitat"]) expect(seite, b).not.toContain(b);
   });
 
   it("jeder Anker steht genau einmal als id auf der Startseite, keine id doppelt", () => {
@@ -84,8 +83,10 @@ describe("Rundgang auf der Website", () => {
     expect(rundgang).toBeGreaterThan(seite.indexOf('<main id="inhalt">'));
     expect(rundgang).toBeGreaterThan(seite.indexOf("</h1>"));
     expect(rundgang).toBeLessThan(seite.indexOf("</main>"));
-    // Die Einladung steht am Handy im Auftakt: vor dem Handybild, aber außerhalb der Zeilen, die beim Laden bewegt werden.
-    expect(rundgang).toBeLessThan(seite.indexOf('data-testid="seite-patient"'));
+    // Im Auftakt, vor dem Beispielblatt (der Tisch mit data-testid="seite-patient" steht im Baustein Beispielblatt).
+    expect(seite.indexOf("<Beispielblatt ")).toBeGreaterThan(0);
+    expect(rundgang).toBeLessThan(seite.indexOf("<Beispielblatt "));
+    expect(lesen("components/website/Beispielblatt.tsx")).toContain('data-testid="seite-patient"');
     expect(seite).not.toContain("RUNDGANG_HREF");
     expect(seite).toMatch(/<Link href=\{PILOT_ZIEL\}[^>]*data-testid="pilot-link-start"/);
     // Ziel für den Fokus nach dem Rundgang, wenn es sonst keines gibt: der Link „Rundgang“ in der Kopfzeile.
@@ -102,9 +103,11 @@ describe("Rundgang auf der Website", () => {
     expect(lesen("components/start/JournalKopf.tsx")).not.toMatch(/href="\/demo"/);
   });
 
-  it("die Karte steht links oder rechts, je nachdem, wo der Abschnitt frei ist", () => {
-    for (const s of RUNDGANG_WEBSITE) expect(["links", "rechts", undefined], s.id).toContain(s.seite);
-    expect(lesen("components/start/Rundgang.tsx")).toContain("seite={s.seite}");
+  it("keine Station setzt eine Seite: Die Karte steht immer an derselben Stelle, eine Einladung gibt es nicht", () => {
+    for (const s of RUNDGANG_WEBSITE) expect("seite" in s, s.id).toBe(false);
+    const rundgang = lesen("components/start/Rundgang.tsx");
+    expect(rundgang).not.toContain("seite={s.seite}");
+    expect(rundgang).not.toMatch(/rundgang-einladung|Nein danke/);
   });
 
   it("Kopf, Handy-Menü und Fuß verlinken den Rundgang als einfachen Link", () => {
@@ -131,10 +134,15 @@ describe("Rundgang auf der Website", () => {
     expect(links(false)).toContain(PILOT_ZIEL);
   });
 
-  it("die Texte beschreiben das Beispiel auf dem Handybild so, wie es dort steht", () => {
-    const karte = lesen("components/start/PatientenKarte.tsx");
-    for (const wort of ["Hautarztpraxis", "Hautkrebs-Screening", "Auflichtmikroskopie", "35 €", "Kassenleistung", "Selbstzahlerleistung"]) expect(karte).toContain(wort);
-    expect(RUNDGANG_WEBSITE[0].text.join(" ")).toContain("Hautkrebs-Screening als Kassenleistung für 0 €");
+  it("die erste Station beschreibt das Beispielblatt so, wie es dort steht", () => {
+    const b = beispielBlatt("haut");
+    const blatt = JSON.stringify(b);
+    expect(b.praxis).toMatch(/Hautarztpraxis/);
+    for (const wort of ["Hautkrebs-Screening", "Auflichtmikroskopie", "35 €", "Kassenleistung", "Selbstzahlerleistung"]) expect(blatt, wort).toContain(wort);
+    const text = RUNDGANG_WEBSITE[0].text.join(" ");
+    expect(text).toContain("Hautkrebs-Screening als Kassenleistung für 0 €");
+    expect(text).toContain("Hautarztpraxis");
+    expect(lesen("app/page.tsx")).toMatch(/<Beispielblatt fach=\{BEISPIEL_FACH\} max=\{2\} \/>/);
   });
 });
 

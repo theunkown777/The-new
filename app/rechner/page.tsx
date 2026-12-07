@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JournalRahmen } from "@/components/start/JournalKopf";
 import { RECHNER } from "@/components/rechner/RechnerSeite";
+import { ZeitRechner } from "@/components/ZeitRechner";
 
 export const metadata: Metadata = {
   title: "Rechner: Zuzahlung, Zahnersatz, GOÄ – Sorrida",
@@ -27,6 +28,14 @@ export default function RechnerUebersicht() {
             </li>
           ))}
         </ul>
+
+        {/* Zeitrechner für Praxen: stand bis zum Umbau „Das Blatt“ auf der Startseite (Spezifikation 7.3). */}
+        <section id="zeit" className="d-teil mt-16 scroll-mt-6 !pb-0" aria-labelledby="zeit-titel">
+          <h2 id="zeit-titel" className="d-t2 mb-4">
+            Für Praxen: Zeit für Rückfragen schätzen
+          </h2>
+          <ZeitRechner />
+        </section>
       </main>
     </JournalRahmen>
   );

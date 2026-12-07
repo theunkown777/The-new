@@ -1,17 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RundgangKarte, fokusZurueck, useRundgangPlatz } from "@/components/RundgangKarte";
+import { RundgangKarte, fokusZurueck } from "@/components/RundgangKarte";
 import { RUNDGANG_ANKER, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_ZU, rundgangWebsite } from "@/lib/rundgang";
 
-// Rundgang auf der Startseite (lib/rundgang.ts, RUNDGANG_WEBSITE).
-// Beim ersten Betreten lädt eine kleine Einladung ein; sie ist nicht modal und sofort schließbar. Am Handy steht sie als
-// letzte Zeile im Auftakt; am PC schwebt sie unten rechts und nur, solange der Auftakt im Bild ist.
-// Gespeichert wird nur, wenn jemand „Nein danke“ wählt oder den Rundgang beendet: „sorrida-rundgang“ = „zu“ im
-// Sitzungsspeicher dieses Tabs (app/datenschutz, Abschnitt 3; lib/browserSpeicher.test.ts). Ohne diesen Klick nichts.
-// Starten lässt er sich jederzeit über „/#rundgang“ (Kopf, Handy-Menü, Fuß).
+// Rundgang auf der Startseite (lib/rundgang.ts, RUNDGANG_WEBSITE): fünf Stationen, eine Karte, immer an derselben Stelle.
+// Es gibt keine Einladung und nichts, das von selbst erscheint. Start nur über „/#rundgang“ (Links „Rundgang“ in Kopf,
+// Handy-Menü und Fuß). Gespeichert wird nur beim Beenden: „sorrida-rundgang“ = „zu“ im Sitzungsspeicher dieses Tabs
+// (app/datenschutz, Abschnitt 3; lib/browserSpeicher.test.ts). Ohne diesen Klick nichts.
 
-type Modus = "aus" | "einladung" | "lauf";
+type Modus = "aus" | "lauf";
 
 const ZIEL = "rundgang-ziel";
 const ZIEL_VOLL = "rundgang-ziel-voll";
@@ -39,8 +37,8 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
   // Anker „#rundgang“ aus der Adresse entfernen, damit ein weiterer Klick auf den Link wieder wirkt.
   const ankerWeg = () => window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
 
-  // Beim Laden: „/#rundgang“ startet sofort. Sonst die Einladung, außer sie wurde in diesem Tab abgelehnt.
-  // Nur einmal je Seitenaufruf (auch wenn React den Effekt im Entwicklungsmodus doppelt ausführt).
+  // Beim Laden: „/#rundgang“ startet sofort. Nur einmal je Seitenaufruf (auch wenn React den Effekt im
+  // Entwicklungsmodus doppelt ausführt).
   const geladen = useRef(false);
   useEffect(() => {
     if (geladen.current) return;
@@ -48,15 +46,7 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
     if (window.location.hash === `#${RUNDGANG_ANKER}`) {
       ankerWeg();
       starten(null);
-      return;
     }
-    let abgelehnt = false;
-    try {
-      abgelehnt = window.sessionStorage.getItem(RUNDGANG_SCHLUESSEL) === RUNDGANG_ZU;
-    } catch {
-      // Speicher gesperrt: Die Einladung erscheint, gespeichert wird nichts.
-    }
-    if (!abgelehnt) setModus("einladung");
   }, [starten]);
 
   // Links „Rundgang“ auf dieser Seite starten ohne Neuladen.
@@ -118,36 +108,18 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
     };
   }, [modus, nr, stationen]);
 
-  // Ausdrücklicher Wunsch „nicht mehr anbieten“: nur dann wird gespeichert.
-  const merkenZu = () => {
+  // Beendet: nur dann wird gespeichert.
+  const beenden = () => {
     try {
       window.sessionStorage.setItem(RUNDGANG_SCHLUESSEL, RUNDGANG_ZU);
     } catch {
-      // Ohne Speicher kommt die Einladung beim nächsten Laden wieder.
+      // Speicher gesperrt: Es wird nichts gespeichert.
     }
-  };
-
-  const beenden = () => {
-    merkenZu();
     setModus("aus");
     fokusZurueck(ausloeser.current, letzterBereich.current);
     ausloeser.current = null;
   };
 
-  if (modus === "einladung") {
-    return (
-      <Einladung
-        anzahl={stationen.length}
-        onStart={() => starten(null)}
-        onNein={() => {
-          merkenZu();
-          setModus("aus");
-          // Der Fokus bleibt beim Auftakt, wo die Einladung stand.
-          fokusZurueck(null, document.getElementById("auftakt"));
-        }}
-      />
-    );
-  }
   if (modus !== "lauf") return null;
   const s = stationen[nr - 1];
   return (
@@ -160,93 +132,10 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
       text={s.text}
       punkte={s.punkte}
       links={s.links}
-      seite={s.seite}
+      seite="rechts"
       onZurueck={() => setNr((n) => Math.max(1, n - 1))}
       onWeiter={() => setNr((n) => Math.min(stationen.length, n + 1))}
       onEnde={beenden}
     />
-  );
-}
-
-/**
- * Ab dieser Breite (Tailwind „lg“) stehen Text und Handybild im Auftakt nebeneinander und die Einladung schwebt unten
- * rechts. Darunter, an Handy und Tablet, steht sie im Auftakt.
- */
-const SCHWEBT_AB = "(min-width: 1024px)";
-
-/**
- * Einladung beim ersten Betreten: klein, nicht modal. Sie nimmt den Fokus nicht an sich.
- * An Handy und Tablet steht sie fest als letzte Zeile im Auftakt und verdeckt nichts. Am PC schwebt sie rechts unten
- * über dem Handybild, aber nur, solange der Auftakt bis ins untere Drittel des Fensters reicht; danach blendet sie aus und gibt
- * den Platz unten wieder frei (app/globals.css, .rundgang-einladung). Der Rundgang bleibt über Kopf, Menü und
- * Fuß erreichbar.
- */
-function Einladung({ anzahl, onStart, onNein }: { anzahl: number; onStart: () => void; onNein: () => void }) {
-  const karte = useRef<HTMLElement>(null);
-  // null: Breite noch nicht gelesen; bis dahin bleibt die Einladung unsichtbar.
-  const [schwebt, setSchwebt] = useState<boolean | null>(null);
-  const [auftaktImBild, setAuftaktImBild] = useState(false);
-  // Liegt der Tastaturfokus in der Einladung, bleibt sie stehen, auch wenn der Auftakt aus dem Bild läuft.
-  const [fokusDrin, setFokusDrin] = useState(false);
-  useEffect(() => {
-    const breite = window.matchMedia(SCHWEBT_AB);
-    const lesen = () => setSchwebt(breite.matches);
-    lesen();
-    breite.addEventListener("change", lesen);
-    return () => breite.removeEventListener("change", lesen);
-  }, []);
-  useEffect(() => {
-    const auftakt = document.getElementById("auftakt");
-    if (!auftakt || typeof IntersectionObserver === "undefined") {
-      setAuftaktImBild(true);
-      return;
-    }
-    // Im Bild heißt: Der Auftakt reicht noch ins untere Drittel des Fensters. So liegt die Einladung nur über dem
-    // Auftakt, nie über dem Inhalt des nächsten Abschnitts. In einem sehr hohen Fenster endet der Auftakt schon am
-    // Seitenanfang weiter oben; dort zählt, ob er überhaupt zu sehen ist.
-    const ende = auftakt.getBoundingClientRect().bottom + window.scrollY;
-    const rand = ende > window.innerHeight * 0.7 ? "-70% 0px 0px 0px" : "0px";
-    const io = new IntersectionObserver((meldungen) => setAuftaktImBild(meldungen[meldungen.length - 1].isIntersecting), { rootMargin: rand });
-    io.observe(auftakt);
-    return () => io.disconnect();
-  }, []);
-  const da = schwebt === null ? false : schwebt ? auftaktImBild || fokusDrin : true;
-  // Platz am unteren Rand nur, solange die Einladung dort wirklich steht.
-  useRundgangPlatz(karte, schwebt === true && da);
-  return (
-    <section
-      ref={karte}
-      aria-labelledby="rundgang-einladung-titel"
-      className="rundgang-karte rundgang-einladung mt-8 border-t border-linie pb-4 pt-5 text-tinte lg:fixed lg:bottom-6 lg:right-6 lg:z-40 lg:mt-0 lg:w-[24rem] lg:rounded-[10px] lg:border lg:border-linie-stark lg:bg-papier lg:px-5 lg:pb-4 lg:pt-3 lg:shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)]"
-      data-da={da ? "" : undefined}
-      data-testid="rundgang-einladung"
-      onFocus={() => setFokusDrin(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFokusDrin(false)}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          onNein();
-        }
-      }}
-    >
-      <h2 id="rundgang-einladung-titel" className="text-[15px] leading-snug text-tinte">
-        <span className="font-semibold">Neu hier?</span> Rundgang durch Sorrida in {anzahl} Stationen.
-      </h2>
-      {/* Im Auftakt neben dem Hauptknopf zurückhaltend (Linie und Textknopf, 44 px Tippfläche), schwebend wie gewohnt. */}
-      <div className={`flex flex-wrap items-center ${schwebt ? "mt-2.5 gap-2" : "mt-3 gap-x-5 gap-y-1"}`}>
-        <button type="button" onClick={onStart} className={schwebt ? "j-knopf j-knopf-voll !min-h-[40px] !px-4 text-sm" : "j-knopf j-knopf-linie !min-h-[44px] !px-4"} data-testid="rundgang-einladung-start">
-          Rundgang starten
-        </button>
-        <button
-          type="button"
-          onClick={onNein}
-          className={schwebt ? "j-knopf j-knopf-linie !min-h-[40px] !px-4 text-sm" : "j-link inline-flex min-h-[44px] items-center px-1 text-[15px] font-semibold text-tinte-2"}
-          data-testid="rundgang-einladung-nein"
-        >
-          Nein danke
-        </button>
-      </div>
-    </section>
   );
 }

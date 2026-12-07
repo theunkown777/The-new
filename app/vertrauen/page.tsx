@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JournalRahmen } from "@/components/start/JournalKopf";
+import { Grundsaetze } from "@/components/Grundsaetze";
 import { DIENSTE } from "@/lib/dienstleister";
 import { LOESCHFRISTEN, NICHT_AUTOMATISCH } from "@/lib/loeschfristen";
 import { KI_ERSETZT, KI_GEHT, KI_HINWEISE, NOCH_NICHT, ORT, SCHUTZ, VERTRAUEN_STAND } from "@/lib/vertrauen";
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 // Keine Siegel, keine Zusagen.
 export default function VertrauenPage() {
   const abschnitte: [string, string][] = [
+    ["grundsaetze", "Fünf Grundsätze"],
     ["ort", "Wo die Daten liegen"],
     ["dienstleister", "Dienstleister"],
     ["ki", "KI"],
@@ -41,6 +43,15 @@ export default function VertrauenPage() {
             </a>
           ))}
         </nav>
+
+        {/* Die Grundsätze standen bis zum Umbau „Das Blatt“ auf der Startseite (Spezifikation 7.6). */}
+        <section id="grundsaetze" className="mt-14 scroll-mt-6" aria-labelledby="grundsaetze-titel">
+          <h2 id="grundsaetze-titel" className="j-titel text-[2rem] text-tinte">Fünf Grundsätze, nach denen Sorrida arbeitet</h2>
+          <p className="mt-2 max-w-xl text-[15px] text-tinte-2">An diese Regeln hält sich jede Ansicht, in der Praxis und beim Patienten.</p>
+          <div className="mt-6">
+            <Grundsaetze />
+          </div>
+        </section>
 
         <section id="ort" className="mt-14 scroll-mt-6" data-testid="vertrauen-ort">
           <h2 className="j-titel text-[2rem] text-tinte">Wo die Daten liegen</h2>

@@ -5,21 +5,18 @@ import { authOptions } from "@/lib/auth";
 import { SPECIALTIES } from "@/lib/specialties";
 import { FachWahl, type FachKachel } from "@/components/FachWahl";
 import { PricingPlans } from "@/components/PricingPlans";
-import { Grundsaetze } from "@/components/Grundsaetze";
-import { PILOT_ALS_PRAXIS, PILOT_KURZ, PILOT_ZIEL, PREIS_AB_START } from "@/lib/pricing";
-import { Entlastung } from "@/components/Entlastung";
-import { ZeitRechner } from "@/components/ZeitRechner";
-import { PraxisFaq } from "@/components/PraxisFaq";
-import { ZweiAnsichten } from "@/components/ZweiAnsichten";
+import { PILOT_KURZ, PILOT_ZIEL, PLANS } from "@/lib/pricing";
 import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
-import { PatientenKarte } from "@/components/start/PatientenKarte";
-import { LaechelnZitat } from "@/components/start/LaechelnZitat";
-import { Laechelbogen } from "@/components/Behandlungsweg";
 import { websiteBasis } from "@/lib/betreiber";
 import { Rundgang } from "@/components/start/Rundgang";
 import { gastzugangOffen } from "@/lib/vorschau";
 import { KERNSATZ_TEXT, KERNSATZ_TITEL } from "@/lib/kernsatz";
+import { Teil } from "@/components/website/Teil";
+import { Beispielblatt } from "@/components/website/Beispielblatt";
+import { Begriffnotiz, Rand, Randnotiz } from "@/components/website/Randnotiz";
+import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
+import { BEISPIEL_FACH } from "@/lib/beispielblatt";
 
 export const metadata: Metadata = {
   title: "Sorrida – damit beide Seiten lächeln",
@@ -49,37 +46,28 @@ const GRUPPEN: { titel: string; kacheln: FachKachel[] }[] = [
   },
 ];
 
-const FUER_PATIENTEN: [string, string, string | null][] = [
-  ["In der eigenen Sprache", "Den Vorschlag gibt es in sieben Sprachen, darunter Türkisch, Arabisch und Ukrainisch. Die Beträge bleiben dieselben.", null],
-  ["Termine ohne Telefon", "Sie übertragen Ihren vorhandenen Kalender. Patienten sehen nur Zeiten, die wirklich frei sind, und buchen selbst.", null],
-  ["Alles in einem Eingang", "Gemeldete Zahlungen, abgeschickte Anamnesebögen und gebuchte Termine stehen für die Praxis gesammelt auf einer Seite.", null],
+/** Teil 2: der Ablauf in vier Schritten, je Schritt die Praxis und der Patient. */
+const ABLAUF: [string, string, string][] = [
+  ["Gespräch", "Sie wählen Befund oder Anlass. Sorrida stellt die Leistungen zusammen, die Kassenleistung zuerst.", "Er bespricht mit Ihnen, was nötig ist."],
+  ["Kosteninformation", "Sie prüfen die Beträge und geben das Blatt mit, gedruckt oder als Link.", "Er liest zu Hause in Ruhe."],
+  ["Entscheidung", "Sie sehen seine Antwort in Sorrida.", "Er wählt und bestätigt mit seinem Namen."],
+  ["Vereinbarung", "Sie drucken die Vereinbarung aus Sorrida.", "Er unterschreibt vor der Behandlung in der Praxis."],
 ];
 
-// Kleine Strichsymbole für "Was Ihre Patienten davon haben"
-const sym = (d: string) => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} />
-  </svg>
-);
-const SYMBOLE: Record<string, React.ReactNode> = {
-  "In der eigenen Sprache": sym("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.500 5.6 12 3Z"),
-  "Termine ohne Telefon": sym("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"),
-  "Alles in einem Eingang": sym("M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"),
-};
-
-const SCHRITTE = [
-  ["Neben Ihrer Praxissoftware", "Sorrida läuft im Browser neben Ihrer Software. Die Anbindung über GDT bzw. VDDS-media ist gebaut und wird im Pilot getestet."],
-  ["Befund oder Anlass wählen", "Sorrida zeigt die Kassenleistung zuerst und daneben die Leistungen aus Ihrer Preisliste mit dem Eigenanteil."],
-  ["Patient entscheidet zu Hause", "Per QR-Code oder SMS. Die Antwort geht direkt an die Praxis."],
-  ["Das Team erledigt den Rest", "Vereinbarungen, Anträge, Fristen und Termine stehen fertig auf der To-do-Liste."],
+/** „Auf dieser Seite“ in der Randspalte des Auftakts, nummeriert wie die Teile. */
+const INHALT: [string, string][] = [
+  ["#blatt", "So sieht es Ihr Patient"],
+  ["#ablauf", "So läuft es"],
+  ["#fach", "Ihr Fach"],
+  ["#preise", "Preis"],
+  ["#start", "So beginnen Sie"],
 ];
 
+// Startseite „Das Blatt“ (Spezifikation 4): sechs Teile. Was ist es? Wie sieht es aus? Wie läuft es? Gibt es das für
+// mein Fach? Was kostet es? Wie fange ich an? Alles linksbündig in Textspalte und Randspalte, Bordeaux als einziger Akzent.
 export default async function Start() {
   const session = await getServerSession(authOptions);
-  const rahmen = "mx-auto max-w-[78rem] px-5 sm:px-8";
-  // Abschnitt mit Haarlinie: Die Linie steht innerhalb des Seitenrands und beginnt deshalb genau an der Textkante.
-  const mitLinie = "border-t border-linie py-24 sm:py-36";
-  // Gastzugang (/demo) für Besucher offen? Sonst führen die Demo-Links zur Vorschau bzw. zum Pilotprogramm.
+  // Gastzugang (/demo) für Besucher offen? Sonst führen die Demo-Links zur Vorschau bzw. zur Pilot-Anfrage.
   const gast = gastzugangOffen();
 
   return (
@@ -109,196 +97,140 @@ export default async function Start() {
       <JournalKopf angemeldet={!!session} gastzugang={gast} />
 
       <main id="inhalt">
-        {session && (
-          <p className={`${rahmen} pt-6 text-[15px] text-tinte-2`}>
-            Angemeldet: <b className="font-semibold text-tinte">{session.user.practiceName}</b> ·{" "}
-            <Link href="/dashboard" className="j-link font-semibold text-brand-700">zurück zur Übersicht</Link>
-          </p>
-        )}
+        <div className="d-rahmen">
+          {session && (
+            <p className="d-k pt-6 text-tinte-2">
+              Angemeldet: <b className="font-semibold text-tinte">{session.user.practiceName}</b> ·{" "}
+              <Link href="/dashboard" className="j-link font-semibold text-brand-700">zurück zur Übersicht</Link>
+            </p>
+          )}
 
-        {/* Auftakt: Aussage links, die echte Patientenansicht rechts */}
-        <section id="auftakt" className={`${rahmen} grid scroll-mt-6 items-center gap-16 pb-24 pt-16 sm:pt-24 lg:grid-cols-12 lg:gap-8 lg:pb-32`} data-testid="auftakt">
-          <div className="lg:col-span-7">
-            {/* Anker „rundgang“: Ohne JavaScript führt „/#rundgang“ hierher, zum Anfang der Seite. */}
-            <div id="rundgang" className="j-auftakt">
-              <p className="flex items-center gap-3 text-[15px] text-tinte-2">
-                <Laechelbogen className="h-2 w-10 text-brand-700" />
-                Für Praxen jeder Fachrichtung
-              </p>
-              <h1 className="j-schau mt-7 text-[clamp(3.2rem,7.4vw,6.6rem)]">
+          {/* Teil 0: Auftakt. Anker „rundgang“: Ohne JavaScript führt „/#rundgang“ hierher, zum Anfang der Seite. */}
+          <section id="auftakt" className="d-satz scroll-mt-6 pb-16 pt-16 lg:pt-24" data-testid="auftakt">
+            <div id="rundgang" className="d-text d-auftakt">
+              <h1 className="d-t1">
                 Was die Kasse zahlt. Was nicht. <em>Schriftlich vorab.</em>
               </h1>
-              <p className="j-text mt-8 max-w-xl text-[19px] leading-relaxed">
-                {KERNSATZ_TEXT}
-              </p>
-              <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-                <Link href={gast ? "/demo" : "/vorschau"} className="j-knopf j-knopf-voll">
-                  {gast ? "Demo-Praxis öffnen" : "Vorschau ansehen"} <span className="j-pfeil" aria-hidden="true">→</span>
+              <p className="d-t3 mt-6">{KERNSATZ_TEXT}</p>
+              <p className="d-g mt-4 text-tinte">Sorrida ist ein Programm im Browser für Arzt-, Zahnarzt- und Therapiepraxen.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <Link href="/vorschau" className="j-knopf j-knopf-voll">
+                  Vorschau ansehen
                 </Link>
-                <a href="#fach" className="ziel j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-tinte">
-                  Ihr Fach wählen
-                </a>
-                <Link href={PILOT_ZIEL} className="ziel j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-tinte" data-testid="pilot-link-start">
+                <Link href={PILOT_ZIEL} className="j-link d-k inline-flex min-h-[44px] items-center font-semibold text-brand-700" data-testid="pilot-link-start">
                   Pilotplatz anfragen
                 </Link>
               </div>
-              <p className="mt-8 text-[15px] text-tinte-2">{PILOT_KURZ} · keine Zähler</p>
+              <p className="d-f mt-4">Die Vorschau braucht keine Anmeldung. {PILOT_KURZ}.</p>
             </div>
-            {/* Rundgang in 8 Stationen (components/start/Rundgang.tsx): Die Einladung steht an Handy und Tablet hier als letzte
-                Zeile des Auftakts, am PC schwebt sie unten rechts, solange der Auftakt im Bild ist. Start jederzeit über /#rundgang.
-                Nach der Hauptüberschrift, damit Überschriften und Tab-Reihenfolge stimmen (h1 vor den h2 der Karte). Außerhalb
-                von .j-auftakt, weil dessen Kinder beim Laden bewegt werden und die Karte fest am Fenster steht. */}
+            {/* Rundgang in fünf Stationen (components/start/Rundgang.tsx): nur die Karte, gestartet über „Rundgang“ in Kopf,
+                Menü oder Fuß. Nach der Hauptüberschrift, damit Überschriften und Tab-Reihenfolge stimmen. Außerhalb von
+                .d-auftakt: Dessen Einblenden bildet eine eigene Ebene, die feste Karte läge sonst unter späteren Teilen. */}
             <Rundgang gastzugang={gast} />
-          </div>
-          <div className="relative lg:col-span-4 lg:col-start-9" data-testid="seite-patient">
-            <p className="font-hand absolute -top-12 left-2 z-10 -rotate-3 text-[1.7rem] leading-none text-brand-700 sm:-left-8" aria-hidden="true">
-              So sieht es Ihr Patient ↓
-            </p>
-            <div className="j-blatt-ein">
-              <PatientenKarte />
-            </div>
-          </div>
-        </section>
-
-        {/* Fachauswahl als Register */}
-        <section id="fach" className="scroll-mt-6 border-t border-linie bg-[#F8F5F1]">
-          <div className={`${rahmen} py-24 sm:py-32`}>
-            <div className="grid gap-6 lg:grid-cols-12">
-              <h2 className="j-schau text-[clamp(2.6rem,5.5vw,4.6rem)] lg:col-span-7">
-                Welche Praxis <em>haben Sie?</em>
-              </h2>
-              <p className="j-text self-end lg:col-span-4 lg:col-start-9">
-                Wählen Sie Ihr Fach: Sie sehen Sorrida dann mit den Leistungen, Regeln und dem Pilotprogramm Ihres Fachs.
-              </p>
-            </div>
-            <div className="mt-14">
-              <FachWahl gruppen={GRUPPEN} />
-            </div>
-            <div className="mt-16 grid gap-4 md:grid-cols-3" data-testid="zugaenge">
-              <Link href={gast ? "/demo" : PILOT_ZIEL} className="j-kachel group block rounded-[6px] bg-[#F3E4DF] p-7" data-testid="zugang-praxis">
-                <span className="j-marke text-brand-700">Für Praxen</span>
-                <span className="j-titel mt-3 flex items-center gap-2 text-[1.7rem] text-tinte group-hover:text-brand-700">
-                  {gast ? "Demo-Praxis ansehen" : "Pilotplatz anfragen"} <span className="j-pfeil" aria-hidden="true">→</span>
-                </span>
-                <span className="j-text mt-2 block text-[15px]">
-                  {gast
-                    ? "Das ganze System mit Beispieldaten einer typischen Praxis Ihres Fachs. Von dort öffnen Sie auch die Patientenansicht."
-                    : "Die Demo-Praxis ist zurzeit nur für Pilotpraxen und Partner geöffnet. Fragen Sie hier einen Pilotplatz an."}
-                </span>
-              </Link>
-              <div className="rounded-[6px] bg-[#E4EDE2] p-7" data-testid="hinweis-patienten">
-                <span className="j-marke text-salbei-700">Für Patienten</span>
-                <span className="j-titel mt-3 block text-[1.7rem] text-tinte">Kein eigener Zugang nötig</span>
-                <span className="j-text mt-2 block text-[15px]">Patienten bekommen ihren persönlichen Link von ihrer Praxis, per SMS oder QR-Code. Ohne Konto, ohne Passwort.</span>
-              </div>
-              <Link href="/vorschau" className="j-kachel group block rounded-[6px] bg-papier-2 p-7" data-testid="vorschau-link">
-                <span className="j-marke">Ohne Praxiswahl</span>
-                <span className="j-titel mt-3 flex items-center gap-2 text-[1.7rem] text-tinte group-hover:text-brand-700">
-                  Vorschau ansehen <span className="j-pfeil" aria-hidden="true">→</span>
-                </span>
-                <span className="j-text mt-2 block text-[15px]">Alle Bereiche von Sorrida auf einen Blick, ohne ein Fach festzulegen.</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        <div className={`${rahmen} py-24 sm:py-36`}>
-          <ZweiAnsichten />
-        </div>
-
-        {/* Ablauf und Nutzen für Patienten: direkt nach „Ein Weg, zwei Seiten“, in der Reihenfolge des Rundgangs (lib/rundgang.ts) */}
-        <section id="ablauf" className={`${rahmen} scroll-mt-6`}>
-          <div className={mitLinie}>
-            <h2 className="j-schau max-w-3xl text-[clamp(2.4rem,4.6vw,3.8rem)]">
-              So läuft es <em>in jeder Praxis.</em>
-            </h2>
-            <ol className="j-staffel mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-              {SCHRITTE.map(([t, d], i) => (
-                <li key={t} className="j-ein border-t border-tinte pt-6">
-                  {/* Handy: Ziffer neben dem Titel wie im Wegband. Ab sm steht sie darüber. */}
-                  <div className="flex items-baseline gap-3 sm:block">
-                    <span className="j-ziffer text-3xl sm:text-[2.8rem]">{i + 1}</span>
-                    <h3 className="j-titel text-[1.7rem] text-tinte sm:mt-4">{t}</h3>
-                  </div>
-                  <p className="j-text mt-2 text-[15px]">{d}</p>
-                </li>
-              ))}
-            </ol>
-
-            <div id="fuer-patienten" className="mt-24 scroll-mt-6" data-testid="fuer-patienten">
-              <h3 className="j-titel text-[2.2rem] text-tinte">
-                Was Ihre Patienten <em className="text-brand-700">davon haben</em>
-              </h3>
-              {/* Kästen auf Papier mit Haarlinie, Zeichen in Bordeaux wie bei den Fachkacheln. Salbei bleibt Kasse und Erledigtem vorbehalten.
-                  Ab Tablet-Breite (drei in einer Reihe) haben die Titel Platz für zwei Zeilen, damit die Texte auf einer Höhe beginnen. */}
-              <ul className="j-staffel mt-10 grid gap-4 md:grid-cols-3">
-                {FUER_PATIENTEN.map(([t, d, href]) => (
-                  <li key={t} className="j-ein rounded-[6px] border border-linie p-6">
-                    <span aria-hidden="true" className="mb-4 grid h-10 w-10 place-items-center rounded-full bg-[#F3E4DF] text-brand-700">{SYMBOLE[t]}</span>
-                    <h4 className="j-titel text-[1.7rem] text-tinte md:min-h-[2.1em]">{t}</h4>
-                    <p className="j-text mt-2 text-[15px]">{d}</p>
-                    {href && (
-                      <Link href={href} className="j-link mt-3 inline-block text-[15px] font-semibold text-brand-700">
-                        Mehr dazu
-                      </Link>
-                    )}
+            <nav className="d-rand mt-12 lg:mt-0" aria-label="Auf dieser Seite">
+              <p className="d-k font-semibold">Auf dieser Seite</p>
+              <ol className="mt-2 border-t border-linie">
+                {INHALT.map(([href, text], i) => (
+                  <li key={href} className="border-b border-linie">
+                    <a href={href} className="d-k flex min-h-[44px] items-baseline py-2">
+                      <span className="d-nr">{i + 1}</span>
+                      <span className="j-link">{text}</span>
+                    </a>
                   </li>
                 ))}
-              </ul>
+              </ol>
+            </nav>
+          </section>
+
+          {/* Teil 1: das Blatt. Was der Patient bekommt, mit Randnotizen. */}
+          <Teil id="blatt" nr={1} titel="So sieht es Ihr Patient">
+            <p className="d-g d-text">Nach dem Gespräch bekommt Ihr Patient eine Kosteninformation wie diese. Was die Kasse zahlt, steht oben.</p>
+            <Beispielblatt fach={BEISPIEL_FACH} max={2} />
+            <p className="d-k d-text mt-6">
+              So sieht jede Kosteninformation aus, die Ihre Praxis mit Sorrida erstellt.{" "}
+              <a href="#fach" className="j-link font-semibold text-brand-700">
+                Dasselbe für Ihr Fach ansehen →
+              </a>
+            </p>
+          </Teil>
+
+          {/* Teil 2: der Ablauf als Tabelle, Praxis und Patient nebeneinander. */}
+          <Teil id="ablauf" nr={2} titel="So läuft es">
+            <div className="d-text">
+              <p className="d-g">Sorrida läuft im Browser neben Ihrer Praxissoftware. Sie stellen nichts um.</p>
+              <table className="d-tabelle mt-6">
+                <caption className="sr-only">Ablauf in vier Schritten</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Schritt</th>
+                    <th scope="col">In der Praxis</th>
+                    <th scope="col">Beim Patienten</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ABLAUF.map(([schritt, praxis, patient], i) => (
+                    <tr key={schritt}>
+                      <td className="whitespace-nowrap">
+                        <span className="d-nr">{i + 1}</span>
+                        <span className="font-semibold">{schritt}</span>
+                      </td>
+                      <td data-kopf="In der Praxis">{praxis}</td>
+                      <td data-kopf="Beim Patienten">{patient}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="d-f mt-6">Termine und Rechnungen sind Zusatzmodule. Im Pilot sind sie aus.</p>
+              <p className="d-k mt-4">
+                <Link href="/vertrauen#grundsaetze" className="j-link font-semibold text-brand-700">
+                  Fünf Grundsätze, nach denen Sorrida arbeitet →
+                </Link>
+              </p>
             </div>
-          </div>
-        </section>
+            <Rand>
+              <Randnotiz leitwort="Praxissoftware.">
+                Ab dem Paket „{PLANS[1].name}“ kann Ihre Praxissoftware Sorrida direkt öffnen: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media.
+              </Randnotiz>
+              <Begriffnotiz wort="gdt" />
+              <Begriffnotiz wort="vdds" />
+            </Rand>
+          </Teil>
 
-        <div className={rahmen}>
-          <div className={mitLinie}>
-            <Grundsaetze />
-          </div>
-        </div>
+          {/* Teil 3: das Fach. Register aller Fächer, darunter drei Wege ohne Fachwahl. */}
+          <Teil id="fach" nr={3} titel="Ihr Fach">
+            <p className="d-g d-text">Jedes Fach hat eigene Anlässe und Regeln. Wählen Sie Ihres. Sie sehen dann Beispiele aus Ihrem Fach.</p>
+            <div className="d-breit mt-6">
+              <FachWahl gruppen={GRUPPEN} />
+            </div>
+            <div className="d-text d-k mt-12 space-y-4" data-testid="zugaenge">
+              <p data-testid="vorschau-link">
+                Ohne Fachwahl:{" "}
+                <Link href="/vorschau" className="j-link font-semibold text-brand-700">
+                  Vorschau ansehen
+                </Link>
+                . Sie zeigt Praxis und Patient nebeneinander.
+              </p>
+              <p data-testid="zugang-praxis">
+                {gast ? "Mit Beispieldaten selbst ausprobieren: " : "Die Demo-Praxis ist zurzeit für Pilotpraxen geöffnet. "}
+                <Link href={gast ? "/demo" : PILOT_ZIEL} className="j-link font-semibold text-brand-700">
+                  {gast ? "Demo-Praxis öffnen" : "Pilotplatz anfragen"}
+                </Link>
+              </p>
+              <p data-testid="hinweis-patienten">Patienten brauchen kein Konto und keine App. Sie bekommen einen Link von Ihrer Praxis.</p>
+            </div>
+          </Teil>
 
-        {/* Bedeutung des Namens: Praxis und Patient zeichnen gemeinsam das Lächeln aus dem Logo */}
-        <LaechelnZitat rahmen={rahmen} />
-
-        <div className={`${rahmen} py-24 sm:py-36`}>
-          <Entlastung journal />
-        </div>
-
-        <div id="zeit" className={rahmen}>
-          <div className={mitLinie}>
-            <ZeitRechner />
-          </div>
-        </div>
-
-        <div className={rahmen}>
-          <div className={mitLinie}>
+          {/* Teil 4: der Preis, gesetzt wie eine Gebührenordnung. */}
+          <Teil id="preise" nr={4} titel="Preis" testid="preise">
             <PricingPlans />
-          </div>
-        </div>
+          </Teil>
 
-        <div className={rahmen}>
-          <div className={mitLinie}>
-            <PraxisFaq journal alle />
-          </div>
+          {/* Teil 5: So beginnen Sie. Anker „ausprobieren“ für alte Links auf den früheren Schlussaufruf. */}
+          <Teil id="start" nr={5} titel="So beginnen Sie">
+            <div id="ausprobieren" className="d-breit scroll-mt-24" aria-hidden="true" />
+            <SoBeginnenSie />
+          </Teil>
         </div>
-
-        {/* Schlussaufruf: Überschrift, Text und Knöpfe blenden nacheinander ein, am PC mit 80 ms Abstand. */}
-        <section id="ausprobieren" className="auf-dunkel bg-tinte text-[#F5F2EE]">
-          <div className={`${rahmen} grid items-end gap-10 py-24 sm:py-32 lg:grid-cols-12`}>
-            <div className="lg:col-span-8">
-              <h2 className="j-ein j-schau text-[clamp(2.8rem,6vw,5.4rem)] text-[#F5F2EE]">
-                {PILOT_ALS_PRAXIS}. <em className="!text-brand-200">Alles enthalten.</em>
-              </h2>
-              <p className="j-ein mt-6 text-[19px] text-[#F5F2EE]/75 lg:[--verzug:80ms]">Im Pilotprogramm übernehmen wir die Einrichtung mit Ihnen. {PREIS_AB_START}</p>
-            </div>
-            <div className="j-ein flex flex-wrap gap-4 lg:col-span-4 lg:justify-end lg:[--verzug:160ms]">
-              <Link href={PILOT_ZIEL} className="j-knopf j-knopf-hell">
-                Pilotplatz anfragen
-              </Link>
-              <Link href={gast ? "/demo" : "/vorschau"} className="j-knopf border border-[#F5F2EE]/40 text-[#F5F2EE] hover:border-[#F5F2EE]">
-                {gast ? "Demo öffnen" : "Vorschau ansehen"}
-              </Link>
-            </div>
-          </div>
-        </section>
       </main>
 
       <JournalFuss gastzugang={gast} />

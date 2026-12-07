@@ -1,6 +1,6 @@
 // Die Datenschutzerklärung (app/datenschutz/page.tsx, Abschnitt 3) nennt jeden Zugriff auf den Speicher des Browsers
 // und sagt, dass die öffentliche Website nur einen Eintrag speichert: „sorrida-rundgang“ = „zu“, und nur nach einem Klick
-// auf „Nein danke“ oder „Rundgang beenden“. § 25 TDDDG erfasst auch das Lesen.
+// auf „Rundgang beenden“. § 25 TDDDG erfasst auch das Lesen.
 // Dieser Test hält fest, welche Dateien den Speicher anfassen. Kommt eine dazu, schlägt er fehl:
 // Dann gehört der Zugriff in die Erklärung oder aus dem Code.
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ const ERLAUBT: Record<string, string> = {
   "lib/ansicht.ts": "dunkle Ansicht (angemeldete Praxen)",
   "components/HinweisMerker.tsx": "zugeklappte Erklärtexte (angemeldete Praxen)",
   "components/DemoFuehrung.tsx": "Führung im Gastzugang",
-  "components/start/Rundgang.tsx": "Rundgang der Startseite: nur nach „Nein danke“ oder „Rundgang beenden“, Wert „zu“",
+  "components/start/Rundgang.tsx": "Rundgang der Startseite: nur nach „Rundgang beenden“, Wert „zu“",
   "components/ProposalEditor.tsx": "angefangener Vorschlag (angemeldete Praxen)",
   "components/SignOutButton.tsx": "löscht den angefangenen Vorschlag beim Abmelden",
   "lib/geraeteSpeicher.ts": "„Meine Praxen auf diesem Gerät“ und „Meine Angaben auf diesem Gerät“ (Patientenseiten, nur nach Klick, Angaben nur verschlüsselt)",

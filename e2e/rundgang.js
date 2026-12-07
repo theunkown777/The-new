@@ -5,12 +5,11 @@
 // Umgebung wie in e2e/gemeinsam.js (BASIS, DB, BILDER). Die Website muss ohne Vorschau-Schloss laufen
 // (VORSCHAU_HOSTS leer), sonst landet der Durchlauf auf „Demnächst“.
 // Geprüft wird:
-//   Website  Einladung erscheint, nichts im Speicher; am Handy steht sie im Auftakt und verdeckt nichts, am Desktop
-//            schwebt sie nur, solange der Auftakt im Bild ist; keine doppelten ids; Start; alle 8 Stationen mit Ziel im Blick;
-//            am Desktop verdeckt die Karte das Kernelement der Station nicht; kein seitlicher Überlauf; Pfeiltasten;
-//            Ende speichert nur „sorrida-rundgang“ = „zu“, Fokus auf dem letzten Abschnitt; Esc mit Fokus in der
-//            Karte und nach einem Klick auf die Seite; „Nein danke“; Start über /#rundgang von einer Unterseite;
-//            Fachseite ohne doppelte ids, jedes Ziel der Inhaltsnavigation genau einmal.
+//   Website  Keine Einladung, ohne Klick nichts im Speicher; keine doppelten ids; Start über den Link „Rundgang“ in
+//            Kopf oder Handy-Menü; alle 5 Stationen mit Ziel im Blick; am Desktop verdeckt die Karte das Kernelement
+//            der Station nicht; kein seitlicher Überlauf; Pfeiltasten; Ende speichert nur „sorrida-rundgang“ = „zu“,
+//            Fokus am Auslöser; Esc mit Fokus in der Karte und nach einem Klick auf die Seite; Start über /#rundgang
+//            von einer Unterseite; Fachseite ohne doppelte ids, jedes Ziel der Inhaltsnavigation genau einmal.
 //   App      Gastzugang: Führung verschiebt beim Laden nichts (Platzhalter gleich hoch); Rundgang per Tastatur, Esc
 //            auf Station 1 gibt den Fokus an den Link zurück; 10 Stationen; Esc nach Klick auf die Seite, ohne Suche;
 //            Kürzel-Dialog; Führung ausblenden (blitzt beim Laden nicht auf) und wieder einblenden; Hinweis auf der
@@ -18,25 +17,20 @@
 const { L, D, sql, alleModule, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
 
 const WEBSITE = [
-  ['auftakt', 'So sieht es Ihr Patient'],
-  ['fach', 'Für Ihr Fach'],
-  ['ansichten', 'Ein Weg, zwei Seiten'],
-  ['ablauf', 'Was nach dem Gespräch entsteht'],
-  ['fuer-patienten', 'Für Patienten und den Praxisalltag'],
-  ['grundsaetze', 'Fünf Grundsätze'],
-  ['entlastung', 'Was Praxen belastet'],
-  ['preise', 'Preise und Ausprobieren'],
+  ['blatt', 'So sieht es Ihr Patient'],
+  ['ablauf', 'So läuft es'],
+  ['fach', 'Ihr Fach'],
+  ['preise', 'Preis'],
+  ['start', 'So beginnen Sie'],
 ];
-// Kernelemente je Station: Am Desktop darf die Karte sie nicht verdecken (Seite der Karte: lib/rundgang.ts, seite).
+// Kernelemente je Station: Am Desktop darf die Karte (immer unten rechts) sie nicht verdecken. Große Blöcke wie das
+// Blatt oder das Register reichen unter die Karte; geprüft werden darum Überschrift und erste Zeile der Station.
 const KERN = {
-  auftakt: ['[data-testid="seite-patient"]'],
-  fach: ['#fach h2', '[data-testid="fach-kacheln"]'],
-  ansichten: ['#ansichten'],
-  ablauf: ['#ablauf h2', '#ablauf ol > li > *'],
-  'fuer-patienten': ['[data-testid="fuer-patienten"] :is(h3, h4, p)'],
-  grundsaetze: ['#grundsaetze', '[data-testid="grundsaetze"] h3'],
-  entlastung: ['#entlastung'],
-  preise: ['#preise-titel', '[data-testid="preise"] h3', '[data-testid="preise"] .j-zahl'],
+  blatt: ['#blatt h2', '#blatt h2 + p'],
+  ablauf: ['#ablauf h2', '#ablauf table thead'],
+  fach: ['#fach h2', '#fach input[type="search"], #fach input'],
+  preise: ['#preise h2', '[data-testid="preise-pilot"]', '[data-testid="preise"] table thead'],
+  start: ['#start h2'],
 };
 const APP = ['/dashboard', '/eingang', '/patients', '/abschluss/new', '/proposals', '/termine', '/zahlungen', '/analyse', '/settings', '/hilfe-praxis'];
 
@@ -95,37 +89,28 @@ async function website(b, name, opt, ruhig) {
   p.on('pageerror', (e) => fehler.push(String(e.message || e)));
   await p.goto(L + '/', { waitUntil: 'networkidle' });
 
-  const einladung = p.getByTestId('rundgang-einladung');
-  await einladung.waitFor({ timeout: 15000 });
-  pruef(`${name}: Einladung erscheint`, await einladung.isVisible());
-  const einladungText = await einladung.innerText();
-  pruef(`${name}: Einladung nennt 8 Stationen`, /Neu hier\?.*8 Stationen/.test(einladungText), einladungText);
+  // Eine Einladung gibt es nicht mehr. Ohne Klick steht nichts im Speicher.
+  await warte(800);
+  pruef(`${name}: keine Einladung`, (await p.getByTestId('rundgang-einladung').count()) === 0);
   let sp = await speicher(p);
   pruef(`${name}: ohne Klick nichts im Speicher`, Object.keys(sp.s).length === 0 && sp.l === 0, JSON.stringify(sp));
-  pruef(`${name}: Einladung nimmt den Fokus nicht`, !(await fokus(p)).includes('rundgang'));
-  pruef(`${name}: kein seitlicher Überlauf (Einladung)`, (await ueberlauf(p)) <= 0);
+  pruef(`${name}: kein seitlicher Überlauf (Startseite)`, (await ueberlauf(p)) <= 0);
   pruef(`${name}: keine doppelten ids auf der Startseite`, (await doppelteIds(p)).length === 0, (await doppelteIds(p)).join(' '));
-  await p.screenshot({ path: `${D}/web-${name}-0-einladung.png` });
+  await p.screenshot({ path: `${D}/web-${name}-0-start.png` });
 
-  // Am Handy steht die Einladung als Zeile im Auftakt: nicht schwebend, über nichts, ohne Platz am unteren Rand.
-  // Ab 1024 px schwebt sie unten rechts, blendet aus, sobald der Auftakt aus dem Bild ist, und kommt mit ihm wieder.
-  const platz = () => p.evaluate(() => document.documentElement.hasAttribute('data-rundgang'));
-  if (opt.viewport.width < 1024) {
-    const lage = await einladung.evaluate((e) => ({ pos: getComputedStyle(e).position, imAuftakt: !!e.closest('#auftakt') }));
-    pruef(`${name}: Einladung steht im Auftakt, nicht schwebend`, lage.pos === 'static' && lage.imAuftakt && !(await platz()), JSON.stringify(lage));
-    const knoepfe = await einladung.locator('button').evaluateAll((bs) => bs.map((b) => Math.round(b.getBoundingClientRect().height)));
-    pruef(`${name}: Knöpfe der Einladung mindestens 44 px hoch`, knoepfe.length === 2 && knoepfe.every((h) => h >= 44), knoepfe.join(' '));
-  } else {
-    pruef(`${name}: Einladung schwebt und hält unten Platz frei`, (await einladung.evaluate((e) => getComputedStyle(e).position)) === 'fixed' && (await platz()));
-    await p.evaluate(() => document.getElementById('preise').scrollIntoView());
-    const weg = await einladung.waitFor({ state: 'hidden', timeout: 5000 }).then(() => true, () => false);
-    pruef(`${name}: Einladung blendet aus, wenn der Auftakt aus dem Bild ist`, weg && !(await platz()));
-    await p.evaluate(() => window.scrollTo(0, 0));
-    const wieder = await einladung.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
-    pruef(`${name}: Einladung kommt mit dem Auftakt wieder`, wieder);
-  }
-
-  await p.getByTestId('rundgang-einladung-start').click();
+  // Start über den Link in Kopf oder Handy-Menü
+  const breit = opt.viewport.width >= 1024;
+  const starte = async () => {
+    if (breit) {
+      await p.getByTestId('rundgang-link-kopf').click();
+    } else {
+      await p.locator('header details summary').click();
+      // Das Menü wächst kurz aus dem Knopf: erst klicken, wenn es steht.
+      await p.locator('header details nav').evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
+      await p.getByTestId('rundgang-link-menue').click();
+    }
+  };
+  await starte();
   const karte = p.getByTestId('rundgang-karte');
   await karte.waitFor();
   pruef(`${name}: Fokus auf der Überschrift der Karte`, (await fokus(p)) === 'h2#rundgang-titel', await fokus(p));
@@ -135,7 +120,7 @@ async function website(b, name, opt, ruhig) {
     await p.waitForFunction((n) => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === String(n), i + 1);
     await warte(ruhig ? 150 : 1200);
     const stand = await p.getByTestId('rundgang-stand').textContent();
-    pruef(`${name}: Station ${i + 1} von 8`, stand.trim() === `Station ${i + 1} von 8`, stand);
+    pruef(`${name}: Station ${i + 1} von 5`, stand.trim() === `Station ${i + 1} von 5`, stand);
     pruef(`${name}: Titel ${i + 1}`, (await p.getByTestId('rundgang-titel').innerText()).trim() === titel);
     const blick = await zielImBlick(p, anker);
     pruef(`${name}: Ziel ${anker} markiert und im Blick`, blick.ok, blick.grund);
@@ -155,7 +140,7 @@ async function website(b, name, opt, ruhig) {
       await p.keyboard.press('ArrowLeft');
       await p.waitForFunction(() => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === '1');
       pruef(`${name}: Pfeil links geht zurück`, true);
-      const angesagt = await p.waitForFunction(() => (document.querySelector('[data-testid="rundgang-ansage"]')?.textContent || '').includes('Station 1 von 8'), null, { timeout: 3000 }).then(() => true, () => false);
+      const angesagt = await p.waitForFunction(() => (document.querySelector('[data-testid="rundgang-ansage"]')?.textContent || '').includes('Station 1 von 5'), null, { timeout: 3000 }).then(() => true, () => false);
       pruef(`${name}: Ansage nach dem Wechsel`, angesagt);
       await p.keyboard.press('ArrowRight');
       await p.waitForFunction(() => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === '2');
@@ -173,30 +158,23 @@ async function website(b, name, opt, ruhig) {
   pruef(`${name}: Ende speichert nur sorrida-rundgang = zu`, JSON.stringify(sp.s) === '{"sorrida-rundgang":"zu"}' && sp.l === 0, JSON.stringify(sp));
   pruef(`${name}: Markierung entfernt`, (await p.locator('.rundgang-ziel').count()) === 0);
   await warte(100);
-  // Gestartet über die Einladung, also ohne Auslöser: Der Fokus bleibt beim zuletzt gezeigten Abschnitt.
-  pruef(`${name}: Fokus nach dem Ende auf dem letzten Abschnitt`, (await fokus(p)) === 'section#preise', await fokus(p));
+  const fEnde = await fokus(p);
+  pruef(`${name}: Fokus nach dem Ende am Auslöser oder am letzten Abschnitt`, fEnde === (breit ? 'a#rundgang-link-kopf' : 'summary') || fEnde === 'section#start', fEnde);
 
   await p.reload({ waitUntil: 'networkidle' });
   await warte(800);
-  pruef(`${name}: nach dem Ende keine Einladung mehr in diesem Tab`, (await p.getByTestId('rundgang-einladung').count()) === 0);
+  pruef(`${name}: nach dem Neuladen keine Karte`, (await p.getByTestId('rundgang-karte').count()) === 0);
 
   // Wieder aufrufen über den Link in Kopf oder Handy-Menü, dann Esc
-  if (opt.viewport.width >= 1024) {
-    await p.getByTestId('rundgang-link-kopf').click();
-  } else {
-    await p.locator('header details summary').click();
-    // Das Menü wächst kurz aus dem Knopf: erst klicken, wenn es steht.
-    await p.locator('header details nav').evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
-    await p.getByTestId('rundgang-link-menue').click();
-  }
+  await starte();
   await karte.waitFor();
-  pruef(`${name}: Start über den Link „Rundgang“`, (await p.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 8'));
+  pruef(`${name}: Start über den Link „Rundgang“`, (await p.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 5'));
   pruef(`${name}: Adresse ohne #rundgang`, !p.url().includes('#'));
   await p.keyboard.press('Escape');
   await karte.waitFor({ state: 'detached' });
   await warte(100);
   const f = await fokus(p);
-  pruef(`${name}: Esc beendet, Fokus zurück an den Auslöser`, opt.viewport.width >= 1024 ? f === 'a#rundgang-link-kopf' : f === 'summary', f);
+  pruef(`${name}: Esc beendet, Fokus zurück an den Auslöser`, breit ? f === 'a#rundgang-link-kopf' : f === 'summary', f);
 
   // Esc wirkt auch, wenn der Fokus nach einem Klick auf die Seite nicht mehr in der Karte liegt. Start über den Fuß.
   await p.getByTestId('rundgang-link-fuss').click();
@@ -214,25 +192,14 @@ async function website(b, name, opt, ruhig) {
   await ctx.close();
 }
 
-async function websiteNeinUndAnker(b) {
-  const ctx = await b.newContext(HANDY);
-  const p = await ctx.newPage();
-  await p.goto(L + '/', { waitUntil: 'networkidle' });
-  await p.getByTestId('rundgang-einladung').waitFor();
-  await p.keyboard.press('Tab'); // Fokus bleibt auf der Seite, nicht in der Einladung
-  await p.getByTestId('rundgang-einladung-nein').click();
-  await p.getByTestId('rundgang-einladung').waitFor({ state: 'detached' });
-  const sp = await speicher(p);
-  pruef('Nein danke: Einladung weg, nur „zu“ gespeichert', JSON.stringify(sp.s) === '{"sorrida-rundgang":"zu"}' && sp.l === 0, JSON.stringify(sp));
-  await ctx.close();
-
+async function websiteAnker(b) {
   // Start von einer Unterseite: Fußlink „Rundgang“ auf /ratgeber
   const ctx2 = await b.newContext(KONTEXT);
   const p2 = await ctx2.newPage();
   await p2.goto(L + '/ratgeber', { waitUntil: 'networkidle' });
   await p2.getByTestId('rundgang-link-fuss').click();
   await p2.getByTestId('rundgang-karte').waitFor({ timeout: 30000 });
-  pruef('Von /ratgeber über den Fuß: Rundgang startet auf der Startseite', new URL(p2.url()).pathname === '/' && (await p2.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 8'));
+  pruef('Von /ratgeber über den Fuß: Rundgang startet auf der Startseite', new URL(p2.url()).pathname === '/' && (await p2.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 5'));
   pruef('Von /ratgeber: keine Einladung zusätzlich', (await p2.getByTestId('rundgang-einladung').count()) === 0);
   pruef('Von /ratgeber: Adresse ohne #rundgang', !p2.url().includes('#'));
   await p2.screenshot({ path: `${D}/web-start-von-unterseite.png` });
@@ -400,7 +367,7 @@ async function app(b, name, opt) {
 lauf('Rundgang', async (b) => {
   await website(b, 'handy', HANDY, false);
   await website(b, 'desktop', KONTEXT, true);
-  await websiteNeinUndAnker(b);
+  await websiteAnker(b);
   await app(b, 'desktop', KONTEXT);
   await app(b, 'handy', HANDY);
 });

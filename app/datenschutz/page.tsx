@@ -113,10 +113,9 @@ export default function DatenschutzPage() {
           Schritte der Führung erledigt sind. Nichts davon geht an unseren Server.
         </p>
         <p data-testid="datenschutz-rundgang">
-          Auf der Startseite lädt eine Karte zu einem Rundgang durch Sorrida ein. Wählen Sie dort „Nein danke“ oder beenden Sie den
-          Rundgang, merkt sich der Browser das im Sitzungsspeicher, bis Sie den Browser-Tab schließen: ein Eintrag „sorrida-rundgang“ mit dem
-          Wert „zu“. So kommt die Einladung in diesem Tab nicht wieder. Ohne diesen Klick wird nichts gespeichert; die Startseite liest nur
-          diesen einen Eintrag. Er geht nicht an unseren Server. Sonst speichern wir auf der öffentlichen Website nichts im Speicher Ihres
+          Auf der Startseite können Sie einen Rundgang durch Sorrida starten. Beenden Sie den Rundgang, merkt sich der Browser das im
+          Sitzungsspeicher, bis Sie den Browser-Tab schließen: ein Eintrag „sorrida-rundgang“ mit dem Wert „zu“. Ohne diesen Klick wird
+          nichts gespeichert. Der Eintrag geht nicht an unseren Server. Sonst speichern wir auf der öffentlichen Website nichts im Speicher Ihres
           Browsers.
         </p>
         {/* Gleiche Felder wie lib/meinePraxen.ts (eintragSchema); Schutzregel: lib/meinePraxenSchutz.ts.

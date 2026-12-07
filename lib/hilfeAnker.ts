@@ -139,18 +139,21 @@ export type MenueZiel = keyof typeof MENUE_ZIELE;
 export { PM_THEMEN };
 export type PmThema = ThemaId;
 
-/** Abschnitte der Startseite der Website (Attribut id="…"). */
+/**
+ * Abschnitte der Website (Attribut id="…"): die sechs Teile der Startseite und einige Teile von Unterseiten.
+ * Eine Seite mit Platzhalter ([id]) gilt nur, solange man schon auf einer solchen Seite ist (lib/hilfeZeiger.ts).
+ */
 export const WEBSITE_ANKER = {
   auftakt: { seite: "/", name: "Anfang der Startseite" },
-  fach: { seite: "/", name: "Fachauswahl" },
-  ansichten: { seite: "/", name: "Abschnitt „Praxis und Patient“" },
-  grundsaetze: { seite: "/", name: "Grundsätze" },
-  entlastung: { seite: "/", name: "Abschnitt „Entlastung“" },
-  zeitrechner: { seite: "/", name: "Zeitrechner" },
+  blatt: { seite: "/", name: "Beispielblatt" },
   ablauf: { seite: "/", name: "Abschnitt „So läuft es“" },
-  "fuer-patienten": { seite: "/", name: "Abschnitt „Was Ihre Patienten davon haben“" },
+  fach: { seite: "/", name: "Fachauswahl" },
   preise: { seite: "/", name: "Preise" },
-  faq: { seite: "/", name: "Häufige Fragen" },
+  start: { seite: "/", name: "So beginnen Sie" },
+  grundsaetze: { seite: "/vertrauen", name: "Grundsätze" },
+  zeitrechner: { seite: "/rechner", name: "Zeitrechner" },
+  entlastung: { seite: "/fachgebiete/[id]", name: "Abschnitt „Was Praxen belastet“" },
+  faq: { seite: "/hilfe", name: "Häufige Fragen" },
   pilot: { seite: "/hilfe", name: "Pilotprogramm" },
 } as const satisfies Record<string, AnkerInfo>;
 export type WebsiteAnker = keyof typeof WEBSITE_ANKER;

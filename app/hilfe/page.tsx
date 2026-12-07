@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
 import { SupportForm } from "@/components/SupportForm";
 import { PilotProgram } from "@/components/PilotProgram";
+import { PraxisFaq } from "@/components/PraxisFaq";
 import { Zweckbestimmung } from "@/components/Zweckbestimmung";
 import { ZWECK_TITEL } from "@/lib/zweckbestimmung";
 import { FACH_ZAHL } from "@/lib/fachZahl";
@@ -51,6 +52,8 @@ export default async function HilfePage(props: { searchParams: Promise<{ fach?: 
         </div>
         <SupportForm defaultFach={searchParams.fach?.slice(0, 120)} />
       </div>
+      {/* Häufige Fragen (Anker #faq in PraxisFaq): standen bis zum Umbau „Das Blatt“ auf der Startseite. */}
+      <PraxisFaq alle />
       <PilotProgram fach="andere" kurz="Ihre Praxis" />
       <section className="mt-14 max-w-3xl text-[15px] leading-relaxed text-slate-700" aria-labelledby="zweck" data-testid="hilfe-zweck">
         <h2 id="zweck" className="font-display mb-3 text-2xl text-slate-900">{ZWECK_TITEL}</h2>

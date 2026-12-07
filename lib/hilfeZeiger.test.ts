@@ -108,6 +108,14 @@ describe("zeigZiel", () => {
     expect(zeigZiel(eintrag("web-kosten"), { pfad: "/" })?.gleicheSeite).toBe(true);
     expect(zeigZiel(eintrag("web-pilot"), { pfad: "/" })).toMatchObject({ href: "/hilfe", selektor: "#pilot" });
     expect(zeigZiel(eintrag("web-kontakt"), { pfad: "/" })).toBeNull();
+    // Seit dem Umbau „Das Blatt“: Beispielblatt auf der Startseite, Grundsätze, Zeitrechner und Fragen auf Unterseiten.
+    expect(zeigZiel(eintrag("web-patient-sieht"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#blatt", gleicheSeite: true });
+    expect(zeigZiel(eintrag("web-kasse"), { pfad: "/" })).toMatchObject({ href: "/vertrauen", selektor: "#grundsaetze", gleicheSeite: false });
+    expect(zeigZiel(eintrag("web-zeit"), { pfad: "/" })).toMatchObject({ href: "/rechner", selektor: "#zeitrechner" });
+    expect(zeigZiel(eintrag("web-echte-daten"), { pfad: "/" })).toMatchObject({ href: "/hilfe", selektor: "#faq" });
+    // „Was Praxen belastet“ steht auf jeder Fachseite: nur dort zeigen.
+    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/fachgebiete/haut" })).toMatchObject({ href: "/fachgebiete/haut", selektor: "#entlastung", gleicheSeite: true });
+    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/" })).toBeNull();
   });
   it("das Ziel kommt aus dem Eintrag, nicht aus freiem Text", () => {
     for (const e of HILFE_WISSEN) {

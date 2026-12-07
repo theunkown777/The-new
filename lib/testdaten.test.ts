@@ -152,7 +152,7 @@ describe("Texte", () => {
     const ids = WEBSITE_WISSEN.map((e) => e.id);
     expect(ids.indexOf("web-echte-daten")).toBe(ids.indexOf("web-daten") + 1);
     const e = WEBSITE_WISSEN.find((x) => x.id === "web-echte-daten")!;
-    expect(e).toMatchObject({ frage, pfad: "Häufige Fragen", href: "/#faq", anker: "website:faq", stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"] });
+    expect(e).toMatchObject({ frage, pfad: "Häufige Fragen", href: "/hilfe#faq", anker: "website:faq", stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"] });
     expect(e.art).toBe(WEBSITE_WISSEN.find((x) => x.id === "web-daten")!.art);
   });
 
