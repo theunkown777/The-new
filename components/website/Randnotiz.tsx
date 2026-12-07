@@ -28,10 +28,14 @@ export function Begriffnotiz({ wort }: { wort: BegriffSchluessel }) {
   );
 }
 
-/** Hochzahl im Blatt: springt zur Randnotiz mit derselben Ziffer, Vorleser lesen deren Text mit. */
-export function Hochzahl({ nr }: { nr: number }) {
+/**
+ * Hochzahl im Blatt: springt zur Randnotiz mit derselben Ziffer, Vorleser lesen deren Text mit.
+ * `ziel`: id der Notiz, wenn sie nicht „rn-N“ heißt (z. B. Quellen neben dem Blatt auf derselben Seite).
+ */
+export function Hochzahl({ nr, ziel }: { nr: number; ziel?: string }) {
+  const id = ziel ?? `rn-${nr}`;
   return (
-    <a href={`#rn-${nr}`} aria-describedby={`rn-${nr}`} className="d-hoch">
+    <a href={`#${id}`} aria-describedby={id} className="d-hoch">
       {nr}
     </a>
   );

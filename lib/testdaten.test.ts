@@ -137,10 +137,16 @@ describe("Texte", () => {
     expect(avv).toContain(`${SATZ}. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.`);
     expect(avv).toContain('const STAND = "07.12.2026"');
     expect(avv).not.toContain("Bis dahin dürfen in Sorrida keine echten");
+    // Seit dem Umbau „Das Blatt“ ist PilotProgram nur das Formular. Die Erklärung steht auf der Pilot-Ansicht der Hilfe-Seite
+    // (app/hilfe/page.tsx) mit den Texten aus lib/einstieg.ts. Die Zeile „30 % Nachlass“ ist entfallen (keine Prozent-Versprechen).
     const pilot = lies("components/PilotProgram.tsx").replace(/\s+/g, " ");
-    expect(pilot).toContain(`<b>Erfundene Testdaten:</b> ${SATZ}. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.`);
-    expect(pilot).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit Ihnen.");
-    expect(pilot).toContain("30 % Nachlass");
+    const einstieg = lies("lib/einstieg.ts").replace(/\s+/g, " ");
+    const hilfe = lies("app/hilfe/page.tsx").replace(/\s+/g, " ");
+    expect(einstieg).toContain("Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen.");
+    expect(einstieg).toContain("Sie arbeiten mit erfundenen Testdaten, bis wir echte Daten schriftlich freigeben.");
+    expect(hilfe).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach.");
+    expect(hilfe).toContain("PILOT_BEDINGUNGEN");
+    for (const t of [pilot, einstieg, hilfe]) expect(t).not.toMatch(/\d+ ?% Nachlass/);
     expect(lies("app/(app)/settings/page.tsx")).toContain(`Pilot mit erfundenen Daten. ${SATZ}.`);
   });
 

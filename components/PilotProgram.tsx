@@ -2,11 +2,27 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Haken } from "@/components/Haken";
+import { PILOT_DANKE } from "@/lib/einstieg";
 import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE } from "@/lib/leads";
 
-// Neukundengewinnung je Fach: Pilotprogramm mit Anfrageformular. Schickt an
-// /api/leads (Honeypot, Rate-Limit, Benachrichtigung an LEAD_NOTIFY_EMAIL).
-export function PilotProgram({ fach, kurz, dental = false, therapie = false }: { fach: string; kurz: string; dental?: boolean; therapie?: boolean }) {
+// Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, drei Kernfragen) steht
+// auf der Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx, /hilfe?anliegen=pilot), dem einen Ort für die Anfrage.
+// Schickt an /api/leads (Honeypot, Rate-Limit, Benachrichtigung an LEAD_NOTIFY_EMAIL).
+export function PilotProgram({
+  fach,
+  kurz,
+  name,
+  dental = false,
+  therapie = false,
+}: {
+  fach: string;
+  kurz: string;
+  /** Name des vorausgewählten Fachs, sichtbar über dem Formular. Ohne Namen keine Zeile. */
+  name?: string;
+  dental?: boolean;
+  therapie?: boolean;
+}) {
   const [form, setForm] = useState({ practiceName: "", contactName: "", dentists: "1", contact: "", pvs: "", callbackTime: "egal", website: "" });
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
@@ -31,45 +47,27 @@ export function PilotProgram({ fach, kurz, dental = false, therapie = false }: {
   }
 
   return (
-    <section id="pilot" className="mt-14 grid scroll-mt-6 gap-8 rounded-3xl bg-white p-6 sm:p-10 lg:grid-cols-2" data-testid="pilot-program">
-      <div className="space-y-4">
-        <p className="text-sm font-semibold text-brand-700">Pilotprogramm {kurz}</p>
-        <h2 className="font-display text-4xl text-slate-900">Wir suchen zehn Pilotpraxen in Ihrem Fach</h2>
-        <p className="text-slate-600">
-          Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit
-          Ihnen.
-        </p>
-        <ul className="space-y-2 text-slate-700">
-          <li><b>Erfundene Testdaten:</b> Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.</li>
-          <li><b>Drei Monate kostenlos</b>, danach 30 % Nachlass auf den Listenpreis, solange der Pilotvertrag läuft; Einzelheiten im Pilotvertrag</li>
-          <li><b>Persönliche Einrichtung</b> mit Ihren Leistungen und Preisen</li>
-          <li><b>Ihr Fach-Regelwerk</b> mitgestalten: was Patienten am häufigsten fragen, steht danach im Vorschlag</li>
-          <li><b>Ihr Teil:</b> ein 30-Minuten-Gespräch im Monat, in dem Sie sagen, was stört</li>
-        </ul>
-        <p className="text-sm text-slate-500">
-          Lieber erst selbst ansehen?{" "}
-          <Link href={`/demo?fach=${fach}`} className="text-brand-700 underline">
-            Demo-Praxis öffnen
-          </Link>
-          , ohne Anmeldung.
-        </p>
-      </div>
-
+    <section id="pilot" className="scroll-mt-6" data-testid="pilot-program" aria-label="Anfrage für einen Pilotplatz">
       {state === "done" ? (
-        <div className="self-center rounded-2xl bg-emerald-50 p-6 text-emerald-900" role="status">
-          <b>Danke, Ihre Anfrage ist angekommen.</b>
-          <p className="mt-1 text-sm">Wir melden uns in der Regel innerhalb von zwei Werktagen, wenn möglich zu Ihrer Wunschzeit.</p>
-        </div>
+        <p className="d-g" role="status">
+          <Haken />
+          {PILOT_DANKE}
+        </p>
       ) : (
-        <form onSubmit={submit} className="space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-6" noValidate>
+          {name && (
+            <p className="d-k text-tinte-2" data-testid="pilot-fach">
+              Anfrage für: <span className="font-semibold text-tinte">{name}</span>
+            </p>
+          )}
           <div>
             <label className="label" htmlFor="p-praxis">Praxis</label>
-            <input id="p-praxis" className="input" required value={form.practiceName} onChange={set("practiceName")} placeholder={`z. B. ${kurz} am Markt`} />
+            <input id="p-praxis" className="input" required autoComplete="organization" value={form.practiceName} onChange={set("practiceName")} placeholder={`z. B. ${kurz} am Markt`} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-name">Ihr Name</label>
-              <input id="p-name" className="input" required value={form.contactName} onChange={set("contactName")} />
+              <input id="p-name" className="input" required autoComplete="name" value={form.contactName} onChange={set("contactName")} />
             </div>
             <div>
               <label className="label" htmlFor="p-beh">{dental ? "Behandler" : therapie ? "Therapeutinnen und Therapeuten" : "Ärztinnen und Ärzte"}</label>
@@ -82,7 +80,7 @@ export function PilotProgram({ fach, kurz, dental = false, therapie = false }: {
             <label className="label" htmlFor="p-kontakt">Telefon oder E-Mail</label>
             <input id="p-kontakt" className="input" required value={form.contact} onChange={set("contact")} />
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="p-pvs">Praxissoftware</label>
               <select id="p-pvs" className="input" value={form.pvs} onChange={set("pvs")}>
@@ -101,15 +99,15 @@ export function PilotProgram({ fach, kurz, dental = false, therapie = false }: {
             <label htmlFor="p-web">Website</label>
             <input id="p-web" tabIndex={-1} autoComplete="off" value={form.website} onChange={set("website")} />
           </div>
-          <label className="flex items-start gap-2 text-sm text-slate-600">
-            <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <label className="d-k flex items-start gap-4 text-tinte-2">
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-brand-700" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span>
               Ich bin einverstanden, dass Sorrida meine Angaben speichert, um mich wegen des Pilotprogramms zu kontaktieren (
-              <Link href="/datenschutz" className="underline">Datenschutz</Link>).
+              <Link href="/datenschutz" className="j-link">Datenschutz</Link>).
             </span>
           </label>
-          {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
-          <button className="btn-primary w-full py-3" disabled={state === "sending"}>
+          {error && <p className="d-k text-red-700" role="alert">{error}</p>}
+          <button className="j-knopf j-knopf-voll w-full sm:w-auto" disabled={state === "sending"}>
             {state === "sending" ? "Wird gesendet …" : "Pilotplatz anfragen"}
           </button>
         </form>

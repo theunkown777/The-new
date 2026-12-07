@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PILOT_KURZ, PRICE_SHORT } from "@/lib/pricing";
+import { PILOT_KURZ, PRICE_SHORT, pilotZiel } from "@/lib/pricing";
 import { notFound } from "next/navigation";
-import { SPECIALTIES, isTherapie, specialty } from "@/lib/specialties";
+import { SPECIALTIES, isTherapie } from "@/lib/specialties";
 import { PublicShell } from "@/components/PublicShell";
-import { SpecialtyIcon } from "@/components/SpecialtyIcon";
-import { PilotProgram } from "@/components/PilotProgram";
 import { Entlastung } from "@/components/Entlastung";
 import { systemGruppe } from "@/lib/fachprofile";
 import { PraxisFaq } from "@/components/PraxisFaq";
@@ -15,6 +13,12 @@ import { festzuschussRegelText, heilmittelPauschale, hilfsmittelZuzahlungText } 
 import { bereicheFuerFach, katalogFuerAnlass, slugBereich } from "@/lib/leistungskatalog";
 import { leistungenJeFach } from "@/lib/amtlich/zaehlung";
 import { ratgeberFuerFach } from "@/lib/ratgeber";
+import { gastzugangOffen } from "@/lib/vorschau";
+import { Beispielblatt } from "@/components/website/Beispielblatt";
+import { Begriffnotiz, Rand } from "@/components/website/Randnotiz";
+import { Seitenkopf } from "@/components/website/Seitenkopf";
+import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
+import { Teil } from "@/components/website/Teil";
 
 // Zahl der amtlichen Leistungen kommt aus der Datenbank; einmal täglich neu berechnet.
 export const revalidate = 86400;
@@ -34,7 +38,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   return { title: `Sorrida für die ${s.kurz} – ${s.marketing.headline}`, description: `${s.marketing.problem} ${s.marketing.beispiel}`, alternates: { canonical: `/fachgebiete/${params.id}` } };
 }
 
-const euro = (n: number) => (n ? `${n.toLocaleString("de-DE")} €` : "–");
+// Geschütztes Leerzeichen vor €: Der Betrag bricht nicht vom Zeichen ab.
+const euro = (n: number) => (n ? `${n.toLocaleString("de-DE")}\u00a0€` : "–");
 
 export default async function SpecialtyPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -59,286 +64,224 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
       ? `10 % plus ${heilmittelPauschale()} € je Verordnung`
       : null;
   const anzahl = s.anlaesse.reduce((n, a) => n + a.options.length, 0);
-  // Ratgeber-Artikel, die zum Fach passen (lib/ratgeber.ts); Versorger gehören zu keiner Ratgeber-Gruppe.
-  const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 6);
+  // Ratgeber-Artikel, die zum Fach passen (lib/ratgeber.ts); Versorger gehören zu keiner Ratgeber-Gruppe. Höchstens zwei.
+  const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 2);
+  // Demo-Praxis nur, solange der Gastzugang offen ist; sonst die Vorschau mit demselben Fach (Spezifikation 8.1).
+  const gast = gastzugangOffen();
   const nav: [string, string][] = [
     ["#beispiel", "So sieht es Ihr Patient"],
-    ["#automatisch", "Was nach dem Gespräch entsteht"],
-    ["#entlastung", "Was Sorrida abnimmt"],
-    ["#pilot", "Pilotprogramm"],
-    ["#faq", "Häufige Fragen"],
+    ["#anlaesse", "Anlässe"],
+    ["#regeln", "Regeln"],
+    ["#entlastung", "Was Praxen belastet"],
+    ["#faq", "Fragen"],
+    ["#start", "So beginnen Sie"],
   ];
+  // Regeln in Ihrem Fach: Leitwort, Satz, Paragraf in Klammern. Höchstens fünf; „Kein Druck“ fällt als Erstes weg.
+  const regeln: { id: string; inhalt: React.ReactNode; paragraf?: string }[] = [
+    { id: "kasse", inhalt: <><b>Kasse zuerst:</b> Wann die Kasse zahlt, steht bei jeder Leistung.</> },
+    ...(zuzahlungText
+      ? [{ id: "zuzahlung", inhalt: <><b>Zuzahlung:</b> gesetzliche Zuzahlung für Erwachsene ({zuzahlungText}), Kinder sind befreit.</>, paragraf: "§ 61 SGB V" }]
+      : []),
+    ...(dental
+      ? [
+          { id: "mehrkosten", inhalt: <><b>Mehrkosten:</b> Bei Füllungen zahlt die Kasse den Anteil der Kassenfüllung, der Rest ist Mehrkostenvereinbarung.</>, paragraf: "§ 28 Abs. 2 SGB V" },
+          { id: "festzuschuss", inhalt: <><b>Festzuschuss mit Bonus:</b> {festzuschussRegelText()}. Härtefall berücksichtigt. Maßgeblich ist das Datum der Bewilligung.</> },
+        ]
+      : therapie
+        ? [{ id: "vereinbarung", inhalt: <><b>Schriftlich vereinbart:</b> Selbstzahlerleistungen nach Ihrer Preisliste, vor der Leistung vereinbart.</> }]
+        : [{ id: "vereinbarung", inhalt: <><b>Schriftliche Vereinbarung:</b> vor jeder Selbstzahlerleistung, Kosten nach GOÄ.</>, paragraf: "§ 18 Abs. 8 BMV-Ä" }]),
+    {
+      id: "nutzen",
+      inhalt: <><b>Nutzen nur mit Quelle:</b> Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot.</>,
+    },
+    { id: "druck", inhalt: <><b>Kein Druck:</b> Vorausgewählt ist immer die Kassenleistung. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.</> },
+  ].slice(0, 5);
 
   return (
-    <PublicShell full>
+    <PublicShell blatt>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
-        {/* Seitenleiste: auf dem Desktop fest, auf dem Handy oben */}
-        <aside className="mb-8 lg:sticky lg:top-6 lg:mb-0 lg:self-start" data-testid="fach-aside">
-          <div className="rounded-3xl bg-white p-5">
-            <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-white">
-                <SpecialtyIcon id={s.id} />
-              </span>
-              <div>
-                <p className="font-semibold leading-tight text-slate-900">{s.kurz}</p>
-                <p className="text-xs text-slate-500">{s.name}</p>
-              </div>
-            </div>
-            <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl bg-[#F5F2EE] p-2">
-                <dt className="text-[11px] text-slate-500">{dental ? "Beispiele" : "Anlässe"}</dt>
-                <dd className="text-lg font-semibold tabular-nums text-slate-900">{s.anlaesse.length}</dd>
-              </div>
-              <div className="rounded-xl bg-[#F5F2EE] p-2" data-testid="fach-leistungen">
-                <dt className="text-[11px] text-slate-500">Leistungen</dt>
-                <dd className="text-lg font-semibold tabular-nums text-slate-900">{amtlich ? amtlich.gesamt.toLocaleString("de-DE") : anzahl}</dd>
-              </div>
-            </dl>
-            {amtlich && amtlich.gesamt > 0 && (
-              <p className="mt-2 text-[11px] leading-snug text-slate-500" data-testid="fach-leistungen-teile">
-                Amtlich, bundesweit: {amtlich.teile.map((t) => `${t.name} ${t.anzahl.toLocaleString("de-DE")}`).join(" · ")}
-                {amtlich.regional > 0 ? ", dazu die regionalen Ziffern Ihrer KV" : ""}. Für angemeldete Praxen in Sorrida auswählbar.
-              </p>
-            )}
-            <div className="mt-4 grid gap-2">
-              <a href="#pilot" className="btn-primary text-center">
-                Pilotplatz anfragen
-              </a>
-              <Link prefetch={false} href={`/demo?fach=${s.id}`} className="btn-secondary text-center">
-                Demo-Praxis ansehen
-              </Link>
-            </div>
-            <nav className="mt-5 hidden border-t border-slate-100 pt-4 text-sm lg:block" aria-label="Inhalt">
-              <ul className="space-y-1.5">
-                {nav.map(([href, label]) => (
-                  <li key={href}>
-                    <a href={href} className="text-slate-600 hover:text-brand-700">
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <Link prefetch={false} href="/#fach" className="mt-4 block text-xs text-slate-500 underline">
-              Fach wechseln
+      <Seitenkopf
+        titel={s.name}
+        vorspann={`${s.marketing.headline}.`}
+        satz={s.marketing.problem}
+        inhalt={nav}
+        inhaltTestid="fach-aside"
+        aktionen={
+          <>
+            <Link prefetch={false} href={`/vorschau?fach=${s.id}`} className="j-knopf j-knopf-voll">
+              Vorschau für dieses Fach
             </Link>
-          </div>
-        </aside>
+            <Link prefetch={false} href={pilotZiel(s.id)} className="j-link d-k inline-flex min-h-[44px] items-center font-semibold text-brand-700">
+              Pilotplatz anfragen
+            </Link>
+            <Link prefetch={false} href="/#fach" className="j-link d-k inline-flex min-h-[44px] items-center">
+              Anderes Fach wählen
+            </Link>
+          </>
+        }
+      />
 
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-brand-700">Sorrida für die {s.kurz}</p>
-          <h1 className="font-display mt-2 max-w-4xl text-3xl leading-tight text-slate-900 sm:text-4xl">{s.marketing.headline}</h1>
-          <p className="mt-4 max-w-3xl text-lg text-slate-600">{s.marketing.problem}</p>
+      <Teil id="beispiel" nr={1} titel="So sieht es Ihr Patient">
+        <p className="d-g d-text">Nach dem Gespräch bekommt Ihr Patient eine Kosteninformation wie diese. Was die Kasse zahlt, steht oben.</p>
+        <Beispielblatt fach={s.id} max={4} />
+        <p className="d-k d-text mt-6">
+          <Link prefetch={false} href={gast ? `/demo?fach=${s.id}` : `/vorschau?fach=${s.id}`} className="j-link">
+            {gast ? "Demo-Praxis für dieses Fach öffnen" : "In der Vorschau selbst ausprobieren"}
+          </Link>
+        </p>
+      </Teil>
 
-          <section id="beispiel" className="mt-12 scroll-mt-6">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 className="font-display text-4xl text-slate-900">So sieht es Ihr Patient</h2>
-                <p className="mt-1 max-w-3xl text-slate-600">{s.marketing.beispiel} Beispielpreise, in den Einstellungen anpassbar.</p>
-              </div>
-              <Link prefetch={false} href={`/vorschau?fach=${s.id}`} className="text-sm text-brand-700 underline">
-                Interaktive Vorschau öffnen
-              </Link>
-            </div>
-            {dental ? (
-              <p className="mt-3 rounded-lg bg-[#F5F2EE] px-3 py-2 text-sm text-slate-700">
-                Auszug: Im Programm wählen Sie den Befund je Zahn am Zahnschema. Das Regelwerk deckt Füllung, Endo, Zahnersatz, Prophylaxe und PAR ab,
-                mit Festzuschuss-Sätzen 2026 und 2027.
-              </p>
-            ) : (
-              <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Entwurf: Die Regeln für dieses Fach sind nach öffentlichen Quellen zusammengestellt und werden im Pilotprogramm mit Praxen des
-                Fachs gegengelesen. Bitte prüfen Sie die Angaben für Ihre Praxis.
-              </p>
-            )}
-            {bereicheFuerFach(s.id).length > 0 && (
-              <p className="mt-3 text-sm text-slate-600" data-testid="katalog-link">
-                Für Ihre Patientinnen und Patienten erklärt:{" "}
-                {bereicheFuerFach(s.id).map((b, i) => (
-                  <span key={b}>
-                    {i > 0 && ", "}
-                    <Link prefetch={false} href={`/leistungen?bereich=${slugBereich(b)}`} className="text-brand-700 underline">
-                      {b}
-                    </Link>
-                  </span>
-                ))}{" "}
-                im Leistungskatalog A–Z.
-              </p>
-            )}
-            <div className="mt-6 grid gap-5 xl:grid-cols-2">
-              {s.anlaesse.map((a) => (
-                <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-5">
-                  <p className="text-xs uppercase tracking-wide text-slate-500">{a.bereich}</p>
-                  <h3 className="font-semibold text-slate-900">
-                    {a.label}
-                    {a.nurAufWunsch && <span className="ml-2 text-xs font-normal text-slate-500">nur auf Wunsch des Patienten</span>}
-                  </h3>
-                  {katalogFuerAnlass(s.id, a.id).length > 0 && (
-                    <p className="mt-1 text-xs text-slate-500">
-                      Erklärt im Katalog:{" "}
-                      {katalogFuerAnlass(s.id, a.id).map((l, i) => (
-                        <span key={l.id}>
-                          {i > 0 && ", "}
-                          <Link prefetch={false} href={`/leistungen/${l.id}`} className="text-brand-700 hover:underline">{l.name}</Link>
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  <ul className="mt-3 space-y-3">
-                    {a.options.map((o) => (
-                      <li key={o.id} className={`rounded-xl border p-3 ${o.type === "kasse" ? "border-green-300 bg-green-50" : "border-slate-200"}`}>
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="font-medium text-slate-900">{o.name}</span>
-                          <span className="text-sm tabular-nums text-slate-700">
-                            {o.type === "kasse" && dental && o.kasseAnteil == null && /Regelversorgung/.test(o.name)
-                              ? `ca. ${euro(o.price)}, Kasse zahlt Festzuschuss`
-                              : o.kostentraeger === "bg"
-                              ? "Zahlt die Berufsgenossenschaft"
-                              : o.type === "kasse"
-                              ? o.kasseAbAlter
-                                ? `Kasse ab ${o.kasseAbAlter} Jahren`
-                                : o.zuzahlung
-                                  ? "Kasse, mit Zuzahlung"
-                                  : "Kassenleistung"
-                              : o.kasseAnteil != null
-                                ? `Aufzahlung ca. ${euro(o.price - o.kasseAnteil)}`
-                                : `${dental ? "Privat" : "Selbstzahler"} ca. ${euro(o.price)}`}
-                          </span>
-                        </div>
-                        {o.benefits.length > 0 && <p className="mt-1 text-sm text-slate-600">{o.benefits.join(" · ")}</p>}
-                        {o.kasseWenn && <p className="mt-1 text-sm text-green-800">Kasse zahlt: {o.kasseWenn}</p>}
+      <Teil id="anlaesse" nr={2} titel="Anlässe in Ihrem Fach">
+        <div className="d-text">
+          <p className="d-g" data-testid="fach-leistungen">
+            Für Ihr Fach sind {(amtlich ? amtlich.gesamt : anzahl).toLocaleString("de-DE")} Leistungen hinterlegt.
+          </p>
+          {amtlich && amtlich.gesamt > 0 && (
+            <p className="d-f mt-2" data-testid="fach-leistungen-teile">
+              Amtlich, bundesweit: {amtlich.teile.map((t) => `${t.name} ${t.anzahl.toLocaleString("de-DE")}`).join(" · ")}
+              {amtlich.regional > 0 ? ", dazu die regionalen Ziffern Ihrer KV" : ""}. Für angemeldete Praxen in Sorrida auswählbar.
+            </p>
+          )}
+          {dental ? (
+            <p className="d-k mt-6">
+              Auszug: Im Programm wählen Sie den Befund je Zahn am Zahnschema. Das Regelwerk deckt Füllung, Endo, Zahnersatz, Prophylaxe und PAR ab,
+              mit Festzuschuss-Sätzen 2026 und 2027.
+            </p>
+          ) : (
+            <p className="d-k mt-6 border-l-2 border-amber-700 pl-4 text-amber-800">
+              Entwurf: Die Regeln für dieses Fach stammen aus öffentlichen Quellen. Pilotpraxen des Fachs lesen sie gegen. Bitte prüfen Sie die Angaben für Ihre Praxis.
+            </p>
+          )}
+          {bereicheFuerFach(s.id).length > 0 && (
+            <p className="d-k mt-4" data-testid="katalog-link">
+              Für Ihre Patientinnen und Patienten erklärt:{" "}
+              {bereicheFuerFach(s.id).map((b, i) => (
+                <span key={b}>
+                  {i > 0 && ", "}
+                  <Link prefetch={false} href={`/leistungen?bereich=${slugBereich(b)}`} className="j-link">
+                    {b}
+                  </Link>
+                </span>
+              ))}{" "}
+              im Leistungskatalog A–Z.
+            </p>
+          )}
+          {s.anlaesse.map((a) => (
+            <div key={a.id} className="mt-12">
+              <h3 className="d-g font-semibold">
+                {a.label}
+                {a.nurAufWunsch && <span className="d-f ml-2 font-normal">nur auf Wunsch des Patienten</span>}
+              </h3>
+              <p className="d-f mt-1">{a.bereich}</p>
+              {katalogFuerAnlass(s.id, a.id).length > 0 && (
+                <p className="d-f mt-1">
+                  Erklärt im Katalog:{" "}
+                  {katalogFuerAnlass(s.id, a.id).map((l, i) => (
+                    <span key={l.id}>
+                      {i > 0 && ", "}
+                      <Link prefetch={false} href={`/leistungen/${l.id}`} className="j-link">{l.name}</Link>
+                    </span>
+                  ))}
+                </p>
+              )}
+              <table className="d-tabelle mt-4">
+                <caption className="sr-only">{a.label}: Leistungen und wer sie zahlt</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Leistung</th>
+                    <th scope="col" className="betrag w-[13rem]">Wer zahlt</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {/* Kassenleistungen zuerst, sonst in der Reihenfolge des Katalogs. */}
+                  {[...a.options.filter((o) => o.type === "kasse"), ...a.options.filter((o) => o.type !== "kasse")].map((o) => (
+                    <tr key={o.id}>
+                      <td className={o.type === "kasse" ? "d-kasse" : undefined}>
+                        <span className="font-semibold">{o.name}</span>
+                        {o.benefits.length > 0 && <span className="d-f mt-1 block">{o.benefits.join(" · ")}</span>}
+                        {o.kasseWenn && <span className="d-f mt-1 block">Kasse zahlt: {o.kasseWenn}</span>}
                         {o.nutzen && (
-                          <p className="mt-1 text-sm text-amber-800">
+                          <span className="d-f mt-1 block">
                             Zum Nutzen: {o.nutzen}
                             <NutzenQuelleLink quelle={o.nutzenQuelle} />
-                          </p>
+                          </span>
                         )}
-                      </li>
-                    ))}
-                  </ul>
-                  {a.notes?.map((n) => (
-                    <p key={n} className="mt-3 text-sm text-slate-600">
-                      {n}
-                    </p>
+                      </td>
+                      <td data-kopf="Wer zahlt" className={`betrag !whitespace-normal ${o.type === "kasse" ? "text-salbei-600" : ""}`}>
+                        {o.type === "kasse" && dental && o.kasseAnteil == null && /Regelversorgung/.test(o.name)
+                          ? `ca. ${euro(o.price)}, Kasse zahlt Festzuschuss`
+                          : o.kostentraeger === "bg"
+                          ? "Zahlt die Berufsgenossenschaft"
+                          : o.type === "kasse"
+                          ? o.kasseAbAlter
+                            ? `Kasse ab ${o.kasseAbAlter} Jahren`
+                            : o.zuzahlung
+                              ? "Kasse, mit Zuzahlung"
+                              : "Kassenleistung"
+                          : o.kasseAnteil != null
+                            ? `Aufzahlung ca. ${euro(o.price - o.kasseAnteil)}`
+                            : `${dental ? "Privat" : "Selbstzahler"} ca. ${euro(o.price)}`}
+                      </td>
+                    </tr>
                   ))}
-                </div>
+                </tbody>
+              </table>
+              {a.notes?.map((n) => (
+                <p key={n} className="d-f mt-4">
+                  {n}
+                </p>
               ))}
             </div>
-          </section>
+          ))}
+        </div>
+      </Teil>
 
-          <section id="automatisch" className="mt-14 grid scroll-mt-6 gap-5 lg:grid-cols-3">
-            <div className="rounded-2xl bg-white p-5">
-              <h2 className="font-display text-2xl text-slate-900">Was nach dem Gespräch entsteht</h2>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
-                {dental && <li>Befund- und Behandlungsbericht mit erfassten Leistungen (BEMA/GOZ)</li>}
-                <li>Patienteninformation mit Kosten je Option, zum Ausdrucken oder Mitgeben (Unterstützung für § 630c Abs. 3 BGB)</li>
-                <li>Patienten-Link mit QR-Code, Rückmeldung an die Praxis</li>
-                <li>
-                  To-do:{" "}
-                  {dental ? "Mehrkostenvereinbarung bzw. Heil- und Kostenplan vor der Behandlung" : therapie ? "Privatvereinbarung vor der Behandlung" : "schriftliche IGeL-Vereinbarung vor der Leistung"}
-                </li>
-                <li>Rechnung für den Eigenanteil auf dem Behandlungsweg des Patienten, Zahlung per GiroCode</li>
-                {zuzahlungText && <li>To-do: gesetzliche Zuzahlung kassieren oder Befreiung prüfen</li>}
-                <li>Digitaler Anamnesebogen, Warnhinweise beim Gespräch</li>
-                <li>Gemessene Annahmequote statt Bauchgefühl</li>
-                <li>
-                  {dental
-                    ? "Nutzt die Standardschnittstelle VDDS-media: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen"
-                    : therapie
-                      ? "Läuft im Browser neben Ihrer Software, ohne Installation"
-                      : "Nutzt die Standardschnittstelle GDT: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen"}
-                </li>
-              </ul>
-            </div>
-            <div className="rounded-2xl bg-white p-5">
-              <h2 className="font-display text-2xl text-slate-900">Regeln, an die Sorrida sich hält</h2>
-              <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                {zuzahlungText && (
-                  <li>
-                    <b>Zuzahlung nach § 61 SGB V:</b> gesetzliche Zuzahlung für Erwachsene ({zuzahlungText}), Kinder sind befreit.
-                  </li>
-                )}
-                {dental ? (
-                  <>
-                    <li>
-                      <b>Mehrkosten nach § 28 Abs. 2 SGB V:</b> Bei Füllungen zahlt die Kasse den Anteil der Kassenfüllung, der Rest ist Mehrkostenvereinbarung.
-                    </li>
-                    <li>
-                      <b>Festzuschuss mit Bonus:</b> {festzuschussRegelText()}. Härtefall berücksichtigt. Maßgeblich ist das Datum der Bewilligung.
-                    </li>
-                  </>
-                ) : therapie ? (
-                  <li>
-                    <b>Schriftlich vereinbart:</b> Selbstzahlerleistungen nach Ihrer Preisliste, vor der Leistung vereinbart.
-                  </li>
-                ) : (
-                  <li>
-                    <b>Schriftliche Vereinbarung</b> vor jeder Selbstzahlerleistung (§ 18 Abs. 8 BMV-Ä), Kosten nach GOÄ.
-                  </li>
-                )}
-                <li>
-                  <b>Kein Druck:</b> Vorausgewählt ist immer die Kassenleistung. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.
-                </li>
-                <li>
-                  <b>Nutzen nur mit Quelle:</b> Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot.
-                </li>
-                <li>
-                  <b>Kasse zuerst:</b> Wann die Kasse zahlt, steht bei jeder Leistung.
-                </li>
-              </ul>
-            </div>
-            <div className="flex flex-col rounded-2xl bg-brand-700 p-5 text-white">
-              <h2 className="font-display text-2xl">Ein Preis, alles enthalten</h2>
-              <p className="mt-2 text-sm text-white/85">
-                {PRICE_SHORT}. Mit Behandlungsweg für Patienten, Zahlungen und Analyse. Ohne Zähler. {PILOT_KURZ}. Geplante Preise ab dem allgemeinen Start; zurzeit nehmen wir nur Pilotpraxen auf.
-              </p>
-              <Link prefetch={false} href={`/demo?fach=${s.id}`} className="mt-auto inline-block rounded-full bg-white px-4 py-2 text-center text-sm font-medium text-brand-700 hover:bg-brand-50">
-                Demo-Praxis ansehen
-              </Link>
-            </div>
-          </section>
+      <Teil id="regeln" nr={3} titel="Regeln in Ihrem Fach">
+        <ul className="d-g d-text space-y-4 [&_b]:font-semibold">
+          {regeln.map((r) => (
+            <li key={r.id}>
+              {r.inhalt}
+              {r.paragraf && <> <span className="d-f whitespace-nowrap">({r.paragraf})</span></>}
+            </li>
+          ))}
+        </ul>
+      </Teil>
 
-          {/* Ziel des Inhaltsverzeichnisses ist die Überschrift im Baustein (id="entlastung"); hier keine zweite id. */}
-          <Entlastung gruppe={dental ? "zahn" : therapie ? "therapie" : systemGruppe(s.id) === "arzt" ? "arzt" : "andere"} />
+      {/* Teil 4 mit dem Anker #entlastung steht im Baustein; hier keine zweite id. */}
+      <Entlastung gruppe={dental ? "zahn" : therapie ? "therapie" : systemGruppe(s.id) === "arzt" ? "arzt" : "andere"} />
 
-          <PilotProgram fach={s.id} kurz={s.kurz} therapie={therapie} dental={dental} />
+      <Teil id="faq" nr={5} titel="Fragen">
+        <div className="d-text">
+          <PraxisFaq therapie={therapie} dental={dental} max={5} />
+        </div>
+        <Rand>
+          <Begriffnotiz wort="630c" />
+        </Rand>
+      </Teil>
 
-          <PraxisFaq therapie={therapie} dental={dental} />
-
-          {ratgeberLinks.length > 0 && (
-            <section className="mt-14" data-testid="fach-ratgeber">
-              <h2 className="font-display mb-3 text-lg text-slate-900">Ratgeber für Ihr Team</h2>
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {ratgeberLinks.map((r) => (
-                  <li key={r.slug}>
-                    <Link prefetch={false} href={`/ratgeber/${r.slug}`} className="block h-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-brand-600 hover:text-brand-700">
-                      {r.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link prefetch={false} href="/ratgeber" className="mt-3 inline-block text-sm text-brand-700 underline">
-                Alle Ratgeber
-              </Link>
-            </section>
-          )}
-
-          <section className="mt-14">
-            <h2 className="font-display mb-3 text-lg text-slate-900">Weitere Fachgebiete</h2>
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {[...SPECIALTIES.slice(0, 3), DENTAL_SHOWCASE, ...SPECIALTIES.slice(3)].filter((x) => x.id !== s.id).map((x) => ({ id: x.id, kurz: x.kurz, href: `/fachgebiete/${x.id}` })).map((x) => (
-                <li key={x.id}>
-                  <Link prefetch={false} href={x.href} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-brand-600 hover:text-brand-700">
-                    <SpecialtyIcon id={x.id} className="h-4 w-4" />
-                    {x.kurz}
+      <Teil id="start" nr={6} titel="So beginnen Sie">
+        <p className="d-k d-text mb-6">
+          Preis: {PRICE_SHORT}. {PILOT_KURZ}.{" "}
+          <Link prefetch={false} href="/#preise" className="j-link">
+            Preise im Überblick
+          </Link>
+        </p>
+        <SoBeginnenSie fach={s.id} begriff={false} />
+        {ratgeberLinks.length > 0 && (
+          <div className="d-k d-text mt-12" data-testid="fach-ratgeber">
+            <p>Mehr im Ratgeber:</p>
+            <ul className="mt-2 space-y-2">
+              {ratgeberLinks.map((r) => (
+                <li key={r.slug}>
+                  <Link prefetch={false} href={`/ratgeber/${r.slug}`} className="j-link">
+                    {r.title}
                   </Link>
                 </li>
               ))}
             </ul>
-          </section>
-        </div>
-      </div>
+          </div>
+        )}
+      </Teil>
     </PublicShell>
   );
 }

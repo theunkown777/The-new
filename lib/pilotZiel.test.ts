@@ -8,8 +8,9 @@ describe("pilotZiel", () => {
   });
 
   it("mit Fach: das Fach steht in der Adresse, sicher kodiert", () => {
-    expect(pilotZiel("haut")).toBe("/hilfe?fach=haut#pilot");
-    expect(pilotZiel("a&b c")).toBe("/hilfe?fach=a%26b%20c#pilot");
-    expect(pilotZiel("haut").endsWith("#pilot")).toBe(true);
+    expect(PILOT_ZIEL).toBe("/hilfe?anliegen=pilot");
+    expect(pilotZiel("haut")).toBe("/hilfe?anliegen=pilot&fach=haut");
+    expect(pilotZiel("a&b c")).toBe("/hilfe?anliegen=pilot&fach=a%26b%20c");
+    expect(pilotZiel("haut").startsWith(PILOT_ZIEL)).toBe(true);
   });
 });

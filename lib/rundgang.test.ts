@@ -12,16 +12,6 @@ import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "./module";
 
 const lesen = (datei: string) => readFileSync(datei, "utf8");
 
-/** Fassung einer Datei mit zwei Zweigen: `if (journal) return (…)` (Startseite) und danach `return (…)` (Fachseiten). */
-function zweig(datei: string, journal: boolean): string {
-  const text = lesen(datei);
-  const a = text.indexOf("if (journal)");
-  const b = text.indexOf("\n  return (", a);
-  expect(a, datei).toBeGreaterThan(0);
-  expect(b, datei).toBeGreaterThan(a);
-  return journal ? text.slice(a, b) : text.slice(b);
-}
-
 /** Feste ids in einem Quelltext. Leerzeichen davor: data-testid="…" zählt nicht. */
 const ids = (text: string) => [...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const doppelte = (liste: string[]) => liste.filter((id, i) => liste.indexOf(id) !== i);
@@ -150,19 +140,52 @@ describe("Fachseiten", () => {
   it("jedes Ziel der Inhaltsnavigation steht genau einmal als id, keine id doppelt", () => {
     const seite = lesen("app/fachgebiete/[id]/page.tsx");
     expect(seite).toMatch(/<Entlastung gruppe=\{dental \? "zahn" : therapie \? "therapie" : systemGruppe\(s\.id\) === "arzt" \? "arzt" : "andere"\} \/>/);
-    expect(seite).toMatch(/<PraxisFaq therapie=\{therapie\} dental=\{dental\} \/>/);
+    expect(seite).toMatch(/<PraxisFaq therapie=\{therapie\} dental=\{dental\} max=\{5\} \/>/);
     const ziele = [...(seite.match(/const nav[^;]*;/)?.[0] ?? "").matchAll(/\["#([\w-]+)"/g)].map((m) => m[1]);
-    expect(ziele).toEqual(["beispiel", "automatisch", "entlastung", "pilot", "faq"]);
+    expect(ziele).toEqual(["beispiel", "anlaesse", "regeln", "entlastung", "faq", "start"]);
     const alle = [
       seite,
-      zweig("components/Entlastung.tsx", false),
-      lesen("components/PilotProgram.tsx"),
-      zweig("components/PraxisFaq.tsx", false),
+      lesen("components/Entlastung.tsx"),
+      lesen("components/PraxisFaq.tsx"),
+      ...readdirSync("components/website")
+        .filter((d) => d.endsWith(".tsx"))
+        .map((d) => lesen(join("components", "website", d))),
       lesen("components/PublicShell.tsx"),
       lesen("components/start/JournalKopf.tsx"),
     ].flatMap(ids);
     for (const z of ziele) expect(alle.filter((id) => id === z), z).toHaveLength(1);
     expect(doppelte(alle)).toEqual([]);
+  });
+
+  it("die Fachseite zeigt kein Anfrageformular und keine Seitenleiste mit Symbol: Pilot-Anfrage nur über pilotZiel()", () => {
+    for (const d of ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx"]) {
+      const text = lesen(d);
+      expect(text, d).not.toContain("<PilotProgram");
+      expect(text, d).not.toContain("SpecialtyIcon");
+      expect(text, d).not.toMatch(/href="#pilot"/);
+      expect(text, d).toContain("pilotZiel(");
+    }
+  });
+});
+
+describe("Öffentliche Links auf /demo hängen am Gastzugang (Spezifikation 8.1)", () => {
+  // Jeder Link auf /demo steht in einem Ausdruck mit Bedingung: gast ? … : … (bzw. gastzugang ? …). Ist der Gastzugang zu,
+  // zeigen die Links auf die Vorschau. Kein fester href="/demo…" ohne Bedingung.
+  const DATEIEN = ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx", "components/PilotProgram.tsx"];
+  it.each(DATEIEN)("%s", (d) => {
+    const text = lesen(d).replace(/\/\/.*$/gm, "");
+    expect(text, d).not.toMatch(/href="\/demo/);
+    for (const m of text.matchAll(/[`"]\/demo[?`"$]/g)) {
+      const davor = text.slice(Math.max(0, (m.index ?? 0) - 60), m.index);
+      expect(davor, `${d}: ${text.slice(m.index ?? 0, (m.index ?? 0) + 30)}`).toMatch(/\b(gast|gastzugang) \?\s*$/);
+    }
+  });
+  it("das Pilot-Formular verlinkt gar nicht auf /demo", () => {
+    expect(lesen("components/PilotProgram.tsx")).not.toContain("/demo");
+  });
+  it("die Fachseite und /register nennen die Vorschau, wenn der Gastzugang zu ist", () => {
+    expect(lesen("app/fachgebiete/[id]/page.tsx")).toContain("href={gast ? `/demo?fach=${s.id}` : `/vorschau?fach=${s.id}`}");
+    expect(lesen("app/register/page.tsx")).toContain("href={gast ? `/demo${ansehen}` : `/vorschau${ansehen}`}");
   });
 });
 

@@ -149,7 +149,7 @@ async function website(b, name, opt, ruhig) {
     if (i < WEBSITE.length - 1) await p.getByTestId('rundgang-weiter').click();
   }
   const hrefs = await p.getByTestId('rundgang-links').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  pruef(`${name}: letzte Station verlinkt Vorschau, Pilotplatz und Demo`, ['/vorschau', '/hilfe#pilot', '/demo'].every((h) => hrefs.includes(h)), hrefs.join(' '));
+  pruef(`${name}: letzte Station verlinkt Vorschau, Pilotplatz und Demo`, ['/vorschau', '/hilfe?anliegen=pilot', '/demo'].every((h) => hrefs.includes(h)), hrefs.join(' '));
   pruef(`${name}: noch nichts im Speicher`, Object.keys((await speicher(p)).s).length === 0);
 
   await p.getByTestId('rundgang-ende').click();
@@ -187,7 +187,7 @@ async function website(b, name, opt, ruhig) {
   await warte(100);
   const f2 = await fokus(p);
   pruef(`${name}: danach Fokus am Auslöser oder am Abschnitt`, f2 === 'a#rundgang-link-fuss' || f2 === 'section#auftakt', f2);
-  pruef(`${name}: Auftakt bietet den Pilotplatz an`, (await p.getByTestId('pilot-link-start').getAttribute('href')) === '/hilfe#pilot');
+  pruef(`${name}: Auftakt bietet den Pilotplatz an`, (await p.getByTestId('pilot-link-start').getAttribute('href')) === '/hilfe?anliegen=pilot');
   pruef(`${name}: keine Fehler im Browser`, fehler.length === 0, fehler.join(' | '));
   await ctx.close();
 }

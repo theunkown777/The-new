@@ -51,15 +51,15 @@ export const PILOT_ALS_PRAXIS = `Als Pilotpraxis ${PILOT_DAUER} kostenlos`;
 export const PILOT_PREISZEILE = `${PILOT_KURZ}. Die Preise gelten ab dem allgemeinen Start.`;
 /** Der Einstiegspreis in einem Satz, für den Schluss der Startseite. */
 export const PREIS_AB_START = `Geplante Preise ab dem allgemeinen Start: ab ${eur(PLANS[0].preis)} im Monat.`;
-/** Wohin „Pilotplatz anfragen“ führt, wenn die Seite selbst kein Anfrageformular hat. */
-export const PILOT_ZIEL = "/hilfe#pilot";
+/** Der eine Ort für die Pilot-Anfrage: die Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx). Alle Wege führen hierher. */
+export const PILOT_ZIEL = "/hilfe?anliegen=pilot";
 /**
  * Ziel für „Pilotplatz anfragen“ mit vorausgewähltem Fach (Fachseiten, Vorschau, Register). Ohne Fach: PILOT_ZIEL.
  * Das Fach steht in der Adresse, damit das Formular es vorauswählt.
  */
 export function pilotZiel(fach?: string): string {
   if (!fach) return PILOT_ZIEL;
-  return `/hilfe?fach=${encodeURIComponent(fach)}#pilot`;
+  return `${PILOT_ZIEL}&fach=${encodeURIComponent(fach)}`;
 }
 // Die frühere Zusage „die Preise bleiben auch danach Endpreise, ohne Aufschlag“ steht hier bewusst nicht mehr:
 // Sie wäre eine bindende Preisgarantie. Sie kommt erst wieder hinein, wenn sie mit der Steuerberatung

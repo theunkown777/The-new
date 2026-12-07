@@ -1,3 +1,6 @@
+import { Hochzahl, Rand, Randnotiz } from "@/components/website/Randnotiz";
+import { Teil } from "@/components/website/Teil";
+
 // "Was Praxen heute belastet – und was Sorrida abnimmt": aus der Recherche
 // (Vault: Recherche Bedürfnisse von Praxen). Zahlen nur mit Quelle.
 const QUELLEN = {
@@ -89,83 +92,57 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
   ];
 }
 
-export function Entlastung({ gruppe, journal = false }: { gruppe?: EntlastungGruppe; journal?: boolean }) {
+/** Kurzname einer Quelle für die Randnotiz: die Adresse ohne „www.“, so wie sie im Browser steht. Nichts dazuerfunden. */
+const quellName = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+/**
+ * „Was Praxen belastet“ auf der Fachseite (Teil 4): je Karte eine Tabellenzeile „Heute“ | „Mit Sorrida“. Zahlen stehen nur im
+ * Satz, in Grundschrift; die Quelle steht als Randnotiz mit Link daneben. Der Anker #entlastung liegt hier im Baustein.
+ * `nr`: Teilnummer auf der Fachseite (dort der vierte Teil).
+ */
+export function Entlastung({ gruppe, nr = 4 }: { gruppe?: EntlastungGruppe; nr?: number }) {
   const karten = entlastungKarten(gruppe);
-  if (journal)
-    return (
-      <section aria-labelledby="entlastung" data-testid="entlastung">
-        <div className="grid gap-6 lg:grid-cols-12">
-          <h2 id="entlastung" className="j-schau text-[clamp(2.4rem,4.6vw,3.8rem)] lg:col-span-8">
-            Was Praxen heute belastet, <em>und was Sorrida abnimmt.</em>
-          </h2>
-          {/* Legende nur, wo die Hälften nebeneinander stehen (ab md). Darunter steht die Beschriftung in jeder Karte. */}
-          <p className="hidden flex-wrap items-center gap-x-5 gap-y-2 self-end text-[12px] font-semibold uppercase tracking-[0.14em] md:flex lg:col-span-4 lg:justify-end" aria-hidden="true">
-            <span className="flex items-center gap-2 whitespace-nowrap text-brand-700"><span className="h-2.5 w-2.5 rounded-full bg-brand-600" />Was belastet</span>
-            <span className="flex items-center gap-2 whitespace-nowrap text-salbei-700"><span className="h-2.5 w-2.5 rounded-full bg-salbei-600" />Was Sorrida abnimmt</span>
-          </p>
-        </div>
-        {/* Keine Reihenfolge, deshalb ohne Ziffern: Die Kennzahl ist die einzige große Zahl der Karte. */}
-        <ul className="mt-12 space-y-5">
-          {karten.map((k) => (
-            <li key={k.titel} className="j-ein j-paar grid overflow-hidden rounded-[6px] md:grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)]">
-              <div className="j-paar-links relative bg-[#F3E4DF] px-6 py-8 sm:px-9">
-                <p className="j-titel text-[1.7rem] text-tinte">{k.titel}</p>
-                {k.zahl && <p className="j-zahl mt-5 text-[3.4rem] leading-none text-brand-700">{k.zahl}</p>}
-                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#5b3a35]">
-                  {k.zahl && k.fakt.startsWith(k.zahl) ? k.fakt.slice(k.zahl.length).trim() : k.fakt}
-                  {k.quelle && (
-                    <>
-                      {" "}
-                      <a href={k.quelle} className="j-link whitespace-nowrap text-brand-700" rel="noopener" target="_blank">
-                        Quelle
-                      </a>
-                    </>
-                  )}
-                </p>
-              </div>
-              <div className="relative hidden bg-[linear-gradient(90deg,#F3E4DF_50%,#E4EDE2_50%)] md:block" aria-hidden="true">
-                <span className="j-paar-pfeil absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-tinte text-lg text-[#F5F2EE]">→</span>
-              </div>
-              <div className="j-paar-rechts flex flex-col justify-center bg-[#E4EDE2] px-6 py-8 sm:px-9">
-                {/* Ab md sagt es die Legende oben; für Vorleseprogramme bleibt die Zeile in jeder Karte. */}
-                <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-salbei-700 md:sr-only">
-                  <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  Was Sorrida abnimmt
-                </p>
-                <p className="mt-3 max-w-md text-[17px] leading-relaxed text-[#1f3320] md:mt-0">{k.sorrida}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
+  const quellen = karten.flatMap((k) => (k.quelle ? [k.quelle] : []));
+  const quelleNr = (url?: string) => (url ? quellen.indexOf(url) + 1 : 0);
   return (
-    <section className="mt-14" aria-labelledby="entlastung">
-      <h2 id="entlastung" className="scroll-mt-6 font-display text-4xl text-slate-900">
-        Was Praxen heute belastet, und was Sorrida abnimmt
-      </h2>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {karten.map((k) => (
-          <div key={k.titel} className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h3 className="font-semibold text-slate-900">{k.titel}</h3>
-            <p className="mt-2 text-sm text-slate-500">
-              {k.fakt}
-              {k.quelle && (
-                <>
-                  {" "}
-                  <a href={k.quelle} className="underline" rel="noopener" target="_blank">
-                    Quelle
-                  </a>
-                </>
-              )}
-            </p>
-            <p className="mt-3 text-sm text-slate-800">
-              <span className="font-medium text-brand-700">Sorrida: </span>
-              {k.sorrida}
-            </p>
-          </div>
-        ))}
+    <Teil id="entlastung" nr={nr} titel="Was Praxen belastet" testid="entlastung">
+      <div className="d-text">
+        <p className="d-g">Was Praxen heute Zeit und Nerven kostet, und was Sorrida dabei abnimmt.</p>
+        <table className="d-tabelle mt-6">
+          <caption className="sr-only">Was Praxen heute belastet, und was Sorrida abnimmt</caption>
+          <thead>
+            <tr>
+              <th scope="col">Heute</th>
+              <th scope="col">Mit Sorrida</th>
+            </tr>
+          </thead>
+          <tbody>
+            {karten.map((k) => (
+              <tr key={k.titel}>
+                <td className="w-1/2">
+                  <span className="block font-semibold">{k.titel}</span>
+                  <span className="mt-1 block text-tinte-2">
+                    {k.fakt}
+                    {k.quelle && <Hochzahl nr={quelleNr(k.quelle)} ziel={`quelle-${quelleNr(k.quelle)}`} />}
+                  </span>
+                </td>
+                <td data-kopf="Mit Sorrida">{k.sorrida}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
-    </section>
+      {quellen.length > 0 && (
+        <Rand>
+          {quellen.map((q, i) => (
+            <Randnotiz key={q} nr={i + 1} id={`quelle-${i + 1}`} leitwort="Quelle.">
+              <a href={q} className="j-link break-words" rel="noopener" target="_blank">
+                {quellName(q)}
+              </a>
+            </Randnotiz>
+          ))}
+        </Rand>
+      )}
+    </Teil>
   );
 }

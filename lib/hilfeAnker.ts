@@ -4,9 +4,10 @@
 //
 // lib/hilfeAnker.test.ts liest app/ und components/ von der Platte und prüft in beide Richtungen:
 // Jeder Schlüssel hier steht als data-hilfe im Code, und jedes data-hilfe im Code steht hier.
-// Reine Daten ohne Abhängigkeiten (außer den ebenso reinen Fragen des Praxismanagers), damit nichts davon die Website schwerer macht.
+// Reine Daten ohne Abhängigkeiten (außer den ebenso reinen Fragen des Praxismanagers und dem Pilot-Ziel aus lib/pricing.ts), damit nichts davon die Website schwerer macht.
 
 import { FRAGEN, PM_THEMEN, type ThemaId } from "@/lib/praxisManagerFragen";
+import { PILOT_ZIEL } from "@/lib/pricing";
 
 export interface AnkerInfo {
   /** Seite, auf der das Element steht. Dynamische Teile wie [id] stehen in eckigen Klammern. */
@@ -154,7 +155,8 @@ export const WEBSITE_ANKER = {
   zeitrechner: { seite: "/rechner", name: "Zeitrechner" },
   entlastung: { seite: "/fachgebiete/[id]", name: "Abschnitt „Was Praxen belastet“" },
   faq: { seite: "/hilfe", name: "Häufige Fragen" },
-  pilot: { seite: "/hilfe", name: "Pilotprogramm" },
+  // Der eine Ort für die Pilot-Anfrage: die Pilot-Ansicht der Hilfe-Seite, #pilot ist das Formular.
+  pilot: { seite: PILOT_ZIEL, name: "Anfrage für einen Pilotplatz" },
 } as const satisfies Record<string, AnkerInfo>;
 export type WebsiteAnker = keyof typeof WEBSITE_ANKER;
 

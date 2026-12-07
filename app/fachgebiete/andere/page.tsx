@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
-import { PilotProgram } from "@/components/PilotProgram";
+import { Seitenkopf } from "@/components/website/Seitenkopf";
+import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
+import { Teil } from "@/components/website/Teil";
+import { pilotZiel } from "@/lib/pricing";
+import { gastzugangOffen } from "@/lib/vorschau";
 import { FACH_ZAHL } from "@/lib/fachZahl";
 import { NUTZEN_FRAGEN } from "@/lib/nutzenQuelle";
 
@@ -18,64 +22,95 @@ const BEISPIEL = [
 ];
 
 export default function AnderesFach() {
+  // Demo-Praxis nur, solange der Gastzugang offen ist; sonst die Vorschau mit demselben Beispiel (Spezifikation 8.1).
+  const gast = gastzugangOffen();
   return (
-    <PublicShell wide>
-      <p className="text-sm font-medium text-brand-700">Sorrida für jedes Fach</p>
-      <h1 className="font-display mt-2 text-3xl leading-tight text-slate-900">Ihr Fach ist nicht dabei? Dann legen Sie Ihre Leistungen selbst an.</h1>
-      <p className="mt-4 max-w-2xl text-lg text-slate-600">
-        Für {FACH_ZAHL} Fachrichtungen bringt Sorrida fertige Anlässe mit. Für alle anderen tragen Sie ein, was Sie anbieten. Alles andere funktioniert
-        genauso: Kassenleistung zuerst, Patienten-Link, Rückmeldung, schriftliche Vereinbarung und Auswertung.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href="#pilot" className="btn-primary">
-          Pilotplatz anfragen
-        </a>
-        <Link href="/demo?fach=hausarzt" className="btn-secondary">
-          Erst ansehen (Beispiel Hausarztpraxis)
-        </Link>
-      </div>
+    <PublicShell blatt>
+      <Seitenkopf
+        titel="Ihr Fach ist nicht dabei? Dann legen Sie Ihre Leistungen selbst an."
+        vorspann={`Für ${FACH_ZAHL} Fachrichtungen bringt Sorrida fertige Anlässe mit. Für alle anderen tragen Sie ein, was Sie anbieten.`}
+        satz="Alles andere funktioniert genauso: Kassenleistung zuerst, Patienten-Link, Rückmeldung, schriftliche Vereinbarung und Auswertung."
+        inhalt={[
+          ["#einrichten", "So richten Sie es ein"],
+          ["#beispiel", "Beispiel"],
+          ["#vorlagen", "Vorlagen für Ihr Fach"],
+          ["#start", "So beginnen Sie"],
+        ]}
+        aktionen={
+          <>
+            <Link href={gast ? "/demo?fach=hausarzt" : "/vorschau?fach=hausarzt"} className="j-knopf j-knopf-voll">
+              Erst ansehen (Beispiel Hausarztpraxis)
+            </Link>
+            <Link href={pilotZiel("andere")} className="j-link d-k inline-flex min-h-[44px] items-center font-semibold text-brand-700">
+              Pilotplatz anfragen
+            </Link>
+          </>
+        }
+      />
 
-      <section className="mt-12 grid gap-8 sm:grid-cols-2">
-        <div>
-          <h2 className="font-display text-2xl text-slate-900">So richten Sie es ein</h2>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 text-slate-700">
-            <li>Im Pilotprogramm legen wir Ihre Praxis mit dem Fachgebiet „Andere Fachrichtung“ an.</li>
-            <li>Unter Einstellungen → Fachgebiet und Leistungen je Leistung eintragen: Anlass, Name, Preis.</li>
-            <li>Optional: wann die Kasse zahlt und was über den Nutzen bekannt ist. Beides sieht der Patient.</li>
-            <li>Kassenleistungen ankreuzen, damit sie in der Auswahl immer oben stehen.</li>
-          </ol>
+      <Teil id="einrichten" nr={1} titel="So richten Sie es ein">
+        <ol className="d-g d-text space-y-4">
+          {[
+            "Im Pilotprogramm legen wir Ihre Praxis mit dem Fachgebiet „Andere Fachrichtung“ an.",
+            "Unter Einstellungen → Fachgebiet und Leistungen je Leistung eintragen: Anlass, Name, Preis.",
+            "Optional: wann die Kasse zahlt und was über den Nutzen bekannt ist. Beides sieht der Patient.",
+            "Kassenleistungen ankreuzen, damit sie in der Auswahl immer oben stehen.",
+          ].map((schritt, i) => (
+            <li key={schritt} className="flex items-baseline">
+              <span className="d-nr shrink-0">{i + 1}</span>
+              <span>{schritt}</span>
+            </li>
+          ))}
+        </ol>
+      </Teil>
+
+      <Teil id="beispiel" nr={2} titel="Beispiel Rheumatologie: eigene Leistungen">
+        <div className="d-text">
+          <table className="d-tabelle">
+            <caption className="sr-only">Beispiel Rheumatologie: eigene Leistungen mit Preis</caption>
+            <thead>
+              <tr>
+                <th scope="col">Leistung</th>
+                <th scope="col" className="betrag">Preis</th>
+              </tr>
+            </thead>
+            <tbody>
+              {BEISPIEL.map((b) => (
+                <tr key={b.name}>
+                  <td className={b.preis === "Kasse" ? "d-kasse" : undefined}>
+                    <span className="font-semibold">
+                      {b.anlass}: {b.name}
+                    </span>
+                    {b.kasse && <span className="d-f mt-1 block">Kasse zahlt: {b.kasse}</span>}
+                    {b.nutzen && <span className="d-f mt-1 block">Zum Nutzen: {b.nutzen}</span>}
+                  </td>
+                  <td data-kopf="Preis" className={`betrag ${b.preis === "Kasse" ? "text-salbei-600" : ""}`}>
+                    {b.preis}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <h2 className="font-display text-2xl text-slate-900">Beispiel Rheumatologie: eigene Leistungen</h2>
-          <ul className="mt-3 space-y-3 text-sm">
-            {BEISPIEL.map((b) => (
-              <li key={b.name} className="rounded-xl border border-slate-200 p-3">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <span className="font-medium text-slate-900">
-                    {b.anlass}: {b.name}
-                  </span>
-                  <span className="tabular-nums text-slate-600">{b.preis}</span>
-                </div>
-                {b.kasse && <p className="mt-1 text-green-800">Kasse zahlt: {b.kasse}</p>}
-                {b.nutzen && <p className="mt-1 text-amber-800">Zum Nutzen: {b.nutzen}</p>}
-              </li>
-            ))}
-          </ul>
+      </Teil>
+
+      <Teil id="vorlagen" nr={3} titel="Ihr Fach soll fertige Vorlagen bekommen?">
+        <div className="d-text">
+          <p className="d-g">
+            Schreiben Sie uns, welche Leistungen Sie am häufigsten erklären. Wir bauen daraus ein Regelwerk für Ihr Fach und lassen es von
+            Kolleginnen und Kollegen gegenlesen.
+          </p>
+          <p className="d-k mt-4">
+            <Link href={pilotZiel("andere")} className="j-link font-semibold text-brand-700">
+              Im Formular angeben, welches Fach Sie haben
+            </Link>
+          </p>
         </div>
-      </section>
+      </Teil>
 
-      <PilotProgram fach="andere" kurz="Ihre Fachrichtung" />
-
-      <section className="mt-12">
-        <h2 className="font-display text-2xl text-slate-900">Ihr Fach soll fertige Vorlagen bekommen?</h2>
-        <p className="mt-1 text-slate-600">
-          Schreiben Sie uns, welche Leistungen Sie am häufigsten erklären. Wir bauen daraus ein Regelwerk für Ihr Fach und lassen es von
-          Kolleginnen und Kollegen gegenlesen.
-        </p>
-        <a href="#pilot" className="mt-3 inline-block text-brand-700 underline">
-          Im Formular oben angeben, welches Fach Sie haben
-        </a>
-      </section>
+      <Teil id="start" nr={4} titel="So beginnen Sie">
+        <SoBeginnenSie fach="andere" begriff={false} />
+      </Teil>
     </PublicShell>
   );
 }

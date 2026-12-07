@@ -522,6 +522,10 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 /* Felder der Website: weiß, Feldrand, 6 px, Fokus in Bordeaux. Nur Felder sind auf der Website weiß. */
 .website .input { background-color: #FFFFFF; border-color: #C4B6A6; border-radius: 6px; color: #24201F; }
 .website .input:focus { border-color: #5A1D1D; --tw-ring-color: #5A1D1D; }
+/* Beschriftung der Felder in Tinte, Stufe K. Felder mindestens 44 px hoch; am Handy 16 px Schrift, sonst vergrößert iOS beim Tippen. */
+.website .label { color: #24201F; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; margin-bottom: 0.25rem; }
+.website .input { min-height: 44px; font-size: 0.9375rem; }
+@media (max-width: 639.98px) { .website .input { font-size: 1rem; } }
 /* Frag Sorrida auf der Website (components/FragSorrida.tsx, Modus „website“): Papier, Haarlinie, 10 px am Fenster und
    6 px innen. Geöffnet über den Link „Fragen“ im Kopf: am PC oben rechts, am Handy unten über die ganze Breite.
    Die App behält ihr Fenster. Der gelbe Hinweis bleibt gelb, er ist eine Warnung. */
@@ -580,31 +584,6 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .j-kachel { transition: none; }
   .j-kachel:hover, .j-kachel:active, .j-kachel:hover .j-pfeil { transform: none; }
   .website .j-kachel::after, .website .j-kachel .j-pfeil { transition-property: opacity; transition-duration: var(--dauer-kurz) !important; }
-}
-
-/* ---- Häufige Fragen als Aufklapp-Liste (components/PraxisFaq.tsx, Fachseiten und /hilfe) ----
-   Die Antwort zieht sich in --dauer-mittel auf und blendet ein, das Plus dreht sich mit derselben Kurve. Hier wird
-   ausnahmsweise die Höhe bewegt, weil der Text darunter Platz machen muss. Das können nur Browser mit ::details-content
-   und interpolate-size; alle anderen öffnen sofort. „Bewegung reduzieren“: Die Antwort blendet nur ein. */
-.faq-plus { transition: transform var(--dauer-mittel) var(--ease-out), color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease; }
-.faq-auf[open] .faq-plus { transform: rotate(45deg); }
-@supports selector(::details-content) {
-  .faq-auf::details-content { opacity: 0; transition: opacity var(--dauer-mittel) var(--ease-out); }
-  .faq-auf[open]::details-content { opacity: 1; }
-}
-@supports selector(::details-content) and (interpolate-size: allow-keywords) {
-  .faq-auf { interpolate-size: allow-keywords; }
-  .faq-auf::details-content {
-    block-size: 0; overflow: clip;
-    /* content-visibility hält die Antwort beim Schließen sichtbar, bis sie zugezogen ist. */
-    transition: block-size var(--dauer-mittel) var(--ease-out), opacity var(--dauer-mittel) var(--ease-out), content-visibility var(--dauer-mittel) allow-discrete;
-  }
-  .faq-auf[open]::details-content { block-size: auto; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .faq-plus { transition: color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease !important; }
-  .faq-auf::details-content { transition: none; }
-  .faq-auf[open]::details-content { transition: opacity var(--dauer-ruhig) ease-out; }
 }
 
 /* ---- Erklärungsansicht (Modelle) ---- */

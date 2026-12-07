@@ -13,6 +13,7 @@ export function Seitenkopf({
   link,
   inhalt,
   inhaltTestid,
+  aktionen,
 }: {
   titel: React.ReactNode;
   vorspann: React.ReactNode;
@@ -24,6 +25,8 @@ export function Seitenkopf({
   /** „Auf dieser Seite“: [Ziel, Text] je Teil, nummeriert wie die Teile. */
   inhalt?: [string, string][];
   inhaltTestid?: string;
+  /** Eigene Aktionen statt `knopf`/`link`, wenn die Seite Knopf und Links selbst setzt (z. B. Fachseite). */
+  aktionen?: React.ReactNode;
 }) {
   const links = link ? (Array.isArray(link) ? link : [link]) : [];
   return (
@@ -32,6 +35,7 @@ export function Seitenkopf({
         <h1 className="d-t1">{titel}</h1>
         <p className="d-t3 mt-6">{vorspann}</p>
         {satz && <p className="d-g mt-4">{satz}</p>}
+        {aktionen && <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2">{aktionen}</div>}
         {(knopf || links.length > 0) && (
           <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
             {knopf && (

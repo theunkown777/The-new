@@ -17,6 +17,15 @@ const GEPRUEFT = [
   "components/start/Rundgang.tsx",
   "components/Grundsaetze.tsx",
   "components/ZeitRechner.tsx",
+  // Paket 3: Fachseiten, Hilfe mit Pilot-Ansicht, Pilot-Formular, Register (geschlossen)
+  "app/fachgebiete/[id]/page.tsx",
+  "app/fachgebiete/andere/page.tsx",
+  "app/hilfe/page.tsx",
+  "app/register/page.tsx",
+  "components/PilotProgram.tsx",
+  "components/SupportForm.tsx",
+  "components/PraxisFaq.tsx",
+  "components/Entlastung.tsx",
   ...readdirSync("components/website")
     .filter((d) => d.endsWith(".tsx"))
     .map((d) => join("components", "website", d)),
