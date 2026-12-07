@@ -15,6 +15,7 @@ import { portalPatient, portalProposalWhere } from "@/lib/portalAuth";
 import { LESE_LINK_MAX, leseLinksAktiv } from "@/lib/leseLink";
 import { PraxisBand } from "@/components/PraxisKennung";
 import { portalKennung, portalSymbole } from "@/lib/portalKopf";
+import { moduleSet } from "@/lib/module";
 
 export const dynamic = "force-dynamic";
 // Titel im Browser in der Sprache der Ansicht.
@@ -49,7 +50,7 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
   const back = `/portal/${params.token}`;
   const proposal = await prisma.treatmentProposal.findFirst({
     where: { id: params.id, ...portalProposalWhere(patient.id) },
-    include: { practice: { select: { name: true, proposalPrices: true, installments: true } } },
+    include: { practice: { select: { name: true, proposalPrices: true, installments: true, zusatzmodule: true } } },
   });
   const input = proposal ? proposalInputSchema.safeParse(proposal.input) : null;
   if (!proposal || !input?.success) return <Gone back={back} lang={lang} />;
@@ -60,10 +61,12 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
   const items = buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)).filter((i) => i.options.length > 0);
   const dental = istZahnVorschlag(input.data.fach);
   const texte = items.flatMap((i) => [i.title, ...i.options.map((o) => o.name)]);
-  const zweitmeinungen = await prisma.zweitmeinung.findMany({ where: { proposalId: proposal.id }, orderBy: { createdAt: "asc" } });
+  // Pilot-Kern (F7): Zweitmeinung und Lese-Link nur mit dem passenden Zusatzmodul (lib/module.ts). Die Bedenkzeit-Erinnerung ist Kern.
+  const m = moduleSet(proposal.practice);
+  const zweitmeinungen = m.has("zweitmeinung") ? await prisma.zweitmeinung.findMany({ where: { proposalId: proposal.id }, orderBy: { createdAt: "asc" } }) : [];
   const now = new Date();
   const decided = proposal.status === "ANGENOMMEN" || proposal.status === "ABGELEHNT";
-  const leseLinks = await leseLinksAktiv(proposal.id, now);
+  const leseLinks = m.has("leselink") ? await leseLinksAktiv(proposal.id, now) : [];
   const api = `/api/portal/${params.token}/vorschlag/${proposal.id}`;
   const kennung = await portalKennung(params.token);
 
@@ -91,15 +94,19 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
       therapie={isTherapie(specialty(input.data.fach))}
       fach={input.data.fach}
       arztDativ={specialty(input.data.fach)?.arztDativ}
-      zweitmeinung={{
-        apiUrl: `/api/portal/${params.token}/vorschlag/${proposal.id}/zweitmeinung`,
-        eintraege: zweitmeinungen.map(alsEintrag),
-        hinweis: zweitmeinungHinweis(texte, dental, input.data.fach),
-        anspruch: !!anspruchAufZweitmeinung(texte),
-        fragen: vergleichsFragen(dental, input.data.fach),
-      }}
+      zweitmeinung={
+        m.has("zweitmeinung")
+          ? {
+              apiUrl: `/api/portal/${params.token}/vorschlag/${proposal.id}/zweitmeinung`,
+              eintraege: zweitmeinungen.map(alsEintrag),
+              hinweis: zweitmeinungHinweis(texte, dental, input.data.fach),
+              anspruch: !!anspruchAufZweitmeinung(texte),
+              fragen: vergleichsFragen(dental, input.data.fach),
+            }
+          : undefined
+      }
       pdfUrl={`${api}/pdf`}
-      share={{ apiUrl: `${api}/lesen`, links: leseLinks, max: LESE_LINK_MAX }}
+      share={m.has("leselink") ? { apiUrl: `${api}/lesen`, links: leseLinks, max: LESE_LINK_MAX } : undefined}
       remind={decided ? undefined : { apiUrl: `${api}/erinnern`, am: proposal.erinnernAm?.toISOString() ?? null }}
     />
     <PraxisFussLaden patientId={patient.id} className="mx-auto max-w-xl px-4 pb-10 pt-2" />

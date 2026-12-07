@@ -38,6 +38,24 @@ describe("Wahl bestätigen statt unterschreiben (F1)", () => {
   });
 });
 
+describe("Fußzeile ohne Zahlungsteil (F7)", () => {
+  it("privacyOhneZahlung steht in jeder Sprache, ist übersetzt und nennt keine Zahlung", () => {
+    expect(PORTAL_UI.de.privacyOhneZahlung).toBe("Ohne App und ohne Konto.");
+    for (const l of PORTAL_LANGS) {
+      const kurz = PORTAL_UI[l].privacyOhneZahlung;
+      expect(kurz.trim(), l).not.toBe("");
+      // Der erste Satz des vollen Hinweises, ohne den Satz zur Zahlung.
+      expect(PORTAL_UI[l].privacy.startsWith(kurz.replace(/\.$/, "")), l).toBe(true);
+      expect(kurz.length, l).toBeLessThan(PORTAL_UI[l].privacy.length);
+      expect(kurz, l).not.toMatch(/Zahlung|Payment|Ödeme|Płatność|Оплата|الدفع/i);
+      if (l !== "de") expect(kurz, l).not.toBe(PORTAL_UI.de.privacyOhneZahlung);
+    }
+    // Arabisch in arabischer Schrift, ohne lateinische Wörter
+    expect(PORTAL_UI.ar.privacyOhneZahlung).toMatch(/[\u0600-\u06FF]/);
+    expect(PORTAL_UI.ar.privacyOhneZahlung).not.toMatch(/[A-Za-zÄÖÜäöüß]{2,}/);
+  });
+});
+
 describe("Portal-Sprachen", () => {
   it("jede Sprache übersetzt jeden nächsten Schritt", () => {
     for (const l of PORTAL_LANGS.filter((x) => x !== "de")) {

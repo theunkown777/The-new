@@ -15,6 +15,7 @@ import { alsEintrag, vergleichsFragen, zweitmeinungHinweis, anspruchAufZweitmein
 import { isTherapie, istZahnVorschlag, specialty } from "@/lib/specialties";
 import { LESE_LINK_MAX, leseLinksAktiv } from "@/lib/leseLink";
 import { erinnernMoeglich } from "@/lib/erinnerungWunsch";
+import { moduleSet } from "@/lib/module";
 
 export const dynamic = "force-dynamic";
 const BASIS_META: Metadata = {
@@ -70,7 +71,7 @@ export default async function PatientLinkPage(props: {
     where: { shareTokenHash: hashToken(params.token) },
     include: {
       patient: { select: { firstName: true } },
-      practice: { select: { name: true, proposalPrices: true, installments: true } },
+      practice: { select: { name: true, proposalPrices: true, installments: true, zusatzmodule: true } },
     },
   });
   if (!proposal || !proposal.shareExpiresAt || proposal.shareExpiresAt < new Date()) return <Expired lang={lang} />;
@@ -86,12 +87,14 @@ export default async function PatientLinkPage(props: {
   const items = buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)).filter((i) => i.options.length > 0);
   const dental = istZahnVorschlag(input.data.fach);
   const texte = items.flatMap((i) => [i.title, ...i.options.map((o) => o.name)]);
-  const zweitmeinungen = await prisma.zweitmeinung.findMany({ where: { proposalId: proposal.id }, orderBy: { createdAt: "asc" } });
+  // Pilot-Kern (F7): Zweitmeinung und Lese-Link nur mit dem passenden Zusatzmodul (lib/module.ts). Die Bedenkzeit-Erinnerung ist Kern.
+  const m = moduleSet(proposal.practice);
+  const zweitmeinungen = m.has("zweitmeinung") ? await prisma.zweitmeinung.findMany({ where: { proposalId: proposal.id }, orderBy: { createdAt: "asc" } }) : [];
   // Die Sprachwahl gibt es für jedes Fach. Bezeichnungen, die nur auf Deutsch vorliegen (Angebote der
   // Arztpraxen), bleiben deutsch; die Ansicht weist dann selbst darauf hin.
   const patientChoices = choicesSchema.safeParse(proposal.patientChoices);
   const now = new Date();
-  const leseLinks = await leseLinksAktiv(proposal.id, now);
+  const leseLinks = m.has("leselink") ? await leseLinksAktiv(proposal.id, now) : [];
 
   return (
     <>
@@ -114,15 +117,19 @@ export default async function PatientLinkPage(props: {
       therapie={isTherapie(specialty(input.data.fach))}
       fach={input.data.fach}
       arztDativ={specialty(input.data.fach)?.arztDativ}
-      zweitmeinung={{
-        apiUrl: `/api/p/${params.token}/zweitmeinung`,
-        eintraege: zweitmeinungen.map(alsEintrag),
-        hinweis: zweitmeinungHinweis(texte, dental, input.data.fach),
-        anspruch: !!anspruchAufZweitmeinung(texte),
-        fragen: vergleichsFragen(dental, input.data.fach),
-      }}
+      zweitmeinung={
+        m.has("zweitmeinung")
+          ? {
+              apiUrl: `/api/p/${params.token}/zweitmeinung`,
+              eintraege: zweitmeinungen.map(alsEintrag),
+              hinweis: zweitmeinungHinweis(texte, dental, input.data.fach),
+              anspruch: !!anspruchAufZweitmeinung(texte),
+              fragen: vergleichsFragen(dental, input.data.fach),
+            }
+          : undefined
+      }
       pdfUrl={`/api/p/${params.token}/pdf`}
-      share={{ apiUrl: `/api/p/${params.token}/lesen`, links: leseLinks, max: LESE_LINK_MAX }}
+      share={m.has("leselink") ? { apiUrl: `/api/p/${params.token}/lesen`, links: leseLinks, max: LESE_LINK_MAX } : undefined}
       remind={erinnernMoeglich(proposal.status) ? { apiUrl: `/api/p/${params.token}/erinnern`, am: proposal.erinnernAm?.toISOString() ?? null } : undefined}
     />
     <PraxisFussLaden practiceId={proposal.practiceId} className="mx-auto max-w-xl px-4 pb-10 pt-2" />

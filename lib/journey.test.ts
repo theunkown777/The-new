@@ -67,6 +67,19 @@ describe("journey", () => {
     // Mit Modul (Standard) bleibt es bei der Rechnung
     expect(journey({ proposal: { ...p, vereinbarungPapierAt: d(-1) } }, now).praxis.text).toContain("Rechnung");
   });
+  it("ohne Modul Rechnungen und ohne Papier-Bedarf: kein Wort von Rechnung, auch für den Patienten (F7)", () => {
+    // Nur Kassen- bzw. Basisleistung gewählt, aber ein Eigenanteil: keine Vereinbarung nötig.
+    const p = { status: "ANGENOMMEN", eigenanteilCent: 3000, baseTotalCent: 20000, planTotalCent: 20000 };
+    const ohne = journey({ proposal: p, rechnungenAn: false }, now);
+    expect(ohne).toMatchObject({ erreicht: 4, aktuell: null, ziel: null });
+    expect(`${ohne.praxis.text} ${ohne.patient}`).not.toMatch(/Rechnung/);
+    // Das Portal gibt ohne Modul keine Rechnungen weiter (invoices: []); auch dann kein Rechnungstext.
+    const leer = journey({ proposal: p, invoices: [], rechnungenAn: false }, now);
+    expect(`${leer.praxis.text} ${leer.patient}`).not.toMatch(/Rechnung|Eigenanteil überweisen/);
+    expect(leer.ziel).not.toBe("rechnungen");
+    // Zum Vergleich: mit Modul nennt der Weg die Rechnung
+    expect(journey({ proposal: p }, now).patient).toContain("Rechnung");
+  });
   it("abgelehnt", () => {
     expect(journey({ proposal: { status: "ABGELEHNT" } }, now)).toMatchObject({ abgelehnt: true, aktuell: null });
   });

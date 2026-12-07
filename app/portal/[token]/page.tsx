@@ -18,7 +18,7 @@ import { PortalInvoice, type PortalInvoiceData, type PortalPruefungStand, type P
 import { pruefLage } from "@/lib/portalPruefungServer";
 import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { KassenSockel } from "@/components/KassenSockel";
-import { modulAn } from "@/lib/module";
+import { moduleSet } from "@/lib/module";
 import { PORTAL_SCHRITT, journey } from "@/lib/journey";
 import { buildProposal, patientAnteile, resolvePrices } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
@@ -51,7 +51,8 @@ export async function generateMetadata(props: { params: Promise<{ token: string 
     title: k ? `${k.name} · ${fachText("Ihr Behandlungsweg", k.fach)}` : "Ihr Behandlungsweg",
     robots: { index: false, follow: false },
     referrer: "no-referrer",
-    openGraph: { title: fachText("Ihr Behandlungsweg", k?.fach), description: fachText("Ihr Behandlungsweg, Unterlagen und Zahlungen Ihrer Praxis.", k?.fach) },
+    // Zahlungen nennt die Vorschau nur, wenn die Praxis das Modul „rechnungen“ eingeschaltet hat (F7).
+    openGraph: { title: fachText("Ihr Behandlungsweg", k?.fach), description: k && !moduleSet(k).has("rechnungen") ? fachText("Ihr Behandlungsweg und Unterlagen Ihrer Praxis.", k.fach) : fachText("Ihr Behandlungsweg, Unterlagen und Zahlungen Ihrer Praxis.", k?.fach) },
     manifest: k ? `/portal/${params.token}/manifest.webmanifest` : undefined,
     appleWebApp: { capable: true, title: k?.kurzName ?? "Mein Portal", statusBarStyle: "default" },
     icons: k ? portalSymbole(k) : undefined,
@@ -104,8 +105,14 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
   const money = (c: number) => (c / 100).toLocaleString(locale, { style: "currency", currency: "EUR" });
   const { practice } = patient;
   const kennung = praxisKennzeichen(practice);
+  // Pilot-Kern (F7): Behandlungsweg, Vorschlag, Wahl bestätigen, Anamnese und Dokumente sind immer da.
+  // Rechnungen, Rückmeldung, Termin, Fragen vor dem Termin und „Gerät merken“ nur mit dem passenden Zusatzmodul (lib/module.ts).
+  const m = moduleSet(practice);
+  const mitRechnungen = m.has("rechnungen");
+  const rechnungen = mitRechnungen ? patient.invoices : [];
   // „Diese Praxis auf diesem Gerät merken“ nur auf Geräten ohne Praxis-Sitzung und ohne Empfangsmodus (lib/meinePraxenSchutz.ts).
-  const merkenErlaubt = darfAufGeraetMerken((await cookies()).getAll().map((c) => c.name));
+  // Dazu nur mit dem Modul „geraet“ (F7).
+  const merkenErlaubt = darfAufGeraetMerken((await cookies()).getAll().map((c) => c.name)) && m.has("geraet");
   const geraet = lang === "de" ? mitFachWoertern(GERAET_UI.de, practice.specialty) : GERAET_UI[lang];
   const bank = practice.iban ? { name: practice.accountHolder || practice.name, iban: practice.iban, bic: practice.bic } : null;
 
@@ -118,8 +125,8 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
     lang,
     demoDatum: practice.isDemo && patient.birthDate ? patient.birthDate.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric" }) : null,
   };
-  const open = patient.invoices.filter((i) => isOutstanding(i.status));
-  const done = patient.invoices.filter((i) => i.status === "BEZAHLT").slice(0, 10);
+  const open = rechnungen.filter((i) => isOutstanding(i.status));
+  const done = rechnungen.filter((i) => i.status === "BEZAHLT").slice(0, 10);
   const openInvoices: PortalInvoiceData[] = await Promise.all(
     open.map(async (i) => {
       const v = invoiceView(i, now);
@@ -153,7 +160,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
 
   // Behandlungsweg des aktuellen Vorschlags und die Aufteilung Kasse / Eigenanteil.
   const current = patient.proposals[0] ?? null;
-  const weg = journey({ proposal: current, invoices: patient.invoices, anamnesisSubmitted: false, rechnungenAn: modulAn(practice, "rechnungen") }, now);
+  const weg = journey({ proposal: current, invoices: rechnungen, anamnesisSubmitted: false, rechnungenAn: mitRechnungen }, now);
   let split: { kasse: number; eigen: number } | null = null;
   let privat = false;
   if (current) {
@@ -172,10 +179,13 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
 
   const naechsterTermin = patient.appointments[0] ?? null;
   // Eine Frage nach dem Termin: der jüngste erschienene Termin der letzten 14 Tage, zu dem noch keine Antwort vorliegt.
-  const besuch = offenerTermin(
-    await prisma.appointment.findMany({ where: { patientId: patient.id, status: "ERSCHIENEN", start: { gte: fensterAb(now), lte: now }, rueckmeldung: null }, orderBy: { start: "desc" }, take: 3, select: { id: true, start: true, status: true } }),
-    now,
-  );
+  // Nur mit dem Modul „rueckmeldung“ (braucht „termine“); sonst keine Abfrage.
+  const besuch = m.has("rueckmeldung")
+    ? offenerTermin(
+        await prisma.appointment.findMany({ where: { patientId: patient.id, status: "ERSCHIENEN", start: { gte: fensterAb(now), lte: now }, rueckmeldung: null }, orderBy: { start: "desc" }, take: 3, select: { id: true, start: true, status: true } }),
+        now,
+      )
+    : null;
   const dir = portalDir(lang);
   const pfeil = dir === "rtl" ? "←" : "→";
 
@@ -238,19 +248,19 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: t.yourShare }} />
           )}
           {/* Offener Betrag, wenn es Rechnungen gibt. „Alles erledigt“ sagt die Karte darüber selbst, und nur, wenn nichts mehr aussteht. */}
-          {open.length > 0 && (
+          {mitRechnungen && open.length > 0 && (
             <p className="mt-3 text-sm text-slate-600" data-testid="portal-offen">
               {t.openTotal}: <b className="tabular-nums text-slate-900">{money(openCent)}</b> · {t.nextDue(date(open[0].dueDate))}
             </p>
           )}
         </section>
 
-        {searchParams.bezahlt && (
+        {searchParams.bezahlt && mitRechnungen && (
           <p className="mb-4 rounded-xl bg-salbei-50 p-3 text-sm text-salbei-900" role="status" data-testid="online-danke">
             {t.paidOnlineThanks}
           </p>
         )}
-        {besuch && (
+        {m.has("rueckmeldung") && besuch && (
           <section className="mt-8" aria-labelledby="rueckmeldung-titel" data-testid="portal-rueckmeldung">
             <h2 id="rueckmeldung-titel" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-8 text-brand-600" />{t.feedbackTitle}</h2>
             <PortalRueckmeldung
@@ -272,7 +282,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             />
           </section>
         )}
-        {(practice.buchungAktiv || naechsterTermin) && (
+        {m.has("termine") && (practice.buchungAktiv || naechsterTermin) && (
           <section className="mt-8" aria-labelledby="termin" data-testid="portal-termin-hinweis" lang="de" dir="ltr">
             <h2 id="termin" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-8 text-brand-600" />Ihr Termin</h2>
             <div className="mt-3 rounded-2xl bg-white p-4">
@@ -284,6 +294,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
           </section>
         )}
 
+        {m.has("kurzcheck") && (
         <section className="mt-8" aria-labelledby="fragen" data-testid="portal-fragen-hinweis">
           <h2 id="fragen" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-8 text-brand-600" />{kt("vorTermin")}</h2>
           <a href={`/portal/${params.token}/fragen${lang === "de" ? "" : `?lang=${lang}`}`} className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-white p-4 hover:bg-brand-50" data-testid="portal-fragen-link">
@@ -294,6 +305,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             <span className="shrink-0 rounded-full bg-brand-600 px-3 py-1 text-sm font-medium text-white">{kt("starten")}</span>
           </a>
         </section>
+        )}
 
         {/* Das Modell erscheint nur, wenn die Praxis dort etwas für diese Person markiert hat. */}
         {modellMarken.length > 0 && (
@@ -319,7 +331,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
           </div>
         </section>
         )}
-        {openInvoices.length > 0 && (
+        {mitRechnungen && openInvoices.length > 0 && (
           <section className="mt-8" aria-labelledby="rechnungen">
             <h2 id="rechnungen" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-8 text-brand-600" />{t.invoices}</h2>
             {!bank && <p className="mt-3 rounded-2xl bg-white p-4 text-sm text-slate-600">{t.noBank}</p>}
@@ -378,7 +390,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
           </section>
         )}
 
-        {done.length > 0 && (
+        {mitRechnungen && done.length > 0 && (
           <section className="mt-8" aria-labelledby="erledigt">
             <h2 id="erledigt" className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-8 text-brand-600" />{t.history}</h2>
             <ul className="mt-3 divide-y divide-slate-200 rounded-2xl bg-white">
@@ -406,8 +418,8 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
               </a>
             ))}
           </nav>
-          <p>{t.privacy}</p>
-          <p data-testid="startbildschirm">{t.homescreen}</p>
+          <p>{mitRechnungen ? t.privacy : t.privacyOhneZahlung}</p>
+          {m.has("geraet") && <p data-testid="startbildschirm">{t.homescreen}</p>}
           <p>{t.valid(date(patient.portalExpiresAt))}</p>
           {merkenErlaubt && (
             <PraxisMerken
