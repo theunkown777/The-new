@@ -53,5 +53,5 @@ export const uiEinfach: Partial<Ui> = {
   remindSet: (date) => `Sie möchten am ${date} erinnert werden. Ihre Praxis sieht den Wunsch an diesem Tag.`,
   prelim2027: "Die Beträge für 2027 stehen noch nicht fest.",
   stepInsurerGkv: "Das zahlt Ihre Kasse",
-  stepInsurerPkv: "Das zahlt Ihre Versicherung voraussichtlich",
+  stepInsurerPkv: "Das bekommen Sie vielleicht von Ihrer Versicherung zurück",
 };

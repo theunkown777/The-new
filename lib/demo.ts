@@ -12,6 +12,11 @@ import { fachprofil, passtZuPerson } from "@/lib/fachprofile";
 import { computeProposal } from "@/lib/proposalSchema";
 import { demoAnamneseBeispiel } from "@/lib/demoAnamnese";
 import { LoeschAbbruch, praxisLoeschen } from "@/lib/praxisLoeschen";
+import { vereinbarungNoetig } from "@/lib/vereinbarung";
+
+/** Demo: Angenommene Vorschläge, die eine schriftliche Vereinbarung brauchen, haben sie auf Papier vermerkt (erfundener Name). */
+export const demoPapierVermerk = (v: { status: string; baseTotalCent: number; planTotalCent: number }, am: Date) =>
+  v.status === "ANGENOMMEN" && vereinbarungNoetig(v) ? { vereinbarungPapierAt: am, vereinbarungPapierVon: "Praxisteam (Demo)" } : {};
 
 // Gastzugang: Jeder Gast bekommt eine eigene, abgeschottete Demo-Praxis mit
 // erfundenen Beispielpatienten, damit er Sorrida so sieht wie ein Kunde,
@@ -315,7 +320,7 @@ export async function createDemoPractice(now: Date, fach: string): Promise<{ ema
               insurance: p.insuranceType,
               bonusYears: p.proposal.bonusYears,
               haertefall: false,
-              erstattungProzent: p.insuranceType === "PKV" ? 80 : 0,
+              erstattungProzent: 0,
               zuschussJahr,
             },
           };
@@ -337,6 +342,7 @@ export async function createDemoPractice(now: Date, fach: string): Promise<{ ema
               reportId,
               createdAt: new Date(now.getTime() + i),
               ...computed,
+              ...demoPapierVermerk({ status: p.proposal.status, ...computed }, now),
               ...(p.proposal.patientResponse && {
                 shareTokenHash: crypto.randomBytes(32).toString("hex"),
                 shareExpiresAt: new Date(now.getTime() + DEMO_TTL_MS),
@@ -393,7 +399,7 @@ async function seedMedicalProposals(
     const input: ProposalInput = {
       teeth: {},
       globals: {},
-      patient: { age: age(p.birthDate, now), insurance: p.insuranceType, bonusYears: 0, haertefall: false, erstattungProzent: p.insuranceType === "PKV" ? 80 : 0 },
+      patient: { age: age(p.birthDate, now), insurance: p.insuranceType, bonusYears: 0, haertefall: false, erstattungProzent: 0 },
       fach: spec.id,
       anlaesse: plan.anlaesse,
       med: { prices: {}, custom: [] },
@@ -412,6 +418,7 @@ async function seedMedicalProposals(
         input: input as unknown as Prisma.InputJsonValue,
         createdAt: new Date(now.getTime() + i),
         ...computed,
+        ...demoPapierVermerk({ status: plan.status, ...computed }, now),
         ...(plan.response && {
           shareTokenHash: crypto.randomBytes(32).toString("hex"),
           shareExpiresAt: new Date(now.getTime() + DEMO_TTL_MS),

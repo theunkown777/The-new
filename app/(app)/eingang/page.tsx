@@ -113,7 +113,7 @@ export default async function EingangPage(props: { searchParams: Promise<{ f?: s
           <li><b>„Ich habe überwiesen“</b> im Portal: Die Rechnung steht unter Zahlungen auf „Gemeldet“. Sie prüfen den Kontoeingang und bestätigen dort; der Eintrag hier hakt sich dann von selbst ab.</li>
           <li><b>Online bezahlt, Ratenwunsch, Lastschriftmandat:</b> unter Zahlungen bei der Rechnung.</li>
           <li><b>Anamnesebogen:</b> in der Akte {w.desPerson}, mit Warnhinweisen (z. B. Allergien) oben.</li>
-          <li><b>Rückmeldung zum Vorschlag, Unterschrift, Zweitmeinung:</b> im jeweiligen Vorschlag.</li>
+          <li><b>Rückmeldung zum Vorschlag, Bestätigung, Zweitmeinung:</b> im jeweiligen Vorschlag.</li>
           <li><b>Online gebuchte oder abgesagte Termine:</b> im Kalender unter Termine, mit dem Hinweis „online gebucht“.</li>
         </ul>
       </Hinweis>

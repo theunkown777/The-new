@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { pruefFehlerText, pruefText } from "@/lib/portalPruefung";
 
-// Geburtsdatum bestätigen, bevor im Patientenportal unterschrieben oder eine
+// Geburtsdatum bestätigen, bevor im Patientenportal eine Wahl bestätigt oder eine
 // Lastschrift erteilt wird (S5). Drei Felder statt eines Datumsfelds: Auf dem
 // Handy öffnet sich der Ziffernblock, und niemand muss im Kalender 50 Jahre
 // zurückblättern. Geprüft wird auf dem Server; die Bestätigung liegt danach

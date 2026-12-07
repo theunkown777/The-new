@@ -20,7 +20,7 @@ export default async function EmpfangSettingsPage() {
     <div className="mx-auto max-w-3xl">
       <p className="text-sm"><Link href="/settings" className="text-brand-700 hover:underline">← Einstellungen</Link></p>
       <h1 className="mt-1 font-display text-3xl text-slate-900">Empfang</h1>
-      <p className="mt-1 text-sm text-slate-500">{ft(`Für das Tablet ${tabletOrt(praxis?.specialty)}: Patienten füllen dort ihren Anamnesebogen aus, unterschreiben und prüfen ihre Kontaktdaten. Mit der PIN kommt das Team danach zurück.`)}</p>
+      <p className="mt-1 text-sm text-slate-500">{ft(`Für das Tablet ${tabletOrt(praxis?.specialty)}: Patienten füllen dort ihren Anamnesebogen aus, bestätigen ihre Wahl und prüfen ihre Kontaktdaten. Mit der PIN kommt das Team danach zurück.`)}</p>
       <div className="mt-5"><EmpfangPinSettings admin={session!.user.role === "admin"} gesetzt={!!praxis?.empfangPinHash} /></div>
       <p className="mt-4 text-sm"><Link href="/empfang" className="text-brand-700 underline" data-testid="zum-empfang">Zum Empfang</Link></p>
     </div>

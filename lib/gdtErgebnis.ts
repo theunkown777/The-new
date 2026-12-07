@@ -38,12 +38,15 @@ export async function gdtErgebnis(practiceId: string, art: GdtArt, id: string): 
     if (!p) return { fehler: "Vorschlag nicht gefunden", status: 404 };
     if (p.status !== "ANGENOMMEN") return { fehler: "Nur angenommene Vorschläge gehen an die Praxissoftware.", status: 409 };
     patient = p.patient;
-    titel = "Behandlungsvereinbarung (Sorrida)";
+    // Die digitale Bestätigung ist keine Unterschrift; die schriftliche Vereinbarung vermerkt die Praxis von Hand.
+    titel = "Kosteninformation und Wahl (Sorrida)";
     const eur = (c: number) => (c / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 }) + " EUR";
+    const zeit = (d: Date) => d.toLocaleString("de-DE", { timeZone: "Europe/Berlin" });
     text = [
       `Behandlungsvorschlag vom ${p.createdAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} vom Patienten angenommen.`,
-      `Eigenanteil: ${eur(p.eigenanteilCent)}.`,
-      p.agreedAt ? `Vereinbarung digital unterschrieben am ${p.agreedAt.toLocaleString("de-DE", { timeZone: "Europe/Berlin" })}; PDF in Sorrida.` : "Keine digitale Unterschrift in Sorrida.",
+      `Betrag, den die Praxis berechnet: ${eur(p.eigenanteilCent)}.`,
+      p.agreedAt ? `Kosteninformation digital bestätigt am ${zeit(p.agreedAt)}.` : "Keine digitale Bestätigung in Sorrida.",
+      p.vereinbarungPapierAt ? `Schriftliche Vereinbarung auf Papier vermerkt am ${zeit(p.vereinbarungPapierAt)}.` : "Schriftliche Vereinbarung auf Papier: in Sorrida nicht vermerkt.",
     ].join("\n");
     datum = p.agreedAt ?? p.updatedAt;
   }

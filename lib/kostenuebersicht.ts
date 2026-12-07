@@ -4,7 +4,8 @@ import { fachText } from "@/lib/fachText";
 import type { Stammdaten } from "@/lib/praxisStammdaten";
 
 // Kostenübersicht als PDF für die Patientin oder den Patienten (Knopf „Als PDF speichern“ in der Patientenansicht).
-// Der Inhalt entspricht dem, was die Ansicht zeigt: alle Möglichkeiten je Position mit Art, Kassenanteil und Eigenanteil.
+// Der Inhalt entspricht dem, was die Ansicht zeigt: alle Möglichkeiten je Position mit Art, Kassenanteil und dem Betrag,
+// den die Praxis berechnet (PKV: Gesamtbetrag). Eine Erstattung von Tarif oder Zusatzversicherung steht nur als „falls“ dabei.
 // Bewusst NICHT enthalten: Geburtsdatum, Versichertennummer, Nachname, Nachricht des Patienten, Zahlen der Praxis
 // (Mehrumsatz, Volumen) und Raten. Die Software hebt nichts hervor: markiert ist nur, was der Patient gesendet
 // oder die Praxis ausdrücklich vorgemerkt hat; ohne beides rechnet die Summe mit der Kassen- bzw. Regelleistung.
@@ -22,10 +23,11 @@ export interface KostenOption {
   art: string;
   /** Gesamtbetrag der Leistung; leer, wenn kein Preis hinterlegt ist (Kassenleistung auf Verordnung). */
   gesamt: string;
-  /** „Kasse ca. 120 €“ bzw. „Versicherung ca. …“; leer, wenn nichts übernommen wird. */
+  /** „Kasse ca. 120 €“; leer, wenn die Kasse nichts übernimmt (PKV immer leer). */
   kasse: string;
-  /** Erstattung der Zusatzversicherung (geschätzt); leer ohne Zusatzversicherung. */
+  /** „Falls Ihre Zusatzversicherung zahlt, zurück ca. …“ bzw. „Falls Ihr Tarif zahlt, …“; leer ohne eingetragenen Satz. */
   zusatz: string;
+  /** Betrag, den die Praxis berechnet (PKV: Gesamtbetrag) */
   eigen: string;
   /** „Ihre Wahl“, „von Ihrer Praxis vorgemerkt“ oder leer. */
   markierung: string;
@@ -49,9 +51,14 @@ export interface Kostenuebersicht {
   positionen: KostenPosition[];
   summeText: string;
   summe: string;
+  /** Wort für den Betrag je Möglichkeit: „Eigenanteil“ bzw. bei PKV „Gesamtbetrag“ */
+  eigenWort: string;
+  /** Nur GKV; bei PKV leer (dann keine Zeile) */
   kasseText: string;
   kasseSumme: string;
-  /** Geschätzte Erstattung der Zusatzversicherung für dieselbe Auswahl; leer ohne Zusatzversicherung. */
+  /** „Falls Ihre Zusatzversicherung zahlt, zurück ca.“ bzw. „Falls Ihr Tarif zahlt, zurück ca.“ */
+  zusatzText: string;
+  /** Geschätzte Erstattung für dieselbe Auswahl; leer ohne eingetragenen Satz. */
   zusatzSumme: string;
   hinweis: string;
   einreichen: string;
@@ -85,6 +92,7 @@ export function kostenuebersicht(a: {
   const ft = (s: string) => fachText(s, a.fach);
   const items = a.items.filter((i) => i.options.length > 0);
   const gkv = a.patient.insurance === "GKV";
+  const falls = gkv ? "Falls Ihre Zusatzversicherung zahlt, zurück ca." : "Falls Ihr Tarif zahlt, zurück ca.";
   const vorgemerkt = empfehlungJe(items, a.praxisWahl);
   const gesendet = a.patientWahl && Object.keys(a.patientWahl).length > 0 ? a.patientWahl : null;
   const grundlage: Kostenuebersicht["grundlage"] = gesendet ? "patient" : Object.keys(vorgemerkt).length ? "praxis" : "kasse";
@@ -103,7 +111,7 @@ export function kostenuebersicht(a: {
     const g = gerechnet(i);
     if (g) {
       const m = money(g, a.patient);
-      summe += m.netto;
+      summe += m.eigen;
       kasseSumme += m.kasse;
       zusatzSumme += m.erstattet;
     }
@@ -118,9 +126,9 @@ export function kostenuebersicht(a: {
           name: o.name,
           art: typeLabelOf(o, a.patient.insurance),
           gesamt: ohnePreis ? "" : formatEuro(m.total),
-          kasse: !ohnePreis && m.kasse > 0 ? `${gkv ? "Kasse" : "Versicherung"} ca. ${formatEuro(m.kasse)}` : "",
-          zusatz: !ohnePreis && m.erstattet > 0 ? `Zusatzversicherung ca. ${formatEuro(m.erstattet)}` : "",
-          eigen: ohnePreis ? "gesetzliche Zuzahlung" : `ca. ${formatEuro(m.netto)}`,
+          kasse: gkv && !ohnePreis && m.kasse > 0 ? `Kasse ca. ${formatEuro(m.kasse)}` : "",
+          zusatz: !ohnePreis && m.erstattet > 0 ? `${falls} ${formatEuro(m.erstattet)}` : "",
+          eigen: ohnePreis ? "gesetzliche Zuzahlung" : `ca. ${formatEuro(m.eigen)}`,
           markierung: gesendet ? (gesendet[i.key] === o.id ? "Ihre Wahl" : "") : vorgemerkt[i.key] === o.id ? ft("von Ihrer Praxis vorgemerkt") : "",
         };
       }),
@@ -135,15 +143,17 @@ export function kostenuebersicht(a: {
     positionen,
     summeText:
       grundlage === "patient"
-        ? "Ihr Eigenanteil für Ihre gesendete Wahl"
+        ? `${gkv ? "Ihr Eigenanteil" : "Gesamtbetrag"} für Ihre gesendete Wahl`
         : grundlage === "praxis"
-          ? ft("Ihr Eigenanteil nach Vormerkung Ihrer Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet")
-          : `Ihr Eigenanteil mit der ${gkv ? "Kassen- bzw. Regelleistung" : "jeweils ersten Möglichkeit"} gerechnet (noch keine Wahl gesendet)`,
+          ? ft(`${gkv ? "Ihr Eigenanteil" : "Gesamtbetrag"} nach Vormerkung Ihrer Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet`)
+          : `${gkv ? "Ihr Eigenanteil" : "Gesamtbetrag"} mit der ${gkv ? "Kassen- bzw. Regelleistung" : "jeweils ersten Möglichkeit"} gerechnet (noch keine Wahl gesendet)`,
     titel: ft("Kostenübersicht zum Behandlungsvorschlag"),
     summe: `ca. ${formatEuro(summe)}`,
-    kasseText: gkv ? "Das übernimmt Ihre Kasse voraussichtlich" : "Das erstattet Ihre Versicherung voraussichtlich",
-    kasseSumme: `ca. ${formatEuro(kasseSumme)}`,
-    zusatzSumme: zusatzSumme > 0 ? `ca. ${formatEuro(zusatzSumme)}` : "",
+    eigenWort: gkv ? "Eigenanteil" : "Gesamtbetrag",
+    kasseText: gkv ? "Das übernimmt Ihre Kasse voraussichtlich" : "",
+    kasseSumme: gkv ? `ca. ${formatEuro(kasseSumme)}` : "",
+    zusatzText: falls,
+    zusatzSumme: zusatzSumme > 0 ? formatEuro(zusatzSumme) : "",
     hinweis: hinweisText({ gkv, dental: a.dental, therapie: a.therapie, fach: a.fach }),
     einreichen: ft(einreichenText(a.dental)),
     fuss: ft(fussText(a.dental)),

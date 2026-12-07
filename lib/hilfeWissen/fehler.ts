@@ -327,14 +327,14 @@ export const FEHLER: HilfeEintrag[] = [
   },
   {
     id: "meldung-geburtsdatum-pruefung",
-    frage: "Was bedeutet „Ohne Geburtsdatum-Prüfung unterschrieben“?",
-    antwort: "Der Patient hat digital unterschrieben, ohne das Geburtsdatum zu bestätigen, weil in der Akte keines hinterlegt war. Tragen Sie das Geburtsdatum in der Akte nach. Lassen Sie die Vereinbarung bei Bedarf in der Praxis bestätigen.",
+    frage: "Was bedeutet „Ohne Geburtsdatum-Prüfung bestätigt“?",
+    antwort: "Der Patient hat seine Wahl digital bestätigt, ohne das Geburtsdatum zu bestätigen, weil in der Akte keines hinterlegt war. Tragen Sie das Geburtsdatum in der Akte nach. Prüfen Sie beim Unterschreiben der Vereinbarung auf Papier, wer unterschreibt.",
     pfad: "{P} → Patient öffnen → Kontakt und Stammdaten",
     href: "/patients",
-    stichwoerter: ["Geburtsdatum", "Prüfung", "unterschrieben", "Einverständnis", "nachtragen", "fehlt"],
+    stichwoerter: ["Geburtsdatum", "Prüfung", "bestätigt", "unterschrieben", "Einverständnis", "nachtragen", "fehlt"],
     anker: "patient-kontakt",
     art: F,
-    meldungen: ["Ohne Geburtsdatum-Prüfung unterschrieben.", "Geburtsdatum fehlt."],
+    meldungen: ["Ohne Geburtsdatum-Prüfung bestätigt.", "Geburtsdatum fehlt."],
   },
   {
     id: "meldung-katalog",

@@ -48,10 +48,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang-wege",
     frage: "Wo landet, was ein Patient im Portal abschickt?",
-    antwort: "Meldungen wie „Ich habe überwiesen“ stehen unter Zahlungen bei der Rechnung. Anamnesebögen stehen in der Akte, Rückmeldungen und Unterschriften im jeweiligen Vorschlag. Online gebuchte Termine stehen unter Termine mit dem Hinweis „online gebucht“.",
+    antwort: "Meldungen wie „Ich habe überwiesen“ stehen unter Zahlungen bei der Rechnung. Anamnesebögen stehen in der Akte, Rückmeldungen und digitale Bestätigungen der Wahl im jeweiligen Vorschlag. Online gebuchte Termine stehen unter Termine mit dem Hinweis „online gebucht“.",
     pfad: "Eingang → Was wo ankommt",
     href: "/eingang",
-    stichwoerter: ["Portal", "abgeschickt", "landet", "ankommt", "überwiesen", "Unterschrift", "online gebucht"],
+    stichwoerter: ["Portal", "abgeschickt", "landet", "ankommt", "überwiesen", "Unterschrift", "bestätigen", "Bestätigung", "online gebucht"],
     anker: "eingang-wege",
     seiten: ["/eingang"],
   },
@@ -216,10 +216,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "empfang",
     frage: "Wie nutze ich das Tablet am Empfang?",
-    antwort: "Öffnen Sie Empfang, wählen Sie den Patienten und die Schritte. Dann übergeben Sie das Tablet. Am Tablet füllt der Patient den Anamnesebogen aus, unterschreibt und prüft die Kontaktdaten. Mit der Empfangs-PIN kommt das Team danach zurück.",
+    antwort: "Öffnen Sie Empfang, wählen Sie den Patienten und die Schritte. Dann übergeben Sie das Tablet. Am Tablet füllt der Patient den Anamnesebogen aus, bestätigt seine Wahl und prüft die Kontaktdaten. Mit der Empfangs-PIN kommt das Team danach zurück.",
     pfad: "Empfang",
     href: "/empfang",
-    stichwoerter: ["Empfang", "Tablet", "Anamnesebogen", "Wartezimmer", "unterschreiben", "Übergabe"],
+    stichwoerter: ["Empfang", "Tablet", "Anamnesebogen", "Wartezimmer", "unterschreiben", "bestätigen", "Übergabe"],
     anker: "empfang-uebergabe",
   },
   {
@@ -544,10 +544,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-nachweis",
     frage: "Wo finde ich den Nachweis zum Vorschlag für die Karteikarte?",
-    antwort: "Im Vorschlag gibt es den Bereich „Nachweis für die Karteikarte“ als PDF. Darunter steht das gespeicherte Patientenschreiben, so wie es beim letzten Speichern aussah. Hat der Patient digital unterschrieben, gibt es auch dieses Einverständnis als PDF.",
+    antwort: "Im Vorschlag gibt es den Bereich „Nachweis für die Karteikarte“ als PDF. Darunter steht das gespeicherte Patientenschreiben, so wie es beim letzten Speichern aussah. Im Bereich „Kosteninformation und Vereinbarung“ drucken Sie das Blatt, das der Patient vor der Behandlung auf Papier unterschreibt. Hat er seine Wahl digital bestätigt, steht das mit auf dem Blatt.",
     pfad: "Vorschläge → Vorschlag öffnen → Nachweis für die Karteikarte",
     href: "/proposals",
-    stichwoerter: ["Nachweis", "Karteikarte", "PDF", "Einverständnis", "Unterschrift", "Patientenschreiben"],
+    stichwoerter: ["Nachweis", "Karteikarte", "PDF", "Einverständnis", "Unterschrift", "bestätigen", "Vereinbarung", "Patientenschreiben"],
     seiten: ["/proposals/[id]"],
   },
   {

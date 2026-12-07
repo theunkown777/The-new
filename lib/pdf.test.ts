@@ -91,14 +91,18 @@ describe("PDF: die vorhandenen Dokumente", () => {
     expect(seiten(info)).toBe(1);
   });
 
-  it("Einverständnis nennt die Vereinbarung des Fachs", async () => {
-    expect(einverstaendnisTexte("zahn").hinweis).toBe("Das digitale Einverständnis dokumentiert die Aufklärung und die Wahl des Patienten. Es ersetzt nicht die schriftliche Mehrkosten- bzw. Privatvereinbarung, die vor der Behandlung unterschrieben wird.");
-    expect(einverstaendnisTexte("zahn").titel).toBe("Einverständnis zum Behandlungsvorschlag");
+  it("Blatt zur Kosteninformation nennt die Vereinbarung des Fachs", async () => {
+    expect(einverstaendnisTexte("zahn").hinweis).toBe(
+      "Die digitale Bestätigung dokumentiert die Kosteninformation und die Wahl des Patienten. Sie ist keine Unterschrift und ersetzt nicht die schriftliche Mehrkosten- bzw. Privatvereinbarung, die vor der Behandlung auf Papier unterschrieben wird. Bitte prüfen Sie, ob dieses Blatt dafür alle nötigen Angaben enthält.",
+    );
+    expect(einverstaendnisTexte("zahn").titel).toBe("Kosteninformation zum Behandlungsvorschlag");
+    expect(einverstaendnisTexte("zahn").unterschrift).toBe("Unterschrift Patient/in");
+    expect(einverstaendnisTexte("apotheke").unterschrift).toBe("Unterschrift");
     expect(einverstaendnisTexte("ortho").hinweis).toContain("schriftliche IGeL-Vereinbarung");
     expect(einverstaendnisTexte("physio").hinweis).toContain("schriftliche Privatvereinbarung");
     expect(einverstaendnisTexte("optik").hinweis).toContain("schriftliche Mehrkostenerklärung, die vor der Versorgung");
     expect(einverstaendnisTexte("klinik").hinweis).toContain("schriftliche Wahlleistungsvereinbarung");
-    expect(einverstaendnisTexte("apotheke").titel).toBe("Einverständnis zum Beratungsvorschlag");
+    expect(einverstaendnisTexte("apotheke").titel).toBe("Kosteninformation zum Beratungsvorschlag");
     expect(einverstaendnisTexte("apotheke").person).toBe("Name");
     expect(einverstaendnisTexte("apotheke").wo).toBe("digital im Portal");
     expect(einverstaendnisTexte("apotheke").gegenzeichnung).toBe("Gegenzeichnung der Apotheke");
@@ -113,6 +117,20 @@ describe("PDF: die vorhandenen Dokumente", () => {
     for (const fach of ["physio", "optik", "klinik", "apotheke", "pflege", "hebamme"]) expect(einverstaendnisTexte(fach).hinweis, fach).not.toContain("IGeL");
     for (const fach of ["ortho", "physio", "optik", "hausarzt", null]) expect(einverstaendnisTexte(fach).hinweis, String(fach)).not.toMatch(/Mehrkosten- bzw\.|Heil- und Kostenplan/);
     istPdf(await buildAgreementPdf({ practiceName: "Optik am Markt", patientName: "Erika Muster", patientBirthDate: null, proposalDate: "10.11.2026", text: "Ich habe die Möglichkeiten gesehen.", kasse: 0, eigen: 200, signedAt: "12.11.2026", signedName: "Erika Muster", signaturePng: null, fach: "optik" }));
+  });
+
+  it("Blatt zum Unterschreiben: GKV und PKV, mit und ohne digitale Bestätigung", async () => {
+    const basis = { practiceName: "Praxis am Markt", patientName: "Erika Muster", patientBirthDate: "01.02.1970", proposalDate: "10.11.2026", text: "Ich habe den Behandlungsvorschlag gelesen.", signaturePng: null, fach: "zahn" };
+    const gkv = await buildAgreementPdf({ ...basis, kasse: 300, eigen: 500, privat: false, signedAt: "12.11.2026, 10:00", signedName: "Erika Muster" });
+    istPdf(gkv);
+    expect(seiten(gkv)).toBe(1);
+    const pkv = await buildAgreementPdf({ ...basis, kasse: 0, eigen: 800, privat: true, signedAt: "12.11.2026, 10:00", signedName: "Erika Muster" });
+    istPdf(pkv);
+    expect(seiten(pkv)).toBe(1);
+    // Ohne digitale Bestätigung (agreedAt fehlt): nur das Blatt zum Unterschreiben auf Papier
+    const ohne = await buildAgreementPdf({ ...basis, kasse: 300, eigen: 500, signedAt: null, signedName: null });
+    istPdf(ohne);
+    expect(seiten(ohne)).toBe(1);
   });
 
   it("Begleitbrief: kein Praxiskopf, aber ein gültiges Dokument mit einer Seite", async () => {

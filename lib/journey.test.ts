@@ -28,8 +28,44 @@ describe("journey", () => {
     expect(journey({ proposal: p, invoices: [{ status: "BEZAHLT", dueDate: d(-5) }] }, now)).toMatchObject({ erreicht: 5, aktuell: null });
     expect(journey({ proposal: { status: "ANGENOMMEN", eigenanteilCent: 0 } }, now).erreicht).toBe(5);
   });
-  it("digitales Einverständnis → Vereinbart erreicht", () => {
-    expect(journey({ proposal: { status: "BESPROCHEN", shareCreatedAt: d(-2), patientResponse: "INTERESSE", agreedAt: d(-1) } }, now)).toMatchObject({ erreicht: 4, aktuell: 4 });
+  it("digitale Bestätigung allein: „Vereinbart“ noch nicht erreicht, Papier unterschreiben lassen", () => {
+    const j = journey({ proposal: { status: "BESPROCHEN", shareCreatedAt: d(-2), patientResponse: "INTERESSE", agreedAt: d(-1), baseTotalCent: 10000, planTotalCent: 50000 } }, now);
+    expect(j).toMatchObject({ erreicht: 3, aktuell: 3, praxis: { text: "Kosteninformation digital bestätigt: Vereinbarung auf Papier unterschreiben lassen", tone: "aktiv" } });
+    expect(j.patient).toBe("Danke für Ihr Einverständnis. Es ist bei der Praxis angekommen.");
+  });
+  it("Papier-Vermerk → Vereinbart erreicht (auch ohne digitale Bestätigung)", () => {
+    const mit = journey({ proposal: { status: "BESPROCHEN", agreedAt: d(-2), vereinbarungPapierAt: d(-1), baseTotalCent: 10000, planTotalCent: 50000 } }, now);
+    expect(mit).toMatchObject({ erreicht: 4, aktuell: 4, praxis: { text: "Vereinbarung auf Papier vermerkt: als angenommen eintragen und Termin planen" } });
+    expect(journey({ proposal: { status: "ENTWURF", vereinbarungPapierAt: d(-1) } }, now)).toMatchObject({ erreicht: 4 });
+  });
+  it("angenommen mit Wahlleistung ohne Papier-Vermerk: hängt an „Vereinbart“", () => {
+    const p = { status: "ANGENOMMEN", eigenanteilCent: 40000, baseTotalCent: 10000, planTotalCent: 50000 };
+    expect(journey({ proposal: p }, now)).toMatchObject({ erreicht: 3, aktuell: 3, praxis: { text: "Angenommen: Vereinbarung auf Papier unterschreiben lassen und vermerken", tone: "aktiv" }, patient: "Für Ihren Eigenanteil gibt es noch keine Rechnung." });
+    expect(journey({ proposal: { ...p, vereinbarungPapierAt: d(-1) } }, now)).toMatchObject({ erreicht: 4, aktuell: 4, praxis: { text: "Vereinbart: Rechnung für den Eigenanteil erstellen" } });
+    // Mit Rechnung: Texte zur Zahlung, „Vereinbart“ erst mit Papier-Vermerk
+    expect(journey({ proposal: p, invoices: [{ status: "OFFEN", dueDate: d(5) }] }, now)).toMatchObject({ erreicht: 3, praxis: { text: "Rechnung offen: Zahlung abwarten" } });
+    expect(journey({ proposal: { ...p, vereinbarungPapierAt: d(-1) }, invoices: [{ status: "OFFEN", dueDate: d(5) }] }, now)).toMatchObject({ erreicht: 4, aktuell: 4 });
+    // Bezahlt bleibt abgeschlossen
+    expect(journey({ proposal: p, invoices: [{ status: "BEZAHLT", dueDate: d(-5) }] }, now)).toMatchObject({ erreicht: 5, aktuell: null });
+  });
+  it("nur Kassen- oder Basisleistung gewählt: keine Vereinbarung nötig", () => {
+    const p = { status: "ANGENOMMEN", eigenanteilCent: 3000, baseTotalCent: 20000, planTotalCent: 20000 };
+    expect(journey({ proposal: p }, now)).toMatchObject({ erreicht: 4, aktuell: 4 });
+    // Fehlende Beträge zählen als „nicht nötig“ (ältere Aufrufer)
+    expect(journey({ proposal: { status: "ANGENOMMEN", eigenanteilCent: 3000 } }, now)).toMatchObject({ erreicht: 4 });
+  });
+  it("ohne Modul Rechnungen endet der Weg bei „Vereinbart“", () => {
+    const p = { status: "ANGENOMMEN", eigenanteilCent: 40000, baseTotalCent: 10000, planTotalCent: 50000 };
+    expect(journey({ proposal: p, rechnungenAn: false }, now)).toMatchObject({
+      erreicht: 3, aktuell: 3, ziel: null,
+      praxis: { text: "Angenommen: Vereinbarung auf Papier unterschreiben lassen und vermerken", tone: "aktiv" },
+      patient: "Danke für Ihre Rückmeldung. Sie ist bei der Praxis angekommen.",
+    });
+    expect(journey({ proposal: { ...p, vereinbarungPapierAt: d(-1) }, rechnungenAn: false }, now)).toMatchObject({
+      erreicht: 4, aktuell: null, praxis: { text: "Vereinbart", tone: "erledigt" },
+    });
+    // Mit Modul (Standard) bleibt es bei der Rechnung
+    expect(journey({ proposal: { ...p, vereinbarungPapierAt: d(-1) } }, now).praxis.text).toContain("Rechnung");
   });
   it("abgelehnt", () => {
     expect(journey({ proposal: { status: "ABGELEHNT" } }, now)).toMatchObject({ abgelehnt: true, aktuell: null });

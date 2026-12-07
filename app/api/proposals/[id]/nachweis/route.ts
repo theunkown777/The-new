@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildKosteninfoPdf } from "@/lib/pdf";
-import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, buildProposal, chosenOption, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
+import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, buildProposal, chosenOption, erstattungFalls, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { pruefVermerk } from "@/lib/portalPruefung";
 import { istOhneAkte } from "@/lib/ohneAkte";
@@ -11,7 +11,7 @@ import { istOhneAkte } from "@/lib/ohneAkte";
 const TZ = "Europe/Berlin";
 const zeit = (d: Date) => d.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: TZ });
 
-// Nachweis „Kosteninformation“ als PDF für die Karteikarte (auch ohne Unterschrift des Patienten).
+// Nachweis „Kosteninformation“ als PDF für die Karteikarte (auch ohne digitale Bestätigung des Patienten).
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   const session = await getServerSession(authOptions);
@@ -35,6 +35,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     return it && o ? `${it.where}: ${o.name}` : null;
   };
   const entschieden = p.status === "ANGENOMMEN";
+  const privat = pat.insurance === "PKV";
+  const wort = privat ? "Gesamtbetrag" : "Eigenanteil";
   const punkte = items
     .filter((it) => it.options.length)
     .map((it) => {
@@ -45,7 +47,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
         optionen: it.options.map((o) => ({
           name: o.name,
           art: typeLabelOf(o, pat.insurance),
-          eigen: formatEuro(money(o, pat).netto),
+          eigen: formatEuro(money(o, pat).eigen),
+          wort,
           markierung: [
             // „vorgemerkt“ heißt nur, was die Praxis ausdrücklich angeklickt hat; das Regelwerk selbst hebt nichts hervor.
             o.id === praxis?.id && (entschieden || choices.data[it.key]) ? (entschieden ? "vereinbart" : "geplant") : "",
@@ -59,9 +62,11 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     p.patientViewedAt && { was: "Vom Patienten geöffnet", wann: zeit(p.patientViewedAt) },
     p.patientRespondedAt && { was: p.patientResponse === "RUECKRUF" ? "Patient bittet um Rückruf" : "Rückmeldung des Patienten mit Auswahl", wann: zeit(p.patientRespondedAt) },
     p.agreedGeprueftAt && { was: "Geburtsdatum im Portal bestätigt", wann: zeit(p.agreedGeprueftAt) },
-    p.agreedAt && { was: `Einverständnis digital unterschrieben${p.agreedGeprueftAt ? "" : " (ohne Geburtsdatum-Prüfung)"}`, wann: zeit(p.agreedAt) },
+    p.agreedAt && { was: `Kosteninformation digital bestätigt${p.agreedGeprueftAt ? "" : " (ohne Geburtsdatum-Prüfung)"}`, wann: zeit(p.agreedAt) },
+    p.vereinbarungPapierAt && { was: `Schriftliche Vereinbarung auf Papier vermerkt${p.vereinbarungPapierVon ? ` (${p.vereinbarungPapierVon})` : ""}`, wann: zeit(p.vereinbarungPapierAt) },
   ].filter((x): x is { was: string; wann: string } => !!x);
 
+  const summe = summarize(items, choices.data, pat);
   const pdf = await buildKosteninfoPdf({
     practiceName: p.practice.name,
     patientName: istOhneAkte(p.patient) ? `Kürzel ${p.patient.lastName} (ohne Akte)` : `${p.patient.firstName} ${p.patient.lastName}`,
@@ -69,8 +74,9 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     proposalDate: p.createdAt.toLocaleDateString("de-DE", { timeZone: TZ }),
     status: PROPOSAL_STATUS_LABELS[p.status] ?? p.status,
     punkte,
-    summe: formatEuro(summarize(items, choices.data, pat).netto),
-    summeHinweis: entschieden ? "Eigenanteil der vereinbarten Versorgung" : "Eigenanteil nach Planung der Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet",
+    summe: formatEuro(summe.eigen),
+    summeHinweis: entschieden ? `${wort} der vereinbarten Versorgung` : `${wort} nach Planung der Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet`,
+    erstattungHinweis: erstattungFalls(pat, summe.erstattet) ?? (privat ? "Wie viel die Versicherung erstattet, hängt vom Tarif ab." : null),
     verlauf,
     patientWahl: wahlPatient ? Object.entries(wahlPatient).map(([k, v]) => name(k, v)).filter(Boolean).join(" · ") || null : null,
     patientNotiz: p.patientNote,

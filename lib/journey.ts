@@ -1,6 +1,10 @@
 // Der Behandlungsweg: Sorridas Leitidee. Jeder Patient läuft dieselben
 // fünf Stationen ab, vom Gespräch bis zur bezahlten Rechnung. Praxis und
 // Patient sehen denselben Weg, jeweils mit ihrem nächsten Schritt.
+// „Vereinbart“ ist erst erreicht, wenn die Praxis die schriftliche Vereinbarung auf Papier vermerkt hat oder keine
+// nötig ist (lib/vereinbarung.ts). Die digitale Bestätigung des Patienten allein reicht dafür nicht.
+
+import { vereinbarungNoetig } from "@/lib/vereinbarung";
 
 export const STATIONEN = ["Gespräch", "Vorschlag", "Entscheidung", "Vereinbart", "Bezahlt"] as const;
 export type Station = (typeof STATIONEN)[number];
@@ -15,9 +19,16 @@ export interface JourneyInput {
     eigenanteilCent?: number;
     createdAt?: Date;
     agreedAt?: Date | null;
+    /** Für vereinbarungNoetig; fehlen die Beträge, gilt keine Vereinbarung als nötig. */
+    baseTotalCent?: number;
+    planTotalCent?: number;
+    /** Vermerk der Praxis: schriftliche Vereinbarung auf Papier unterschrieben */
+    vereinbarungPapierAt?: Date | null;
   } | null;
   invoices?: { status: string; dueDate: Date }[];
   anamnesisSubmitted?: boolean;
+  /** Modul „Rechnungen und Zahlungen“ an (Standard true). Aus: Der Weg endet für die Praxis bei „Vereinbart“. */
+  rechnungenAn?: boolean;
 }
 
 export type Tone = "aktiv" | "warten" | "erledigt" | "achtung" | "ruhig";
@@ -39,7 +50,7 @@ export interface Journey {
 /** Weitere nächste Schritte im Portal, wenn der Weg selbst nichts von der Person verlangt (app/portal/[token]/page.tsx). */
 export const PORTAL_SCHRITT = {
   rechnung: "Bitte bezahlen Sie Ihre offene Rechnung.",
-  unterschrift: "Bitte unterschreiben Sie Ihr Einverständnis.",
+  unterschrift: "Bitte bestätigen Sie Ihre Wahl.",
   fragebogen: "Bitte füllen Sie den Fragebogen aus.",
 } as const;
 
@@ -59,6 +70,9 @@ export function journey(input: JourneyInput, now = new Date()): Journey {
       ziel: null, abgelehnt: false,
     };
   }
+  const noetig = vereinbarungNoetig({ status: p.status, baseTotalCent: p.baseTotalCent ?? 0, planTotalCent: p.planTotalCent ?? 0 });
+  const papierFehlt = noetig && !p.vereinbarungPapierAt;
+  const papierText = "Angenommen: Vereinbarung auf Papier unterschreiben lassen und vermerken";
   if (p.status === "ABGELEHNT") {
     return { erreicht: 3, aktuell: null, praxis: { text: "Abgelehnt: bei Bedarf später erneut anbieten", tone: "ruhig" }, patient: "Sie haben sich gegen die Behandlung entschieden.", ziel: null, abgelehnt: true };
   }
@@ -68,16 +82,31 @@ export function journey(input: JourneyInput, now = new Date()): Journey {
     if ((p.eigenanteilCent ?? 0) === 0 || (paid && open.length === 0)) {
       return { erreicht: 5, aktuell: null, praxis: { text: "Abgeschlossen", tone: "erledigt" }, patient: "Alles erledigt. Vielen Dank!", ziel: null, abgelehnt: false };
     }
-    if (!inv.length) return { erreicht: 4, aktuell: 4, praxis: { text: "Vereinbart: Rechnung für den Eigenanteil erstellen", tone: "aktiv" }, patient: "Für Ihren Eigenanteil gibt es noch keine Rechnung.", ziel: null, abgelehnt: false };
-    if (open.some((i) => i.status === "GEMELDET")) return { erreicht: 4, aktuell: 4, praxis: { text: "Zahlung gemeldet: Eingang prüfen", tone: "aktiv" }, patient: "Danke. Ihre Zahlung ist bei der Praxis gemeldet.", ziel: null, abgelehnt: false };
+    if (input.rechnungenAn === false) {
+      // Ohne das Modul Rechnungen endet der Weg der Praxis bei „Vereinbart“.
+      return papierFehlt
+        ? { erreicht: 3, aktuell: 3, praxis: { text: papierText, tone: "aktiv" }, patient: "Danke für Ihre Rückmeldung. Sie ist bei der Praxis angekommen.", ziel: null, abgelehnt: false }
+        : { erreicht: 4, aktuell: null, praxis: { text: "Vereinbart", tone: "erledigt" }, patient: "Danke für Ihre Rückmeldung. Sie ist bei der Praxis angekommen.", ziel: null, abgelehnt: false };
+    }
+    if (!inv.length) {
+      if (papierFehlt) return { erreicht: 3, aktuell: 3, praxis: { text: papierText, tone: "aktiv" }, patient: "Für Ihren Eigenanteil gibt es noch keine Rechnung.", ziel: null, abgelehnt: false };
+      return { erreicht: 4, aktuell: 4, praxis: { text: "Vereinbart: Rechnung für den Eigenanteil erstellen", tone: "aktiv" }, patient: "Für Ihren Eigenanteil gibt es noch keine Rechnung.", ziel: null, abgelehnt: false };
+    }
+    // Mit Rechnung: Texte zur Zahlung; „Vereinbart“ erst mit dem Papier-Vermerk (oder wenn keiner nötig ist).
+    const erreicht = papierFehlt ? 3 : 4;
+    const aktuell = papierFehlt ? 3 : 4;
+    if (open.some((i) => i.status === "GEMELDET")) return { erreicht, aktuell, praxis: { text: "Zahlung gemeldet: Eingang prüfen", tone: "aktiv" }, patient: "Danke. Ihre Zahlung ist bei der Praxis gemeldet.", ziel: null, abgelehnt: false };
     const overdue = open.some((i) => i.dueDate.getTime() < now.getTime() - DAY);
     return overdue
-      ? { erreicht: 4, aktuell: 4, praxis: { text: "Rechnung überfällig: erinnern", tone: "achtung" }, patient: "Bitte begleichen Sie Ihren Eigenanteil.", ziel: "rechnungen", abgelehnt: false }
-      : { erreicht: 4, aktuell: 4, praxis: { text: "Rechnung offen: Zahlung abwarten", tone: "warten" }, patient: "Ihren Eigenanteil überweisen.", ziel: "rechnungen", abgelehnt: false };
+      ? { erreicht, aktuell, praxis: { text: "Rechnung überfällig: erinnern", tone: "achtung" }, patient: "Bitte begleichen Sie Ihren Eigenanteil.", ziel: "rechnungen", abgelehnt: false }
+      : { erreicht, aktuell, praxis: { text: "Rechnung offen: Zahlung abwarten", tone: "warten" }, patient: "Ihren Eigenanteil überweisen.", ziel: "rechnungen", abgelehnt: false };
   }
   // ENTWURF / BESPROCHEN
+  if (p.vereinbarungPapierAt) {
+    return { erreicht: 4, aktuell: 4, praxis: { text: "Vereinbarung auf Papier vermerkt: als angenommen eintragen und Termin planen", tone: "aktiv" }, patient: "Danke für Ihr Einverständnis. Es ist bei der Praxis angekommen.", ziel: null, abgelehnt: false };
+  }
   if (p.agreedAt) {
-    return { erreicht: 4, aktuell: 4, praxis: { text: "Einverständnis unterschrieben: Termin planen, Vereinbarung gegenzeichnen", tone: "aktiv" }, patient: "Danke für Ihr Einverständnis. Es ist bei der Praxis angekommen.", ziel: null, abgelehnt: false };
+    return { erreicht: 3, aktuell: 3, praxis: { text: "Kosteninformation digital bestätigt: Vereinbarung auf Papier unterschreiben lassen", tone: "aktiv" }, patient: "Danke für Ihr Einverständnis. Es ist bei der Praxis angekommen.", ziel: null, abgelehnt: false };
   }
   if (p.patientResponse) {
     const wartet = p.patientRespondedAt && now.getTime() - p.patientRespondedAt.getTime() > 2 * DAY;

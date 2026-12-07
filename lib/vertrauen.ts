@@ -81,7 +81,7 @@ export const SCHUTZ: Punkt[] = [
   },
   {
     titel: "Geburtsdatum im Patientenportal",
-    text: `Vor Unterschrift und Lastschrift fragt das Patientenportal das Geburtsdatum ab. Nach ${MAX_FEHLVERSUCHE} falschen Eingaben ist die Bestätigung für ${SPERRE_MINUTEN} Minuten gesperrt, bei weiteren Fehlversuchen länger.`,
+    text: `Bevor eine Wahl bestätigt oder eine Lastschrift erteilt wird, fragt das Patientenportal das Geburtsdatum ab. Nach ${MAX_FEHLVERSUCHE} falschen Eingaben ist die Bestätigung für ${SPERRE_MINUTEN} Minuten gesperrt, bei weiteren Fehlversuchen länger.`,
     beleg: "lib/portalPruefung.ts",
   },
   {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PRUEFUNG_NOETIG, pruefText, type PruefStatus } from "@/lib/portalPruefung";
 import { GeburtsdatumBestaetigt, GeburtsdatumPruefung } from "@/components/PortalPruefung";
 import { fachText } from "@/lib/fachText";
+import { ZEICHENFLAECHE_AN } from "@/lib/agreement";
 
 type Pruefung = {
   /** "noetig": erst Geburtsdatum bestätigen; "bestaetigt": schon geschehen; "ohne": Praxis hat keines hinterlegt */
@@ -14,11 +15,12 @@ type Pruefung = {
   demoDatum?: string | null;
 };
 
-// Einverständnis im Patientenportal. Vor der Unterschrift bestätigt der Patient
-// sein Geburtsdatum (S5); der Server verlangt das unabhängig von dieser Ansicht.
+// Wahl bestätigen im Patientenportal und am Empfangs-Tablet (digitale Bestätigung der Kosteninformation,
+// keine Unterschrift). Vorher bestätigt der Patient im Portal sein Geburtsdatum (S5); der Server verlangt das
+// unabhängig von dieser Ansicht.
 export function SignAgreement({ pruefung, ...rest }: { postUrl: string; backHref: string; text: string; defaultName: string; pruefung?: Pruefung; /** Fach der Praxis: „Ihre Apotheke“, „vor der Beratung“ (lib/fachText.ts) */ fach?: string | null }) {
   const [status, setStatus] = useState<PruefStatus>(pruefung?.status ?? "ohne");
-  // Das Formular bleibt stehen, wenn die Bestätigung beim Ausfüllen abläuft: Name und Unterschrift gehen nicht verloren.
+  // Das Formular bleibt stehen, wenn die Prüfung beim Ausfüllen abläuft: Name und Haken gehen nicht verloren.
   const [formGezeigt, setFormGezeigt] = useState(status !== "noetig");
   const [abgelaufen, setAbgelaufen] = useState(false);
   const noetig = !!pruefung && status === "noetig";
@@ -55,8 +57,8 @@ export function SignAgreement({ pruefung, ...rest }: { postUrl: string; backHref
   );
 }
 
-// Erklärung lesen, Namen eintippen, mit Finger oder Maus unterschreiben. Die
-// Unterschrift wird als kleines PNG gespeichert.
+// Erklärung lesen, Namen eintippen, Haken setzen, Wahl bestätigen. Die Zeichenfläche (Unterschrift mit Finger
+// oder Maus, als kleines PNG) erscheint nur bei ZEICHENFLAECHE_AN; der Code bleibt dafür erhalten.
 function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPruefungNoetig, fach }: { postUrl: string; backHref: string; text: string; defaultName: string; gesperrt: boolean; kopf: React.ReactNode; onPruefungNoetig: () => void; fach?: string | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
@@ -67,7 +69,8 @@ function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPrue
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const c = canvas.current!;
+    const c = canvas.current;
+    if (!c) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     c.width = c.offsetWidth * ratio;
     c.height = c.offsetHeight * ratio;
@@ -108,20 +111,24 @@ function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPrue
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!hasInk) return setError("Bitte unterschreiben Sie im Feld.");
+    if (ZEICHENFLAECHE_AN && !hasInk) return setError("Bitte unterschreiben Sie im Feld.");
     setState("busy");
     setError(null);
-    // Verkleinert speichern (max. 600 px breit), damit die Unterschrift klein bleibt.
-    const src = canvas.current!;
-    const out = document.createElement("canvas");
-    const scale = Math.min(1, 600 / src.width);
-    out.width = Math.round(src.width * scale);
-    out.height = Math.round(src.height * scale);
-    out.getContext("2d")!.drawImage(src, 0, 0, out.width, out.height);
+    let body: { name: string; accept: boolean; signature?: string } = { name, accept };
+    if (ZEICHENFLAECHE_AN && canvas.current) {
+      // Verkleinert speichern (max. 600 px breit), damit das Bild klein bleibt.
+      const src = canvas.current;
+      const out = document.createElement("canvas");
+      const scale = Math.min(1, 600 / src.width);
+      out.width = Math.round(src.width * scale);
+      out.height = Math.round(src.height * scale);
+      out.getContext("2d")!.drawImage(src, 0, 0, out.width, out.height);
+      body = { ...body, signature: out.toDataURL("image/png") };
+    }
     const res = await fetch(postUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, accept, signature: out.toDataURL("image/png") }),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -137,7 +144,7 @@ function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPrue
     return (
       <div className="rounded-3xl bg-white p-6 text-center" role="status" data-testid="vereinbarung-fertig">
         <p className="font-display text-3xl text-slate-900">Vielen Dank</p>
-        <p className="mt-2 text-slate-600">{fachText("Ihr Einverständnis ist bei Ihrer Praxis angekommen. Die schriftliche Vereinbarung unterschreiben Sie vor der Behandlung in der Praxis.", fach)}</p>
+        <p className="mt-2 text-slate-600">{fachText("Ihre Bestätigung ist bei Ihrer Praxis angekommen. Die schriftliche Vereinbarung unterschreiben Sie vor der Behandlung in der Praxis.", fach)}</p>
         <a href={backHref} className="btn-primary mt-6 inline-block">{fachText("Zurück zu Ihrem Behandlungsweg", fach)}</a>
       </div>
     );
@@ -150,6 +157,7 @@ function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPrue
         <span className="text-slate-700">Ihr vollständiger Name</span>
         <input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} required minLength={3} maxLength={120} autoComplete="name" />
       </label>
+      {ZEICHENFLAECHE_AN && (
       <div>
         <div className="flex items-baseline justify-between text-sm">
           <span className="text-slate-700">Unterschrift</span>
@@ -169,12 +177,18 @@ function SignForm({ postUrl, backHref, text, defaultName, gesperrt, kopf, onPrue
           <path d="M2 2 Q20 10 38 2" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" />
         </svg>
       </div>
+      )}
       <label className="flex min-h-[44px] cursor-pointer items-center gap-3 py-2 text-sm text-slate-700">
         <input type="checkbox" className="h-5 w-5 shrink-0" checked={accept} onChange={(e) => setAccept(e.target.checked)} required />
-        Ich bestätige die obige Erklärung.
+        Ich habe die Kosteninformation gelesen und bestätige meine Wahl.
       </label>
+      <p id="hinweis-papier" role="note" className="rounded-2xl border border-brand-200 bg-white p-3 text-sm text-slate-800">
+        {fachText("Das ist noch nicht die schriftliche Vereinbarung. Die schriftliche Vereinbarung unterschreiben Sie vor der Behandlung in der Praxis auf Papier.", fach)}
+      </p>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
-      <button className="btn-primary w-full py-3" disabled={state === "busy" || gesperrt}>{state === "busy" ? "Wird gesendet …" : "Einverständnis senden"}</button>
+      <button className="btn-primary w-full py-3" disabled={state === "busy" || gesperrt} aria-describedby="hinweis-papier">
+        {state === "busy" ? "Wird gesendet …" : "Wahl bestätigen"}
+      </button>
     </form>
   );
 }

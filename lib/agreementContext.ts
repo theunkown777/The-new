@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client";
-import { buildProposal, chosenOption, patientAnteile, resolvePrices } from "@/lib/proposals";
+import { buildProposal, chosenOption, erstattungSatz, patientAnteile, resolvePrices } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { agreementText } from "@/lib/agreement";
 
-/** Erklärung, Kassen- und Eigenanteil für das Einverständnis eines Vorschlags. */
+/** Erklärung, Kassenanteil und Betrag, den die Praxis berechnet, für die digitale Bestätigung eines Vorschlags. */
 export function agreementContext(p: {
   id: string;
   status: string;
@@ -18,8 +18,10 @@ export function agreementContext(p: {
   const items = buildProposal(input.data, resolvePrices(p.practice.proposalPrices)).filter((i) => i.options.length);
   const chosen = choicesSchema.safeParse(p.patientChoices ?? p.choices);
   const choices = chosen.success ? chosen.data : {};
-  // Beträge aus Sicht des Patienten (nicht die Umsatzsicht der Praxis): Privattarif und Zusatzversicherung zählen mit.
+  // Beträge aus Sicht des Patienten: Kasse (nur GKV) und der Betrag, den die Praxis berechnet (PKV: Gesamtbetrag).
+  // Eine Erstattung durch Tarif oder Zusatzversicherung ist nicht Teil der Bestätigung (F2).
   const { kasse, eigen } = patientAnteile(items, choices, input.data.patient);
+  const privat = input.data.patient.insurance === "PKV";
   const text = agreementText({
     practiceName: p.practice.name,
     date: p.createdAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }),
@@ -29,8 +31,9 @@ export function agreementContext(p: {
     }),
     kasse,
     eigen,
-    privat: input.data.patient.insurance === "PKV",
+    privat,
+    zusatz: !privat && erstattungSatz(input.data.patient) != null,
     fach: input.data.fach,
   });
-  return { text, kasse, eigen, choices, privat: input.data.patient.insurance === "PKV" };
+  return { text, kasse, eigen, choices, privat };
 }

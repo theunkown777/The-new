@@ -45,7 +45,7 @@ export default async function WirkungPage() {
     { name: "Vorschläge", hilfe: "im Monat erstellt", basis: zahl(wert?.vorschlaegeMonat ?? null), werte: reihen.map((r) => zahl(r.vorschlaege)) },
     { name: "Link mitgegeben", hilfe: ft("Patient hat den Vorschlag aufs Handy bekommen"), basis: "–", werte: reihen.map((r) => zahl(r.gesendet)) },
     { name: ft("Vom Patienten geöffnet"), hilfe: "", basis: "–", werte: reihen.map((r) => zahl(r.geoeffnet)) },
-    { name: "Rückmeldung oder Unterschrift", hilfe: "", basis: "–", werte: reihen.map((r) => zahl(r.rueckmeldung)) },
+    { name: "Rückmeldung oder Bestätigung", hilfe: "", basis: "–", werte: reihen.map((r) => zahl(r.rueckmeldung)) },
     { name: "Entschieden", hilfe: "angenommen oder abgelehnt", basis: "–", werte: reihen.map((r) => zahl(r.entschieden)) },
     { name: "Noch ohne Entscheidung", hilfe: "Anteil der Vorschläge des Monats", basis: zahl(wert?.ohneEntscheidungProzent ?? null, " %"), werte: reihen.map((r) => zahl(r.ohneEntscheidungProzent, " %")) },
     { name: "Tage bis zur Reaktion", hilfe: "vom Link bis zur ersten Antwort (Median)", basis: "–", werte: reihen.map((r) => zahl(r.tageBisReaktion)) },

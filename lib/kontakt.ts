@@ -13,7 +13,7 @@ export const kontaktSchema = z.object({
   geschlecht: z.enum(["W", "M", "D"]).optional().nullable().or(z.literal("")),
   /**
    * Geburtsdatum nachtragen oder berichtigen ("JJJJ-MM-TT"). Leer = unverändert: Es lässt sich hier
-   * nicht entfernen, weil das Patientenportal es vor Unterschrift und Lastschrift abfragt.
+   * nicht entfernen, weil das Patientenportal es vor der Bestätigung der Wahl und vor der Lastschrift abfragt.
    */
   geburtsdatum: z
     .string()

@@ -76,8 +76,8 @@ export function nachfassZeile(p: NachfassQuelle, prices: Prices, now = new Date(
   let stand: NachfassStand, standText: string, tun: string;
   if (p.agreedAt) {
     stand = "unterschrieben";
-    standText = "Einverständnis unterschrieben";
-    tun = "Als angenommen eintragen und Termin planen.";
+    standText = "Kosteninformation digital bestätigt";
+    tun = "Vereinbarung auf Papier unterschreiben lassen (Blatt drucken), danach als angenommen eintragen.";
   } else if (p.patientRespondedAt) {
     stand = "rueckmeldung";
     standText = p.patientResponse === "RUECKRUF" ? "bittet um Rückruf" : "hat geantwortet";
@@ -101,7 +101,7 @@ export function nachfassZeile(p: NachfassQuelle, prices: Prices, now = new Date(
     id: p.id,
     patient: p.patient,
     alterTage: tage(p.createdAt, now),
-    eigenanteil: sum.netto,
+    eigenanteil: sum.eigen,
     stichtag,
     stand,
     standText,

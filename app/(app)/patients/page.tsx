@@ -16,6 +16,7 @@ import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { journey, TONE_STYLE } from "@/lib/journey";
 import { meinePatientenWhere } from "@/lib/meinBereich";
 import { seiteAus } from "@/lib/adresse";
+import { praxisModule } from "@/lib/moduleServer";
 
 import { praxisText } from "@/lib/praxisFach";
 const PAGE_SIZE = 50;
@@ -64,7 +65,7 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
     })),
   };
 
-  const [total, all, patients, selected] = await Promise.all([
+  const [total, all, patients, selected, module] = await Promise.all([
     prisma.patient.count({ where }),
     prisma.patient.count({ where: { practiceId } }),
     prisma.patient.findMany({
@@ -76,7 +77,7 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
         proposals: {
           orderBy: { createdAt: "desc" },
           take: 1,
-          select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, eigenanteilCent: true, updatedAt: true },
+          select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, eigenanteilCent: true, baseTotalCent: true, planTotalCent: true, vereinbarungPapierAt: true, updatedAt: true },
         },
         anamnesisForms: { where: { submittedAt: { not: null } }, orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
         invoices: { where: { status: { not: "STORNIERT" } }, orderBy: { dueDate: "desc" }, take: 3, select: { status: true, dueDate: true } },
@@ -89,14 +90,16 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
             proposals: {
               orderBy: { createdAt: "desc" },
               take: 3,
-              select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, agreedName: true, updatedAt: true, createdAt: true, eigenanteilCent: true },
+              select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, agreedName: true, vereinbarungPapierAt: true, baseTotalCent: true, planTotalCent: true, updatedAt: true, createdAt: true, eigenanteilCent: true },
             },
             anamnesisForms: { where: { submittedAt: { not: null } }, orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
             invoices: { where: { status: { not: "STORNIERT" } }, orderBy: { dueDate: "desc" }, take: 4, select: { id: true, title: true, number: true, amountCent: true, status: true, dueDate: true } },
           },
         })
       : null,
+    praxisModule(practiceId),
   ]);
+  const rechnungenAn = module.has("rechnungen");
   const anamnesis = selected ? await loadAnamnesis(practiceId, selected.id) : null;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const href = (over: Record<string, string | number | undefined>) => {
@@ -111,7 +114,7 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
   };
   const nowDate = new Date(now);
   const weg = (p: { proposals: Parameters<typeof journey>[0]["proposal"][]; invoices: { status: string; dueDate: Date }[]; anamnesisForms: { submittedAt: Date | null }[] }) =>
-    journey({ proposal: p.proposals[0] ?? null, invoices: p.invoices, anamnesisSubmitted: !!p.anamnesisForms[0]?.submittedAt }, nowDate);
+    journey({ proposal: p.proposals[0] ?? null, invoices: p.invoices, anamnesisSubmitted: !!p.anamnesisForms[0]?.submittedAt, rechnungenAn }, nowDate);
   const selWeg = selected ? weg(selected) : null;
   const age = (b: Date | null) => (b ? ageFromBirthDate(b) : null);
 
@@ -125,7 +128,8 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
           ...(pr.shareCreatedAt ? [{ at: pr.shareCreatedAt, text: "Link gesendet" }] : []),
           ...(pr.patientViewedAt ? [{ at: pr.patientViewedAt, text: `${w.vonPerson.charAt(0).toUpperCase()}${w.vonPerson.slice(1)} geöffnet` }] : []),
           ...(pr.patientRespondedAt ? [{ at: pr.patientRespondedAt, text: pr.patientResponse === "RUECKRUF" ? "Rückruf gewünscht" : "Möchte besprechen" }] : []),
-          ...(pr.agreedAt ? [{ at: pr.agreedAt, text: `Einverständnis digital unterschrieben (${pr.agreedName})`, href: `/proposals/${pr.id}` }] : []),
+          ...(pr.agreedAt ? [{ at: pr.agreedAt, text: `Kosteninformation digital bestätigt (${pr.agreedName})`, href: `/proposals/${pr.id}` }] : []),
+          ...(pr.vereinbarungPapierAt ? [{ at: pr.vereinbarungPapierAt, text: "Vereinbarung auf Papier vermerkt", href: `/proposals/${pr.id}#vereinbarung` }] : []),
           ...(pr.status === "ANGENOMMEN" || pr.status === "ABGELEHNT" ? [{ at: pr.updatedAt, text: PROPOSAL_STATUS_LABELS[pr.status] }] : []),
         ]),
         ...selected.invoices.map((i) => ({ at: i.dueDate, text: `Rechnung ${i.number} · ${formatCent(i.amountCent)} · ${invoiceView(i, nowDate).label}` })),

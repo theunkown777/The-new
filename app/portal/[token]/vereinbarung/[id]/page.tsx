@@ -16,7 +16,7 @@ import { fachText } from "@/lib/fachText";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(props: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const k = await portalKennung((await props.params).token);
-  return { title: k ? `Einverständnis · ${k.name}` : "Einverständnis", icons: k ? portalSymbole(k) : undefined, robots: { index: false, follow: false }, referrer: "no-referrer" };
+  return { title: k ? `Wahl bestätigen · ${k.name}` : "Wahl bestätigen", icons: k ? portalSymbole(k) : undefined, robots: { index: false, follow: false }, referrer: "no-referrer" };
 }
 
 export default async function Vereinbarung(props: { params: Promise<{ token: string; id: string }>; searchParams: Promise<{ lang?: string }> }) {
@@ -45,7 +45,7 @@ export default async function Vereinbarung(props: { params: Promise<{ token: str
   const ctx = agreementContext(proposal);
   if (!ctx) return null;
   const { text, kasse, eigen, privat } = ctx;
-  // Geburtsdatum-Prüfung vor der Unterschrift (S5). Das Geburtsdatum selbst geht nie an den Browser;
+  // Geburtsdatum-Prüfung vor der Bestätigung (S5). Das Geburtsdatum selbst geht nie an den Browser;
   // nur in Demo-Praxen (erfundene Patienten) steht es als Hinweis dabei, sonst käme dort niemand weiter.
   const stamm = await prisma.patient.findUnique({ where: { id: patient.id }, select: { id: true, birthDate: true, practice: { select: { isDemo: true } } } });
   const lage = stamm ? await pruefLage(params.token, stamm) : { status: "noetig" as const };
@@ -61,13 +61,13 @@ export default async function Vereinbarung(props: { params: Promise<{ token: str
       {kennung && <PraxisBand k={kennung} />}
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6 sm:pt-10">
         <a href={back} className="ziel min-h-[44px] text-sm text-brand-700 underline">{ft("← Zurück zu Ihrem Behandlungsweg")}</a>
-        <h1 className="font-display mt-6 text-4xl leading-tight text-slate-900">Ihr Einverständnis</h1>
-        <p className="mt-2 text-slate-600">{ft("Bestätigen Sie Ihre Wahl schon jetzt. Die Praxis sieht es sofort und bereitet alles vor.")}</p>
-        <KassenSockel className="mt-5" kasse={kasse} eigen={eigen} labels={{ kasse: privat ? "Versicherung erstattet" : "Kasse zahlt", eigen: "Ihr Anteil" }} />
+        <h1 className="font-display mt-6 text-4xl leading-tight text-slate-900">Ihre Wahl bestätigen</h1>
+        <p className="mt-2 text-slate-600">{ft("Bestätigen Sie hier, dass Sie die Kosteninformation gelesen haben, und welche Möglichkeit Sie wählen. Ihre Praxis sieht Ihre Bestätigung.")}</p>
+        <KassenSockel className="mt-5" kasse={kasse} eigen={eigen} kasseZeigen={!privat} labels={{ kasse: "Kasse zahlt", eigen: privat ? "Gesamtbetrag" : "Ihr Anteil" }} />
         <div className="mt-6">
           {proposal.agreedAt ? (
             <div className="rounded-3xl bg-white p-6" data-testid="vereinbarung-fertig">
-              <p className="font-display text-2xl text-slate-900">Bereits bestätigt</p>
+              <p className="font-display text-2xl text-slate-900">Kosteninformation digital bestätigt</p>
               <p className="mt-2 text-sm text-slate-600">
                 Am {proposal.agreedAt.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" })} von {proposal.agreedName}.
               </p>

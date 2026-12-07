@@ -125,7 +125,7 @@ export function computeProposal(args: {
     choices,
     baseTotalCent: Math.round(s.baseTotal * 100),
     planTotalCent: Math.round(s.planTotal * 100),
-    eigenanteilCent: Math.round(s.netto * 100),
+    eigenanteilCent: Math.round(s.eigen * 100),
     letterText: buildLetter({
       items,
       choices,

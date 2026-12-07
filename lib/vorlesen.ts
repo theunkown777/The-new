@@ -65,7 +65,7 @@ export function vorleseTeile(a: {
       regel(o.name);
       regel(typeLabelOf(o, a.patient.insurance));
       const ohnePreis = o.type === "kasse" && o.total === 0 && !!o.zuzahlung;
-      sag(ohnePreis ? a.t.coPayment : `${a.t.yourShare}: ${euro(money(o, a.patient).netto, a.lang)}`, a.lang);
+      sag(ohnePreis ? a.t.coPayment : `${a.t.yourShare}: ${euro(money(o, a.patient).eigen, a.lang)}`, a.lang);
       if (a.choices[item.key] === o.id) sag(a.t.yourChoice, a.lang);
     }
   }

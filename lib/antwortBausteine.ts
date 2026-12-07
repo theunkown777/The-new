@@ -39,7 +39,7 @@ const BEZUG: Record<RueckmeldungArt, string> = {
   frage: "Sie haben uns eine Frage geschrieben. Wir beantworten sie gern persönlich.",
   wahl: "Ihre Auswahl ist bei uns angekommen.",
   interesse: "Ihre Nachricht ist bei uns angekommen.",
-  unterschrift: "Ihre unterschriebene Vereinbarung ist bei uns angekommen.",
+  unterschrift: "Ihre Bestätigung ist bei uns angekommen. Die schriftliche Vereinbarung unterschreiben Sie dann bei uns in der Praxis.",
   zweitmeinung: "Danke, dass Sie die zweite Meinung mit uns teilen. Wir gehen im Gespräch gern darauf ein.",
   erinnerung: "Sie hatten uns gebeten, Sie an Ihre Unterlagen zu erinnern. Das tun wir hiermit gern.",
 };

@@ -73,8 +73,9 @@ function nachrechnen(f: ZeFall): Anteile {
   const kosten = f.kostenCent;
   const quote = f.erstattungPromille / 1000;
   if (f.versichert === "PKV") {
-    const kasse = kosten * quote;
-    return { kasse, eigen: kosten - kasse, erstattet: 0, netto: kosten - kasse };
+    // Privat: Die Praxis berechnet den Gesamtbetrag; der Tarif erstattet (falls bekannt) seinen Satz davon (F2).
+    const erstattet = kosten * quote;
+    return { kasse: 0, eigen: kosten, erstattet, netto: kosten - erstattet };
   }
   let kasse: number;
   if (f.haertefall && f.art === "regel") kasse = kosten;
@@ -156,7 +157,7 @@ describe("Zweitrechner: feste Beispiele von Hand", () => {
 
   it("privat versichert: Der Tarif erstattet seinen Satz von den Gesamtkosten, Bonus und Härtefall spielen keine Rolle", () => {
     const f: ZeFall = { art: "andersartig", befunde: ["2.1"], kostenCent: 250000, versichert: "PKV", bonus: 10, haertefall: true, jahr: 2026, erstattungPromille: 750 };
-    expect(nachrechnen(f)).toEqual({ kasse: 187500, eigen: 62500, erstattet: 0, netto: 62500 });
+    expect(nachrechnen(f)).toEqual({ kasse: 0, eigen: 250000, erstattet: 187500, netto: 62500 });
     const { o, p } = alsOption(f);
     expect(abweichung(money(o, p), nachrechnen(f))).toBeLessThanOrEqual(TOLERANZ_CENT);
   });

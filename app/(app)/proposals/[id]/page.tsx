@@ -11,7 +11,9 @@ import { PatientLinkPanel } from "@/components/PatientLinkPanel";
 import { leseLinkVermerk } from "@/lib/leseLink";
 import { patientLinkState } from "@/lib/patientLink";
 import { pruefVermerk } from "@/lib/portalPruefung";
-import { fachWoerter } from "@/lib/fachprofile";
+import { fachWoerter, vereinbarungFuer } from "@/lib/fachprofile";
+import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
+import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 
 import { praxisText } from "@/lib/praxisFach";
 export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
@@ -37,6 +39,11 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
   const input = proposalInputSchema.safeParse(proposal.input);
   const choices = choicesSchema.safeParse(proposal.choices);
   const p = proposal.patient;
+  const w = fachWoerter(proposal.practice.specialty);
+  const stand = vereinbarungStand(proposal);
+  // Etiketten: Salbei nur für Erledigt.
+  const erledigtEtikett = <span className="shrink-0 rounded-full bg-salbei-100 px-2.5 py-0.5 text-xs font-medium text-salbei-800">✓ Erledigt</span>;
+  const offenEtikett = <span className="shrink-0 rounded-full bg-papier-2 px-2.5 py-0.5 text-xs font-medium text-tinte">Offen</span>;
   const linkState = patientLinkState(
     proposal,
     input.success ? buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)) : [],
@@ -105,7 +112,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
 
       {proposal.zweitmeinungen.length > 0 && (
         <section className="card mt-6" data-testid="zweitmeinung-praxis">
-          <h2 className="font-display text-2xl text-slate-900">Zweitmeinung, {fachWoerter(proposal.practice.specialty).vonPerson} geteilt</h2>
+          <h2 className="font-display text-2xl text-slate-900">Zweitmeinung, {w.vonPerson} geteilt</h2>
           <p className="mt-1 text-sm text-slate-600">
             {p.firstName} hat ein anderes Angebot neben diesen Vorschlag gelegt und mit Ihnen geteilt. Ein guter Anlass für ein kurzes Gespräch über Umfang, Material und
             Nachsorge, nicht nur über den Preis.
@@ -128,39 +135,87 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
         </section>
       )}
 
-      {proposal.agreedAt && (
-        <section className="card mt-6 border-salbei-200 bg-salbei-50" data-testid="einverstaendnis">
-          <h2 className="font-display text-2xl text-slate-900">Digitales Einverständnis</h2>
-          <p className="mt-1 text-sm text-slate-700">
-            Unterschrieben am {proposal.agreedAt.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" })} von <b>{proposal.agreedName}</b> {ft("auf dem Behandlungsweg (Patientenseite).")}
+      {proposal.status !== "ABGELEHNT" && (
+        // Kosteninformation und Vereinbarung (F1): digitale Bestätigung des Patienten und schriftliche Vereinbarung
+        // auf Papier getrennt. Den Papier-Vermerk setzt die Praxis von Hand; Sorrida prüft das Papier nicht.
+        <section id="vereinbarung" className="card mt-6" data-testid="vereinbarung-karte">
+          <h2 className="font-display text-2xl text-slate-900">Kosteninformation und Vereinbarung</h2>
+          <ul className="mt-3 divide-y divide-linie">
+            <li className="flex flex-wrap items-start gap-3 py-3" data-testid="zeile-digital">
+              {stand.digital ? erledigtEtikett : offenEtikett}
+              <div className="min-w-0 flex-1 text-sm text-slate-800">
+                {stand.digital ? (
+                  <>
+                    <p className="font-semibold text-slate-900">Kosteninformation bestätigt (digital)</p>
+                    <p className="mt-0.5">
+                      am {vermerkZeit(stand.digital.am)} von <b>{stand.digital.name}</b>{" "}
+                      {stand.digital.weg === "TABLET" ? "am Empfangs-Tablet" : ft("auf dem Behandlungsweg (Patientenseite)")}.
+                    </p>
+                    {/* Geburtsdatum-Prüfung im Portal (S5): Die Praxis sieht, ob vor der Bestätigung geprüft wurde. Am Tablet steht die Person in der Praxis. */}
+                    {stand.digital.geprueftAm ? (
+                      <p className="mt-1 text-slate-700" data-testid="einverstaendnis-pruefung">✓ {pruefVermerk(stand.digital.geprueftAm)}.</p>
+                    ) : stand.digital.weg !== "TABLET" ? (
+                      <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900" data-testid="einverstaendnis-pruefung">
+                        <b>Ohne Geburtsdatum-Prüfung bestätigt.</b> Wer den persönlichen Link hatte, konnte bestätigen. Prüfen Sie beim Unterschreiben auf Papier, wer unterschreibt.{" "}
+                        {!proposal.patient.birthDate && (
+                          <>
+                            Bitte das <Link href={`/patients/${proposal.patient.id}#kontakt`} className="underline">Geburtsdatum in der Akte nachtragen</Link>, dann wird es künftig vor jeder Bestätigung abgefragt.
+                          </>
+                        )}
+                      </p>
+                    ) : null}
+                    {proposal.agreedSignature?.startsWith("data:image/png;base64,") && (
+                      <figure className="mt-3">
+                        <figcaption className="text-xs text-slate-600">Gezeichnet (frühere Version)</figcaption>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={proposal.agreedSignature} alt={`Gezeichnet von ${proposal.agreedName}`} className="mt-1 h-24 rounded-xl border border-linie bg-white p-2" />
+                      </figure>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold text-slate-900">Kosteninformation bestätigt (digital): noch nicht</p>
+                    <p className="mt-0.5 text-xs text-slate-600">Geht über den Patienten-Link im Portal oder am Empfangs-Tablet.</p>
+                  </>
+                )}
+              </div>
+            </li>
+            <li className="flex flex-wrap items-start gap-3 py-3" data-testid="zeile-papier">
+              {stand.papier ? erledigtEtikett : stand.noetig ? offenEtikett : null}
+              <div className="min-w-0 flex-1 space-y-2 text-sm text-slate-800">
+                {stand.papier ? (
+                  <>
+                    <p className="font-semibold text-slate-900">Schriftliche Vereinbarung: auf Papier unterschrieben</p>
+                    <VorschlagVermerk proposalId={proposal.id} vermerk="papier" am={stand.papier.am.toISOString()} von={stand.papier.von} />
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <p className="font-semibold text-slate-900">Schriftliche Vereinbarung: offen</p>
+                      <p className="mt-0.5">{ft("Vor der Behandlung auf Papier unterschreiben lassen. Danach hier vermerken.")}</p>
+                      {!stand.noetig && (
+                        <p className="mt-0.5 text-xs text-slate-600">
+                          Gewählt ist nur die Kassen- oder Basisleistung. Wählt {w.derPerson} mehr, ist vorher meist eine schriftliche Vereinbarung nötig.
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-start gap-3">
+                      <a className="btn-secondary" href={`/api/proposals/${proposal.id}/einverstaendnis`} data-testid="vereinbarung-drucken">
+                        Vereinbarung zum Unterschreiben drucken
+                      </a>
+                      <VorschlagVermerk proposalId={proposal.id} vermerk="papier" am={null} von={null} />
+                    </div>
+                    <p className="text-xs text-slate-600">Prüfen Sie, ob das Blatt alle Angaben Ihrer {vereinbarungFuer(proposal.practice.specialty)} enthält.</p>
+                  </>
+                )}
+              </div>
+            </li>
+          </ul>
+          <p className="mt-3 border-t border-linie pt-3 text-sm text-slate-700">
+            {ft("Die digitale Bestätigung ersetzt nicht die schriftliche Vereinbarung. Diese vor der Behandlung in der Praxis auf Papier unterschreiben lassen.")}
           </p>
-          {/* Geburtsdatum-Prüfung im Portal (S5): Die Praxis sieht, ob vor der Unterschrift geprüft wurde. */}
-          {proposal.agreedGeprueftAt ? (
-            <p className="mt-1 text-sm text-salbei-800" data-testid="einverstaendnis-pruefung">✓ {pruefVermerk(proposal.agreedGeprueftAt)}.</p>
-          ) : (
-            <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="einverstaendnis-pruefung">
-              <b>Ohne Geburtsdatum-Prüfung unterschrieben.</b> Wer den persönlichen Link hatte, konnte unterschreiben.{" "}
-              {proposal.patient.birthDate ? (
-                ft("Bitte lassen Sie die Vereinbarung in der Praxis bestätigen.")
-              ) : (
-                <>
-                  Bitte das <Link href={`/patients/${proposal.patient.id}#kontakt`} className="underline">Geburtsdatum in der Akte nachtragen</Link>, dann wird es künftig vor jeder Unterschrift abgefragt.
-                </>
-              )}
-            </p>
-          )}
-          {proposal.agreedSignature && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={proposal.agreedSignature} alt={`Unterschrift von ${proposal.agreedName}`} className="mt-3 h-24 rounded-xl border border-salbei-200 bg-white p-2" />
-          )}
-          <p className="mt-3 text-xs text-slate-600">
-            {ft("Ersetzt nicht die schriftliche Mehrkosten- bzw. IGeL-Vereinbarung: Diese vor der Behandlung in der Praxis unterschreiben lassen.")}
-          </p>
-          <a href={`/api/proposals/${proposal.id}/einverstaendnis`} className="btn-secondary mt-3 inline-block" data-testid="einverstaendnis-pdf">
-            Als PDF für die Akte (mit Gegenzeichnung)
-          </a>
           {proposal.status === "ANGENOMMEN" && proposal.patient.externalId && (
-            <a href={`/api/gdt?art=vorschlag&id=${proposal.id}`} className="btn-secondary ml-2 mt-3 inline-block" data-testid="gdt-export">
+            <a href={`/api/gdt?art=vorschlag&id=${proposal.id}`} className="btn-secondary mt-3 inline-block" data-testid="gdt-export">
               {ft("Als GDT-Datei für die Praxissoftware")}
             </a>
           )}

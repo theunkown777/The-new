@@ -125,6 +125,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
     take: 2000,
     select: {
       status: true, shareCreatedAt: true, patientViewedAt: true, patientResponse: true, patientRespondedAt: true, eigenanteilCent: true,
+      agreedAt: true, baseTotalCent: true, planTotalCent: true, vereinbarungPapierAt: true,
       invoices: { where: { status: { not: "STORNIERT" } }, select: { status: true, dueDate: true } },
     },
   });
@@ -132,9 +133,10 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
   const proStation = [0, 0, 0, 0, 0];
   let heute = 0;
   for (const w of wege) {
-    const j = journey({ proposal: w, invoices: w.invoices }, now);
+    const j = journey({ proposal: w, invoices: w.invoices, rechnungenAn: mitRechnungen }, now);
     if (j.abgelehnt) continue;
-    proStation[j.aktuell ?? 4]++;
+    // Fertig ohne offene Station: an der letzten erreichten zählen (ohne Rechnungen ist das „Vereinbart“).
+    proStation[j.aktuell ?? Math.max(0, Math.min(4, j.erreicht - 1))]++;
     if (j.praxis.tone === "achtung") heute++;
   }
 

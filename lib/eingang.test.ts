@@ -12,7 +12,7 @@ describe("Eingang", () => {
   it("führt an die richtige Stelle", () => {
     expect(eingangZiel({ art: "ZAHLUNG_GEMELDET", entityId: "r1", patientId: "p1" })).toBe("/zahlungen?f=gemeldet");
     expect(eingangZiel({ art: "ANAMNESE", entityId: "a1", patientId: "p1" })).toBe("/patients/p1#anamnese");
-    expect(eingangZiel({ art: "VEREINBARUNG", entityId: "v1", patientId: "p1" })).toBe("/proposals/v1");
+    expect(eingangZiel({ art: "VEREINBARUNG", entityId: "v1", patientId: "p1" })).toBe("/proposals/v1#vereinbarung");
     expect(eingangZiel({ art: "TERMIN_GEBUCHT", entityId: "t1", patientId: "p1", tag: "2026-11-12" })).toBe("/termine?tag=2026-11-12");
     expect(eingangZiel({ art: "TERMIN_ABGESAGT", entityId: "t1", patientId: "p1" })).toBe("/termine");
     expect(eingangZiel({ art: "UNBEKANNT", entityId: null, patientId: "p1" })).toBe("/patients/p1");

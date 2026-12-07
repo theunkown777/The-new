@@ -33,7 +33,7 @@ export async function geparkteSitzung() {
   return sitzungHolen(jar.get(GEPARKT_COOKIE)?.value);
 }
 
-/** Einverständnisse, die der Patient unterschreiben kann: dieselbe Auswahl wie im Patientenportal. */
+/** Vorschläge, deren Wahl der Patient digital bestätigen kann: dieselbe Auswahl wie im Patientenportal. */
 export const offeneEinverstaendnisseWhere = (patientId: string) => ({
   ...portalProposalWhere(patientId),
   status: { in: ["ENTWURF", "BESPROCHEN", "ANGENOMMEN"] },

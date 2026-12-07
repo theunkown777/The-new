@@ -112,10 +112,16 @@ interface AgreementPdfInput {
   patientBirthDate: string | null;
   proposalDate: string;
   text: string;
+  /** Was die gesetzliche Kasse voraussichtlich übernimmt (PKV: 0) */
   kasse: number;
+  /** Betrag, den die Praxis berechnet (PKV: Gesamtbetrag) */
   eigen: number;
-  signedAt: string;
-  signedName: string;
+  /** Privat versichert: nur der Gesamtbetrag, die Erstattung hängt vom Tarif ab */
+  privat?: boolean;
+  /** Digitale Bestätigung der Kosteninformation; fehlt sie, ist das Blatt nur zum Unterschreiben auf Papier */
+  signedAt?: string | null;
+  signedName?: string | null;
+  /** Nur ältere Einträge: Bild aus der früheren Zeichenfläche */
   signaturePng: Buffer | null;
   /** Vermerk zur Geburtsdatum-Prüfung im Portal (lib/portalPruefung.ts, pruefVermerk) */
   pruefung?: string | null;
@@ -123,29 +129,32 @@ interface AgreementPdfInput {
   fach?: string | null;
 }
 
-/** Feste Texte des Einverständnis-PDFs mit den Wörtern des Fachs (lib/fachprofile.ts). */
+/** Feste Texte des Blatts „Kosteninformation“ (zum Unterschreiben auf Papier) mit den Wörtern des Fachs (lib/fachprofile.ts). */
 export function einverstaendnisTexte(fach: string | null | undefined) {
   const w = fachWoerter(fach);
   const person = w.person.startsWith("Patient") ? "Patient/in" : null;
   return {
-    titel: `Einverständnis zum ${w.vorschlag}`,
-    /** Wo unterschrieben wurde: „Behandlungsweg“ heißt das Portal nur, wo behandelt wird (sonst „Ihre Übersicht“). */
+    titel: `Kosteninformation zum ${w.vorschlag}`,
+    /** Wo digital bestätigt wurde: „Behandlungsweg“ heißt das Portal nur, wo behandelt wird (sonst „Ihre Übersicht“). */
     wo: w.abschluss === "Behandlung" ? "digital auf dem Behandlungsweg" : "digital im Portal",
     gegenzeichnung: fachText("Gegenzeichnung der Praxis", fach),
     link: fachText("persönlicher Link der Praxis", fach),
     person: person ?? "Name",
-    unterschrift: person ? `Unterschrift ${person} (schriftliche Vereinbarung)` : "Unterschrift (schriftliche Vereinbarung)",
-    hinweis: `Das digitale Einverständnis dokumentiert die Aufklärung und die Wahl ${w.desPerson}. Es ersetzt nicht die schriftliche ${vereinbarungFuer(fach)}, die ${w.vorAbschluss} unterschrieben wird.`,
+    unterschrift: person ? `Unterschrift ${person}` : "Unterschrift",
+    hinweis: `Die digitale Bestätigung dokumentiert die Kosteninformation und die Wahl ${w.desPerson}. Sie ist keine Unterschrift und ersetzt nicht die schriftliche ${vereinbarungFuer(fach)}, die ${w.vorAbschluss} auf Papier unterschrieben wird. Bitte prüfen Sie, ob dieses Blatt dafür alle nötigen Angaben enthält.`,
   };
 }
 
-/** Einverständnis aus dem Patientenportal als PDF, mit Zeile für die Gegenzeichnung der Praxis. */
+/**
+ * Blatt „Kosteninformation“ zum Unterschreiben auf Papier, mit Zeile für die Gegenzeichnung der Praxis. Hat der
+ * Patient seine Wahl schon digital bestätigt, steht das mit drauf. Die Unterschrift auf Papier leistet er in der Praxis.
+ */
 export async function buildAgreementPdf(input: AgreementPdfInput): Promise<Buffer> {
-  const { doc, fertig } = pdfStart({ margin: 56, info: { Title: `Einverständnis ${input.patientName}` } });
+  const { doc, fertig } = pdfStart({ margin: 56, info: { Title: `Kosteninformation ${input.patientName}` } });
   const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
   const t = einverstaendnisTexte(input.fach);
 
-  pdfKopf(doc, { praxis: input.practiceName, titel: `${t.titel} (${t.wo})` });
+  pdfKopf(doc, { praxis: input.practiceName, titel: t.titel });
   doc.moveDown(0.4);
   doc.fillColor("#000000").fontSize(10);
   doc.text(`${t.person}: ${input.patientName}${input.patientBirthDate ? `, geb. ${input.patientBirthDate}` : ""}`);
@@ -153,21 +162,34 @@ export async function buildAgreementPdf(input: AgreementPdfInput): Promise<Buffe
   doc.moveDown(1);
   doc.fontSize(11).text(input.text, { lineGap: 4 });
   doc.moveDown(1);
-  // Kasse zuerst, dann Eigenanteil
-  const x = doc.x, y = doc.y, w = 480, total = Math.max(input.kasse + input.eigen, 1);
-  const wk = (input.kasse / total) * w;
-  doc.rect(x, y, wk, 10).fill(PDF_FARBEN.salbei);
-  doc.rect(x + wk, y, w - wk, 10).fill(PDF_FARBEN.bordeaux);
-  doc.fillColor("#000000").fontSize(10).text(`Kasse zahlt voraussichtlich ${eur(input.kasse)}  ·  Eigenanteil voraussichtlich ${eur(input.eigen)}`, x, y + 16);
+  const x = doc.x, y = doc.y, w = 480;
+  if (input.privat) {
+    // Privat versichert: nur der Gesamtbetrag, den die Praxis berechnet. Eine Erstattung ist kein Teil davon.
+    doc.rect(x, y, w, 10).fill(PDF_FARBEN.bordeaux);
+    doc.fillColor("#000000").fontSize(10).text(`Gesamtbetrag voraussichtlich ${eur(input.eigen)}. Die Erstattung hängt von Ihrem Tarif ab.`, x, y + 16);
+  } else {
+    // Kasse zuerst, dann Eigenanteil
+    const total = Math.max(input.kasse + input.eigen, 1);
+    const wk = (input.kasse / total) * w;
+    doc.rect(x, y, wk, 10).fill(PDF_FARBEN.salbei);
+    doc.rect(x + wk, y, w - wk, 10).fill(PDF_FARBEN.bordeaux);
+    doc.fillColor("#000000").fontSize(10).text(`Kasse zahlt voraussichtlich ${eur(input.kasse)}  ·  Eigenanteil voraussichtlich ${eur(input.eigen)}`, x, y + 16);
+  }
   doc.moveDown(2);
-  doc.text(`Digital unterschrieben am ${input.signedAt} von ${input.signedName}:`);
-  if (input.pruefung) doc.fontSize(9).fillColor("#555555").text(`Identität: ${t.link}. ${input.pruefung}.`).fillColor("#000000").fontSize(10);
+  if (input.signedAt) {
+    doc.text(`Kosteninformation digital bestätigt am ${input.signedAt} von ${input.signedName ?? "unbekannt"}.`);
+    if (input.pruefung) doc.fontSize(9).fillColor("#555555").text(`Identität: ${t.link}. ${input.pruefung}.`).fillColor("#000000").fontSize(10);
+  }
   if (input.signaturePng) {
+    // Nur ältere Einträge: Bild aus der früheren Zeichenfläche
+    doc.fontSize(9).fillColor("#555555").text("Gezeichnet (frühere Version)").fillColor("#000000").fontSize(10);
     const sx = doc.page.margins.left, sy = doc.y + 6;
     doc.image(input.signaturePng, sx, sy, { fit: [220, 80] });
     doc.y = sy + 86;
     doc.x = sx;
   }
+  doc.moveDown(1.5);
+  doc.text("Mit meiner Unterschrift bestätige ich die oben genannte Wahl und die voraussichtlichen Kosten.");
   doc.moveDown(1.5);
   doc.text("______________________________          ______________________________");
   doc.text(`Ort, Datum                                                 ${t.unterschrift}`);
@@ -186,10 +208,12 @@ export interface KosteninfoPdfInput {
   patientBirthDate: string | null;
   proposalDate: string;
   status: string;
-  /** Befunde mit allen gezeigten Optionen und Eigenanteil. */
-  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; markierung: string }[] }[];
+  /** Befunde mit allen gezeigten Optionen und dem Betrag, den die Praxis berechnet (wort: „Eigenanteil“ bzw. „Gesamtbetrag“). */
+  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string }[] }[];
   summe: string;
   summeHinweis: string;
+  /** „Falls Ihr Tarif … erstattet …“ bzw. Hinweis auf den Tarif; leer = nichts */
+  erstattungHinweis?: string | null;
   /** Verlauf: was wann passiert ist (Link erzeugt, geöffnet, Rückmeldung, Unterschrift). */
   verlauf: { was: string; wann: string }[];
   patientWahl: string | null;
@@ -220,17 +244,18 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
   doc.text(`Patient/in: ${input.patientName}${input.patientBirthDate ? `, geb. ${input.patientBirthDate}` : ""}`);
   doc.text(`Vorschlag vom: ${input.proposalDate}  ·  Stand: ${input.status}`);
 
-  titel("Gezeigte Möglichkeiten und Eigenanteil");
+  titel("Gezeigte Möglichkeiten und Beträge");
   for (const p of input.punkte) {
     doc.font("Helvetica-Bold").text(`${p.wo}: ${p.titel}`, { width: breite });
     doc.font("Helvetica");
     for (const o of p.optionen) {
-      doc.text(`   ${o.name} (${o.art}): Eigenanteil ca. ${o.eigen}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
+      doc.text(`   ${o.name} (${o.art}): ${o.wort ?? "Eigenanteil"} ca. ${o.eigen}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
     }
     doc.moveDown(0.4);
   }
   doc.font("Helvetica-Bold").text(`${input.summeHinweis}: ca. ${input.summe}`);
   doc.font("Helvetica");
+  if (input.erstattungHinweis) doc.text(input.erstattungHinweis, { width: breite });
 
   titel("Verlauf");
   if (!input.verlauf.length) doc.text("Der Vorschlag wurde noch nicht an den Patienten gegeben.");
@@ -242,13 +267,14 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
   if (input.patientNotiz) doc.text(`Nachricht des Patienten: „${input.patientNotiz}“`, { width: breite });
 
   if (input.signed) {
-    titel("Digitales Einverständnis");
+    titel("Digital bestätigte Kosteninformation");
     doc.text(input.signed.text, { width: breite, lineGap: 2 });
     doc.moveDown(0.5);
-    doc.text(`Digital unterschrieben am ${input.signed.at} von ${input.signed.name}:`);
+    doc.text(`Kosteninformation digital bestätigt am ${input.signed.at} von ${input.signed.name}.`);
     if (input.signed.pruefung) doc.text(`Identität: persönlicher Link der Praxis. ${input.signed.pruefung}.`);
     if (input.signed.png) {
       if (doc.y > doc.page.height - 170) doc.addPage();
+      doc.fontSize(9).fillColor("#555555").text("Gezeichnet (frühere Version)").fillColor("#000000").fontSize(10);
       const sx = doc.page.margins.left, sy = doc.y + 6;
       doc.image(input.signed.png, sx, sy, { fit: [200, 70] });
       doc.y = sy + 76;
@@ -352,7 +378,7 @@ export async function buildKostenuebersichtPdf(k: import("@/lib/kostenuebersicht
       platz(34);
       doc.font(o.markierung ? "Helvetica-Bold" : "Helvetica").text(`${o.name}${o.markierung ? `  (${o.markierung})` : ""}`, links + 12, doc.y, { width: breite - 12 });
       doc.font("Helvetica").fillColor("#444444");
-      const teile = [o.art, o.gesamt ? `Gesamt ${o.gesamt}` : "", o.kasse, o.zusatz, `Eigenanteil ${o.eigen}`].filter(Boolean);
+      const teile = [o.art, o.gesamt ? `Gesamt ${o.gesamt}` : "", o.kasse, `${k.eigenWort} ${o.eigen}`, o.zusatz].filter(Boolean);
       doc.text(teile.join("  ·  "), links + 12, doc.y, { width: breite - 12 });
       doc.fillColor("#000000");
       doc.moveDown(0.25);
@@ -365,8 +391,9 @@ export async function buildKostenuebersichtPdf(k: import("@/lib/kostenuebersicht
   platz(70);
   doc.moveDown(0.3);
   doc.font("Helvetica-Bold").fontSize(11).text(`${k.summeText}: ${k.summe}`, links, doc.y, { width: breite });
-  doc.font("Helvetica").fontSize(10).text(`${k.kasseText}: ${k.kasseSumme}`, { width: breite });
-  if (k.zusatzSumme) doc.text(`Erstattung Ihrer Zusatzversicherung (geschätzt): ${k.zusatzSumme}`, { width: breite });
+  doc.font("Helvetica").fontSize(10);
+  if (k.kasseText) doc.text(`${k.kasseText}: ${k.kasseSumme}`, { width: breite });
+  if (k.zusatzSumme) doc.text(`${k.zusatzText} ${k.zusatzSumme}`, { width: breite });
   doc.moveDown(1);
   platz(80);
   doc.fontSize(9).fillColor("#333333").text(k.hinweis, { width: breite, lineGap: 1.5 });

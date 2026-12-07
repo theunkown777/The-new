@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { consumeAttempt } from "@/lib/rateLimit";
-import { agreementSchema } from "@/lib/agreement";
+import { ZEICHENFLAECHE_AN, agreementSchema } from "@/lib/agreement";
 import { agreementContext } from "@/lib/agreementContext";
 import { offeneEinverstaendnisseWhere, uebergabeFuer } from "@/lib/empfangServer";
 import { eingangMelden } from "@/lib/eingang";
 
-// Einverständnis am Empfangs-Tablet unterschreiben. Zugang nur mit gültigem Übergabe-Token für genau
+// Wahl am Empfangs-Tablet bestätigen (digitale Bestätigung der Kosteninformation, keine Unterschrift). Zugang nur mit gültigem Übergabe-Token für genau
 // diesen Patienten und den Schritt „Unterschrift“. Die Geburtsdatum-Prüfung des Patientenportals entfällt:
 // Die Person steht in der Praxis und hat das Tablet vom Empfang bekommen. agreedGeprueftAt bleibt deshalb
 // leer; der Eingang nennt den Weg („am Empfangs-Tablet“).
@@ -28,11 +28,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
   const r = await prisma.treatmentProposal.updateMany({
     where: { id: proposal.id, practiceId: a.patient.practiceId, patientId: a.patient.id, agreedAt: null },
     data: {
-      agreedAt: now, agreedName: parsed.data.name, agreedSignature: parsed.data.signature, agreedChoices: ctx.choices, agreedText: ctx.text, agreedGeprueftAt: null,
+      agreedAt: now, agreedName: parsed.data.name, agreedSignature: ZEICHENFLAECHE_AN ? (parsed.data.signature ?? null) : null, agreedWeg: "TABLET", agreedChoices: ctx.choices, agreedText: ctx.text, agreedGeprueftAt: null,
       ...(proposal.patientResponse ? {} : { patientResponse: "INTERESSE", patientRespondedAt: now }),
     },
   });
   if (r.count === 0) return NextResponse.json({ error: "Dieser Vorschlag kann nicht mehr bestätigt werden." }, { status: 404 });
-  await eingangMelden({ practiceId: a.patient.practiceId, patientId: a.patient.id, art: "VEREINBARUNG", entityId: proposal.id, hinweis: "am Empfangs-Tablet in der Praxis unterschrieben" });
+  await eingangMelden({ practiceId: a.patient.practiceId, patientId: a.patient.id, art: "VEREINBARUNG", entityId: proposal.id, hinweis: "am Empfangs-Tablet in der Praxis bestätigt" });
   return NextResponse.json({ ok: true });
 }

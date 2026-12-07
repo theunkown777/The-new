@@ -17,7 +17,26 @@ const steps = [
   journey({ proposal: { status: "BESPROCHEN", patientResponse: "INTERESSE", patientRespondedAt: d(-1) } }, now),
   journey({ proposal: { status: "BESPROCHEN", shareCreatedAt: d(-1) } }, now),
   journey({ proposal: { status: "ENTWURF" } }, now),
+  // Vereinbarung auf Papier (F1) und Weg ohne Rechnungen
+  journey({ proposal: { status: "BESPROCHEN", agreedAt: d(-2), vereinbarungPapierAt: d(-1) } }, now),
+  journey({ proposal: { status: "ANGENOMMEN", eigenanteilCent: 100, baseTotalCent: 0, planTotalCent: 100 } }, now),
+  journey({ proposal: { status: "ANGENOMMEN", eigenanteilCent: 100, baseTotalCent: 0, planTotalCent: 100 }, rechnungenAn: false }, now),
+  journey({ proposal: { status: "ANGENOMMEN", eigenanteilCent: 100, baseTotalCent: 0, planTotalCent: 100, vereinbarungPapierAt: d(-1) }, rechnungenAn: false }, now),
 ].map((j) => j.patient).concat(Object.values(PORTAL_SCHRITT), ["Ihren Vorschlag ansehen und wählen."]);
+
+describe("Wahl bestätigen statt unterschreiben (F1)", () => {
+  it("Knopf und Zustand in allen Sprachen ohne Unterschrift", () => {
+    expect(PORTAL_UI.de.sign).toBe("Wahl bestätigen");
+    expect(PORTAL_UI.de.signed).toBe("Kosteninformation digital bestätigt");
+    expect(PORTAL_SCHRITT.unterschrift).toBe("Bitte bestätigen Sie Ihre Wahl.");
+    expect(PORTAL_UI.en.sign).toBe("Confirm your choice");
+    expect(PORTAL_UI.en.signed).toBe("Cost information confirmed digitally");
+    for (const l of PORTAL_LANGS.filter((x) => x !== "de")) {
+      expect(PORTAL_UI[l].step("Bitte bestätigen Sie Ihre Wahl."), l).not.toBe("Bitte bestätigen Sie Ihre Wahl.");
+      expect(PORTAL_UI[l].sign, l).not.toMatch(/sign|imza|podpis|подпис|підпис|توقيع/i);
+    }
+  });
+});
 
 describe("Portal-Sprachen", () => {
   it("jede Sprache übersetzt jeden nächsten Schritt", () => {

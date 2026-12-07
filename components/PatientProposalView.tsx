@@ -139,20 +139,17 @@ export function PatientProposalView(props: Props) {
   // Es stehen Entscheidungen aus und noch keine Position ist gewählt: Die Kacheln oben zeigen dann keinen Betrag.
   const nochNichtsGewaehlt = offen.length > 0 && chosenItems.length === 0;
   const jahre = useMemo(() => vergleicheJahre(chosenItems, choices, patient), [chosenItems, choices, patient]);
-  // Für die Kachel oben: was Kasse bzw. Versicherung bei der aktuellen Auswahl voraussichtlich trägt; die geschätzte
-  // Erstattung der Zusatzversicherung steht getrennt darunter (zusammen ergeben sie patientAnteile().kasse).
+  // Für die Kachel oben: was die gesetzliche Kasse bei der aktuellen Auswahl voraussichtlich trägt (PKV: 0). Eine
+  // geschätzte Erstattung von Tarif oder Zusatzversicherung steht nur als „falls“ dabei (F2).
   const anteile = useMemo(() => {
-    const zusatz = chosenItems.reduce((s, i) => {
-      const o = i.options.find((x) => x.id === choices[i.key]);
-      return s + (o ? money(o, patient).erstattet : 0);
-    }, 0);
-    return { kasse: patientAnteile(chosenItems, choices, patient).kasse - zusatz, zusatz };
+    const pa = patientAnteile(chosenItems, choices, patient);
+    return { kasse: pa.kasse, zusatz: pa.erstattet };
   }, [chosenItems, choices, patient]);
   // Varianten für die Kontrolle: Empfehlung und geringster Eigenanteil je Position.
   const lowChoices = useMemo(
     () =>
       Object.fromEntries(
-        items.map((i) => [i.key, [...i.options].sort((a, b) => money(a, patient).netto - money(b, patient).netto)[0]?.id ?? ""]),
+        items.map((i) => [i.key, [...i.options].sort((a, b) => money(a, patient).eigen - money(b, patient).eigen)[0]?.id ?? ""]),
       ),
     [items, patient],
   );
@@ -164,10 +161,10 @@ export function PatientProposalView(props: Props) {
     }
   }, [choices]); // eslint-disable-line react-hooks/exhaustive-deps
   const hatVormerkung = Object.values(props.empfehlung).some(Boolean);
-  const recSum = useMemo(() => summarize(items, props.empfehlung, patient).netto, [items, props.empfehlung, patient]);
-  const lowSum = useMemo(() => summarize(items, lowChoices, patient).netto, [items, lowChoices, patient]);
+  const recSum = useMemo(() => summarize(items, props.empfehlung, patient).eigen, [items, props.empfehlung, patient]);
+  const lowSum = useMemo(() => summarize(items, lowChoices, patient).eigen, [items, lowChoices, patient]);
   const gkv = patient.insurance === "GKV";
-  const offer = installmentOffer(sum.netto, props.installments);
+  const offer = installmentOffer(sum.eigen, props.installments);
   const until = datum(props.expiresAt, lang);
 
   async function send(response: "INTERESSE" | "RUECKRUF") {
@@ -230,7 +227,7 @@ export function PatientProposalView(props: Props) {
           </nav>
         )}
         <div className="flex flex-wrap gap-1.5" data-testid="lesehilfen">
-          <VorlesenKnopf t={t} lang={lang} teile={() => vorleseTeile({ ueberschrift, items, patient, choices: readOnly ? {} : choices, summe: readOnly || nochNichtsGewaehlt ? null : sum.netto, lang, t, zusatz })} />
+          <VorlesenKnopf t={t} lang={lang} teile={() => vorleseTeile({ ueberschrift, items, patient, choices: readOnly ? {} : choices, summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen, lang, t, zusatz })} />
           {lang === "de" && (
             <button
               type="button"
@@ -263,24 +260,34 @@ export function PatientProposalView(props: Props) {
 
       {/* Drei ruhige Kacheln: was geplant ist, was Kasse bzw. Versicherung trägt, was selbst zu zahlen ist (folgt der Auswahl).
           Solange noch nichts gewählt ist, steht dort ein Strich statt „0 €“: Null wäre als Betrag zu lesen. */}
-      <dl className={`mt-6 grid grid-cols-1 gap-2 ${readOnly ? "" : "sm:grid-cols-3"}`} data-testid="drei-schritte">
+      <dl className={`mt-6 grid grid-cols-1 gap-2 ${readOnly ? "" : gkv || anteile.zusatz > 0.5 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`} data-testid="drei-schritte">
         <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
           <dt className="text-sm text-slate-500">{t.stepPlanned}</dt>
           <dd className="font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-lg" data-testid="schritt-geplant">{t.stepItems(items.length)}</dd>
         </div>
         {!readOnly && (
           <>
-            <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
-              <dt className="text-sm text-slate-500">{gkv ? t.stepInsurerGkv : t.stepInsurerPkv}</dt>
-              <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-kasse">
-                {nochNichtsGewaehlt ? <><span aria-hidden="true">–</span><span className="sr-only">{t.open(offen.length)}</span></> : <span className="whitespace-nowrap">{fmt(anteile.kasse)}</span>}
-                {anteile.zusatz > 0.5 && <span className="block text-xs font-normal text-slate-500">+ {t.supplementary} <span className="whitespace-nowrap">{fmt(anteile.zusatz)}</span></span>}
-              </dd>
-            </div>
+            {/* Kasse nur bei GKV. Bei PKV nur, wenn ein Erstattungssatz eingetragen ist, und dann als „falls“. */}
+            {gkv ? (
+              <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
+                <dt className="text-sm text-slate-500">{t.stepInsurerGkv}</dt>
+                <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-kasse">
+                  {nochNichtsGewaehlt ? <><span aria-hidden="true">–</span><span className="sr-only">{t.open(offen.length)}</span></> : <span className="whitespace-nowrap">{fmt(anteile.kasse)}</span>}
+                  {anteile.zusatz > 0.5 && <span className="block text-xs font-normal text-slate-500">{t.supplementary} <span className="whitespace-nowrap">{fmt(anteile.zusatz)}</span></span>}
+                </dd>
+              </div>
+            ) : anteile.zusatz > 0.5 ? (
+              <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
+                <dt className="text-sm text-slate-500">{t.stepInsurerPkv}</dt>
+                <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-kasse">
+                  {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(anteile.zusatz)}</span>}
+                </dd>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
               <dt className="text-sm text-slate-500">{t.stepSelf}</dt>
               <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-selbst">
-                {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.netto)}</span>}
+                {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.eigen)}</span>}
                 {/* Auf dem Handy steht der Hinweis unter dem Betrag, sonst bricht er mitten im Satz um. */}
                 {offen.length > 0 && <span className="block text-xs font-normal text-brand-700">{t.open(offen.length)}</span>}
               </dd>
@@ -352,7 +359,7 @@ export function PatientProposalView(props: Props) {
                             <div className="max-w-[9rem] text-sm font-medium text-slate-900">{t.coPayment}</div>
                           ) : (
                             <>
-                              <div className="text-lg font-semibold tabular-nums text-slate-900">{fmt(m.netto)}</div>
+                              <div className="text-lg font-semibold tabular-nums text-slate-900">{fmt(m.eigen)}</div>
                               <div className="text-xs text-slate-500">{t.yourShare}</div>
                             </>
                           )}
@@ -389,13 +396,13 @@ export function PatientProposalView(props: Props) {
                         {m.erstattet > 0 && (
                           <>
                             {" "}
-                            · {t.supplementary} {fmt(m.erstattet)}
+                            · {gkv ? t.supplementary : t.insurerPkv} {fmt(m.erstattet)}
                           </>
                         )}
                         {props.showJahresvergleich && gkv && isZahnersatz(o) && !patient.haertefall && (
                           <>
                             {" "}
-                            · {vorlaeufig2027 ? t.from2027Prelim : t.from2027} {fmt(money(o, patient, 2027).netto)}
+                            · {vorlaeufig2027 ? t.from2027Prelim : t.from2027} {fmt(money(o, patient, 2027).eigen)}
                           </>
                         )}
                       </p>
@@ -502,7 +509,7 @@ export function PatientProposalView(props: Props) {
               {...props.zweitmeinung}
               fach={props.fach}
               hier={[
-                { label: "Ihre Auswahl", cent: offen.length ? null : Math.round(sum.netto * 100) },
+                { label: "Ihre Auswahl", cent: offen.length ? null : Math.round(sum.eigen * 100) },
                 ...(hatVormerkung ? [{ label: `wie von ${einrichtungWoerter(props.fach).derDat} vorgemerkt`, cent: Math.round(recSum * 100) }] : []),
                 { label: "geringster Eigenanteil", cent: Math.round(lowSum * 100) },
               ]}
@@ -522,7 +529,7 @@ export function PatientProposalView(props: Props) {
           <div>
             <div className="text-xs text-slate-500">{t.barLabel}</div>
             <div className="text-xl font-semibold tabular-nums text-slate-900" aria-live="polite">
-              {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.netto)}</span>}
+              {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.eigen)}</span>}
             </div>
             {offen.length > 0 && <div className="text-xs text-brand-700">{t.open(offen.length)}</div>}
             {offer.kind === "rate" && (
@@ -567,14 +574,14 @@ export function PatientProposalView(props: Props) {
                     <dl className="mt-1 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 text-sm">
                       <dt className="text-slate-500">{t.yourChoice}</dt>
                       <dd className={mine ? "text-slate-900" : "text-brand-700"}>{mine ? <Rt text={mine.name} lang={lang} z={zusatz} /> : t.notChosen}</dd>
-                      <dd className="text-end tabular-nums text-slate-700">{mine ? fmt(money(mine, patient).netto) : ""}</dd>
+                      <dd className="text-end tabular-nums text-slate-700">{mine ? fmt(money(mine, patient).eigen) : ""}</dd>
                       {rec && (
                         <>
                           <dt className="text-salbei-700">{t.ourRec}</dt>
                           <dd className="text-slate-900">
                             <Rt text={rec.name} lang={lang} z={zusatz} />
                           </dd>
-                          <dd className="text-end tabular-nums text-slate-700">{fmt(money(rec, patient).netto)}</dd>
+                          <dd className="text-end tabular-nums text-slate-700">{fmt(money(rec, patient).eigen)}</dd>
                         </>
                       )}
                     </dl>
@@ -594,7 +601,7 @@ export function PatientProposalView(props: Props) {
             <h3 className="mt-5 text-sm font-medium text-slate-700">{t.variants}</h3>
             <div className="mt-2 grid grid-cols-3 gap-2 text-center" data-testid="varianten">
               {[
-                { label: t.vYours, value: offen.length ? null : sum.netto, cls: "border-brand-200 bg-brand-50" },
+                { label: t.vYours, value: offen.length ? null : sum.eigen, cls: "border-brand-200 bg-brand-50" },
                 { label: t.vRec, value: recSum, cls: "border-salbei-200 bg-salbei-50" },
                 { label: t.vLow, value: lowSum, cls: "border-slate-200 bg-slate-50" },
               ].map((v) => (

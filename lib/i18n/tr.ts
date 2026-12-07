@@ -26,8 +26,8 @@ const ui: Ui = {
   yourShare: "Sizin payınız",
   total: "Toplam",
   insurerGkv: "Sağlık sigortası",
-  insurerPkv: "Sigorta",
-  supplementary: "Ek sigorta yakl.",
+  insurerPkv: "Tarifeniz öderse, geri yaklaşık",
+  supplementary: "Ek sigortanız öderse, geri yaklaşık",
   from2027: "2027 yılından itibaren onaylanırsa:",
   from2027Prelim: "2027 yılından itibaren onaylanırsa, tahminen:",
   coPayment: "yasal katkı payı",
@@ -110,7 +110,7 @@ const ui: Ui = {
   stepPlanned: "Planlanan",
   stepItems: (n) => `${n} kalem`,
   stepInsurerGkv: "Sağlık sigortanız bunu karşılar",
-  stepInsurerPkv: "Sigortanızın geri ödemesi beklenen tutar",
+  stepInsurerPkv: "Tarifeniz karşılarsa, geri yaklaşık",
   stepSelf: "Sizin ödeyeceğiniz",
 };
 

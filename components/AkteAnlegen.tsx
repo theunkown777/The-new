@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/** Schnellvorschlag ohne Akte: Name (und Geburtsdatum) nachtragen, damit Unterschrift, Rechnung und Erinnerungen möglich werden. */
+/** Schnellvorschlag ohne Akte: Name (und Geburtsdatum) nachtragen, damit Bestätigung der Wahl, Rechnung und Erinnerungen möglich werden. */
 export function AkteAnlegen({ patientId, kuerzel }: { patientId: string; kuerzel: string }) {
   const router = useRouter();
   const [f, setF] = useState({ firstName: "", lastName: "", geburtsdatum: "" });
@@ -20,7 +20,7 @@ export function AkteAnlegen({ patientId, kuerzel }: { patientId: string; kuerzel
   return (
     <form onSubmit={speichern} className="rounded-2xl border border-brand-200 bg-brand-50 p-4" data-testid="akte-anlegen">
       <p className="font-medium text-slate-900">Ohne Akte angelegt (Kürzel {kuerzel})</p>
-      <p className="mt-1 text-sm text-slate-700">Zu diesem Vorschlag gibt es noch keinen Namen. Tragen Sie ihn ein, wenn die Behandlung zustande kommt: Dann sind Unterschrift, Rechnung und Erinnerungen möglich.</p>
+      <p className="mt-1 text-sm text-slate-700">Zu diesem Vorschlag gibt es noch keinen Namen. Tragen Sie ihn ein, wenn die Behandlung zustande kommt: Dann sind die Bestätigung der Wahl, Rechnung und Erinnerungen möglich.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
         <label className="text-sm text-slate-700">Vorname<input className="input mt-1 w-full" required maxLength={80} value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} data-testid="akte-vorname" /></label>
         <label className="text-sm text-slate-700">Nachname<input className="input mt-1 w-full" required maxLength={80} value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} data-testid="akte-nachname" /></label>

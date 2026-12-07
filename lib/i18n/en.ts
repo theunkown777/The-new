@@ -24,8 +24,8 @@ const ui: Ui = {
   yourShare: "Your share",
   total: "Total",
   insurerGkv: "Health insurer",
-  insurerPkv: "Insurance",
-  supplementary: "Supplementary insurance approx.",
+  insurerPkv: "If your tariff pays, back approx.",
+  supplementary: "If your supplementary insurance pays, back approx.",
   from2027: "if approved from 2027:",
   from2027Prelim: "if approved from 2027, provisionally:",
   coPayment: "statutory co-payment",
@@ -107,7 +107,7 @@ const ui: Ui = {
   stepPlanned: "This is planned",
   stepItems: (n) => (n === 1 ? "1 item" : `${n} items`),
   stepInsurerGkv: "Your health insurer covers this",
-  stepInsurerPkv: "Your insurance is expected to reimburse this",
+  stepInsurerPkv: "If your tariff covers it, back approx.",
   stepSelf: "You pay this yourself",
 };
 

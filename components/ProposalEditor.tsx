@@ -32,6 +32,7 @@ import {
   money,
   typeLabelOf,
   summarize,
+  erstattungSatz,
   type FindingCode,
   type GlobalCode,
   type PatientFactors,
@@ -76,7 +77,8 @@ function defaultFactors(p: PatientOption | undefined): PatientFactors {
     insurance: p?.insuranceType === "PKV" ? "PKV" : "GKV",
     bonusYears: 0,
     haertefall: false,
-    erstattungProzent: p?.insuranceType === "PKV" ? 80 : 0,
+    // 0 = „unbekannt“: Eine Erstattung steht nur dabei, wenn der Satz bekannt ist (F2).
+    erstattungProzent: 0,
     zuschussJahr: defaultZuschussJahr(),
   };
 }
@@ -161,6 +163,9 @@ export function ProposalEditor({
     : { teeth: {}, globals: {}, patient: factors, fach, anlaesse, med: medData };
   const items = useMemo(() => buildProposal(input, prices), [teeth, globals, factors, prices, anlaesse]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = summarize(items, choices, factors);
+  const privat = factors.insurance === "PKV";
+  const satz = erstattungSatz(factors);
+  const erstattungLabel = `${privat ? "PKV-Tarif erstattet" : "Zusatzversicherung erstattet"}: ${satz ? `${satz} %` : "unbekannt"}`;
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
   const letter = buildLetter({ items, choices, patient: factors, patientName, practiceName, date: new Date(), fach });
   const delta = summary.planTotal - summary.baseTotal;
@@ -424,7 +429,7 @@ export function ProposalEditor({
                   value={factors.insurance}
                   onChange={(e) => {
                     const ins = e.target.value as "GKV" | "PKV";
-                    setFactors({ ...factors, insurance: ins, erstattungProzent: ins === "PKV" ? 80 : 0 });
+                    setFactors({ ...factors, insurance: ins, erstattungProzent: 0 });
                   }}
                 >
                   <option value="GKV">Gesetzlich</option>
@@ -474,8 +479,7 @@ export function ProposalEditor({
             )}
             <div>
               <label className="label" htmlFor="proposal-erstattung">
-                {factors.insurance === "GKV" ? "Zusatzversicherung erstattet" : "PKV-Tarif erstattet"}:{" "}
-                {factors.erstattungProzent} %
+                {erstattungLabel}
               </label>
               <input
                 id="proposal-erstattung"
@@ -485,8 +489,17 @@ export function ProposalEditor({
                 step={10}
                 className="w-full accent-brand-600"
                 value={factors.erstattungProzent}
+                aria-valuetext={erstattungLabel}
                 onChange={(e) => setFactors({ ...factors, erstattungProzent: Number(e.target.value) })}
               />
+              <p className="mt-1 text-xs text-slate-600" data-testid="erstattung-hinweis">
+                Nur eintragen, wenn der Satz bekannt ist. Schreiben und Einverständnis nennen zuerst den Betrag, den die Praxis berechnet. Eine Erstattung steht nur als „falls“ dabei.
+              </p>
+              {existing && !locked && factors.insurance === "PKV" && existing.input.patient.erstattungProzent === 80 && factors.erstattungProzent === 80 && (
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="erstattung-alt-80">
+                  Bei älteren Vorschlägen stand hier automatisch 80 %. Wenn der Tarif nicht bekannt ist, bitte auf „unbekannt“ schieben und speichern.
+                </p>
+              )}
             </div>
           </div>
 
@@ -605,16 +618,40 @@ export function ProposalEditor({
 
         <div className="min-w-0 space-y-4">
           {gespraech ? (
-            <div className="grid gap-3 sm:grid-cols-2" data-testid="gespraech-summen">
-              <div className="rounded-2xl bg-salbei-50 px-5 py-4">
-                <p className="text-sm text-salbei-800">{factors.insurance === "PKV" ? "Das erstattet Ihre Versicherung voraussichtlich" : "Das übernimmt Ihre Krankenkasse"}</p>
-                <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">{formatEuro(Math.max(0, summary.planTotal - summary.netto))}</p>
+            privat ? (
+              // PKV: zuerst der Betrag, den die Praxis berechnet; eine Erstattung nur als „falls“ (F2).
+              <div className="grid gap-3 sm:grid-cols-2" data-testid="gespraech-summen">
+                <div className="rounded-2xl bg-white px-5 py-4 ring-1 ring-slate-200">
+                  <p className="text-sm text-slate-600">Gesamtbetrag, den Ihnen die Praxis berechnet</p>
+                  <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">{formatEuro(summary.eigen)}</p>
+                </div>
+                <div className="rounded-2xl bg-papier-2 px-5 py-4">
+                  <p className="text-sm text-tinte">Erstattung Ihrer Versicherung</p>
+                  {satz ? (
+                    <>
+                      <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">ca. {formatEuro(summary.erstattet)}</p>
+                      <p className="mt-1 text-xs text-slate-700">Falls Ihr Tarif {satz} % erstattet. Bitte vorher bei Ihrer Versicherung nachfragen.</p>
+                    </>
+                  ) : (
+                    <p className="mt-1 text-sm text-slate-700">Hängt von Ihrem Tarif ab. Bitte vorher bei Ihrer Versicherung nachfragen.</p>
+                  )}
+                </div>
               </div>
-              <div className="rounded-2xl bg-white px-5 py-4 ring-1 ring-slate-200">
-                <p className="text-sm text-slate-600">Ihr Eigenanteil bei dieser Auswahl</p>
-                <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">{formatEuro(summary.netto)}</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2" data-testid="gespraech-summen">
+                <div className="rounded-2xl bg-salbei-50 px-5 py-4">
+                  <p className="text-sm text-salbei-800">Das übernimmt Ihre Krankenkasse</p>
+                  <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">{formatEuro(summary.kasse)}</p>
+                </div>
+                <div className="rounded-2xl bg-white px-5 py-4 ring-1 ring-slate-200">
+                  <p className="text-sm text-slate-600">Ihr Eigenanteil bei dieser Auswahl</p>
+                  <p className="mt-1 font-display text-4xl tabular-nums text-slate-900">{formatEuro(summary.eigen)}</p>
+                  {satz && summary.erstattet > 0.5 && (
+                    <p className="mt-1 text-xs text-slate-600">Falls Ihre Zusatzversicherung {satz} % erstattet: ca. {formatEuro(summary.erstattet)} zurück.</p>
+                  )}
+                </div>
               </div>
-            </div>
+            )
           ) : (
           <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4 [&>div]:bg-white">
             {dental ? <Stat label={factors.insurance === "PKV" ? "Nur Basis" : "Nur Kasse"} value={formatEuro(summary.baseTotal)} /> : <Stat label="Anlässe" value={String(items.filter((i) => !i.zusatz).length)} />}
@@ -625,7 +662,7 @@ export function ProposalEditor({
               hint={summary.baseTotal ? `+${Math.round((delta / summary.baseTotal) * 100)} % ggü. ${factors.insurance === "PKV" ? "Basis" : "Kasse"}` : undefined}
               accent
             />
-            <Stat label={`Eigenanteil ${w.person}`} value={formatEuro(summary.netto)} />
+            <Stat label={privat ? "Gesamtbetrag" : `Eigenanteil ${w.person}`} value={formatEuro(summary.eigen)} />
           </div>
           )}
 
@@ -741,14 +778,14 @@ export function ProposalEditor({
                                 </span>
                               )}
                               <span className={`mt-auto flex justify-between border-t border-dashed border-slate-200 pt-2 text-slate-500 ${gespraech ? "text-sm" : "text-xs"}`}>
-                                {gespraech ? "Ihr Eigenanteil" : "Eigenanteil"}
-                                <b className="tabular-nums text-slate-900">{formatEuro(m.netto)}</b>
+                                {privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : "Eigenanteil"}
+                                <b className="tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
                               </span>
                               {zeigeVergleich && isZahnersatz(o) && (
                                 <span className="flex justify-between text-xs text-red-700">
                                   {jahr === 2026 ? "Ab 2027" : "Bis 31.12.2026"}
                                   <span className="tabular-nums">
-                                    {formatEuro(money(o, factors, jahr === 2026 ? 2027 : 2026).netto)}
+                                    {formatEuro(money(o, factors, jahr === 2026 ? 2027 : 2026).eigen)}
                                   </span>
                                 </span>
                               )}
@@ -806,7 +843,7 @@ export function ProposalEditor({
               data-testid="patient-wahl"
             >
               <p className="font-semibold">
-                {existing?.patientFirstName ?? w.derPerson} hat {wahlUnterschrieben ? "unterschrieben" : "gewählt"}:
+                {existing?.patientFirstName ?? w.derPerson} hat {wahlUnterschrieben ? "digital bestätigt" : "gewählt"}:
               </p>
               <p className="mt-0.5">{wahlText}</p>
               {!locked && wahlWeichtAb && (

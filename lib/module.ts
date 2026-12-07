@@ -242,6 +242,7 @@ export const ROUTEN: readonly RoutenEintrag[] = [
   { datei: "api/proposals/[id]/nachfassen/route.ts", modul: "kern" },
   { datei: "api/proposals/[id]/nachweis/route.ts", modul: "kern" },
   { datei: "api/proposals/[id]/route.ts", modul: "kern" },
+  { datei: "api/proposals/[id]/vermerk/route.ts", modul: "kern" },
   { datei: "api/proposals/[id]/share/route.ts", modul: "kern" },
   { datei: "api/proposals/route.ts", modul: "kern" },
   { datei: "api/register/route.ts", modul: "oeffentlich" },

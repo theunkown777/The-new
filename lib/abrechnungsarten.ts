@@ -44,7 +44,7 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
     rechenweg: "Unterkunft (Ein-/Zweibettzimmer) nach Preisvereinbarung, wahlärztliche Leistungen nach GOÄ mit Minderung nach § 6a GOÄ.",
     regeln: ["Schriftliche Wahlleistungsvereinbarung vor Erbringung (§ 17 KHEntgG)", "Unterrichtung über Entgelte vor Abschluss", "Wahlarztkette beachten"],
     begriffe: [["DRG", "Fallpauschale für die allgemeine Krankenhausleistung"], ["Wahlleistung", "Zusatzleistung gegen gesondertes Entgelt"], ["§ 6a GOÄ", "Minderung der Gebühren bei stationären Leistungen"]],
-    geldhebel: [{ problem: "Wahlleistungen werden nicht schriftlich vereinbart und sind dann nicht abrechenbar", massnahme: "Vereinbarung digital vor Aufnahme", inSorrida: "Vorschlag mit digitalem Einverständnis" }],
+    geldhebel: [{ problem: "Wahlleistungen werden nicht schriftlich vereinbart und sind dann nicht abrechenbar", massnahme: "Vereinbarung vor der Aufnahme auf Papier unterschreiben lassen", inSorrida: "Vorschlag mit digital bestätigter Kosteninformation" }],
   },
   heilpraktiker: {
     id: "heilpraktiker",
@@ -78,7 +78,7 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
     regeln: ["Konservierend-chirurgisch quartalsweise, Kieferbruch/KB/PAR/ZE nach Genehmigung bzw. Plan", "Mehrkostenvereinbarung bei Füllungen (§ 28 Abs. 2 SGB V) vor der Behandlung schriftlich"],
     begriffe: [["KCH", "konservierend-chirurgische Leistungen"], ["PAR", "Parodontitis-Behandlung nach PAR-Richtlinie"], ["HKP", "Heil- und Kostenplan für Zahnersatz"], ["Punktwert", "je KZV und Kassenart verhandelt"]],
     geldhebel: [
-      { problem: "Mehrkosten-Füllungen ohne schriftliche Vereinbarung", massnahme: "Vereinbarung vor Behandlung digital unterschreiben lassen", inSorrida: "Behandlungsweg mit digitalem Einverständnis" },
+      { problem: "Mehrkosten-Füllungen ohne schriftliche Vereinbarung", massnahme: "Vereinbarung vor der Behandlung auf Papier unterschreiben lassen", inSorrida: "Behandlungsweg mit digital bestätigter Kosteninformation" },
       { problem: "PAR-Strecke nicht vollständig (UPT-Termine fehlen)", massnahme: "Recall für unterstützende Parodontitistherapie", inSorrida: "Vorsorge fällig" },
     ],
   },
@@ -140,7 +140,7 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
     regeln: ["Schriftlicher Behandlungsvertrag vor der Leistung (§ 3 Abs. 1 BMV-Ä, § 630c BGB)", "Kein Drängen, Bedenkzeit; Information über voraussichtliche Kosten in Textform"],
     begriffe: [["IGeL", "Leistung, die die Kasse nicht zahlt"], ["Behandlungsvertrag", "schriftliche Vereinbarung vor IGeL"]],
     geldhebel: [
-      { problem: "IGeL wird mündlich vereinbart, Rechnung wird später bestritten", massnahme: "Vereinbarung digital mit Kostenangabe", inSorrida: "Vorschlag mit digitalem Einverständnis und PDF" },
+      { problem: "IGeL wird mündlich vereinbart, Rechnung wird später bestritten", massnahme: "Vereinbarung mit Kostenangabe auf Papier unterschreiben lassen", inSorrida: "Vorschlag mit digital bestätigter Kosteninformation und Blatt zum Unterschreiben" },
       { problem: "Patient kennt Kassenregel und Preis nicht", massnahme: "Preis, Hinweis zur Kasse und Bedenkzeit schriftlich", inSorrida: "Behandlungsweg mit Kassen-Sockel" },
     ],
   },
@@ -152,7 +152,7 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
     rechenweg: "GOZ-Betrag der gewählten Leistung minus BEMA-Betrag der Kassenleistung.",
     regeln: ["Schriftliche Mehrkostenvereinbarung vor Behandlung (§ 28 Abs. 2 SGB V)"],
     begriffe: [["Mehrkostenregelung", "Patient wählt aufwendigere Füllung, zahlt Differenz"]],
-    geldhebel: [{ problem: "Differenz falsch berechnet oder nicht vereinbart", massnahme: "Differenz automatisch zeigen und unterschreiben lassen", inSorrida: "Behandlungsweg" }],
+    geldhebel: [{ problem: "Differenz falsch berechnet oder nicht vereinbart", massnahme: "Differenz zeigen und die Vereinbarung auf Papier unterschreiben lassen", inSorrida: "Behandlungsweg mit digital bestätigter Kosteninformation" }],
   },
   bg: {
     id: "bg",

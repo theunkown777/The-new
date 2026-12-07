@@ -27,8 +27,8 @@ const ui: Ui = {
   yourShare: "Udział własny",
   total: "Razem",
   insurerGkv: "Kasa chorych",
-  insurerPkv: "Ubezpieczenie",
-  supplementary: "Ubezpieczenie dodatkowe ok.",
+  insurerPkv: "Jeśli zapłaci taryfa, zwrot ok.",
+  supplementary: "Jeśli zapłaci ubezpieczenie dodatkowe, zwrot ok.",
   from2027: "przy zatwierdzeniu od 2027 r.:",
   from2027Prelim: "przy zatwierdzeniu od 2027 r., orientacyjnie:",
   coPayment: "ustawowa dopłata",
@@ -111,7 +111,7 @@ const ui: Ui = {
   stepPlanned: "To jest zaplanowane",
   stepItems: (n) => `${n} ${n === 1 ? "pozycja" : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? "pozycje" : "pozycji"}`,
   stepInsurerGkv: "To pokrywa Pani/Pana kasa chorych",
-  stepInsurerPkv: "To przypuszczalnie zwróci Pani/Pana ubezpieczenie",
+  stepInsurerPkv: "Jeśli taryfa to pokryje, zwrot ok.",
   stepSelf: "To płaci Pani/Pan samodzielnie",
 };
 

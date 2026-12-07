@@ -2,17 +2,18 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { isRateLimited, recordAttempt } from "@/lib/rateLimit";
 import { portalPatient, portalProposalWhere } from "@/lib/portalAuth";
-import { agreementSchema } from "@/lib/agreement";
+import { ZEICHENFLAECHE_AN, agreementSchema } from "@/lib/agreement";
 import { agreementContext } from "@/lib/agreementContext";
 import { eingangMelden } from "@/lib/eingang";
 import { portalPruefung, pruefungNoetigAntwort } from "@/lib/portalPruefungServer";
 
 import { anschluss } from "@/lib/anschluss";
-// Digitales Einverständnis aus dem Patientenportal speichern. Einmalig:
-// danach ist es fest (Änderungen nur über die Praxis).
+// Digitale Bestätigung der Kosteninformation (Wahl bestätigen) aus dem Patientenportal speichern. Einmalig:
+// danach ist sie fest (Änderungen nur über die Praxis). Keine Unterschrift: Ein Bild speichert Sorrida nur,
+// solange ZEICHENFLAECHE_AN gilt (lib/agreement.ts).
 // Der Link allein genügt dafür nicht (S5): Ist ein Geburtsdatum hinterlegt, muss
 // es kurz zuvor bestätigt worden sein. Ohne hinterlegtes Geburtsdatum bleibt die
-// Unterschrift möglich, wird aber als "ohne Geburtsdatum-Prüfung" festgehalten
+// Bestätigung möglich, wird aber als "ohne Geburtsdatum-Prüfung" festgehalten
 // (agreedGeprueftAt bleibt leer) und der Praxis im Eingang gemeldet.
 export async function POST(req: Request, props: { params: Promise<{ token: string; id: string }> }) {
   const params = await props.params;
@@ -42,7 +43,8 @@ export async function POST(req: Request, props: { params: Promise<{ token: strin
     data: {
       agreedAt: now,
       agreedName: parsed.data.name,
-      agreedSignature: parsed.data.signature,
+      agreedSignature: ZEICHENFLAECHE_AN ? (parsed.data.signature ?? null) : null,
+      agreedWeg: "PORTAL",
       agreedChoices: ctx.choices,
       agreedText: ctx.text,
       agreedGeprueftAt: pruefung.status === "bestaetigt" ? pruefung.geprueftAt : null,

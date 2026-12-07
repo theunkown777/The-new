@@ -25,8 +25,8 @@ const ui: Ui = {
   yourShare: "Ihr Anteil",
   total: "Gesamt",
   insurerGkv: "Kasse",
-  insurerPkv: "Versicherung",
-  supplementary: "Zusatzversicherung ca.",
+  insurerPkv: "Falls Ihr Tarif zahlt, zurück ca.",
+  supplementary: "Falls Ihre Zusatzversicherung zahlt, zurück ca.",
   from2027: "bei Bewilligung ab 2027:",
   from2027Prelim: "bei Bewilligung ab 2027 voraussichtlich:",
   coPayment: "gesetzliche Zuzahlung",
@@ -109,7 +109,7 @@ const ui: Ui = {
   stepPlanned: "Das ist geplant",
   stepItems: (n) => (n === 1 ? "1 Position" : `${n} Positionen`),
   stepInsurerGkv: "Das übernimmt Ihre Kasse",
-  stepInsurerPkv: "Das erstattet Ihre Versicherung voraussichtlich",
+  stepInsurerPkv: "Falls Ihr Tarif das erstattet, zurück ca.",
   stepSelf: "Das zahlen Sie selbst",
 };
 

@@ -4,6 +4,7 @@ import { demoKennzahlen, demoStamm, demoVorschlaege } from "@/lib/demoKennzahlen
 import { prisma } from "@/lib/prisma";
 import { DEFAULT_PRICES, buildProposal, type FindingCode, type ProposalInput } from "@/lib/proposals";
 import { computeProposal } from "@/lib/proposalSchema";
+import { vereinbarungNoetig } from "@/lib/vereinbarung";
 import { demoAnamneseZufall } from "@/lib/demoAnamnese";
 import { specialty } from "@/lib/specialties";
 import { ageOn, generatePatients, rng } from "@/lib/demoData";
@@ -76,7 +77,7 @@ export async function seedBulkDemo(args: {
   for (const p of shuffled.slice(0, demoVorschlaege(fach, patients.length + args.existing))) {
     const age = ageOn(p.birthDate!, now);
     const insurance = (p.insuranceType === "PKV" ? "PKV" : "GKV") as "GKV" | "PKV";
-    const factors = { age, insurance, bonusYears: weighted(r, [[0, 0.3], [5, 0.25], [10, 0.45]]) as 0 | 5 | 10, haertefall: r() < 0.04, erstattungProzent: insurance === "PKV" ? 80 : r() < 0.3 ? 50 : 0 };
+    const factors = { age, insurance, bonusYears: weighted(r, [[0, 0.3], [5, 0.25], [10, 0.45]]) as 0 | 5 | 10, haertefall: r() < 0.04, erstattungProzent: insurance === "PKV" ? 0 : r() < 0.3 ? 50 : 0 };
     let input: ProposalInput;
     if (dental) {
       const teeth: Record<string, FindingCode> = {};
@@ -127,6 +128,8 @@ export async function seedBulkDemo(args: {
       createdAt,
       updatedAt: createdAt,
       ...computed,
+      // Angenommen mit Wahlleistung: schriftliche Vereinbarung auf Papier vermerkt (lib/vereinbarung.ts)
+      ...(status === "ANGENOMMEN" && vereinbarungNoetig({ status, ...computed }) && { vereinbarungPapierAt: createdAt, vereinbarungPapierVon: "Praxisteam (Demo)" }),
       ...(linked && {
         shareTokenHash: crypto.randomBytes(32).toString("hex"),
         shareExpiresAt: new Date(shareCreatedAt.getTime() + 30 * DAY),

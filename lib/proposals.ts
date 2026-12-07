@@ -524,6 +524,14 @@ export function kasseZuerst(item: ProposalItem): ProposalItem {
   return { ...item, recommended: basis ? basis.id : null };
 }
 
+/**
+ * Beträge einer Option aus Sicht des Patienten.
+ * - `eigen`: Betrag, den die Praxis dem Patienten berechnet. Bei PKV ist das der Gesamtbetrag.
+ * - `kasse`: was die gesetzliche Kasse übernimmt. Bei PKV immer 0 (die Praxis rechnet mit dem Patienten ab).
+ * - `erstattet`: geschätzte Erstattung durch Tarif (PKV) oder Zusatzversicherung (GKV); 0, solange kein Satz bekannt ist.
+ * - `netto`: was nach dieser Erstattung bliebe (eigen − erstattet).
+ * Angezeigt wird zuerst `eigen`; eine Erstattung nur als „falls“ (erstattungFalls).
+ */
 export interface Money {
   total: number;
   kasse: number;
@@ -673,8 +681,9 @@ export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr)
   const satz = Number.isFinite(p.erstattungProzent) ? p.erstattungProzent : 0;
   const pct = o.ohneErstattung ? 0 : Math.min(100, Math.max(0, satz)) / 100;
   if (p.insurance === "PKV") {
-    const kasse = total * pct;
-    return { total, kasse, eigen: total - kasse, erstattet: 0, netto: total - kasse };
+    // Privat Versicherte bekommen die Rechnung über den Gesamtbetrag; der Tarif erstattet danach (falls bekannt).
+    const erstattet = total * pct;
+    return { total, kasse: 0, eigen: total, erstattet, netto: total - erstattet };
   }
   let kasse = 0;
   if (o.type === "kasse") kasse = o.zuzahlung && (p.age == null || p.age >= 18) ? Math.max(0, total - zuzahlungBetrag(o.zuzahlung, total)) : total;
@@ -759,12 +768,18 @@ export function chosenOption(item: ProposalItem, choices: Record<string, string>
 export interface ProposalSummary {
   baseTotal: number;
   planTotal: number;
+  /** Was die gesetzliche Kasse übernimmt (PKV: 0) */
+  kasse: number;
+  /** Betrag, den die Praxis berechnet (PKV: Gesamtbetrag) */
   eigen: number;
+  /** Geschätzte Erstattung durch Tarif oder Zusatzversicherung */
+  erstattet: number;
+  /** eigen − erstattet */
   netto: number;
 }
 
 export interface JahresVergleich {
-  /** Eigenanteil (nach Zusatzversicherung) der gewählten Optionen bei Bewilligung bis 31.12.2026. */
+  /** Eigenanteil (Betrag, den die Praxis berechnet) der gewählten Optionen bei Bewilligung bis 31.12.2026. */
   netto2026: number;
   /** … bei Bewilligung ab 1.1.2027. */
   netto2027: number;
@@ -780,31 +795,49 @@ export function vergleicheJahre(items: ProposalItem[], choices: Record<string, s
     const o = chosenOption(item, choices);
     if (!o) continue;
     if (p.insurance === "GKV" && isZahnersatz(o) && !p.haertefall) betroffen = true;
-    netto2026 += money(o, p, 2026).netto;
-    netto2027 += money(o, p, 2027).netto;
+    netto2026 += money(o, p, 2026).eigen;
+    netto2027 += money(o, p, 2027).eigen;
   }
   return { netto2026, netto2027, mehrkosten: netto2027 - netto2026, betroffen };
 }
 
 /**
- * Aufteilung aus Sicht des Patienten: was Kasse bzw. Versicherung (samt Zusatzversicherung) voraussichtlich trägt
- * und was er selbst zahlt. Diese eine Rechnung gilt für Vorschlag, Einverständnis und Portal.
+ * Aufteilung aus Sicht des Patienten: was die gesetzliche Kasse voraussichtlich trägt (PKV: 0), was die Praxis
+ * berechnet (PKV: Gesamtbetrag) und was Tarif oder Zusatzversicherung vielleicht erstatten. Diese eine Rechnung gilt
+ * für Vorschlag, Bestätigung und Portal.
  */
-export function patientAnteile(items: ProposalItem[], choices: Record<string, string>, p: PatientFactors): { kasse: number; eigen: number } {
-  let kasse = 0, eigen = 0;
+export function patientAnteile(items: ProposalItem[], choices: Record<string, string>, p: PatientFactors): { kasse: number; eigen: number; erstattet: number } {
+  let kasse = 0, eigen = 0, erstattet = 0;
   for (const item of items) {
     const o = chosenOption(item, choices);
     if (!o) continue;
     const m = money(o, p);
-    kasse += m.kasse + m.erstattet;
-    eigen += m.netto;
+    kasse += m.kasse;
+    eigen += m.eigen;
+    erstattet += m.erstattet;
   }
-  return { kasse, eigen };
+  return { kasse, eigen, erstattet };
 }
+
+/** Eingetragener Erstattungssatz in Prozent; 0 oder ungültig heißt „unbekannt“ (null). */
+export function erstattungSatz(p: Pick<PatientFactors, "erstattungProzent">): number | null {
+  const s = Number.isFinite(p.erstattungProzent) ? Math.min(100, Math.max(0, p.erstattungProzent)) : 0;
+  return s > 0 ? s : null;
+}
+
+/** „Falls Ihr Tarif 80 % erstattet: ca. 1.200 € Erstattung“; null, solange kein Satz eingetragen ist. */
+export function erstattungFalls(p: Pick<PatientFactors, "erstattungProzent" | "insurance">, betrag: number): string | null {
+  const s = erstattungSatz(p);
+  if (s == null) return null;
+  return `${p.insurance === "PKV" ? "Falls Ihr Tarif" : "Falls Ihre Zusatzversicherung"} ${s} % erstattet: ca. ${formatEuro(betrag)} Erstattung`;
+}
+
+/** Wort für den Betrag, den die Praxis berechnet: PKV „Gesamtbetrag“, GKV „Ihr Eigenanteil“. */
+export const betragWort = (p: Pick<PatientFactors, "insurance">): string => (p.insurance === "PKV" ? "Gesamtbetrag" : "Ihr Eigenanteil");
 
 /** Basis = jeweils erste Option (Kasse/Regel), Plan = gewählte Optionen. */
 export function summarize(items: ProposalItem[], choices: Record<string, string>, p: PatientFactors): ProposalSummary {
-  let baseTotal = 0, planTotal = 0, eigen = 0, netto = 0;
+  let baseTotal = 0, planTotal = 0, kasse = 0, eigen = 0, erstattet = 0, netto = 0;
   for (const item of items) {
     const o = chosenOption(item, choices);
     if (!o) continue;
@@ -817,10 +850,12 @@ export function summarize(items: ProposalItem[], choices: Record<string, string>
       planTotal += o.total;
     }
     const m = money(o, p);
+    kasse += m.kasse;
     eigen += m.eigen;
+    erstattet += m.erstattet;
     netto += m.netto;
   }
-  return { baseTotal, planTotal, eigen, netto };
+  return { baseTotal, planTotal, kasse, eigen, erstattet, netto };
 }
 
 const TYPE_LABELS: Record<OptionType, string> = {
@@ -880,7 +915,13 @@ export function buildLetter(args: {
   L.push(patientName.trim() ? `Guten Tag ${patientName},` : "Guten Tag,");
   L.push("");
   L.push(
-    `vielen Dank für Ihren Besuch. ${behandelt ? "Hier finden Sie unsere Befunde und die Behandlungsmöglichkeiten, die wir mit Ihnen besprochen haben." : "Hier finden Sie die Möglichkeiten, die wir mit Ihnen besprochen haben."} ${dental ? "Bei jedem Punkt steht zuerst die Leistung, die Ihre" : "Wo es eine Kassenleistung gibt, steht zuerst die Leistung, die Ihre"} ${patient.insurance === "GKV" ? "Krankenkasse" : "Versicherung"} übernimmt${dental ? " oder bezuschusst" : ""}.`
+    `vielen Dank für Ihren Besuch. ${behandelt ? "Hier finden Sie unsere Befunde und die Behandlungsmöglichkeiten, die wir mit Ihnen besprochen haben." : "Hier finden Sie die Möglichkeiten, die wir mit Ihnen besprochen haben."} ${
+      patient.insurance === "PKV"
+        ? dental
+          ? "Bei jedem Punkt steht zuerst die Basisleistung."
+          : "Wo es eine Basisleistung gibt, steht sie zuerst."
+        : `${dental ? "Bei jedem Punkt steht zuerst die Leistung, die Ihre" : "Wo es eine Kassenleistung gibt, steht zuerst die Leistung, die Ihre"} Krankenkasse übernimmt${dental ? " oder bezuschusst" : ""}.`
+    }`
   );
   let i = 0;
   for (const item of items) {
@@ -889,7 +930,7 @@ export function buildLetter(args: {
       // Zusatzleistung, die (noch) nicht gewählt ist: als Möglichkeit nennen, außer die Praxis hat sie herausgenommen.
       if (choices[item.key] === ABGEWAEHLT) continue;
       const o = item.options[0];
-      L.push(`   Auf Wunsch zusätzlich: ${o.name} (${typeLabelOf(o, patient.insurance)}): ca. ${formatEuro(money(o, patient).netto)}`);
+      L.push(`   Auf Wunsch zusätzlich: ${o.name} (${typeLabelOf(o, patient.insurance)}): ca. ${formatEuro(money(o, patient).eigen)}`);
       if (o.hinweis) L.push(`      ${o.name}: ${o.hinweis}`);
       if (o.nutzen) L.push(nutzenZeile(o));
       continue;
@@ -904,10 +945,10 @@ export function buildLetter(args: {
       const m = money(o, patient);
       const later =
         vergleich && isZahnersatz(o) && patient.insurance === "GKV" && !patient.haertefall
-          ? ` (bei Bewilligung ab 1.1.2027${wort2027("davor")}: ca. ${formatEuro(money(o, patient, 2027).netto)})`
+          ? ` (bei Bewilligung ab 1.1.2027${wort2027("davor")}: ca. ${formatEuro(money(o, patient, 2027).eigen)})`
           : "";
       L.push(
-        `   ${String.fromCharCode(97 + j)}) ${o.name} (${typeLabelOf(o, patient.insurance)}): Ihr Eigenanteil ca. ${formatEuro(m.netto)}${later}${praxisWahl && o.id === praxisWahl ? ft("  ← von Ihrer Praxis vorgemerkt") : ""}`
+        `   ${String.fromCharCode(97 + j)}) ${o.name} (${typeLabelOf(o, patient.insurance)}): ${betragWort(patient)} ca. ${formatEuro(m.eigen)}${later}${praxisWahl && o.id === praxisWahl ? ft("  ← von Ihrer Praxis vorgemerkt") : ""}`
       );
     });
     for (const o of item.options) {
@@ -927,10 +968,21 @@ export function buildLetter(args: {
   L.push("");
   const alleGewaehlt = items.every((it) => it.options.length <= 1 || it.options.some((o) => o.id === choices[it.key]));
   const wahlWort = alleGewaehlt ? "bei der besprochenen Wahl" : "bei der besprochenen Wahl; wo noch nichts entschieden ist, mit der zuerst genannten Leistung gerechnet";
-  L.push(`Summe Ihres Eigenanteils ${wahlWort}: ca. ${formatEuro(s.netto)}`);
+  // Zuerst der Betrag, den die Praxis berechnet; eine Erstattung nur als „falls“ (F2).
+  L.push(
+    patient.insurance === "PKV"
+      ? `Gesamtbetrag ${wahlWort}: ca. ${formatEuro(s.eigen)}. Diesen Betrag berechnen wir Ihnen.`
+      : `Summe Ihres Eigenanteils ${wahlWort}: ca. ${formatEuro(s.eigen)}`
+  );
   if (!alleGewaehlt) {
-    const nurKasse = items.reduce((sum, it) => sum + (it.options.length && !it.zusatz ? money(it.options[0], patient).netto : 0), 0);
-    if (Math.abs(nurKasse - s.netto) > 0.5) L.push(`Wenn Sie überall die zuerst genannte Leistung wählen: ca. ${formatEuro(nurKasse)}`);
+    const nurKasse = items.reduce((sum, it) => sum + (it.options.length && !it.zusatz ? money(it.options[0], patient).eigen : 0), 0);
+    if (Math.abs(nurKasse - s.eigen) > 0.5) L.push(`Wenn Sie überall die zuerst genannte Leistung wählen: ca. ${formatEuro(nurKasse)}`);
+  }
+  const falls = erstattungFalls(patient, s.erstattet);
+  if (falls) {
+    L.push(`${falls}. ${patient.insurance === "PKV" ? "Ob und wie viel Ihre Versicherung erstattet, klären Sie bitte vorher mit ihr." : "Bitte fragen Sie vorher bei Ihrer Zusatzversicherung nach."}`);
+  } else if (patient.insurance === "PKV") {
+    L.push("Wie viel Ihre Versicherung erstattet, hängt von Ihrem Tarif ab. Bitte fragen Sie vorher dort nach.");
   }
   if (vergleich && jv.mehrkosten > 0.5) {
     L.push("");

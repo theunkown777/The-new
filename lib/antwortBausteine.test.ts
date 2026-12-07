@@ -53,7 +53,8 @@ describe("Antwortentwurf", () => {
     expect(antwortEntwurf({ ...basis, art: "rueckruf" })).toContain("Sie haben um einen Rückruf gebeten.");
     expect(antwortEntwurf({ ...basis, art: "frage" })).toContain("Sie haben uns eine Frage geschrieben.");
     expect(antwortEntwurf({ ...basis, art: "wahl" })).toContain("Ihre Auswahl ist bei uns angekommen.");
-    expect(antwortEntwurf({ ...basis, art: "unterschrift" })).toContain("unterschriebene Vereinbarung");
+    expect(antwortEntwurf({ ...basis, art: "unterschrift" })).toContain("Ihre Bestätigung ist bei uns angekommen. Die schriftliche Vereinbarung unterschreiben Sie dann bei uns in der Praxis.");
+    expect(antwortEntwurf({ ...basis, art: "unterschrift" })).not.toContain("unterschriebene Vereinbarung");
   });
   it("ohne Befund, ohne Leistung, ohne Betrag, ohne Empfehlung, ohne Zeitdruck", () => {
     for (const art of ARTEN) {

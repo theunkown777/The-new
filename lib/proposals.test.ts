@@ -17,6 +17,10 @@ import {
   showsJahresvergleich,
   hilfsmittelZuzahlung,
   hilfsmittelZuzahlungText,
+  erstattungFalls,
+  erstattungSatz,
+  betragWort,
+  patientAnteile,
   UPPER_TEETH,
   LOWER_TEETH,
   type ProposalInput,
@@ -197,9 +201,80 @@ describe("money", () => {
     const f = item(input({ teeth: { "25": "karies_klein" } }), "t25").options[1];
     expect(money(f, GKV10)).toMatchObject({ kasse: 55, eigen: 105 });
   });
-  it("applies the PKV tariff to the full amount", () => {
-    const m = money(bridge.options[2], { ...GKV10, insurance: "PKV", erstattungProzent: 80 });
+  it("PKV: Die Praxis berechnet den Gesamtbetrag, der Tarif erstattet (falls bekannt) seinen Satz davon", () => {
+    const o = bridge.options[2];
+    const m = money(o, { ...GKV10, insurance: "PKV", erstattungProzent: 80 });
+    expect(m.kasse).toBe(0);
+    expect(m.eigen).toBe(o.total);
+    expect(m.erstattet).toBeCloseTo(0.8 * o.total);
     expect(m.netto).toBeCloseTo(680);
+    // Ohne bekannten Satz: keine Erstattung, netto = eigen = Gesamtbetrag
+    expect(money(o, { ...GKV10, insurance: "PKV", erstattungProzent: 0 })).toMatchObject({ kasse: 0, eigen: o.total, erstattet: 0, netto: o.total });
+  });
+  it("GKV bleibt: Kasse, Eigenanteil, Erstattung der Zusatzversicherung auf den Eigenanteil", () => {
+    const m = money(bridge.options[2], { ...GKV10, erstattungProzent: 50 });
+    expect(m.kasse).toBeCloseTo(691.2);
+    expect(m.eigen).toBeCloseTo(2708.8);
+    expect(m.erstattet).toBeCloseTo(1354.4);
+    expect(m.netto).toBeCloseTo(1354.4);
+  });
+});
+
+describe("Erstattung nur als „falls“ (F2)", () => {
+  const pkv0: PatientFactors = { ...GKV10, insurance: "PKV", erstattungProzent: 0 };
+  const pkv80: PatientFactors = { ...pkv0, erstattungProzent: 80 };
+  const inp = (p: PatientFactors) => input({ teeth: { "16": "karies_gross", "36": "fehlt" }, patient: p });
+  it("Helfer: Satz, Falls-Satz, Wort für den Betrag", () => {
+    expect(erstattungSatz(pkv0)).toBeNull();
+    expect(erstattungSatz({ erstattungProzent: NaN })).toBeNull();
+    expect(erstattungSatz(pkv80)).toBe(80);
+    expect(erstattungFalls(pkv0, 100)).toBeNull();
+    expect(erstattungFalls(pkv80, 1200)).toBe("Falls Ihr Tarif 80 % erstattet: ca. 1.200 € Erstattung");
+    expect(erstattungFalls({ ...GKV10, erstattungProzent: 50 }, 300)).toBe("Falls Ihre Zusatzversicherung 50 % erstattet: ca. 300 € Erstattung");
+    expect(betragWort(pkv0)).toBe("Gesamtbetrag");
+    expect(betragWort(GKV10)).toBe("Ihr Eigenanteil");
+  });
+  it("summarize und patientAnteile: eigen ist der Betrag, den die Praxis berechnet", () => {
+    const items = buildProposal(inp(pkv80), DEFAULT_PRICES);
+    const s = summarize(items, {}, pkv80);
+    expect(s.kasse).toBe(0);
+    expect(s.eigen).toBeCloseTo(s.planTotal);
+    expect(s.erstattet).toBeCloseTo(0.8 * s.planTotal);
+    expect(s.netto).toBeCloseTo(s.eigen - s.erstattet);
+    expect(patientAnteile(items, {}, pkv80)).toMatchObject({ kasse: 0, eigen: s.eigen, erstattet: s.erstattet });
+    const g = buildProposal(inp(GKV10), DEFAULT_PRICES);
+    const sg = summarize(g, {}, GKV10);
+    expect(sg.kasse + sg.eigen).toBeCloseTo(sg.planTotal);
+  });
+  it("Brief PKV ohne Satz: Gesamtbetrag, Hinweis auf den Tarif, kein „Falls“", () => {
+    const p = pkv0;
+    const text = buildLetter({ items: buildProposal(inp(p), DEFAULT_PRICES), choices: {}, patient: p, patientName: "Herr Beispiel", practiceName: "Praxis Test", date: new Date(2026, 9, 30) });
+    expect(text).toContain("Gesamtbetrag");
+    expect(text).toContain("Diesen Betrag berechnen wir Ihnen.");
+    expect(text).toContain("hängt von Ihrem Tarif ab");
+    expect(text).toContain("Bei jedem Punkt steht zuerst die Basisleistung.");
+    expect(text).not.toContain("Falls");
+    expect(text).not.toContain("Ihr Eigenanteil ca.");
+  });
+  it("Brief PKV 80 %: zuerst der Gesamtbetrag, danach „Falls Ihr Tarif 80 % erstattet“", () => {
+    const text = buildLetter({ items: buildProposal(inp(pkv80), DEFAULT_PRICES), choices: {}, patient: pkv80, patientName: "Herr Beispiel", practiceName: "Praxis Test", date: new Date(2026, 9, 30) });
+    const i = text.indexOf("Gesamtbetrag bei der besprochenen Wahl");
+    expect(i).toBeGreaterThan(-1);
+    expect(text.indexOf("Falls Ihr Tarif 80 % erstattet")).toBeGreaterThan(i);
+    expect(text).toContain("Ob und wie viel Ihre Versicherung erstattet, klären Sie bitte vorher mit ihr.");
+  });
+  it("Brief GKV 50 %: zuerst die Summe des Eigenanteils, danach „Falls Ihre Zusatzversicherung 50 %“", () => {
+    const p: PatientFactors = { ...GKV10, erstattungProzent: 50 };
+    const items = buildProposal(inp(p), DEFAULT_PRICES);
+    const text = buildLetter({ items, choices: {}, patient: p, patientName: "Frau Weber", practiceName: "Praxis Test", date: new Date(2026, 9, 30) });
+    const i = text.indexOf("Summe Ihres Eigenanteils");
+    expect(i).toBeGreaterThan(-1);
+    expect(text.indexOf("Falls Ihre Zusatzversicherung 50 %")).toBeGreaterThan(i);
+    // Die Summe ist der Eigenanteil vor der Erstattung
+    const s = summarize(items, {}, p);
+    expect(text).toContain(`Summe Ihres Eigenanteils bei der besprochenen Wahl; wo noch nichts entschieden ist, mit der zuerst genannten Leistung gerechnet: ca. ${Math.round(s.eigen).toLocaleString("de-DE")} €`);
+    // Ohne Satz kein „Falls“
+    expect(buildLetter({ items: buildProposal(inp(GKV10), DEFAULT_PRICES), choices: {}, patient: GKV10, patientName: "", practiceName: "P", date: new Date(2026, 9, 30) })).not.toContain("Falls");
   });
 });
 

@@ -45,7 +45,7 @@ export function PatientKontakt({ patientId, email, phone, einwilligungAm, nachfa
       <h2 className="font-semibold text-slate-900">Kontakt und Stammdaten</h2>
       {!geburtsdatum && (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" data-testid="kontakt-geburtsdatum-hinweis">
-          <b>Geburtsdatum fehlt.</b> {ft("Das Patientenportal fragt es ab, bevor unterschrieben oder eine Lastschrift erteilt wird. Ohne Geburtsdatum werden Unterschriften als „ohne Geburtsdatum-Prüfung“ vermerkt, und Lastschrift wird im Portal nicht angeboten. Bitte hier nachtragen.")}
+          <b>Geburtsdatum fehlt.</b> {ft("Das Patientenportal fragt es ab, bevor eine Wahl bestätigt oder eine Lastschrift erteilt wird. Ohne Geburtsdatum werden Bestätigungen als „ohne Geburtsdatum-Prüfung“ vermerkt, und Lastschrift wird im Portal nicht angeboten. Bitte hier nachtragen.")}
         </p>
       )}
       <label className="block text-sm text-slate-700 sm:max-w-xs">

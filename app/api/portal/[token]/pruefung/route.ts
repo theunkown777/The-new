@@ -15,7 +15,7 @@ const schema = z.object({ tag: feld, monat: feld, jahr: feld });
 
 const antwort = (body: Record<string, unknown>, status: number) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-// Patientenportal (S5): Geburtsdatum bestätigen, bevor unterschrieben oder ein
+// Patientenportal (S5): Geburtsdatum bestätigen, bevor eine Wahl bestätigt oder ein
 // Lastschriftmandat erteilt wird. Die Antwort sagt nur "stimmt" oder "stimmt
 // nicht" und wie viele Versuche bleiben, nie wie nah die Eingabe war. Bei
 // Erfolg gilt 30 Minuten lang ein signiertes httpOnly-Cookie für genau diesen Link,

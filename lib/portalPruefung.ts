@@ -1,7 +1,7 @@
 // Geburtsdatum-Prüfung im Patientenportal (Sicherheitsbericht S5).
 //
 // Der Portal-Link allein reicht zum Ansehen. Vor rechtlich oder finanziell
-// bindenden Handlungen (Einverständnis unterschreiben, Lastschriftmandat
+// bindenden Handlungen (Wahl bestätigen, Lastschriftmandat
 // erteilen) bestätigt der Patient zusätzlich sein Geburtsdatum. Diese Datei
 // enthält nur reine Logik und Texte, ohne Node-Module und ohne Datenbank,
 // damit auch Client-Komponenten sie nutzen können. Signatur der Bestätigung:
@@ -127,7 +127,7 @@ const dauerEn = (min: number) => (min >= 120 ? `about ${Math.round(min / 60)} ho
 
 const DE: PruefText = {
   titel: "Bitte bestätigen Sie Ihr Geburtsdatum",
-  grundUnterschrift: "Bevor Sie unterschreiben, fragen wir zur Sicherheit Ihr Geburtsdatum ab. So kann niemand in Ihrem Namen unterschreiben, der nur Ihren Link kennt.",
+  grundUnterschrift: "Bevor Sie Ihre Wahl bestätigen, fragen wir zur Sicherheit Ihr Geburtsdatum ab. So kann niemand in Ihrem Namen bestätigen, der nur Ihren Link kennt.",
   grundLastschrift: "Bevor Sie eine Lastschrift erteilen, fragen wir zur Sicherheit Ihr Geburtsdatum ab. So kann niemand in Ihrem Namen ein Mandat erteilen, der nur Ihren Link kennt.",
   feld: "Ihr Geburtsdatum",
   tag: "Tag",
@@ -149,7 +149,7 @@ const DE: PruefText = {
 
 const EN: PruefText = {
   titel: "Please confirm your date of birth",
-  grundUnterschrift: "Before you sign, we ask for your date of birth as a safeguard. This way nobody who only has your link can sign in your name.",
+  grundUnterschrift: "Before you confirm your choice, we ask for your date of birth as a safeguard. This way nobody who only has your link can confirm in your name.",
   grundLastschrift: "Before you authorise a direct debit, we ask for your date of birth as a safeguard. This way nobody who only has your link can authorise a mandate in your name.",
   feld: "Your date of birth",
   tag: "Day",
@@ -179,7 +179,7 @@ const stunden = (min: number) => Math.round(min / 60);
 
 const TR: PruefText = {
   titel: "Lütfen doğum tarihinizi onaylayın",
-  grundUnterschrift: "İmzalamadan önce güvenlik amacıyla doğum tarihinizi soruyoruz. Böylece yalnızca bağlantınızı bilen biri sizin adınıza imza atamaz.",
+  grundUnterschrift: "Seçiminizi onaylamadan önce güvenlik amacıyla doğum tarihinizi soruyoruz. Böylece yalnızca bağlantınızı bilen biri sizin adınıza onay veremez.",
   grundLastschrift: "Otomatik ödeme talimatı (Lastschrift) vermeden önce güvenlik amacıyla doğum tarihinizi soruyoruz. Böylece yalnızca bağlantınızı bilen biri sizin adınıza talimat veremez.",
   feld: "Doğum tarihiniz",
   tag: "Gün",
@@ -201,7 +201,7 @@ const TR: PruefText = {
 
 const UK: PruefText = {
   titel: "Будь ласка, підтвердьте Вашу дату народження",
-  grundUnterschrift: "Перш ніж Ви підпишете, ми з міркувань безпеки запитуємо Вашу дату народження. Так ніхто, хто знає лише Ваше посилання, не зможе підписати від Вашого імені.",
+  grundUnterschrift: "Перш ніж Ви підтвердите свій вибір, ми з міркувань безпеки запитуємо Вашу дату народження. Так ніхто, хто знає лише Ваше посилання, не зможе підтвердити від Вашого імені.",
   grundLastschrift: "Перш ніж Ви надасте дозвіл на пряме списання коштів (Lastschrift), ми з міркувань безпеки запитуємо Вашу дату народження. Так ніхто, хто знає лише Ваше посилання, не зможе надати такий дозвіл від Вашого імені.",
   feld: "Ваша дата народження",
   tag: "День",
@@ -224,7 +224,7 @@ const UK: PruefText = {
 
 const RU: PruefText = {
   titel: "Пожалуйста, подтвердите Вашу дату рождения",
-  grundUnterschrift: "Прежде чем Вы подпишете, мы в целях безопасности запрашиваем Вашу дату рождения. Так никто, кто знает только Вашу ссылку, не сможет подписать от Вашего имени.",
+  grundUnterschrift: "Прежде чем Вы подтвердите свой выбор, мы в целях безопасности запрашиваем Вашу дату рождения. Так никто, кто знает только Вашу ссылку, не сможет подтвердить от Вашего имени.",
   grundLastschrift: "Прежде чем Вы дадите разрешение на прямое списание средств (Lastschrift), мы в целях безопасности запрашиваем Вашу дату рождения. Так никто, кто знает только Вашу ссылку, не сможет дать такое разрешение от Вашего имени.",
   feld: "Ваша дата рождения",
   tag: "День",
@@ -247,7 +247,7 @@ const RU: PruefText = {
 
 const PL: PruefText = {
   titel: "Proszę potwierdzić swoją datę urodzenia",
-  grundUnterschrift: "Przed złożeniem podpisu dla bezpieczeństwa pytamy o Pani/Pana datę urodzenia. Dzięki temu nikt, kto zna tylko Pani/Pana link, nie może podpisać w Pani/Pana imieniu.",
+  grundUnterschrift: "Przed potwierdzeniem wyboru dla bezpieczeństwa pytamy o Pani/Pana datę urodzenia. Dzięki temu nikt, kto zna tylko Pani/Pana link, nie może potwierdzić w Pani/Pana imieniu.",
   grundLastschrift: "Przed udzieleniem zgody na polecenie zapłaty (Lastschrift) dla bezpieczeństwa pytamy o Pani/Pana datę urodzenia. Dzięki temu nikt, kto zna tylko Pani/Pana link, nie może udzielić takiej zgody w Pani/Pana imieniu.",
   feld: "Pani/Pana data urodzenia",
   tag: "Dzień",
@@ -281,7 +281,7 @@ const dauerAr = (min: number) => {
 
 const AR: PruefText = {
   titel: "يُرجى تأكيد تاريخ ميلادكم",
-  grundUnterschrift: rtl("قبل التوقيع نسأل عن تاريخ ميلادكم حرصًا على الأمان. بذلك لا يستطيع من يعرف رابطكم فقط أن يوقّع باسمكم."),
+  grundUnterschrift: rtl("قبل تأكيد اختياركم نسأل عن تاريخ ميلادكم حرصًا على الأمان. بذلك لا يستطيع من يعرف رابطكم فقط أن يؤكد باسمكم."),
   grundLastschrift: rtl("قبل منح تفويض الخصم المباشر من الحساب (Lastschrift) نسأل عن تاريخ ميلادكم حرصًا على الأمان. بذلك لا يستطيع من يعرف رابطكم فقط أن يمنح تفويضًا باسمكم."),
   feld: "تاريخ ميلادكم",
   tag: "اليوم",

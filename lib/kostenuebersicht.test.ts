@@ -28,7 +28,7 @@ describe("Kostenübersicht für Patienten", () => {
   it("rechnet ohne Wahl und ohne Vormerkung mit der Kassen- bzw. Regelleistung und hebt nichts hervor", () => {
     const k = kostenuebersicht({ ...basis, praxisWahl: {}, patientWahl: null });
     expect(k.grundlage).toBe("kasse");
-    const erwartet = items.filter((i) => !(i.zusatz || (i.options.length === 1 && i.options[0].type !== "kasse" && i.options[0].type !== "regel"))).reduce((s, i) => s + money(i.options[0], patient).netto, 0);
+    const erwartet = items.filter((i) => !(i.zusatz || (i.options.length === 1 && i.options[0].type !== "kasse" && i.options[0].type !== "regel"))).reduce((s, i) => s + money(i.options[0], patient).eigen, 0);
     expect(k.summe).toBe(`ca. ${Math.round(erwartet).toLocaleString("de-DE")} €`);
     expect(k.summeText).toContain("Kassen- bzw. Regelleistung");
   });
@@ -50,14 +50,32 @@ describe("Kostenübersicht für Patienten", () => {
     expect(k.positionen.some((p) => p.abgewaehlt)).toBe(items.some((i) => wahl[i.key] === ABGEWAEHLT));
   });
 
-  it("trennt Kassenanteil und geschätzte Erstattung der Zusatzversicherung", () => {
+  it("trennt Kassenanteil und geschätzte Erstattung der Zusatzversicherung, die nur als „falls“ erscheint", () => {
     const ohne = kostenuebersicht({ ...basis, praxisWahl: {}, patientWahl: null });
     expect(ohne.zusatzSumme).toBe("");
     const mit = kostenuebersicht({ ...basis, patient: { ...patient, erstattungProzent: 50 }, praxisWahl: {}, patientWahl: null });
-    expect(mit.zusatzSumme).toMatch(/^ca\. /);
+    expect(mit.zusatzSumme).toMatch(/^\d.* €$/);
+    expect(mit.zusatzText).toBe("Falls Ihre Zusatzversicherung zahlt, zurück ca.");
+    // Der Betrag, den die Praxis berechnet, hängt nicht von der Zusatzversicherung ab.
+    expect(mit.summe).toBe(ohne.summe);
     expect(mit.kasseSumme).toBe(ohne.kasseSumme);
     expect(mit.kasseText).toBe("Das übernimmt Ihre Kasse voraussichtlich");
-    expect(kostenuebersicht({ ...basis, patient: { ...patient, insurance: "PKV" }, praxisWahl: {}, patientWahl: null }).kasseText).toBe("Das erstattet Ihre Versicherung voraussichtlich");
+    expect(mit.eigenWort).toBe("Eigenanteil");
+    expect(mit.positionen.flatMap((p) => p.optionen).filter((o) => o.zusatz).every((o) => o.zusatz.startsWith("Falls Ihre Zusatzversicherung zahlt"))).toBe(true);
+  });
+
+  it("PKV: Gesamtbetrag zuerst, keine Kassenzeile, Erstattung nur mit eingetragenem Satz", () => {
+    const pkv = { ...patient, insurance: "PKV" as const };
+    const ohneSatz = kostenuebersicht({ ...basis, patient: { ...pkv, erstattungProzent: 0 }, praxisWahl: {}, patientWahl: null });
+    expect(ohneSatz.kasseText).toBe("");
+    expect(ohneSatz.eigenWort).toBe("Gesamtbetrag");
+    expect(ohneSatz.summeText).toMatch(/^Gesamtbetrag/);
+    expect(ohneSatz.zusatzSumme).toBe("");
+    expect(ohneSatz.positionen.flatMap((p) => p.optionen).every((o) => o.kasse === "" && o.zusatz === "")).toBe(true);
+    const mitSatz = kostenuebersicht({ ...basis, patient: { ...pkv, erstattungProzent: 80 }, praxisWahl: {}, patientWahl: null });
+    expect(mitSatz.summe).toBe(ohneSatz.summe);
+    expect(mitSatz.zusatzText).toBe("Falls Ihr Tarif zahlt, zurück ca.");
+    expect(mitSatz.zusatzSumme).not.toBe("");
   });
 
   it("nennt die Praxisangaben nur, soweit vorhanden", () => {

@@ -53,19 +53,19 @@ export default async function UebergabePage() {
         {u.zwecke.includes("unterschrift") && (s.einverstaendnisse.length > 0 || s.unterschrieben > 0) && (
           <section className="rounded-2xl bg-white p-5" aria-labelledby="s-unterschrift" data-testid="schritt-unterschrift">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="s-unterschrift" className="text-lg font-semibold text-slate-900">Einverständnis</h2>
+              <h2 id="s-unterschrift" className="text-lg font-semibold text-slate-900">Wahl bestätigen</h2>
               {s.einverstaendnisse.length === 0 && erledigt}
             </div>
             {s.einverstaendnisse.length === 0 ? (
-              <p className="mt-1 text-sm text-slate-600">{ft("Vielen Dank. Ihr Einverständnis ist bei der Praxis angekommen.")}</p>
+              <p className="mt-1 text-sm text-slate-600">{ft("Vielen Dank. Ihre Bestätigung ist bei der Praxis angekommen.")}</p>
             ) : (
               <>
-                <p className="mt-1 text-sm text-slate-600">Bitte lesen Sie die Erklärung in Ruhe und unterschreiben Sie mit dem Finger.</p>
+                <p className="mt-1 text-sm text-slate-600">Bitte lesen Sie die Kosteninformation in Ruhe und bestätigen Sie Ihre Wahl.</p>
                 <ul className="mt-3 space-y-2">
                   {s.einverstaendnisse.map((e) => (
                     <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5F2EE] px-3 py-2.5">
                       <span className="text-sm text-slate-800">Vorschlag vom {datum(e.vom)}</span>
-                      <a href={`/uebergabe/unterschrift/${e.id}`} className="btn btn-primary" data-testid="schritt-unterschrift-start">Lesen und unterschreiben</a>
+                      <a href={`/uebergabe/unterschrift/${e.id}`} className="btn btn-primary" data-testid="schritt-unterschrift-start">Lesen und bestätigen</a>
                     </li>
                   ))}
                 </ul>

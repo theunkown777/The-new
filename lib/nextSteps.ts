@@ -81,7 +81,7 @@ export function buildNextSteps(args: {
     if (isZahnersatz(o)) {
       zeWhere.push(label);
       if (gkv && !patient.haertefall) {
-        zeMehrkosten2027 += money(o, patient, 2027).netto - money(o, patient, 2026).netto;
+        zeMehrkosten2027 += money(o, patient, 2027).eigen - money(o, patient, 2026).eigen;
       }
     } else if (o.type === "mehrkosten") {
       mehrkosten.push(label);

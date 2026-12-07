@@ -106,7 +106,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   ok('Nach „Ich habe überwiesen“ bleiben die Zahlungsdaten erreichbar', await hp.getByTestId('zahlungsdaten-nach-meldung').count() === 1);
   await hp.screenshot({ path: `${D}/05-portal.png` });
 
-  // Privatpatient: Betrag in Portal und Einverständnis
+  // Privatpatient: Gesamtbetrag in Portal und bei „Wahl bestätigen“ (keine Zeichenfläche, Erstattung nur als „falls“)
   const pid2 = await neu('Greta', 'Privat', 'PKV', 'Allianz Private');
   await p.goto(L + '/proposals/new?patientId=' + pid2); await p.waitForTimeout(1500);
   await p.locator(`button[aria-label^="Zahn 36"]:visible`).first().click(); await p.locator('main select').last().selectOption('zerstoert'); await p.waitForTimeout(500);
@@ -119,14 +119,15 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await hp.goto(link2); await hp.waitForTimeout(1500); await hp.getByText('Vollkeramik-Krone').first().click(); await hp.getByRole('button', { name: 'Diese Auswahl besprechen' }).click(); await hp.waitForTimeout(2000);
   const portal2 = await p.evaluate(async (id) => (await (await fetch(`/api/patients/${id}/portal`, { method: 'POST' })).json()).url, pid2);
   await hp.goto(portal2.replace(/^https?:\/\/[^/]+/, L) + '/vereinbarung/' + prop2); await hp.waitForTimeout(2000);
-  const vorher = await hp.locator('body').innerText(); ok('Einverständnis: zuerst die Abfrage des Geburtsdatums, Erklärung und Unterschrift erst danach', /Geburtsdatum/.test(vorher) && !/Versicherung nach meinem Tarif/.test(vorher) && (await hp.locator('canvas, input[type="checkbox"]').count()) === 0, vorher.slice(0, 300));
+  const vorher = await hp.locator('body').innerText(); ok('Wahl bestätigen: zuerst die Abfrage des Geburtsdatums, Erklärung und Haken erst danach', /Geburtsdatum/.test(vorher) && !/Die Praxis mir voraussichtlich/i.test(vorher) && (await hp.locator('canvas, input[type="checkbox"]').count()) === 0, vorher.slice(0, 300));
   const gf = hp.locator('form[data-testid^="geburtsdatu"] input'); await gf.nth(0).fill('11'); await gf.nth(1).fill('04'); await gf.nth(2).fill('1968'); await hp.locator('form[data-testid^="geburtsdatu"] button').click(); await hp.waitForTimeout(1200);
-  ok('Einverständnis: falsches Geburtsdatum wird abgelehnt', /Versuch/.test(await hp.locator('[data-testid="geb-fehler"]').innerText().catch(() => '')));
+  ok('Wahl bestätigen: falsches Geburtsdatum wird abgelehnt', /Versuch/.test(await hp.locator('[data-testid="geb-fehler"]').innerText().catch(() => '')));
   await gf.nth(0).fill('12'); await hp.locator('form[data-testid^="geburtsdatu"] button').click(); await hp.waitForTimeout(1500); const ve = await hp.locator('body').innerText();
-  ok('Einverständnis: richtiges Geburtsdatum gibt den Text frei', /Geburtsdatum bestätigt/.test(ve));
-  ok('Privat: Einverständnis nennt Tarif-Erstattung 784 € (80 % von 980 €) und Eigenanteil 196 €', /Versicherung erstattet\s*784 €/.test(ve) && /Versicherung nach meinem Tarif voraussichtlich 784 € erstattet/.test(ve) && /Eigenanteil voraussichtlich 196 €/.test(ve), ve.slice(0, 700));
+  ok('Wahl bestätigen: richtiges Geburtsdatum gibt den Text frei', /Geburtsdatum bestätigt/.test(ve));
+  ok('Wahl bestätigen: keine Zeichenfläche, Knopf „Wahl bestätigen“ und Hinweis auf die Papier-Vereinbarung', (await hp.locator('canvas').count()) === 0 && (await hp.getByRole('button', { name: 'Wahl bestätigen' }).count()) === 1 && /Das ist noch nicht die schriftliche Vereinbarung/.test(ve), ve.slice(0, 700));
+  ok('Privat: Bestätigung nennt den Gesamtbetrag 980 €, keine feste Erstattung', /Gesamtbetrag\s*980 €/.test(ve) && /Praxis mir voraussichtlich 980 € berechnet/.test(ve) && /hängt von meinem Tarif ab/.test(ve) && !/784 €|196 €|Kasse zahlt/.test(ve), ve.slice(0, 700));
   await hp.goto(portal2.replace(/^https?:\/\/[^/]+/, L)); await hp.waitForTimeout(1500); po = await hp.locator('body').innerText();
-  ok('Privat: Portal zeigt „Versicherung erstattet 784 €“ und „Ihr Anteil 196 €“', /Versicherung erstattet\s*784 €/.test(po) && /Ihr Anteil\s*196 €/.test(po), po.slice(0, 400));
+  ok('Privat: Portal zeigt den ganzen Betrag 980 € ohne „Kasse zahlt“ und ohne feste Erstattung', /Ihr Anteil\s*980 €/.test(po) && !/Kasse zahlt|784 €/.test(po), po.slice(0, 400));
   await hp.screenshot({ path: `${D}/06-portal-privat.png` });
 
   // Sonstiges

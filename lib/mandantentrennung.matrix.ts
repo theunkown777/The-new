@@ -251,6 +251,7 @@ export const MATRIX: Eintrag[] = [
   s("proposals/[id]/nachfassen", [id("vorschlag", { body: { aktion: "nachgefasst" } })]),
   s("proposals/[id]/nachweis", [id("vorschlag")]),
   s("proposals/[id]/share", [id("vorschlag")]),
+  s("proposals/[id]/vermerk", [id("vorschlag", { body: { vermerk: "papier", gesetzt: true } })]),
   s("praxis/vorschlag-favoriten"),
   s("reports", [
     { name: "Bericht für fremden Patienten", body: { ...BERICHT, patientId: "$B.patient", serviceTemplateId: "$A.vorlage", entries: [{ catalogItemId: "$A.katalog", performed: true }] } },

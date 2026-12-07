@@ -18,6 +18,7 @@ import { PortalInvoice, type PortalInvoiceData, type PortalPruefungStand, type P
 import { pruefLage } from "@/lib/portalPruefungServer";
 import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { KassenSockel } from "@/components/KassenSockel";
+import { modulAn } from "@/lib/module";
 import { PORTAL_SCHRITT, journey } from "@/lib/journey";
 import { buildProposal, patientAnteile, resolvePrices } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
@@ -78,13 +79,13 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
       birthDate: true,
       portalExpiresAt: true,
       portalViewedAt: true,
-      practice: { select: { isDemo: true, name: true, specialty: true, stammdaten: true, buchungAktiv: true, accountHolder: true, iban: true, bic: true, proposalPrices: true, glaeubigerId: true, stripeAccountId: true } },
+      practice: { select: { isDemo: true, name: true, specialty: true, stammdaten: true, buchungAktiv: true, accountHolder: true, iban: true, bic: true, proposalPrices: true, glaeubigerId: true, stripeAccountId: true, zusatzmodule: true } },
       invoices: { where: { status: { not: "STORNIERT" } }, orderBy: { dueDate: "asc" }, take: 50 },
       proposals: {
         where: { OR: [{ shareCreatedAt: { not: null } }, { status: { in: ["BESPROCHEN", "ANGENOMMEN"] } }] },
         orderBy: { createdAt: "desc" },
         take: 5,
-        select: { id: true, createdAt: true, eigenanteilCent: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, input: true, choices: true, patientChoices: true },
+        select: { id: true, createdAt: true, eigenanteilCent: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, baseTotalCent: true, planTotalCent: true, vereinbarungPapierAt: true, input: true, choices: true, patientChoices: true },
       },
       anamnesisForms: { where: { submittedAt: null, expiresAt: { gt: now } }, select: { id: true }, take: 1 },
       modellMarkierungen: { select: { modell: true, teil: true, notiz: true }, orderBy: { createdAt: "asc" } },
@@ -152,7 +153,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
 
   // Behandlungsweg des aktuellen Vorschlags und die Aufteilung Kasse / Eigenanteil.
   const current = patient.proposals[0] ?? null;
-  const weg = journey({ proposal: current, invoices: patient.invoices, anamnesisSubmitted: false }, now);
+  const weg = journey({ proposal: current, invoices: patient.invoices, anamnesisSubmitted: false, rechnungenAn: modulAn(practice, "rechnungen") }, now);
   let split: { kasse: number; eigen: number } | null = null;
   let privat = false;
   if (current) {
@@ -234,7 +235,7 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             </div>
           )}
           {split && split.kasse + split.eigen > 0 && current?.status !== "ABGELEHNT" && (
-            <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} labels={{ kasse: privat && lang === "de" ? "Versicherung erstattet" : t.kassePays, eigen: t.yourShare }} />
+            <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: t.yourShare }} />
           )}
           {/* Offener Betrag, wenn es Rechnungen gibt. „Alles erledigt“ sagt die Karte darüber selbst, und nur, wenn nichts mehr aussteht. */}
           {open.length > 0 && (

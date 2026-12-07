@@ -13,7 +13,7 @@ export const EINGANG_ARTEN = {
   KURZCHECK: { titel: "Kurz-Fragebogen ausgefüllt", tun: "Vor dem Termin in der Akte ansehen: wo, wie stark, seit wann.", gruppe: "Unterlagen" },
   VORSCHLAG_INTERESSE: { titel: "Interesse am Vorschlag", tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Termin anbieten oder annehmen.", gruppe: "Vorschläge" },
   VORSCHLAG_RUECKRUF: { titel: "Rückruf zum Vorschlag gewünscht", tun: "Patient anrufen.", gruppe: "Vorschläge" },
-  VEREINBARUNG: { titel: "Vereinbarung unterschrieben", tun: "Vorschlag als angenommen eintragen und Termin planen.", gruppe: "Vorschläge" },
+  VEREINBARUNG: { titel: "Kosteninformation digital bestätigt", tun: "Vereinbarung auf Papier unterschreiben lassen (Blatt drucken), danach als angenommen eintragen.", gruppe: "Vorschläge" },
   ZWEITMEINUNG: { titel: "Zweitmeinung geteilt", tun: "Im Vorschlag ansehen und im Gespräch darauf eingehen.", gruppe: "Vorschläge" },
   // Der Patient hat in seiner Ansicht „Erinnern Sie mich“ gewählt (lib/erinnerungWunsch.ts). Sorrida verschickt nichts von selbst.
   ERINNERUNG_GEWUENSCHT: { titel: "Erinnerung vom Patienten gewünscht", tun: "Vorschlag öffnen und den Patienten über den Knopf dort erinnern. Von selbst geht nichts raus.", gruppe: "Vorschläge" },
@@ -34,7 +34,8 @@ export function eingangZiel(e: { art: string; entityId: string | null; patientId
     case "ZAHLUNG_ONLINE": case "RATEN": case "LASTSCHRIFT": return "/zahlungen";
     case "ANAMNESE": return `/patients/${e.patientId}#anamnese`;
     case "KURZCHECK": return `/patients/${e.patientId}#kurzcheck`;
-    case "VORSCHLAG_INTERESSE": case "VORSCHLAG_RUECKRUF": case "VEREINBARUNG": case "ZWEITMEINUNG": case "ERINNERUNG_GEWUENSCHT":
+    case "VEREINBARUNG": return e.entityId ? `/proposals/${e.entityId}#vereinbarung` : `/patients/${e.patientId}`;
+    case "VORSCHLAG_INTERESSE": case "VORSCHLAG_RUECKRUF": case "ZWEITMEINUNG": case "ERINNERUNG_GEWUENSCHT":
       return e.entityId ? `/proposals/${e.entityId}` : `/patients/${e.patientId}`;
     case "TERMIN_GEBUCHT": case "TERMIN_ABGESAGT": return e.tag ? `/termine?tag=${e.tag}` : "/termine";
     case "TERMINANFRAGE": return "/termine#anfragen";

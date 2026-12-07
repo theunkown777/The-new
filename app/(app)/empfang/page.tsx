@@ -19,7 +19,7 @@ export default async function EmpfangPage() {
   return (
     <div className="mx-auto max-w-2xl" data-testid="empfang" data-hilfe="empfang-uebergabe">
       <h1 className="font-display text-3xl text-slate-900">Empfang</h1>
-      <p className="mt-1 text-sm text-slate-600">Tablet an {einePerson} übergeben: Anamnesebogen ausfüllen, Einverständnis unterschreiben, Kontaktdaten prüfen.</p>
+      <p className="mt-1 text-sm text-slate-600">Tablet an {einePerson} übergeben: Anamnesebogen ausfüllen, Wahl bestätigen, Kontaktdaten prüfen.</p>
       <div className="mt-5">
         <Empfang pinGesetzt={!!praxis?.empfangPinHash} admin={session.user.role === "admin"} minuten={UEBERGABE_MINUTEN} leerlauf={LEERLAUF_MINUTEN} fach={praxis?.specialty} />
       </div>
