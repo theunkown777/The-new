@@ -8,8 +8,9 @@ import { patientenansichtOeffnen } from "@/components/DemoPatientButton";
 import { FUEHRUNG_LEER, FUEHRUNG_SCHLUESSEL, FUEHRUNG_SCHRITTE, fuehrungAktuell, fuehrungErledigt, fuehrungFertig, fuehrungLesen, fuehrungNachSeite, fuehrungZiel, type FuehrungSchritt, type FuehrungZustand } from "@/lib/demoFuehrung";
 import { APP_RUNDGANG_START, FUEHRUNG_SCHRITT_EREIGNIS, FUEHRUNG_WIEDER_EREIGNIS } from "@/lib/rundgang";
 import { useAppText } from "@/components/FachKontext";
+import { PILOT_ZIEL } from "@/lib/pricing";
 
-// Nur im Gastzugang: schmale Leiste über dem Inhalt mit vier Schritten zum Mitklicken und dem Link zum Rundgang
+// Nur im Gastzugang: schmale Zeile auf Papier über dem Inhalt mit vier Schritten zum Mitklicken und dem Link zum Rundgang
 // (durch alle Hauptseiten, components/AppRundgang.tsx). Der Stand liegt im sessionStorage dieses Tabs.
 // Wegklicken blendet die Leiste für diesen Tab aus; „Führung wieder einblenden“ (im „Mehr“ des Hinweises oben und
 // unter Frag Sorrida) holt sie über ein Ereignis zurück; ist sie schon offen, springt der Fokus auf den aktuellen Schritt.
@@ -121,24 +122,21 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
     const aktuell = fuehrungAktuell(z, pfad);
     const tid = (id: string) => (platz ? undefined : id);
 
+    // Eine Zeile auf Papier mit Haarlinie: der aktuelle Schritt in Bordeaux, erledigte mit Salbei-Haken, keine Kreise und Pillen.
     return (
-      <div ref={platz ? undefined : leiste} className="demo-fuehrung border-b border-slate-200 bg-white" data-testid={tid("demo-fuehrung")}>
+      <div ref={platz ? undefined : leiste} className="demo-fuehrung border-b border-linie bg-papier text-tinte" data-testid={tid("demo-fuehrung")}>
         <div className="flex items-center gap-3 px-4 py-1.5 text-sm sm:px-6 lg:px-10">
-          {/* Sind alle Schritte erledigt, macht der Vorspann Platz: So bleibt die Leiste mit dem Knopf eine Zeile. */}
-          {!fertig && <p className="hidden shrink-0 text-slate-500 md:block" aria-hidden="true">In vier Schritten ausprobieren</p>}
+          {/* Sind alle Schritte erledigt, macht der Vorspann Platz: So bleibt die Leiste eine Zeile. */}
+          {!fertig && <p className="hidden shrink-0 text-slate-600 2xl:block" aria-hidden="true">In vier Schritten ausprobieren:</p>}
           <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1" aria-label="Führung im Gastzugang: in vier Schritten ausprobieren">
             {FUEHRUNG_SCHRITTE.map((s) => {
               const erledigt = z.erledigt.includes(s.nr);
               const ziel = fuehrungZiel(s, pfad);
               const dran = aktuell === s.nr;
-              const klasse = `ziel rounded-md px-2 py-1 ${dran ? "font-semibold text-brand-700" : erledigt ? "text-slate-600" : "text-slate-700"} hover:bg-slate-50 hover:text-brand-700`;
+              const klasse = `ziel px-1.5 py-1 underline-offset-4 ${dran ? "font-semibold text-brand-700 underline decoration-2" : erledigt ? "text-slate-600" : "text-slate-700"} hover:text-brand-700 hover:underline`;
               const inhalt = (
                 <>
-                  <span
-                    className={`mr-2 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-xs ${erledigt ? "border-salbei-600 bg-salbei-50" : dran ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300 text-slate-600"}`}
-                  >
-                    {erledigt ? <Haken className="!mr-0 !h-3.5 !w-3.5" /> : <span aria-hidden="true">{s.nr}</span>}
-                  </span>
+                  {erledigt ? <Haken className="!mr-1.5" /> : <span className="mr-1.5 tabular-nums" aria-hidden="true">{s.nr}.</span>}
                   <span className="sr-only">{erledigt ? `Schritt ${s.nr}, erledigt: ` : `Schritt ${s.nr}: `}</span>
                   {ft(s.text)}
                 </>
@@ -146,7 +144,7 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
               return (
                 // Am Handy steht nur der aktuelle Schritt da, damit die Leiste eine Zeile bleibt.
                 <li key={s.nr} className={`${dran ? "flex" : "hidden sm:flex"} items-center`} aria-current={dran ? "step" : undefined} data-testid={tid(`demo-schritt-${s.nr}`)} data-erledigt={erledigt ? "ja" : "nein"}>
-                  {s.nr > 1 && <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>}
+                  {s.nr > 1 && <span className="mx-1 hidden text-slate-400 sm:inline" aria-hidden="true">·</span>}
                   {ziel ? (
                     <Link href={ziel} className={klasse}>{inhalt}</Link>
                   ) : (
@@ -155,23 +153,23 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
                 </li>
               );
             })}
-            {!fertig && aktuell && <li className="text-xs text-slate-500 sm:hidden" aria-hidden="true">{aktuell} von {FUEHRUNG_SCHRITTE.length}</li>}
+            {!fertig && aktuell && <li className="text-slate-600 sm:hidden" aria-hidden="true">{aktuell} von {FUEHRUNG_SCHRITTE.length}</li>}
             {fertig && <li className="text-slate-600 sm:hidden">Alle 4 Schritte erledigt</li>}
             {fertig && (
               <li className="flex items-center">
-                <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>
-                <Link href="/hilfe#pilot" className="ziel rounded-md bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800" data-testid={tid("demo-fuehrung-pilot")}>Pilotplatz anfragen</Link>
+                <span className="mx-1 hidden text-slate-400 sm:inline" aria-hidden="true">·</span>
+                <Link href={PILOT_ZIEL} className="ziel px-1.5 py-1 font-semibold text-brand-700 underline underline-offset-4 hover:no-underline" data-testid={tid("demo-fuehrung-pilot")}>Pilotplatz anfragen</Link>
               </li>
             )}
           </ol>
           {/* Rundgang durch alle Hauptseiten der App, Stand in der Adresse (?rundgang=n). Heißt überall „Rundgang“. */}
           {ueberblick ? (
-            <Link href={APP_RUNDGANG_START} className="ziel shrink-0 rounded-md px-2 py-1 font-medium text-brand-700 underline hover:bg-slate-50" data-testid={tid("demo-fuehrung-ueberblick")}>
+            <Link href={APP_RUNDGANG_START} className="ziel shrink-0 px-1.5 py-1 font-medium text-brand-700 underline underline-offset-2 hover:no-underline" data-testid={tid("demo-fuehrung-ueberblick")}>
               <span className="sm:hidden">Rundgang<span className="sr-only"> in {ueberblick} Stationen</span></span>
               <span className="hidden sm:inline">Rundgang in {ueberblick} Stationen</span>
             </Link>
           ) : null}
-          <button type="button" onClick={platz ? undefined : () => merken({ ...z, zu: true })} aria-label="Führung ausblenden" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-50 hover:text-brand-700" data-testid={tid("demo-fuehrung-zu")}>
+          <button type="button" onClick={platz ? undefined : () => merken({ ...z, zu: true })} aria-label="Führung ausblenden" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:text-brand-700" data-testid={tid("demo-fuehrung-zu")}>
             <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>

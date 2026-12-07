@@ -94,7 +94,7 @@ const PM_STICHWORTE: [PmThema, RegExp][] = [
 
 /** Fragt jemand nach den eigenen Zahlen („Welche Rechnungen sind offen?“) statt nach der Bedienung („Wo sehe ich …“)? */
 const DATENFRAGE = /^\s*(welche[rsn]?\b|wer\b|wie ?viele?\b|wie läuft|wie laeuft|wie voll|wo hakt|was ist (noch )?(nicht|offen|liegen|heute|überfällig)|was steht (heute|an)|was fehlt|was muss ich heute|gibt es (noch )?offene|sind (noch )?.{0,30}offen|haben wir|habe ich (noch )?offene)/i;
-/** „Was fehlt mir noch bei der Einrichtung?“ fragt nach der Liste „Ihre Praxis einrichten“, nicht nach Engpässen. */
+/** „Was fehlt mir noch bei der Einrichtung?“ fragt nach der Liste „Ihre ersten Schritte“, nicht nach Engpässen. */
 const EINRICHTUNG = /einricht|eingerichtet|einstellung|konto|passwort|zwei-faktor/i;
 const BEDIENFRAGE = /^\s*(wie (lege|trage|kann|mache|schalte|richte|finde|bekomme|ändere|aendere|erstelle|schicke|sende|storniere|exportiere|gebe|lade|verbinde|nutze)|wo (finde|sehe|trage|lege|ändere|aendere|stelle|kann)|warum|was bedeutet|was heißt|was heisst|was ist der|was ist die|was ist das)/i;
 

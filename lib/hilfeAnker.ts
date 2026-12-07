@@ -23,7 +23,7 @@ export interface AnkerInfo {
 /** Bedienelemente auf den Seiten der App. */
 export const SEITEN_ANKER = {
   // Heute
-  einrichtung: { seite: "/dashboard", name: "Liste „Ihre Praxis einrichten“" },
+  einrichtung: { seite: "/dashboard", name: "Liste „Ihre ersten Schritte“" },
   "uebersicht-abschluss": { seite: "/dashboard", name: "Knopf „abschließen“" },
   "heute-kern": { seite: "/dashboard", name: "Bereich „Was gerade offen ist“" },
   "heute-termine": { seite: "/dashboard", name: "Bereich „Termine heute“" },

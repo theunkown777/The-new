@@ -862,6 +862,8 @@ html.dunkel:has(.praxis-app) body { background-color: #191615; }
 .dunkel .praxis-app :where(.text-\[\#1f3320\]) { color: #C7D6C2; }
 .dunkel .praxis-app .bg-slate-900\/40 { background-color: rgb(0 0 0 / 0.6); }
 .dunkel .praxis-app img:not([src*="sorrida-mark"]) { filter: brightness(0.92); }
+/* Hinweiszeile (components/Hinweiszeile.tsx) und Führung im Gastzugang: Papier, Haarlinie und Tinte der dunklen Ansicht. */
+.dunkel .praxis-app :where(.hinweiszeile, .demo-fuehrung) { background-color: var(--papier); border-color: var(--linie); color: rgb(var(--slate-900)); }
 @media print { .leiste-unten, .sprunglink, .demo-fuehrung { display: none !important; } }
 /* Bildzeichen: in der dunklen Ansicht die helle Fassung. */
 .dunkel-nur { display: none; }

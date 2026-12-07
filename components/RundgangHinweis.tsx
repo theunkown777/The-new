@@ -9,6 +9,8 @@ import { APP_RUNDGANG_START, appStationen, rundgangHinweisZeigen } from "@/lib/r
  * das Alter der Praxis, nicht das der Person: Neue Mitarbeitende einer älteren Praxis starten den Rundgang unter
  * „Frag Sorrida“ oder über den Kürzel-Dialog der Suche. Über den Hinweis zuklappbar; zugeklappt merkt ihn
  * HinweisMerker wie jeden anderen Erklärtext. Der Titel nennt die Zahl der Stationen, die dieses Konto sieht (nach Rechten).
+ * Immer nur eine Führung: Die Übersicht zeigt den Hinweis erst, wenn die drei ersten Schritte erledigt sind
+ * (lib/einrichtung.ts). In Demo-Praxen führt stattdessen components/DemoFuehrung.tsx, dort erscheint er nie.
  */
 export async function RundgangHinweis({ userId, practiceId }: { userId: string; practiceId: string }) {
   // Rechte mit Testdaten-Sperre und Module wie im Layout: Die Zahl passt zum Rundgang, den das Konto wirklich sieht.

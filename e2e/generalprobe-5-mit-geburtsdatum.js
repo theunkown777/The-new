@@ -26,7 +26,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.fill('#totp-code', await generate({ secret })); await p.getByRole('button', { name: '2FA aktivieren' }).click(); await p.waitForTimeout(1500);
   await anmelden(secret);
   ok('Anmeldung mit 2FA nach Einrichtung', /dashboard/.test(p.url()));
-  ok('Einrichtungs-Checkliste mit 7 Schritten', (await p.getByTestId('einrichtung').innerText()).includes('0 von 7'), await p.getByTestId('einrichtung').innerText().catch(() => '-'));
+  ok('Erste Schritte: drei Kernschritte, keiner erledigt', (await p.getByTestId('einrichtung').innerText()).includes('0 von 3'), await p.getByTestId('einrichtung').innerText().catch(() => '-'));
 
   // Einrichtung: Preise, Bank, Ausgangswerte
   await p.goto(L + '/settings/proposals'); for (const [k, v] of [['krone_vk', 980], ['komp_klein', 150]]) await p.locator('#price-' + k).fill(String(v));
@@ -133,7 +133,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   // Sonstiges
   await p.goto(L + '/eingang'); ok('Eingang: Schalter für die Morgen-Mail', await p.getByTestId('morgenmail').count() === 1);
   await p.goto(L + '/gibt-es-nicht'); ok('Deutsche Seite für unbekannte Adressen', /Diese Seite gibt es nicht/.test(await p.locator('body').innerText()));
-  await p.goto(L + '/dashboard'); const ein = await p.getByTestId('einrichtung').innerText().catch(() => ''); ok('Checkliste zählt mit (5 von 7)', /5 von 7/.test(ein), ein.split('\n')[1]); await shot('07-uebersicht');
+  await p.goto(L + '/dashboard'); const ein = await p.getByTestId('einrichtung').innerText().catch(() => ''); ok('Erste Schritte zählen mit (3 von 3, Team und Praxissoftware unter „Später“)', /3 von 3/.test(ein) && /Später/.test(ein), ein.split('\n')[1]); await shot('07-uebersicht');
   ok('keine Fehler im Browser/Server', errs.length === 0, errs.join(' ; ').slice(0, 400));
   console.log(fehl ? `\n${fehl} Prüfungen fehlgeschlagen` : '\nAlle Prüfungen bestanden');
   await b.close();

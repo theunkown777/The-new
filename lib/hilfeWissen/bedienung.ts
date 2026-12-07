@@ -17,9 +17,9 @@ export const BEDIENUNG: HilfeEintrag[] = [
   },
   {
     id: "einrichtung",
-    frage: "Was bedeutet die Liste „Ihre Praxis einrichten“?",
-    antwort: "Die Liste auf der Übersicht zeigt die ersten Schritte: Preise eintragen, Bankverbindung, Team einladen, den ersten Patienten anlegen. Ein Haken erscheint, sobald ein Schritt erledigt ist. Jeder Punkt führt auf die passende Seite.",
-    pfad: "Übersicht → Ihre Praxis einrichten",
+    frage: "Was bedeutet die Liste „Ihre ersten Schritte“?",
+    antwort: "Die Liste auf der Übersicht zeigt drei erste Schritte: den ersten Patienten anlegen, einmal „{A} abschließen“ durchgehen und eigene Preise eintragen. Unter „Später“ stehen weitere Punkte wie Team einladen. Ein Haken erscheint, sobald ein Schritt erledigt ist. Jeder Punkt führt auf die passende Seite.",
+    pfad: "Übersicht → Ihre ersten Schritte",
     href: "/dashboard",
     stichwoerter: ["einrichten", "Einrichtung", "Checkliste", "erste Schritte", "Start", "Haken"],
     anker: "einrichtung",

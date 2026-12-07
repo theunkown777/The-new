@@ -22,7 +22,9 @@ describe("Testdaten-Band", () => {
     expect(html).toContain('role="note"');
     expect(html).toContain('data-testid="testdaten-band"');
     expect(html).toMatch(/sticky top-0/);
-    expect(html).toMatch(/border-b border-brand-200 bg-brand-50 text-brand-900/);
+    // Ruhige Zeile auf Papier mit Haarlinie, keine farbige Fläche (components/Hinweiszeile.tsx).
+    expect(html).toMatch(/border-b border-linie bg-papier/);
+    expect(html).not.toMatch(/bg-brand-/);
   });
 
   it("steht im Praxis-Layout nach dem Demo-Band, nur ohne Demo", () => {

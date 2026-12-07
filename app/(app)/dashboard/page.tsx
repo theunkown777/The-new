@@ -1,6 +1,7 @@
 import { abschlussWort, fachprofil } from "@/lib/fachprofile";
 import Link from "next/link";
 import { Einrichtung } from "@/components/Einrichtung";
+import { einrichtungStand } from "@/lib/einrichtung";
 import { NachfassHinweis } from "@/components/NachfassHinweis";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -160,6 +161,12 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
   const untereKarten = 3 + (dental ? 0 : 1) + (geldKarte ? 1 : 0);
 
   const eingangZahl = await eingangOffen(session!.user.practiceId).catch(() => 0);
+  // Erste Schritte (lib/einrichtung.ts): nur für die Praxisleitung, nie in Demo-Praxen. Solange ein Kernschritt offen ist,
+  // führt die Liste; es läuft immer nur eine Führung, der Rundgang-Hinweis wartet so lange.
+  const einrichtung = await einrichtungStand(practiceId, session!.user.role === "admin");
+  const einrichtungOffen = !!einrichtung?.kernOffen;
+  // Noch kein Patient: Zahlen, Wege und der Abschluss-Knopf wären leer. Die Übersicht zeigt dann nur die ersten Schritte.
+  const einfach = einrichtungOffen && patientCount === 0;
   return (
     <div>
       {ausgeblendet && (
@@ -175,11 +182,12 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
             {heute ? `${heute} ${heute === 1 ? `${P.sg} braucht` : `${P.pl} brauchen`} heute Ihre Aufmerksamkeit` : "Heute braucht niemand dringend Ihre Aufmerksamkeit"}
           </p>
         </div>
-        <Link href="/abschluss/new" className="btn-primary" data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>
+        {/* Höchstens ein Hauptknopf: Solange die ersten Schritte einen Knopf zeigen, ist dieser hier ein zweiter Knopf. */}
+        {!einfach && <Link href="/abschluss/new" className={einrichtungOffen ? "btn-secondary" : "btn-primary"} data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>}
       </div>
 
-      <RundgangHinweis userId={session!.user.id} practiceId={practiceId} />
-      <Einrichtung practiceId={practiceId} isAdmin={session!.user.role === "admin"} />
+      {!einrichtungOffen && <RundgangHinweis userId={session!.user.id} practiceId={practiceId} />}
+      <Einrichtung stand={einrichtung} />
       <NachfassHinweis practiceId={practiceId} />
 
       {eingangZahl > 0 && (
@@ -190,6 +198,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
       )}
 
       {/* Was gerade offen ist (F9): vier Zahlen aus dem Kern, jede führt zur passenden Liste. Kein Eurobetrag. */}
+      {!einfach && (<>
       <section className="mb-8" data-testid="kern-zahlen" data-hilfe="heute-kern">
         <h2 className="mb-3 font-semibold text-slate-900">Was gerade offen ist</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -227,6 +236,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
         </div>
         <p className="mt-1 text-xs text-slate-500">Je {P.sg} der jüngste Vorschlag der letzten 90 Tage, abgelehnte nicht mitgezählt.</p>
       </section>
+      </>)}
 
       {/* Termine nur, wenn die Praxis Termine in Sorrida nutzt (Modul termine). */}
       {mitTerminen && (
