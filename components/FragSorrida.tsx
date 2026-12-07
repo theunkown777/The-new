@@ -280,7 +280,7 @@ export function FragSorrida({
       <div className={haupt ? "" : "mt-2 border-t border-slate-100 pt-2"} data-testid="frag-sorrida-eintrag" data-eintrag={e.id}>
         <p className="font-medium text-slate-900">{t.frage}</p>
         <p className="mt-1 text-slate-700">{t.antwort}</p>
-        <p className="mt-1 text-xs text-slate-500">{ortWort}: {t.pfad}</p>
+        <p className={web ? "d-f mt-1" : "mt-1 text-xs text-slate-500"}>{ortWort}: {t.pfad}</p>
         {aktionen(e)}
       </div>
     );
@@ -355,7 +355,7 @@ export function FragSorrida({
                 <span className="font-medium text-slate-900">Das bedeutet: </span>
                 {text(e).antwort}
               </p>
-              <p className="mt-1 text-xs text-slate-500">{ortWort}: {text(e).pfad}</p>
+              <p className={web ? "d-f mt-1" : "mt-1 text-xs text-slate-500"}>{ortWort}: {text(e).pfad}</p>
               {aktionen(e)}
             </>
           )}
@@ -405,7 +405,7 @@ export function FragSorrida({
         ) : null}
         {weitere.length > 0 && (
           <div className="mt-3">
-            <p className="text-xs font-medium text-slate-500">Auch passend:</p>
+            <p className={web ? "d-f font-semibold" : "text-xs font-medium text-slate-500"}>Auch passend:</p>
             <ul className="mt-1 space-y-1">
               {weitere.map((e) => (
                 <li key={e.id}>
@@ -455,8 +455,8 @@ export function FragSorrida({
             aria-modal="true"
             aria-labelledby={`${uid}-titel`}
             aria-describedby={`${uid}-unter`}
-            className={`ein-dialog fixed bottom-4 left-2 right-2 z-[60] flex flex-col overflow-hidden rounded-2xl border sm:left-auto sm:right-4 sm:w-[25rem] ${
-              web ? "frag-fenster border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:bottom-auto sm:top-[4.5rem]" : "border-slate-200 bg-white text-slate-900 shadow-2xl"
+            className={`ein-dialog fixed bottom-4 left-2 right-2 z-[60] flex flex-col overflow-hidden border sm:left-auto sm:right-4 sm:w-[25rem] ${
+              web ? "frag-fenster border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:bottom-auto sm:top-[4.5rem]" : "rounded-2xl border-slate-200 bg-white text-slate-900 shadow-2xl"
             }`}
             style={{ maxHeight: web ? "min(40rem, calc(100dvh - 6rem))" : "min(40rem, calc(100dvh - var(--leiste-unten, 0px) - 2rem))" }}
             onKeyDown={(e) => {
@@ -471,7 +471,7 @@ export function FragSorrida({
             <div className={`flex justify-between gap-3 border-b ${web ? "items-center border-linie py-1.5 pl-4 pr-1.5" : "items-start border-slate-100 px-4 py-3"}`}>
               <div className="min-w-0">
                 <h2 id={`${uid}-titel`} className="font-semibold text-slate-900">Frag Sorrida</h2>
-                <p id={`${uid}-unter`} className="text-xs text-slate-500">
+                <p id={`${uid}-unter`} className={web ? "d-f" : "text-xs text-slate-500"}>
                   {modus === "website" ? "Antworten aus festen Texten zu Sorrida." : kiAktiv ? "Antworten aus festen Hilfetexten. KI nur auf Ihren Knopfdruck." : "Antworten aus festen Hilfetexten, ohne KI."}
                 </p>
               </div>
@@ -518,7 +518,7 @@ export function FragSorrida({
                     <ul className="mt-2 space-y-1.5">
                       {startFragen.map((e) => (
                         <li key={e.id}>
-                          <button type="button" className="frag-druck w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-800 hover:border-brand-600 hover:text-brand-700" onClick={() => senden({ typ: "eintrag", frage: text(e).frage, eintrag: e.id })} data-testid="frag-sorrida-vorschlag">
+                          <button type="button" className={`frag-druck w-full rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-800 hover:border-brand-600 hover:text-brand-700 ${web ? "min-h-[44px]" : ""}`} onClick={() => senden({ typ: "eintrag", frage: text(e).frage, eintrag: e.id })} data-testid="frag-sorrida-vorschlag">
                             {text(e).frage}
                           </button>
                         </li>
@@ -527,7 +527,7 @@ export function FragSorrida({
                   ) : (
                     <p className="mt-1 text-sm text-slate-600">Stellen Sie unten Ihre Frage, zum Beispiel „Wie lege ich einen Vorschlag an?“.</p>
                   )}
-                  <p className="mt-3 text-xs text-slate-500" data-testid="frag-sorrida-hinweis">{paket.hinweis(hinweisArt ?? (fach === "zahn" ? "zahn" : "andere"))}</p>
+                  <p className={web ? "d-f mt-3" : "mt-3 text-xs text-slate-500"} data-testid="frag-sorrida-hinweis">{paket.hinweis(hinweisArt ?? (fach === "zahn" ? "zahn" : "andere"))}</p>
                 </div>
               )}
               {!leer && <ul className="space-y-3">{zustand.nachrichten.map(nachricht)}</ul>}
@@ -561,9 +561,9 @@ export function FragSorrida({
                   Fragen
                 </button>
               </div>
-              <p id={`${uid}-hinweis`} className="mt-1.5 text-xs text-slate-500">{ft("Bitte keine Patientendaten eingeben: keine Namen, keine Geburtsdaten, keine Befunde.")}</p>
+              <p id={`${uid}-hinweis`} className={web ? "d-f mt-1.5" : "mt-1.5 text-xs text-slate-500"}>{ft("Bitte keine Patientendaten eingeben: keine Namen, keine Geburtsdaten, keine Befunde.")}</p>
               {!leer && (
-                <button type="button" className="ziel mt-1 text-xs text-slate-500 underline hover:text-brand-700" onClick={() => senden({ typ: "leeren" })} data-testid="frag-sorrida-leeren">
+                <button type="button" className={`ziel mt-1 underline hover:text-brand-700 ${web ? "d-f" : "text-xs text-slate-500"}`} onClick={() => senden({ typ: "leeren" })} data-testid="frag-sorrida-leeren">
                   Verlauf leeren
                 </button>
               )}

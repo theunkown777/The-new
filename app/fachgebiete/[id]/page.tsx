@@ -125,7 +125,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
         <p className="d-g d-text">Nach dem Gespräch bekommt Ihr Patient eine Kosteninformation wie diese. Was die Kasse zahlt, steht oben.</p>
         <Beispielblatt fach={s.id} max={4} />
         <p className="d-k d-text mt-6">
-          <Link prefetch={false} href={gast ? `/demo?fach=${s.id}` : `/vorschau?fach=${s.id}`} className="j-link">
+          <Link prefetch={false} href={gast ? `/demo?fach=${s.id}` : `/vorschau?fach=${s.id}`} className="j-link inline-flex min-h-[44px] items-center">
             {gast ? "Demo-Praxis für dieses Fach öffnen" : "In der Vorschau selbst ausprobieren"}
           </Link>
         </p>
@@ -270,10 +270,10 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
         {ratgeberLinks.length > 0 && (
           <div className="d-k d-text mt-12" data-testid="fach-ratgeber">
             <p>Mehr im Ratgeber:</p>
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2">
               {ratgeberLinks.map((r) => (
                 <li key={r.slug}>
-                  <Link prefetch={false} href={`/ratgeber/${r.slug}`} className="j-link">
+                  <Link prefetch={false} href={`/ratgeber/${r.slug}`} className="j-link inline-flex min-h-[44px] items-center">
                     {r.title}
                   </Link>
                 </li>

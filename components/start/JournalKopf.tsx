@@ -22,7 +22,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
   return (
     <header className="border-b border-linie">
       <div className="d-rahmen flex items-center gap-4 py-3 sm:gap-6 lg:gap-12">
-        <Link href="/" className="j-link flex shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+        <Link href="/" className="j-link flex min-h-[44px] shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
           <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
@@ -57,7 +57,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
             </KopfLink>
           )}
           <details className="j-menue relative lg:hidden">
-            <summary className={`j-menue-knopf ${ziel} cursor-pointer list-none text-tinte-2`}>Menü</summary>
+            <summary className={`j-menue-knopf ${ziel} min-w-[44px] cursor-pointer list-none justify-end text-tinte-2`}>Menü</summary>
             <nav className="j-menue-liste absolute right-0 top-full z-30 mt-2 w-64 border border-linie bg-papier px-4 py-1" aria-label="Menü">
               <KopfLink href="/vorschau" className={menuePunkt}>Vorschau</KopfLink>
               <Link href="/#fach" className={menuePunkt}>Fachgebiete</Link>

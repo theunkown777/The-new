@@ -93,7 +93,7 @@ export default function LoginPage() {
     <main className="journal website min-h-screen">
       <header className="border-b border-linie">
         <div className="d-rahmen py-3">
-          <Link href="/" className="j-link inline-flex items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+          <Link href="/" className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
             <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
@@ -129,7 +129,7 @@ export default function LoginPage() {
                 <div className="flex items-baseline justify-between gap-4">
                   <label className="label" htmlFor="password">Passwort</label>
                   {!needsTotp && (
-                    <Link href="/forgot-password" className="j-link d-f">
+                    <Link href="/forgot-password" className="j-link d-f inline-flex min-h-[44px] items-center">
                       Passwort vergessen?
                     </Link>
                   )}

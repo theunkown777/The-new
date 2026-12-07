@@ -51,9 +51,9 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-demo",
     frage: "Kann ich Sorrida ausprobieren?",
-    antwort: "Ja. Mit „Demo-Praxis öffnen“ legen Sie per Klick eine eigene Demo-Praxis mit Beispieldaten Ihres Fachs an. Sie brauchen dafür kein Konto. Dort verschickt Sorrida keine Nachrichten.",
-    pfad: "Startseite → Demo-Praxis öffnen",
-    href: "/demo",
+    antwort: "Ja. Die Vorschau zeigt ohne Anmeldung, wie Sorrida arbeitet, mit erfundenen Daten. Ist die Demo-Praxis geöffnet, steht auf der Startseite unter „Ihr Fach“ der Link „Demo-Praxis öffnen“: eine eigene Praxis mit Beispieldaten Ihres Fachs, ohne Konto. Dort verschickt Sorrida keine Nachrichten.",
+    pfad: "Startseite → Vorschau ansehen",
+    href: "/vorschau",
     stichwoerter: ["Demo", "ausprobieren", "testen", "Gastzugang", "Beispieldaten", "ansehen"],
     anker: "website:fach",
     art: W,
@@ -236,7 +236,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-anmelden",
     frage: "Wie melde ich meine Praxis an?",
-    antwort: "Auf der Seite „Praxis registrieren“ legen Sie das Konto Ihrer Praxis an. Solange Sorrida nur Pilotpraxen aufnimmt, steht dort stattdessen die Anfrage für einen Pilotplatz. Ansehen können Sie Sorrida jederzeit in der Demo-Praxis.",
+    antwort: "Auf der Seite „Praxis registrieren“ legen Sie das Konto Ihrer Praxis an. Solange Sorrida nur Pilotpraxen aufnimmt, steht dort stattdessen die Anfrage für einen Pilotplatz. Ansehen können Sie Sorrida jederzeit in der Vorschau.",
     pfad: "Praxis registrieren",
     href: "/register",
     stichwoerter: ["anmelden", "registrieren", "Registrierung", "Konto", "Zugang", "Praxis anmelden"],

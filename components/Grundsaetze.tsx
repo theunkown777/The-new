@@ -33,7 +33,7 @@ export function Grundsaetze() {
           </dt>
           <dd className="d-g mt-2">
             {s.text}
-            {s.zusatz === "sockel" && <KassenSockel kasse={BEISPIEL.kasse} eigen={BEISPIEL.eigen} className="mt-4 max-w-[20rem]" />}
+            {s.zusatz === "sockel" && <KassenSockel kasse={BEISPIEL.kasse} eigen={BEISPIEL.eigen} className="mt-4 max-w-[20rem]" schrift="d-f" />}
             {s.zusatz === "nutzen" && (
               <span className="d-f mt-2 block">
                 Beispiel: {BEISPIEL_NUTZEN.text}

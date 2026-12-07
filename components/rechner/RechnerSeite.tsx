@@ -43,8 +43,8 @@ export function RechnerSeite({ slug, quellen, children }: { slug: string; quelle
             </h2>
             <ul className="d-k mt-2 border-t border-linie">
               {quellen.map(([t, u]) => (
-                <li key={u} className="border-b border-linie py-2">
-                  <a href={u} rel="noopener noreferrer" target="_blank" className="j-link text-tinte-2">
+                <li key={u} className="border-b border-linie">
+                  <a href={u} rel="noopener noreferrer" target="_blank" className="j-link inline-flex min-h-[44px] items-center py-2 text-tinte-2">
                     {t}
                   </a>
                 </li>
@@ -57,7 +57,7 @@ export function RechnerSeite({ slug, quellen, children }: { slug: string; quelle
         <div className="d-text">
           <p className="d-g">Sorrida stellt diese Beträge für jeden Patienten zusammen: Kassenleistung zuerst, daneben die weiteren Leistungen der Praxis mit Eigenanteil, zum Lesen zu Hause.</p>
           <p className="d-k mt-4">
-            <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
+            <Link prefetch={false} href="/vorschau" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
               So sieht es aus: Vorschau ansehen →
             </Link>
           </p>

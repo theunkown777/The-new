@@ -107,7 +107,7 @@ function HilfeAnsicht({ fach, roh }: { fach: ReturnType<typeof fachAus>; roh?: s
         <div className="d-text">
           <p className="d-g">Sie möchten Sorrida in Ihrer Praxis nutzen? Wir nehmen zurzeit Pilotpraxen auf.</p>
           <p className="d-k mt-4">
-            <Link href={pilotZiel(fach.id)} className="j-link font-semibold text-brand-700">
+            <Link href={pilotZiel(fach.id)} className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
               Pilotplatz anfragen
             </Link>
           </p>

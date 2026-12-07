@@ -182,7 +182,7 @@ export default async function Start() {
               </table>
               <p className="d-f mt-6">Termine und Rechnungen sind Zusatzmodule. Im Pilot sind sie aus.</p>
               <p className="d-k mt-4">
-                <Link href="/vertrauen#grundsaetze" className="j-link font-semibold text-brand-700">
+                <Link href="/vertrauen#grundsaetze" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
                   Fünf Grundsätze, nach denen Sorrida arbeitet →
                 </Link>
               </p>

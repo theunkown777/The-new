@@ -101,7 +101,7 @@ export default function AnderesFach() {
             Kolleginnen und Kollegen gegenlesen.
           </p>
           <p className="d-k mt-4">
-            <Link href={pilotZiel("andere")} className="j-link font-semibold text-brand-700">
+            <Link href={pilotZiel("andere")} className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
               Im Formular angeben, welches Fach Sie haben
             </Link>
           </p>

@@ -85,7 +85,7 @@ export function PraxisFaq({ therapie = false, dental = false, alle = false, max 
       <OffeneFragen fragen={gezeigt} spalten={1} />
       {max && (
         <p className="d-k mt-6">
-          <Link href="/hilfe#faq" className="j-link font-semibold text-brand-700">
+          <Link href="/hilfe#faq" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
             Weitere Fragen und Antworten
           </Link>
         </p>

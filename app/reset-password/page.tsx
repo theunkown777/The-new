@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Erledigtzeile, Fehlerzeile, SchlichteSeite } from "@/components/website/SchlichteSeite";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -37,27 +38,25 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+      <Fehlerzeile>
         Kein gültiger Link. Bitte fordern Sie unter{" "}
-        <Link href="/forgot-password" className="underline">
+        <Link href="/forgot-password" className="j-link">
           Passwort vergessen
         </Link>{" "}
         einen neuen an.
-      </p>
+      </Fehlerzeile>
     );
   }
 
   if (done) {
     return (
-      <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
-        Passwort geändert. Sie werden zur Anmeldung weitergeleitet…
-      </p>
+      <Erledigtzeile>Passwort geändert. Sie werden zur Anmeldung weitergeleitet…</Erledigtzeile>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card space-y-4">
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    <form onSubmit={handleSubmit} className="max-w-[28rem] space-y-6">
+      {error && <Fehlerzeile>{error}</Fehlerzeile>}
       <div>
         <label className="label" htmlFor="password">Neues Passwort</label>
         <input
@@ -65,13 +64,15 @@ function ResetPasswordForm() {
           type="password"
           required
           minLength={8}
+          autoComplete="new-password"
+          aria-describedby="passwort-regel"
           className="input"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <p className="mt-1 text-xs text-slate-500">Mindestens 8 Zeichen</p>
+        <p id="passwort-regel" className="d-f mt-2">Mindestens 8 Zeichen</p>
       </div>
-      <button type="submit" disabled={loading} className="btn-primary w-full">
+      <button type="submit" disabled={loading} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">
         {loading ? "Speichert…" : "Passwort setzen"}
       </button>
     </form>
@@ -80,15 +81,18 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <main className="website flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold text-slate-900">Neues Passwort setzen</h1>
-        </div>
+    <SchlichteSeite>
+      <h1 className="d-t1">Neues Passwort setzen</h1>
+      <div className="mt-12">
         <Suspense fallback={null}>
           <ResetPasswordForm />
         </Suspense>
       </div>
-    </main>
+      <p className="d-k mt-12">
+        <Link href="/login" className="j-link inline-flex min-h-[44px] items-center">
+          Zurück zur Anmeldung
+        </Link>
+      </p>
+    </SchlichteSeite>
   );
 }

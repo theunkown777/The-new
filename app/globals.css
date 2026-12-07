@@ -288,13 +288,12 @@ h1 {
 
 
 /* ------------------------------------------------------------------------------------------------
-   Website als Fachjournal (Startseite, später alle öffentlichen Seiten)
+   Website als Fachjournal: Grundlage für alle öffentlichen Seiten
    Papier #F5F2EE, Tinte #24201F, Bordeaux als einziger Akzent, Salbei nur für Kasse.
-   Formen: 6 px für Knöpfe und Felder, keine Kästen um Fließtext, Haarlinien statt Karten.
-   Schrift in festen Stufen, keine Zwischengrößen:
-     Titel klein 1.7rem, Titel mittel 2.2rem (.j-titel); große Titel (.j-schau) mit clamp().
-     Text 19 px (Vorspann), 17 px (Grundschrift), 15 px (Karten, Listen, Knöpfe), 13 px (Nebenbei), 12 px (Marken, Kleingedrucktes).
-   Fokus: Bordeaux-Ring, auf dunkler Fläche (Bordeaux, Tinte) ein heller Ring. Dunkle Abschnitte tragen dafür .auf-dunkel.
+   Hier stehen nur noch der Grund (.journal), Knöpfe, Links, Fokus und Menü. Satz, Raster und Schriftstufen der Website
+   stehen im Abschnitt „Website: Das Blatt“ weiter unten (docs/GESTALTUNG.md, Abschnitt Website).
+   .j-schau, .j-titel, .j-text, .j-ziffer, .j-marke, .j-kachel, .j-pfeil und .auf-dunkel bleiben nur für /anatomie,
+   components/modelle und die App. Auf den übrigen Website-Seiten werden sie nicht benutzt (lib/websiteStil.test.ts).
    ------------------------------------------------------------------------------------------------ */
 .journal {
   background-color: #F5F2EE;
@@ -333,14 +332,6 @@ h1 {
   line-height: 0.8;
   color: #5A1D1D;
 }
-/* Beträge und Messwerte in Überschriften: gleiche Schrift wie .j-ziffer, Farbe vom Umfeld */
-.j-zahl {
-  font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
-  font-weight: 300;
-  font-style: normal;
-  font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.035em;
-}
 .j-marke {
   font-size: 12px;
   font-weight: 600;
@@ -358,7 +349,6 @@ h1 {
 .j-knopf:focus-visible, .j-link:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
 .j-knopf-voll { background: #5A1D1D; color: #F5F2EE; }
 .j-knopf-linie { border: 1px solid #C4B6A6; color: #24201F; }
-.j-knopf-hell { background: #F5F2EE; color: #5A1D1D; }
 /* Links: im Fließtext mit feiner Linie. In der Komponenten-Ebene, damit decoration-transparent an der Stelle gewinnt:
    Kopf- und Fußzeile stehen in Ruhe ohne Strich, die Linie erscheint erst unter der Maus. */
 @layer components {
@@ -373,7 +363,6 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 @media (hover: hover) and (pointer: fine) {
   .j-knopf-voll:hover { background: #431515; }
   .j-knopf-linie:hover { border-color: #5A1D1D; color: #5A1D1D; }
-  .j-knopf-hell:hover { background: #fff; }
   .j-link:hover { text-decoration-color: currentColor; color: #5A1D1D; }
   a:hover > .j-pfeil { transform: translateX(4px); }
 }
@@ -546,11 +535,11 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .website .label { color: #24201F; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; margin-bottom: 0.25rem; }
 .website .input { min-height: 44px; font-size: 0.9375rem; }
 @media (max-width: 639.98px) { .website .input { font-size: 1rem; } }
-/* Frag Sorrida auf der Website (components/FragSorrida.tsx, Modus „website“): Papier, Haarlinie, 10 px am Fenster und
+/* Frag Sorrida auf der Website (components/FragSorrida.tsx, Modus „website“): Papier, Haarlinie, ohne Rundung am Fenster,
    6 px innen. Geöffnet über den Link „Fragen“ im Kopf: am PC oben rechts, am Handy unten über die ganze Breite.
    Die App behält ihr Fenster. Der gelbe Hinweis bleibt gelb, er ist eine Warnung. */
 @keyframes frag-ein { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
-.frag-fenster { --rund-lg: 6px; --rund-xl: 6px; --rund-2xl: 10px; transform-origin: bottom center; }
+.frag-fenster { --rund-lg: 6px; --rund-xl: 6px; transform-origin: bottom center; }
 .frag-fenster.ein-dialog { animation: frag-ein var(--dauer-kurz) var(--ease-out) both; }
 /* Ab 640 px steht das Fenster oben rechts unter dem Kopf, dort, wo „Fragen“ steht. */
 @media (min-width: 640px) { .frag-fenster { transform-origin: top right; right: max(2rem, calc((100vw - 78rem) / 2 + 2rem)); } }
@@ -792,7 +781,7 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
   left: 0.75rem;
   top: -5rem;
   z-index: 100;
-  padding: 0.6rem 1rem;
+  padding: 0.75rem 1rem;
   border-radius: 6px;
   background: #5A1D1D;
   color: #fff;

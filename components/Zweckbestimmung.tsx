@@ -7,7 +7,7 @@ import { ZWECKBESTIMMUNG, ZWECK_TITEL } from "@/lib/zweckbestimmung";
 export function Zweckbestimmung({ klein = false, ohneTitel = false, className = "" }: { klein?: boolean; ohneTitel?: boolean; className?: string }) {
   if (klein)
     return (
-      <div className={`space-y-1.5 text-xs text-tinte-2 ${className}`} data-testid="zweckbestimmung">
+      <div className={`d-f space-y-1.5 ${className}`} data-testid="zweckbestimmung">
         <p className="font-semibold">{ZWECK_TITEL}</p>
         {ZWECKBESTIMMUNG.map((p) => (
           <p key={p}>{p}</p>

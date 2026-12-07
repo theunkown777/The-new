@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { Erledigtzeile, Fehlerzeile, SchlichteSeite } from "@/components/website/SchlichteSeite";
 
 function VerifyEmailInner() {
   const searchParams = useSearchParams();
@@ -32,33 +33,31 @@ function VerifyEmailInner() {
       });
   }, [token]);
 
-  if (status === "pending") return <p className="text-sm text-slate-500">Wird bestätigt…</p>;
+  if (status === "pending") return <p className="d-k text-tinte-2" role="status">Wird bestätigt…</p>;
 
   if (status === "error") {
-    return <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
+    return <Fehlerzeile>{error}</Fehlerzeile>;
   }
 
   return (
-    <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
-      E-Mail-Adresse bestätigt. Vielen Dank!
-    </p>
+    <Erledigtzeile>E-Mail-Adresse bestätigt. Vielen Dank!</Erledigtzeile>
   );
 }
 
 export default function VerifyEmailPage() {
   return (
-    <main className="website flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm text-center">
-        <h1 className="mb-6 text-2xl font-semibold text-slate-900">E-Mail-Bestätigung</h1>
+    <SchlichteSeite>
+      <h1 className="d-t1">E-Mail-Bestätigung</h1>
+      <div className="mt-12">
         <Suspense fallback={null}>
           <VerifyEmailInner />
         </Suspense>
-        <p className="mt-4 text-sm text-slate-500">
-          <Link href="/dashboard" className="font-medium text-brand-600 hover:underline">
-            Zur App
-          </Link>
-        </p>
       </div>
-    </main>
+      <p className="d-k mt-12">
+        <Link href="/dashboard" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
+          Zur App
+        </Link>
+      </p>
+    </SchlichteSeite>
   );
 }

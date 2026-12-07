@@ -65,7 +65,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
                 setFilter(f.id);
                 setBenutzt(true);
               }}
-              className={`inline-flex min-h-[44px] items-center underline-offset-4 ${
+              className={`inline-flex min-h-[44px] min-w-[44px] items-center underline-offset-4 ${
                 filter === f.id ? "font-semibold text-brand-700 underline decoration-brand-700 decoration-1" : "text-tinte-2 hover:text-brand-700"
               }`}
               data-testid={`fach-filter-${f.id}`}

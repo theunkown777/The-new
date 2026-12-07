@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Erledigtzeile, Fehlerzeile, SchlichteSeite } from "@/components/website/SchlichteSeite";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -31,40 +32,33 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="website flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold text-slate-900">Passwort vergessen</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Wir schicken Ihnen einen Link zum Zurücksetzen.
-          </p>
+    <SchlichteSeite>
+      <h1 className="d-t1">Passwort vergessen</h1>
+      <p className="d-t3 mt-6">Wir schicken Ihnen einen Link zum Zurücksetzen.</p>
+      <form onSubmit={handleSubmit} className="mt-12 max-w-[28rem] space-y-6">
+        {error && <Fehlerzeile>{error}</Fehlerzeile>}
+        {message && <Erledigtzeile>{message}</Erledigtzeile>}
+        <div>
+          <label className="label" htmlFor="email">E-Mail</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            className="input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </div>
-        <form onSubmit={handleSubmit} className="card space-y-4">
-          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          {message && (
-            <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{message}</p>
-          )}
-          <div>
-            <label className="label" htmlFor="email">E-Mail</label>
-            <input
-              id="email"
-              type="email"
-              required
-              className="input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Wird gesendet…" : "Link anfordern"}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-500">
-          <Link href="/login" className="font-medium text-brand-600 hover:underline">
-            Zurück zur Anmeldung
-          </Link>
-        </p>
-      </div>
-    </main>
+        <button type="submit" disabled={loading} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">
+          {loading ? "Wird gesendet…" : "Link anfordern"}
+        </button>
+      </form>
+      <p className="d-k mt-12">
+        <Link href="/login" className="j-link inline-flex min-h-[44px] items-center">
+          Zurück zur Anmeldung
+        </Link>
+      </p>
+    </SchlichteSeite>
   );
 }

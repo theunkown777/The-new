@@ -44,6 +44,18 @@ const GEPRUEFT = [
   "app/demo/page.tsx",
   "app/login/page.tsx",
   "components/RegisterForm.tsx",
+  // Paket 6: Restprüfung – kurze Seiten des Einstiegs, „nicht gefunden“ und geteilte Bausteine der öffentlichen Seiten
+  "app/not-found.tsx",
+  "app/forgot-password/page.tsx",
+  "app/reset-password/page.tsx",
+  "app/verify-email/page.tsx",
+  "app/fachgebiete/page.tsx",
+  "app/zahnmedizin/page.tsx",
+  "components/Zweckbestimmung.tsx",
+  "components/WebsiteHilfe.tsx",
+  "components/start/MenueSchliessen.tsx",
+  "components/Hinweiszeile.tsx",
+  "components/TestdatenBand.tsx",
   ...readdirSync("components/website")
     .filter((d) => d.endsWith(".tsx"))
     .map((d) => join("components", "website", d)),
@@ -78,6 +90,8 @@ const VERBOTEN: [string, RegExp][] = [
   ["kühle oder grüne Farbskala", /(?<![\w-])[a-z]+-(slate|emerald|green|sky|blue)-\d/],
   ["Schrift unter 13 px oder frei", /(?<![\w-])text-(xs|\[10px\]|\[11px\]|\[12px\]|\[clamp)/],
   ["Nelly-Wortlaut", /Gespräch vereinbaren|Am beliebtesten|Mittleres Paket|\bbis zu\b/],
+  // Ein Ort für die Pilot-Anfrage: PILOT_ZIEL bzw. pilotZiel() aus lib/pricing.ts, kein alter Anker.
+  ["alter Pilot-Anker", /\/hilfe#pilot/],
 ];
 
 /** Wie oft ein Muster in einem Text vorkommt. */
@@ -133,12 +147,28 @@ describe("Website „Das Blatt“: umgebaute Dateien", () => {
   });
 });
 
+describe("Rundgang-Karte der Website", () => {
+  // Die Karte wird mit der App geteilt; geprüft wird nur der Stil der Website. Sie schwebt, deshalb ist ihr Schatten erlaubt.
+  const quelle = lies("components/RundgangKarte.tsx");
+  const web = quelle.slice(quelle.indexOf("  website: {"), quelle.indexOf("  app: {"));
+  it("hat keine alten Klassen, keine Rundung außer 6 px, keine festen Farben und volle Tippziele", () => {
+    expect(web.length).toBeGreaterThan(100);
+    for (const [name, re] of VERBOTEN.filter(([n]) => n !== "Schatten")) expect(web, name).not.toMatch(re);
+    expect(web).not.toMatch(/rounded-\[10px\]|text-sm\b/);
+    expect(web).not.toMatch(/min-h-\[4[0-3]px\]/);
+  });
+});
+
 describe("Frag Sorrida auf der Website", () => {
   const quelle = lies("components/FragSorrida.tsx");
   it("hat keinen schwebenden Knopf, sondern öffnet über Links mit data-frag-oeffnen", () => {
     expect(quelle).toMatch(/\{!web && !offen && !menueOffen && \(/);
     expect(quelle).toMatch(/closest<HTMLElement>\("\[data-frag-oeffnen\]"\)/);
     expect(quelle).toMatch(/e\.preventDefault\(\);\s*ausloeser\.current = el;/);
+  });
+  it("hat auf der Website keine Rundung am Fenster und keine Schrift unter 13 px", () => {
+    expect(quelle).toMatch(/flex flex-col overflow-hidden border sm:left-auto/);
+    expect(quelle).toMatch(/web \? "d-f" : "text-xs text-slate-500"/);
   });
   it("„Zeig mir wo“ findet den Kopf-Link weiter über die testid", () => {
     expect(lies("components/HilfeZeiger.tsx")).toContain('[data-testid="frag-sorrida-knopf"]');

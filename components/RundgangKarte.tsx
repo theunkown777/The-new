@@ -8,24 +8,26 @@ import Link from "next/link";
 // Seite (außer in Eingabefeldern und offenen Dialogen), Pfeil links/rechts wechseln nur in der Karte.
 // Beim Start springt der Fokus auf die Überschrift, Wechsel meldet ein aria-live-Bereich.
 // Solange eine Karte offen ist, bekommt die Seite unten so viel Platz, wie die Karte hoch ist (app/globals.css,
-// html[data-rundgang]); so verdeckt sie am Ende der Seite nichts. Am Desktop steht die Website-Karte je Station
-// links oder rechts (lib/rundgang.ts, seite), damit sie neben dem steht, was die Station beschreibt.
+// html[data-rundgang]); so verdeckt sie am Ende der Seite nichts. Die Website-Karte steht am Desktop immer rechts unten
+// (keine Station setzt `seite`, Spezifikation 4.4).
 
 export type RundgangVariante = "website" | "app";
 export type RundgangSeite = "links" | "rechts";
 
 const STIL: Record<RundgangVariante, { karte: string; stand: string; titel: string; text: string; link: string; zu: string; zurueck: string; weiter: string }> = {
+  // Satz „Das Blatt“: keine Überzeile in Großbuchstaben, Titel in T2, Text in K, keine Rundung. Die Karte schwebt wirklich,
+  // deshalb darf sie als eines von drei Elementen der Website einen Schatten tragen (docs/GESTALTUNG.md, Website).
   website: {
     karte:
-      "fixed inset-x-3 bottom-3 z-40 flex max-h-[45dvh] flex-col rounded-[10px] border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem]",
-    stand: "j-marke",
-    titel: "j-titel text-[1.65rem] leading-tight text-tinte focus:outline-none",
-    text: "text-[15px] leading-relaxed text-[#5E5650]",
+      "fixed inset-x-3 bottom-3 z-40 flex max-h-[45dvh] flex-col border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem]",
+    stand: "d-f tabular-nums",
+    titel: "d-t2 text-tinte focus:outline-none",
+    text: "d-k text-tinte-2",
     link: "j-link font-semibold text-brand-700",
-    zu: "grid h-10 w-10 shrink-0 place-items-center rounded-[6px] text-tinte-2 hover:bg-papier-2 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5A1D1D]",
+    zu: "grid h-11 w-11 shrink-0 place-items-center rounded-[6px] text-tinte-2 hover:bg-papier-2 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700",
     // Gesperrt (Station 1) mit eigenen Farben statt blasser: Text bleibt bei mindestens 4,5:1 (docs/GESTALTUNG.md).
-    zurueck: "j-knopf j-knopf-linie !min-h-[42px] !px-4 text-sm aria-disabled:cursor-default aria-disabled:border-[#DDD3C8] aria-disabled:bg-papier-2 aria-disabled:text-tinte-2 aria-disabled:hover:border-[#DDD3C8] aria-disabled:hover:text-tinte-2",
-    weiter: "j-knopf j-knopf-voll !min-h-[42px] !px-4 text-sm",
+    zurueck: "j-knopf j-knopf-linie !min-h-[44px] !px-4 aria-disabled:cursor-default aria-disabled:border-linie aria-disabled:bg-papier-2 aria-disabled:text-tinte-2 aria-disabled:hover:border-linie aria-disabled:hover:text-tinte-2",
+    weiter: "j-knopf j-knopf-voll !min-h-[44px] !px-4",
   },
   app: {
     karte:

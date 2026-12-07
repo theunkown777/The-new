@@ -11,6 +11,7 @@ export function KassenSockel({
   labels = { kasse: "Kasse zahlt", eigen: "Ihr Anteil" },
   kasseZeigen = true,
   className = "",
+  schrift = "text-xs",
 }: {
   kasse: number;
   eigen: number;
@@ -18,6 +19,8 @@ export function KassenSockel({
   /** false: nur der Betrag, den die Praxis berechnet (PKV) */
   kasseZeigen?: boolean;
   className?: string;
+  /** Schriftklasse der Beträge darunter; die Website setzt mindestens 13 px („d-f“). */
+  schrift?: string;
 }) {
   const kasse = kasseZeigen ? kasseWert : 0;
   const total = Math.max(kasse + eigen, 1);
@@ -27,7 +30,7 @@ export function KassenSockel({
         {kasse > 0 && <span className="h-full rounded-l-full bg-salbei-500" style={{ width: `${(kasse / total) * 100}%` }} />}
         {eigen > 0 && <span className={`h-full bg-brand-600 ${kasse > 0 ? "" : "rounded-l-full"} rounded-r-full`} style={{ width: `${(eigen / total) * 100}%` }} />}
       </div>
-      <div className="mt-1.5 flex justify-between gap-3 text-xs">
+      <div className={`mt-1.5 flex justify-between gap-3 ${schrift}`}>
         {kasseZeigen && <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2 rounded-full bg-salbei-500" />{labels.kasse} <b className="tabular-nums text-slate-900">{eur(kasse)}</b></span>}
         <span className="flex items-center gap-1.5 text-slate-600"><span className="h-2 w-2 rounded-full bg-brand-600" />{labels.eigen} <b className="tabular-nums text-slate-900">{eur(eigen)}</b></span>
       </div>
