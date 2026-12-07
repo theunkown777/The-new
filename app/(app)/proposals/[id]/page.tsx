@@ -222,6 +222,21 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
         </section>
       )}
 
+      {proposal.status === "ANGENOMMEN" && proposal.eigenanteilCent > 0 && (
+        // Haken „In der Praxissoftware abgerechnet“ (F5): zählt für die Abrechnungsprüfung wie eine Rechnung in Sorrida.
+        <section id="abgerechnet" className="card mt-6" data-testid="vorschlag-abgerechnet">
+          <h2 className="font-medium text-slate-900">Abrechnung</h2>
+          <div className="mt-2">
+            <VorschlagVermerk
+              proposalId={proposal.id}
+              vermerk="pvs"
+              am={proposal.pvsAbgerechnetAt ? proposal.pvsAbgerechnetAt.toISOString() : null}
+              von={proposal.pvsAbgerechnetVon}
+            />
+          </div>
+        </section>
+      )}
+
       {(proposal.status === "ANGENOMMEN" || proposal.status === "ABGELEHNT") && (
         <div className="card mt-6 space-y-2">
           <h2 className="font-medium text-slate-900">{ft("Gespeichertes Patientenschreiben")}</h2>

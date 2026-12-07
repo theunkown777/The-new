@@ -252,6 +252,12 @@ export const MATRIX: Eintrag[] = [
   s("proposals/[id]/nachweis", [id("vorschlag")]),
   s("proposals/[id]/share", [id("vorschlag")]),
   s("proposals/[id]/vermerk", [id("vorschlag", { body: { vermerk: "papier", gesetzt: true } })]),
+  s("abrechnungspruefung", [
+    { name: "fremder Vorschlag", body: { schluessel: "ohne_rechnung:$B.vorschlag", erledigt: true } },
+    { name: "fremder Bericht", body: { schluessel: "faktor:$B.bericht:$B.katalog", erledigt: true } },
+    { name: "fremder Termin", body: { schluessel: "ohne_doku:$B.termin", erledigt: false } },
+  ]),
+  s("praxis/abrechnungsweg"),
   s("praxis/vorschlag-favoriten"),
   s("reports", [
     { name: "Bericht für fremden Patienten", body: { ...BERICHT, patientId: "$B.patient", serviceTemplateId: "$A.vorlage", entries: [{ catalogItemId: "$A.katalog", performed: true }] } },

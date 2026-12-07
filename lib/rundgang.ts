@@ -107,7 +107,7 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     punkte: [
       "Zusatzmodule wie Termine oder Rechnungen. Im Pilot sind sie ausgeblendet; wir schalten sie nur nach Absprache ein.",
       "Empfang am Tablet im Wartezimmer",
-      "Berichte aus der Akte, auf Wunsch per Diktat, und eine Abrechnungsprüfung: Sie zeigt, was in den letzten zwölf Monaten nicht abgerechnet oder fehlerhaft erfasst wurde.",
+      "Berichte aus der Akte, auf Wunsch per Diktat, und eine Abrechnungsprüfung: Sie zeigt, was in den letzten zwölf Monaten offen oder fehlerhaft erfasst ist.",
       `Patientenliste aus der bisherigen Software einlesen. Im Paket „${PLANS[2].name}“ mehrere Standorte mit Terminen und Auslastung je Standort.`,
       "Suche über alles mit Strg+K, Rollen und Zwei-Faktor-Anmeldung",
       "KI-Hilfen, je Praxis zuschaltbar und anfangs ausgeschaltet. Namen und Kontaktdaten gehen nie an den KI-Dienst.",
@@ -227,7 +227,7 @@ export const RUNDGANG_APP: AppStation[] = [
     text: [
       "Alle Vorschläge mit ihrem Stand. Ein Vorschlag zeigt zuerst die Kassenleistung und dann die weiteren Leistungen mit dem Eigenanteil.",
       "Den persönlichen Link erzeugen Sie im Vorschlag. Er geht per QR-Code, SMS oder E-Mail raus, wenn Sie das auslösen.",
-      "Im Menü finden Sie außerdem die Abrechnung mit den Abrechnungsarten Ihres Fachs und die Abrechnungsprüfung. Sie zeigt, was in den letzten zwölf Monaten nicht abgerechnet oder fehlerhaft erfasst wurde.",
+      "Im Menü finden Sie außerdem die Abrechnung mit den Abrechnungsarten Ihres Fachs und die Abrechnungsprüfung. Sie zeigt, was in den letzten zwölf Monaten offen oder fehlerhaft erfasst ist.",
     ],
   },
   {

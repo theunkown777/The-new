@@ -3,6 +3,7 @@ import { nurMitEinstellungen } from "@/lib/permissions";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ConnectorSettings } from "@/components/ConnectorSettings";
+import { AbrechnungswegSchalter } from "@/components/AbrechnungswegSchalter";
 import { PVS_GUIDES_HINWEIS, anbindungGruppe, guideVermerk, pvsGuidesFuer } from "@/lib/pvsGuides";
 import { systemGruppe } from "@/lib/fachprofile";
 
@@ -17,7 +18,7 @@ export default async function ConnectorSettingsPage() {
     select: { id: true, name: true, keyPrefix: true, createdAt: true, lastUsedAt: true, revokedAt: true, gdtKennung: true, connectorInfo: true },
   });
   const server = process.env.NEXTAUTH_URL?.replace(/\/$/, "") ?? "";
-  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, nurTestdaten: true, isDemo: true } });
+  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, nurTestdaten: true, isDemo: true, abrechnungUeberPvs: true } });
   // Drei Fassungen: Zahnmedizin mit VDDS-media, Arztpraxen mit GDT, alle anderen neutral (GDT nur als Möglichkeit).
   const gruppe = anbindungGruppe(practice?.specialty, systemGruppe);
   const zahn = gruppe === "zahn";
@@ -107,6 +108,9 @@ export default async function ConnectorSettingsPage() {
           ))}
         </li>
       </ol>
+
+      {/* Abrechnungsweg (F5): richtet die Abrechnungsprüfung aus. */}
+      <AbrechnungswegSchalter ueberPvs={practice?.abrechnungUeberPvs ?? true} darfAendern={session!.user.role === "admin"} />
     </div>
   );
 }

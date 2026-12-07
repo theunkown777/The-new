@@ -128,8 +128,12 @@ export async function seedBulkDemo(args: {
       createdAt,
       updatedAt: createdAt,
       ...computed,
-      // Angenommen mit Wahlleistung: schriftliche Vereinbarung auf Papier vermerkt (lib/vereinbarung.ts)
-      ...(status === "ANGENOMMEN" && vereinbarungNoetig({ status, ...computed }) && { vereinbarungPapierAt: createdAt, vereinbarungPapierVon: "Praxisteam (Demo)" }),
+      // Angenommen mit Wahlleistung: bei etwa 85 % ist die schriftliche Vereinbarung auf Papier vermerkt, einen Tag
+      // nach der Annahme (lib/vereinbarung.ts). Der Rest zeigt in der Abrechnungsprüfung „Vereinbarung auf Papier nicht vermerkt“.
+      ...(status === "ANGENOMMEN" && vereinbarungNoetig({ status, ...computed }) && r() < 0.85 && {
+        vereinbarungPapierAt: new Date(Math.min(now.getTime(), createdAt.getTime() + DAY)),
+        vereinbarungPapierVon: "Praxisteam",
+      }),
       ...(linked && {
         shareTokenHash: crypto.randomBytes(32).toString("hex"),
         shareExpiresAt: new Date(shareCreatedAt.getTime() + 30 * DAY),

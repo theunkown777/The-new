@@ -70,6 +70,10 @@ describe("ROUTEN: jede Seite und Route hat ein Modul", () => {
     expect(modul("(app)/analyse/page.tsx")).toBe("analyse");
     expect(modul("(app)/analyse/wirkung/page.tsx")).toBe("kern");
     expect(modul("(app)/abrechnungspruefung/page.tsx")).toBe("kern");
+    // Abrechnungsprüfung (F5): Abhaken und Abrechnungsweg gehören zum Kern.
+    expect(modul("api/abrechnungspruefung/route.ts")).toBe("kern");
+    expect(modul("api/praxis/abrechnungsweg/route.ts")).toBe("kern");
+    expect(modul("api/proposals/[id]/vermerk/route.ts")).toBe("kern");
     expect(modul("(app)/leistungsverzeichnis/page.tsx")).toBe("kern");
     expect(modul("(app)/modelle/page.tsx")).toBe("kern");
     expect(modul("(app)/patients/import/page.tsx")).toBe("kern");

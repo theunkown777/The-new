@@ -633,7 +633,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "rechnung-anlegen",
     frage: "Wie erstelle ich eine Rechnung?",
-    antwort: "Unter Zahlungen stehen bei „Abzurechnen“ angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben. Mit „Rechnung erstellen“ tragen Sie Bezeichnung, Betrag und Zahlungsziel ein und legen die Rechnung an. Für andere Rechnungen finden Sie den Knopf in der Liste unter {P} beim Patienten.",
+    antwort: "Unter Zahlungen stehen bei „Abzurechnen“ angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben. Mit „Rechnung erstellen“ tragen Sie Bezeichnung, Betrag und Zahlungsziel ein und legen die Rechnung an. Für andere Rechnungen finden Sie den Knopf in der Liste unter {P} beim Patienten. Rechnen Sie über Ihre Praxissoftware ab, setzen Sie stattdessen den Haken „In der Praxissoftware abgerechnet“.",
     pfad: "Zahlungen → Abzurechnen → Rechnung erstellen",
     href: "/zahlungen",
     stichwoerter: ["Rechnung erstellen", "Rechnung anlegen", "abrechnen", "Eigenanteil", "Betrag", "neue Rechnung"],
@@ -751,10 +751,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "abrechnung",
     frage: "Was finde ich unter Abrechnung?",
-    antwort: "Die Seite Abrechnung erklärt die Abrechnungsarten Ihres Fachs und die Fachbegriffe. Oben steht, welches Geld gerade liegen bleibt, und jeder Wert führt zur passenden Liste. Abgerechnet wird weiter so wie bisher, zum Beispiel über Ihre Praxissoftware.",
+    antwort: "Die Seite Abrechnung erklärt die Abrechnungsarten Ihres Fachs und die Fachbegriffe. Oben steht, was gerade offen ist: Vorschläge ohne vermerkte Vereinbarung, Vorschläge, die noch nicht als abgerechnet vermerkt sind, und Vorschläge, die auf eine Entscheidung warten. Jeder Wert führt zur passenden Liste. Abgerechnet wird weiter so wie bisher, zum Beispiel über Ihre Praxissoftware.",
     pfad: "Abrechnung",
     href: "/abrechnung",
-    stichwoerter: ["Abrechnung", "Abrechnungsarten", "Fachbegriffe", "KV", "KZV", "liegen bleibt"],
+    stichwoerter: ["Abrechnung", "Abrechnungsarten", "Fachbegriffe", "KV", "KZV", "offen"],
     seiten: ["/abrechnung"],
   },
   {
@@ -772,10 +772,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "abrechnungspruefung",
     frage: "Was zeigt die Abrechnungsprüfung?",
-    antwort: "Die Abrechnungsprüfung zeigt, was in den letzten zwölf Monaten in Sorrida nicht abgerechnet oder unvollständig erfasst wurde. Grundlage sind Termine, Berichte, Vorschläge und Rechnungen. Sie ersetzt nicht die Prüfung durch Ihre Praxissoftware.",
+    antwort: "Die Abrechnungsprüfung zeigt, was in den letzten zwölf Monaten in Sorrida offen oder unvollständig erfasst ist. Ganz oben stehen Vorschläge ohne vermerkte Vereinbarung auf Papier, dann angenommene Vorschläge, die noch nicht als abgerechnet vermerkt sind. Jeden Hinweis können Sie abhaken. Die Prüfung ersetzt nicht die Prüfung durch Ihre Praxissoftware.",
     pfad: "Abrechnungsprüfung",
     href: "/abrechnungspruefung",
-    stichwoerter: ["Abrechnungsprüfung", "vergessen", "nicht abgerechnet", "Lücken", "ohne Dokumentation"],
+    stichwoerter: ["Abrechnungsprüfung", "vergessen", "nicht abgerechnet", "Lücken", "ohne Dokumentation", "Vereinbarung", "abhaken"],
     seiten: ["/abrechnungspruefung"],
   },
   {

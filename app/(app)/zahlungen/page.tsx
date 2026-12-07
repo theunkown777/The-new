@@ -9,6 +9,7 @@ import { REMINDER_LABELS, formatCent, formatIban, invoiceTotals, invoiceView } f
 import { InvoiceActions } from "@/components/InvoiceActions";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
 import { CreateInvoiceButton } from "@/components/CreateInvoiceButton";
+import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { BankSettings } from "@/components/BankSettings";
 import { Bankabgleich } from "@/components/Bankabgleich";
 import { SepaExport } from "@/components/SepaExport";
@@ -76,7 +77,7 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
             : {};
 
   const [practice, all, list, billable] = await Promise.all([
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, accountHolder: true, iban: true, bic: true, glaeubigerId: true, datev: true, stripeAccountId: true, specialty: true } }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { name: true, accountHolder: true, iban: true, bic: true, glaeubigerId: true, datev: true, stripeAccountId: true, specialty: true, abrechnungUeberPvs: true } }),
     prisma.invoice.findMany({ where: { practiceId }, select: { status: true, dueDate: true, amountCent: true, paidAt: true, wantsInstallments: true, sepaMandatAt: true, sepaExportedAt: true } }),
     prisma.invoice.findMany({
       where: { practiceId, ...where },
@@ -84,9 +85,10 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
       take: 100,
       include: { patient: { select: { id: true, firstName: true, lastName: true, portalViewedAt: true, portalExpiresAt: true, email: true, contactConsentAt: true, insuranceType: true, insuranceName: true, insuranceNumber: true } } },
     }),
-    // Angenommene Vorschläge mit Eigenanteil, für die es noch keine Rechnung gibt.
+    // Angenommene Vorschläge mit Eigenanteil, für die es noch keine Rechnung und keinen Haken
+    // „In der Praxissoftware abgerechnet“ gibt.
     prisma.treatmentProposal.findMany({
-      where: { practiceId, status: "ANGENOMMEN", eigenanteilCent: { gt: 0 }, invoices: { none: {} }, updatedAt: { gte: new Date(now.getTime() - 120 * DAY) } },
+      where: { practiceId, status: "ANGENOMMEN", eigenanteilCent: { gt: 0 }, invoices: { none: {} }, pvsAbgerechnetAt: null, updatedAt: { gte: new Date(now.getTime() - 120 * DAY) } },
       orderBy: { updatedAt: "desc" },
       take: 8,
       select: { id: true, eigenanteilCent: true, updatedAt: true, patient: { select: { id: true, firstName: true, lastName: true } } },
@@ -235,7 +237,11 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
         <aside className="space-y-6">
           <section className="card" data-testid="abzurechnen" data-hilfe="zahlungen-abzurechnen">
             <h2 className="font-semibold text-slate-900">Abzurechnen</h2>
-            <p className="mt-1 text-sm text-slate-600">Angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben.</p>
+            <p className="mt-1 text-sm text-slate-600">
+              {practice?.abrechnungUeberPvs
+                ? "Angenommene Vorschläge mit Eigenanteil, ohne Rechnung in Sorrida und ohne Haken „In der Praxissoftware abgerechnet“."
+                : "Angenommene Vorschläge mit Eigenanteil, die noch keine Rechnung haben."}
+            </p>
             {billable.length === 0 ? (
               <Leer symbol="haken" eng className="mt-1 !px-0">Alles abgerechnet.</Leer>
             ) : (
@@ -246,7 +252,10 @@ export default async function ZahlungenPage(props: { searchParams: Promise<{ f?:
                       <span className="block font-medium text-slate-900">{p.patient.lastName}, {p.patient.firstName}</span>
                       <span className="text-xs text-slate-500">angenommen am {fmtDate(p.updatedAt)} · {formatCent(p.eigenanteilCent)}</span>
                     </span>
-                    <CreateInvoiceButton patientId={p.patient.id} proposalId={p.id} title={`Eigenanteil ${w.abschluss}`} amountEur={p.eigenanteilCent / 100} />
+                    <span className="flex flex-wrap items-center gap-2">
+                      <CreateInvoiceButton patientId={p.patient.id} proposalId={p.id} title={`Eigenanteil ${w.abschluss}`} amountEur={p.eigenanteilCent / 100} />
+                      <VorschlagVermerk proposalId={p.id} vermerk="pvs" am={null} von={null} kompakt />
+                    </span>
                   </li>
                 ))}
               </ul>

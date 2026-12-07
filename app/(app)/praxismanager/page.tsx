@@ -8,7 +8,7 @@ import { canSeeAnalytics } from "@/lib/permissions";
 import { PraxisManager } from "@/components/PraxisManager";
 import { loadTermineHeute } from "@/lib/termineLoad";
 import { standortRechtVon } from "@/lib/standortRechte";
-import { loadBillingCheck } from "@/lib/billingCheckLoad";
+import { loadBillingCheckMitErledigt } from "@/lib/billingCheckLoad";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Praxismanager" };
@@ -34,7 +34,7 @@ export default async function PraxisManagerPage(props: { searchParams: Promise<{
     loadRecallDue(practiceId, now),
     canSeeAnalytics(session!.user.id),
     loadTermineHeute(practiceId, now, await standortRechtVon(session!.user.id, practiceId)),
-    loadBillingCheck(practiceId, now),
+    loadBillingCheckMitErledigt(practiceId, now),
   ]);
   const antworten = praxisManager({
     now,
@@ -46,9 +46,12 @@ export default async function PraxisManagerPage(props: { searchParams: Promise<{
     recallNeverReminded: recall.due.filter((d) => !d.p.recallSentAt).length,
     termine,
     pruefung: {
-      hinweise: pruefung.length,
-      ohneRechnungCent: pruefung.reduce((a, b) => a + (b.betragCent ?? 0), 0),
-      ohneDoku: pruefung.filter((b) => b.art === "ohne_doku").length,
+      hinweise: pruefung.offen.length,
+      // Nur „angenommen, nicht abgerechnet“ zählt als Betrag.
+      ohneRechnungCent: pruefung.offen.filter((b) => b.art === "ohne_rechnung").reduce((a, b) => a + (b.betragCent ?? 0), 0),
+      ohneDoku: pruefung.offen.filter((b) => b.art === "ohne_doku").length,
+      ohneVereinbarung: pruefung.offen.filter((b) => b.art === "ohne_vereinbarung").length,
+      ueberPvs: pruefung.ueberPvs,
     },
   }).filter((a) => analyse || a.thema !== "umsatz");
 

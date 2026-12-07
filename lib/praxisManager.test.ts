@@ -61,6 +61,20 @@ describe("Praxismanager", () => {
     expect(themaFuerFrage("Was haben wir vergessen abzurechnen?")).toBe("abrechnung");
   });
 
+  it("nennt die fehlende Vereinbarung und den Haken der Praxissoftware", () => {
+    const a = get({ ...base, pruefung: { hinweise: 4, ohneRechnungCent: 45000, ohneDoku: 0, ohneVereinbarung: 2, ueberPvs: true } }, "abrechnung");
+    expect(a.punkte[0]).toBe("Bei 2 Vorschlägen ist die Vereinbarung auf Papier nicht vermerkt.");
+    expect(a.punkte[1]).toContain("450,00 €");
+    expect(a.punkte[1]).toContain("noch nicht als abgerechnet vermerkt");
+    expect(a.stufe).toBe("beachten");
+    const eins = get({ ...base, pruefung: { hinweise: 1, ohneRechnungCent: 0, ohneDoku: 0, ohneVereinbarung: 1, ueberPvs: false } }, "abrechnung");
+    expect(eins.punkte).toEqual(["Bei 1 Vorschlag ist die Vereinbarung auf Papier nicht vermerkt."]);
+    expect(eins.stufe).toBe("beachten");
+    const ohnePvs = get({ ...base, pruefung: { hinweise: 1, ohneRechnungCent: 45000, ohneDoku: 0, ueberPvs: false } }, "abrechnung");
+    expect(ohnePvs.punkte[0]).toContain("noch nicht in Rechnung gestellt");
+    for (const t of [...a.punkte, a.kurz]) expect(t).not.toMatch(/Mehrumsatz|liegen bleibt/);
+  });
+
   it("ordnet freie Fragen nachvollziehbar zu", () => {
     expect(themaFuerFrage("Welche Rechnungen sind noch offen?")).toBe("rechnungen");
     expect(themaFuerFrage("Wie war der Umsatz im Vormonat?")).toBe("umsatz");

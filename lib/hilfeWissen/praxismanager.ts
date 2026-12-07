@@ -191,7 +191,7 @@ export const PRAXISMANAGER: HilfeEintrag[] = [
   {
     id: "pm-abrechnung",
     frage: "Was sagt mir der Praxismanager zu nicht Abgerechnetem?",
-    antwort: "Das Thema übernimmt die Hinweise aus der Abrechnungsprüfung. Es nennt angenommene Vorschläge ohne Rechnung und Termine ohne Dokumentation. Mit dem Knopf öffnen Sie die Abrechnungsprüfung und gehen die Hinweise einzeln durch.",
+    antwort: "Das Thema übernimmt die Hinweise aus der Abrechnungsprüfung. Es nennt Vorschläge ohne vermerkte Vereinbarung auf Papier, angenommene Vorschläge, die noch nicht als abgerechnet vermerkt sind, und Termine ohne Dokumentation. Mit dem Knopf öffnen Sie die Abrechnungsprüfung und gehen die Hinweise einzeln durch.",
     pfad: "Praxismanager → Was ist nicht abgerechnet?",
     href: "/praxismanager?thema=abrechnung",
     stichwoerter: ["nicht abgerechnet", "Abrechnungsprüfung", "ohne Rechnung", "ohne Dokumentation", "Praxismanager"],

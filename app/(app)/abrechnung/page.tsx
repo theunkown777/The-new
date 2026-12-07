@@ -7,7 +7,8 @@ import { abrechnungsStelle, artenFuer, gebuehrenwerkeFuer } from "@/lib/abrechnu
 import { SPECIALTY_LABELS } from "@/lib/specialties";
 import { Gebuehrenrechner } from "@/components/Gebuehrenrechner";
 import { canSeeAnalytics } from "@/lib/permissions";
-import { loadBillingCheck, terminDokuGeprueft } from "@/lib/billingCheckLoad";
+import { loadBillingCheckMitErledigt, terminDokuGeprueft } from "@/lib/billingCheckLoad";
+import { modulAn } from "@/lib/module";
 import { formatCent, invoiceView } from "@/lib/invoices";
 
 import { praxisText } from "@/lib/praxisFach";
@@ -18,27 +19,58 @@ export default async function AbrechnungPage() {
   await nurMitModul("abrechnung");
   const ft = await praxisText();
   const session = await getServerSession(authOptions);
-  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, gozPunktwertCent: true, bemaPunktwertCent: true } });
+  const practice = await prisma.practice.findUnique({ where: { id: session!.user.practiceId }, select: { specialty: true, gozPunktwertCent: true, bemaPunktwertCent: true, zusatzmodule: true } });
   const fach = practice?.specialty ?? "andere";
   const practiceId = session!.user.practiceId;
   const darf = await canSeeAnalytics(session!.user.id);
-  const potenzial = darf
-    ? await (async () => {
-        const [pruefung, offen, vorschlaege] = await Promise.all([
-          loadBillingCheck(practiceId),
-          prisma.invoice.findMany({ where: { practiceId, status: { in: ["OFFEN", "GEMELDET"] } }, select: { status: true, dueDate: true, amountCent: true } }),
-          prisma.treatmentProposal.aggregate({ where: { practiceId, status: { in: ["ENTWURF", "BESPROCHEN"] }, createdAt: { gte: new Date(Date.now() - 180 * 864e5) } }, _sum: { eigenanteilCent: true }, _count: true }),
-        ]);
-        const ueber = offen.filter((i) => invoiceView(i).key === "ueberfaellig");
-        return [
-          { label: "Nicht in Rechnung gestellt", cent: pruefung.reduce((a, b) => a + (b.betragCent ?? 0), 0), text: "angenommene Vorschläge ohne Rechnung", href: "/abrechnungspruefung" },
-          { label: "Überfällig", cent: ueber.reduce((a, i) => a + i.amountCent, 0), text: `${ueber.length} ${ueber.length === 1 ? "Rechnung" : "Rechnungen"}, Erinnerung fällig`, href: "/zahlungen?f=ueberfaellig" },
-          { label: "Noch nicht entschieden", cent: vorschlaege._sum.eigenanteilCent ?? 0, text: `${vorschlaege._count} offene Vorschläge (6 Monate)`, href: "/proposals" },
-          // Nur wo Sorrida die Dokumentation der Termine prüft (lib/billingCheckLoad.ts), sonst stünde hier immer 0.
-          ...(terminDokuGeprueft(fach) ? [{ label: "Termine ohne Dokumentation", anzahl: pruefung.filter((b) => b.art === "ohne_doku").length, text: "Leistungen evtl. nicht erfasst", href: "/abrechnungspruefung" }] : []),
-        ];
-      })()
-    : null;
+  const rechnungenAn = modulAn(practice, "rechnungen");
+  // „Was gerade offen ist“: für alle sichtbar, Eurobeträge nur mit Recht auf Auswertungen.
+  const [pruefung, offeneRechnungen, wartend] = await Promise.all([
+    loadBillingCheckMitErledigt(practiceId),
+    darf && rechnungenAn
+      ? prisma.invoice.findMany({ where: { practiceId, status: { in: ["OFFEN", "GEMELDET"] } }, select: { status: true, dueDate: true, amountCent: true } })
+      : Promise.resolve([]),
+    prisma.treatmentProposal.count({ where: { practiceId, status: { in: ["ENTWURF", "BESPROCHEN"] }, createdAt: { gte: new Date(Date.now() - 180 * 864e5) } } }),
+  ]);
+  const { offen, ueberPvs } = pruefung;
+  const ohneRechnung = offen.filter((b) => b.art === "ohne_rechnung");
+  const ueber = offeneRechnungen.filter((i) => invoiceView(i).key === "ueberfaellig");
+  const kacheln: { label: string; wert: string; text: string; href: string; testid: string }[] = [
+    {
+      label: "Vereinbarung nicht vermerkt",
+      wert: String(offen.filter((b) => b.art === "ohne_vereinbarung").length),
+      text: "Papier noch nicht als unterschrieben eingetragen",
+      href: "/abrechnungspruefung#ohne_vereinbarung",
+      testid: "offen-vereinbarung",
+    },
+    {
+      label: ueberPvs ? "Noch nicht als abgerechnet vermerkt" : "Nicht in Rechnung gestellt",
+      wert: darf ? formatCent(ohneRechnung.reduce((a, b) => a + (b.betragCent ?? 0), 0)) : String(ohneRechnung.length),
+      text: `${ohneRechnung.length} angenommene ${ohneRechnung.length === 1 ? "Vorschlag" : "Vorschläge"}`,
+      href: "/abrechnungspruefung#ohne_rechnung",
+      testid: "offen-abgerechnet",
+    },
+    ...(darf && rechnungenAn
+      ? [{
+          label: "Überfällig",
+          wert: formatCent(ueber.reduce((a, i) => a + i.amountCent, 0)),
+          text: `${ueber.length} ${ueber.length === 1 ? "Rechnung" : "Rechnungen"}, Erinnerung fällig`,
+          href: "/zahlungen?f=ueberfaellig",
+          testid: "offen-ueberfaellig",
+        }]
+      : []),
+    {
+      label: "Wartet auf Entscheidung (Bedenkzeit)",
+      wert: String(wartend),
+      text: "offene Vorschläge der letzten 6 Monate",
+      href: "/proposals",
+      testid: "offen-entscheidung",
+    },
+    // Nur wo Sorrida die Dokumentation der Termine prüft (lib/billingCheckLoad.ts), sonst stünde hier immer 0.
+    ...(terminDokuGeprueft(fach)
+      ? [{ label: "Termine ohne Dokumentation", wert: String(offen.filter((b) => b.art === "ohne_doku").length), text: "Leistungen evtl. nicht erfasst", href: "/abrechnungspruefung#ohne_doku", testid: "offen-doku" }]
+      : []),
+  ];
   const arten = artenFuer(fach);
   // Rechner nur mit den Gebührenwerken, die das Fach wirklich nutzt; Apotheke, Pflege, Heilmittel & Co. sehen keinen.
   const alleWerke = gebuehrenwerkeFuer(fach);
@@ -54,21 +86,19 @@ export default async function AbrechnungPage() {
         </p>
       </div>
 
-      {potenzial && (
-        <section className="card" data-testid="potenzial">
-          <h2 className="font-semibold text-slate-900">Geld, das gerade liegen bleibt</h2>
-          <p className="mt-1 text-sm text-slate-600">Aus Ihren Daten in Sorrida, heute. Jeder Wert führt zur Liste, in der Sie es beheben.</p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {potenzial.map((p) => (
-              <Link key={p.label} href={p.href} className="rounded-xl bg-[#FBFAF8] p-4 hover:bg-slate-100">
-                <p className="text-xs text-slate-500">{p.label}</p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{"cent" in p ? formatCent(p.cent!) : p.anzahl}</p>
-                <p className="mt-1 text-xs text-slate-600">{p.text}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <section className="card" data-testid="potenzial">
+        <h2 className="font-semibold text-slate-900">Was gerade offen ist</h2>
+        <p className="mt-1 text-sm text-slate-600">Aus Ihren Daten in Sorrida, heute. Jeder Wert führt zur Liste, in der Sie ihn bearbeiten.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {kacheln.map((p) => (
+            <Link key={p.label} href={p.href} className="rounded-xl bg-[#FBFAF8] p-4 hover:bg-slate-100" data-testid={p.testid}>
+              <p className="text-xs text-slate-500">{p.label}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{p.wert}</p>
+              <p className="mt-1 text-xs text-slate-600">{p.text}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {alleWerke.length > 0 && <Gebuehrenrechner werke={alleWerke} fach={practice?.specialty} punktwerte={{ ...(practice?.bemaPunktwertCent ? { BEMA: practice.bemaPunktwertCent } : {}) }} />}
 

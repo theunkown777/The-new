@@ -19,8 +19,17 @@ export interface Snapshot {
   recallNeverReminded: number;
   /** Termine heute und morgen (aus Sorrida, nicht aus der Praxissoftware). */
   termine?: { heute: number; auslastungHeute: number; kapazitaetAngenommen: boolean; morgenUnbestaetigt: number; ausfallquote: number | null };
-  /** Ergebnis der Abrechnungsprüfung. */
-  pruefung?: { hinweise: number; ohneRechnungCent: number; ohneDoku: number };
+  /** Ergebnis der Abrechnungsprüfung (nur offene Hinweise). */
+  pruefung?: {
+    hinweise: number;
+    /** Betrag aus angenommenen Vorschlägen ohne Rechnung bzw. ohne Haken „In der Praxissoftware abgerechnet“ */
+    ohneRechnungCent: number;
+    ohneDoku: number;
+    /** Vorschläge, bei denen die Vereinbarung auf Papier nicht vermerkt ist */
+    ohneVereinbarung?: number;
+    /** Praxis rechnet über die Praxissoftware ab */
+    ueberPvs?: boolean;
+  };
 }
 
 export interface Antwort {
@@ -185,11 +194,20 @@ function abrechnung(s: Snapshot): Antwort | null {
     frage: FRAGEN.abrechnung,
     kurz: p.hinweise ? `${n(p.hinweise, "Hinweis", "Hinweise")} aus der Abrechnungsprüfung.` : "Die Abrechnungsprüfung findet nichts.",
     punkte: [
-      ...(p.ohneRechnungCent ? [`${formatCent(p.ohneRechnungCent)} aus angenommenen Vorschlägen sind noch nicht in Rechnung gestellt.`] : []),
+      ...(p.ohneVereinbarung
+        ? [`Bei ${p.ohneVereinbarung} ${p.ohneVereinbarung === 1 ? "Vorschlag" : "Vorschlägen"} ist die Vereinbarung auf Papier nicht vermerkt.`]
+        : []),
+      ...(p.ohneRechnungCent
+        ? [
+            p.ueberPvs
+              ? `${formatCent(p.ohneRechnungCent)} aus angenommenen Vorschlägen sind noch nicht als abgerechnet vermerkt.`
+              : `${formatCent(p.ohneRechnungCent)} aus angenommenen Vorschlägen sind noch nicht in Rechnung gestellt.`,
+          ]
+        : []),
       ...(p.ohneDoku ? [`${n(p.ohneDoku, "Termin hat", "Termine haben")} keine Dokumentation.`] : []),
     ],
-    vorschlag: p.hinweise ? { text: "Hinweise einzeln prüfen und beheben.", href: "/abrechnungspruefung" } : undefined,
-    stufe: p.ohneRechnungCent || p.ohneDoku ? "beachten" : "ok",
+    vorschlag: p.hinweise ? { text: "Hinweise einzeln prüfen und abhaken.", href: "/abrechnungspruefung" } : undefined,
+    stufe: p.ohneVereinbarung || p.ohneRechnungCent || p.ohneDoku ? "beachten" : "ok",
   };
 }
 
