@@ -171,7 +171,7 @@ describe("Fachseiten", () => {
 describe("Öffentliche Links auf /demo hängen am Gastzugang (Spezifikation 8.1)", () => {
   // Jeder Link auf /demo steht in einem Ausdruck mit Bedingung: gast ? … : … (bzw. gastzugang ? …). Ist der Gastzugang zu,
   // zeigen die Links auf die Vorschau. Kein fester href="/demo…" ohne Bedingung.
-  const DATEIEN = ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx", "components/PilotProgram.tsx"];
+  const DATEIEN = ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx", "components/PilotProgram.tsx", "components/VorschauDemo.tsx"];
   it.each(DATEIEN)("%s", (d) => {
     const text = lesen(d).replace(/\/\/.*$/gm, "");
     expect(text, d).not.toMatch(/href="\/demo/);

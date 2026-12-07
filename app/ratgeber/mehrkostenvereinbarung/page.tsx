@@ -48,7 +48,7 @@ export default function Page() {
       </ol>
 
       <h2>So sprechen Sie es an</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ihre Kasse bezahlt eine Füllung ohne Zuzahlung. Stattdessen kann ich eine Kunststofffüllung in Schichttechnik legen,
         die zahnfarben ist. Dafür zahlen Sie etwa 105 Euro dazu. Sie entscheiden.“
       </blockquote>

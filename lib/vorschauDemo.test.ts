@@ -50,7 +50,7 @@ describe("Vorschau: Fach aus der Adresse", () => {
 
   it("die Seite reicht das geprüfte Fach weiter, die Fachseite verlinkt mit Fach", () => {
     const seite = readFileSync("app/vorschau/page.tsx", "utf8");
-    expect(seite).toContain("<VorschauDemo startFach={vorschauFach(fach)} />");
+    expect(seite).toContain("<VorschauDemo startFach={vorschauFach(fach)} gastzugang={gastzugangOffen()} />");
     expect(seite).toContain("searchParams: Promise<{ fach?: string | string[] }>");
     expect(readFileSync("app/fachgebiete/[id]/page.tsx", "utf8")).toContain("href={`/vorschau?fach=${s.id}`}");
     expect(readFileSync("components/VorschauDemo.tsx", "utf8")).toContain('useState(startFach ?? "hausarzt")');
@@ -125,7 +125,7 @@ describe("Vorschau: Muster-Blätter", () => {
   it("die Vereinbarung listet nur gewählte Leistungen außerhalb der Kasse; ohne Auswahl steht der Hinweis", () => {
     const ohne = blaetter("zahn");
     expect(ohne.b.vereinbarung.leistungen).toEqual([]);
-    expect(ohne.b.vereinbarung.ohneAuswahl).toBe("Noch keine Selbstzahlerleistung gewählt. Tippen Sie im Handy eine Option an, die nicht die Kassenleistung ist.");
+    expect(ohne.b.vereinbarung.ohneAuswahl).toBe("Noch keine Selbstzahlerleistung gewählt. Tippen Sie in der Ansicht des Patienten eine Option an, die nicht die Kassenleistung ist.");
     const mit = blaetter("zahn", { waehlen: true });
     expect(mit.b.vereinbarung.ohneAuswahl).toBeNull();
     expect(mit.b.vereinbarung.leistungen.length).toBeGreaterThan(0);

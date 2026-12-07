@@ -118,7 +118,7 @@ export default function Page() {
       </ol>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „In Ihrem Alter bezahlt die Kasse [Untersuchung] alle [Abstand], das machen wir heute. Zusätzlich bieten wir [Leistung] an,
         die kostet [Betrag] und ist ohne Beschwerden keine Kassenleistung; ob sie Ihnen nützt, ist wissenschaftlich [Einordnung].
         Wenn Sie Beschwerden haben, sagen Sie es bitte, dann übernimmt die Kasse die Abklärung.“

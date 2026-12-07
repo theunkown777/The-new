@@ -129,7 +129,7 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       praxis,
       kopf: `Patientin: ${VORSCHAU_PATIENTIN}`,
       leistungen,
-      ohneAuswahl: leistungen.length ? null : "Noch keine Selbstzahlerleistung gewählt. Tippen Sie im Handy eine Option an, die nicht die Kassenleistung ist.",
+      ohneAuswahl: leistungen.length ? null : "Noch keine Selbstzahlerleistung gewählt. Tippen Sie in der Ansicht des Patienten eine Option an, die nicht die Kassenleistung ist.",
       saetze: [
         "Diese Leistung zahlt die Krankenkasse nicht oder nur zum Teil. Den genannten Betrag zahle ich selbst.",
         "Die Kassenleistung bekomme ich auch ohne diese Vereinbarung.",

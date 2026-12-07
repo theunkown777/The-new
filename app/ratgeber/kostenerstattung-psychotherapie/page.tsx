@@ -70,7 +70,7 @@ export default function Page() {
       </p>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ihre Kasse bezahlt Psychotherapie grundsätzlich nur bei zugelassenen Praxen. Wenn Sie dort trotz dringendem Bedarf keinen
         Platz bekommen, können Sie bei Ihrer Kasse beantragen, dass sie die Kosten bei uns erstattet; die Unterlagen dafür stelle ich
         Ihnen zusammen. Bis die Kasse zugestimmt hat, wäre jede Sitzung auf Ihre eigene Rechnung, zum Preis von [Betrag].“

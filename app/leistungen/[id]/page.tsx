@@ -36,77 +36,100 @@ export default async function LeistungPage(props: { params: Promise<{ id: string
   ];
 
   return (
-    <PublicShell full>
-      <nav className="text-sm text-slate-500" aria-label="Brotkrumen">
-        <Link href="/leistungen" className="text-brand-700 underline">Leistungen</Link> →{" "}
-        <Link href={`/leistungen?bereich=${slugBereich(l.bereich)}`} className="text-brand-700 underline">{l.bereich}</Link> → {l.kategorie}
-      </nav>
-      <article className="mt-4 grid gap-6 lg:grid-cols-[1.6fr_1fr]" data-testid="leistung-detail">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h1 className="font-display text-4xl text-slate-900">{l.name}</h1>
-          <p className="mt-1 text-slate-500">{l.fachbegriff}</p>
-          <p className="mt-4 text-lg text-slate-800">{l.beschreibung}</p>
-          <dl className="mt-6 divide-y divide-slate-100 border-y border-slate-100">
-            {angaben.map(([k, v]) => (
-              <div key={k} className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr]">
-                <dt className="text-sm text-slate-500">{k}</dt>
-                <dd className="text-slate-900" data-testid={k === "Wer bezahlt" ? "kosten" : undefined}>{v}</dd>
-              </div>
-            ))}
-          </dl>
-          {l.hinweis && <p className="mt-4 rounded-lg bg-salbei-50 px-3 py-2 text-sm text-salbei-800">Hinweis: {l.hinweis}</p>}
-          {l.synonyme.length > 0 && <p className="mt-4 text-sm text-slate-500">Auch gesucht als: {l.synonyme.join(", ")}</p>}
-          <p className="mt-6 text-xs text-slate-500">
-            Allgemeine Information, ersetzt keine Beratung. Ob und wie behandelt wird und was es kostet, klärt Ihre Praxis mit Ihnen. Sorrida
-            behandelt nicht und vermittelt keine Behandlungen. Die Texte beschreiben Leistungen allgemein und versprechen keinen
-            Behandlungserfolg.
-          </p>
-        </div>
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <p className="text-xs text-slate-500">Kostenträger</p>
-            <p className="mt-1 font-medium text-slate-900">{KT_LABEL[l.kostentraeger_code]}</p>
-            <p className="text-sm text-slate-600">{l.kostentraeger}</p>
+    <PublicShell>
+      <article data-testid="leistung-detail">
+        <div className="d-satz pb-16 pt-12 lg:pt-16">
+          <div className="d-text">
+            <nav className="d-f" aria-label="Brotkrumen">
+              <Link href="/leistungen" className="j-link">Leistungen</Link> →{" "}
+              <Link href={`/leistungen?bereich=${slugBereich(l.bereich)}`} className="j-link">{l.bereich}</Link> → {l.kategorie}
+            </nav>
+            <h1 className="d-t1 mt-6">{l.name}</h1>
+            <p className="d-f mt-2">{l.fachbegriff}</p>
+            <p className="d-t3 mt-6">{l.beschreibung}</p>
           </div>
-          {admin && (
-            <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50 p-5 text-sm" data-testid="nur-admin">
-              <p className="text-xs font-medium text-brand-700">Nur für Admins sichtbar</p>
-              <p className="mt-1 text-slate-800">Gebührenordnung: {l.gebuehrenordnung}</p>
-              <p className="mt-1 text-slate-800">{HWG_TEXT[l.hwg_vorher_nachher]}</p>
-              <p className="mt-1 text-slate-500">Galerie erlaubt ohne Freigabe: {vorherNachherErlaubt(l) ? "ja" : "nein"}</p>
+          <aside className="d-rand space-y-4">
+            <p className="d-notiz">
+              <b>Kostenträger.</b> {KT_LABEL[l.kostentraeger_code]}. {l.kostentraeger}
+            </p>
+          </aside>
+        </div>
+
+        <section className="d-teil" aria-labelledby="angaben">
+          <div className="d-satz">
+            <div className="d-text">
+              <h2 id="angaben" className="d-t2 mb-4">Auf einen Blick</h2>
+              <dl className="border-t border-tinte">
+                {angaben.map(([k, v]) => (
+                  <div key={k} className="grid gap-1 border-b border-linie py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-6">
+                    <dt className="d-k text-tinte-2">{k}</dt>
+                    <dd className="d-k" data-testid={k === "Wer bezahlt" ? "kosten" : undefined}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {l.hinweis && <p className="d-k mt-6 border-l border-brand-700 pl-4">Hinweis: {l.hinweis}</p>}
+              {l.synonyme.length > 0 && <p className="d-f mt-6">Auch gesucht als: {l.synonyme.join(", ")}</p>}
+              {admin && (
+                <div className="d-k mt-6 space-y-1 border-l border-brand-700 pl-4" data-testid="nur-admin">
+                  <p className="font-semibold text-brand-700">Nur für Admins sichtbar</p>
+                  <p>Gebührenordnung: {l.gebuehrenordnung}</p>
+                  <p>{HWG_TEXT[l.hwg_vorher_nachher]}</p>
+                  <p className="text-tinte-2">Galerie erlaubt ohne Freigabe: {vorherNachherErlaubt(l) ? "ja" : "nein"}</p>
+                </div>
+              )}
+              <p className="d-f mt-6">
+                Allgemeine Information, ersetzt keine Beratung. Ob und wie behandelt wird und was es kostet, klärt Ihre Praxis mit Ihnen. Sorrida
+                behandelt nicht und vermittelt keine Behandlungen. Die Texte beschreiben Leistungen allgemein und versprechen keinen
+                Behandlungserfolg.
+              </p>
             </div>
-          )}
-          {verwandt.length > 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <p className="text-sm font-medium text-slate-700">Ebenfalls unter „{l.kategorie}“</p>
-              <ul className="mt-2 space-y-1 text-sm">
+          </div>
+        </section>
+      </article>
+
+      {/* Selbst nachrechnen: nur Links zu den Rechnern und zum Ratgeber, keine Preisangaben auf dieser Seite. */}
+      <section className="d-teil" aria-labelledby="nachrechnen" data-testid="selbst-nachrechnen">
+        <div className="d-satz">
+          <div className="d-text">
+            <h2 id="nachrechnen" className="d-t2 mb-4">Selbst nachrechnen</h2>
+            <p className="d-g">Die Rechner arbeiten mit Ihren eigenen Zahlen im Browser. Was eine Behandlung bei Ihnen kostet, sagt Ihnen Ihre Praxis.</p>
+            <ul className="mt-6 border-t border-tinte">
+              {[...rechnerFuer(l), RATGEBER_LINK].map((r) => (
+                <li key={r.href} className="border-b border-linie">
+                  <Link href={r.href} className="group block py-4" data-testid={`nachrechnen-${r.href.split("/").pop()}`}>
+                    <span className="d-g block font-semibold text-tinte group-hover:text-brand-700">{r.titel}</span>
+                    <span className="d-f block">{r.text}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {verwandt.length > 0 && (
+        <section className="d-teil" aria-labelledby="verwandt">
+          <div className="d-satz">
+            <div className="d-text">
+              <h2 id="verwandt" className="d-t2 mb-4">Ebenfalls unter „{l.kategorie}“</h2>
+              <ul className="d-k border-t border-linie">
                 {verwandt.map((v) => (
-                  <li key={v.id}>
-                    <Link href={`/leistungen/${v.id}`} className="text-brand-700 hover:underline">
+                  <li key={v.id} className="border-b border-linie">
+                    <Link href={`/leistungen/${v.id}`} className="j-link inline-flex min-h-[44px] items-center">
                       {v.name}
                     </Link>
                   </li>
                 ))}
               </ul>
+              <p className="d-k mt-6">
+                <Link href="/leistungen" className="j-link font-semibold text-brand-700">
+                  Alle Leistungen von A bis Z
+                </Link>
+              </p>
             </div>
-          )}
-        </aside>
-      </article>
-      {/* Selbst nachrechnen: nur Links zu den Rechnern und zum Ratgeber, keine Preisangaben auf dieser Seite. */}
-      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="nachrechnen" data-testid="selbst-nachrechnen">
-        <h2 id="nachrechnen" className="font-semibold text-slate-900">Selbst nachrechnen</h2>
-        <p className="mt-1 text-sm text-slate-500">Die Rechner arbeiten mit Ihren eigenen Zahlen im Browser. Was eine Behandlung bei Ihnen kostet, sagt Ihnen Ihre Praxis.</p>
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {[...rechnerFuer(l), RATGEBER_LINK].map((r) => (
-            <li key={r.href}>
-              <Link href={r.href} className="block rounded-xl border border-slate-200 p-3 hover:bg-slate-50" data-testid={`nachrechnen-${r.href.split("/").pop()}`}>
-                <span className="block font-medium text-brand-700">{r.titel}</span>
-                <span className="text-sm text-slate-500">{r.text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+          </div>
+        </section>
+      )}
     </PublicShell>
   );
 }

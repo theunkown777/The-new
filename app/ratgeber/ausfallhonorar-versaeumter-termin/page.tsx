@@ -61,7 +61,7 @@ export default function Page() {
       </ol>
 
       <h2>In zwei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Wir halten diesen Termin nur für Sie frei. Wenn Sie nicht kommen können, sagen Sie bitte bis [Frist] ab, sonst müssen wir
         Ihnen die ausgefallene Zeit mit [Betrag] berechnen, weil Ihre Kasse das nicht übernimmt.“
       </blockquote>

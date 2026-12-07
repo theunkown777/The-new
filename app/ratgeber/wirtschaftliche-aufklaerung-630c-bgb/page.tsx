@@ -75,7 +75,7 @@ export default function Page() {
       </ul>
 
       <h2>In zwei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Diese Leistung übernimmt Ihre Kasse nicht, sie kostet voraussichtlich [Betrag]. Ich gebe Ihnen das schriftlich mit, dann
         können Sie in Ruhe entscheiden, und die Kassenleistung bekommen Sie in jedem Fall.“
       </blockquote>

@@ -77,7 +77,7 @@ export default function Page() {
       </ol>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Niemand muss im Jahr mehr als 2 Prozent seines Einkommens an Zuzahlungen leisten, mit einer schweren chronischen Erkrankung
         1 Prozent. Heben Sie alle Quittungen auf und reichen Sie sie bei Ihrer Kasse ein, sobald Sie die Grenze erreichen. Dann
         bekommen Sie eine Befreiung für den Rest des Jahres, die Sie uns bitte zeigen.“

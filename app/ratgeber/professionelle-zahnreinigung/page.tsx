@@ -37,7 +37,7 @@ export default function Page() {
       </p>
 
       <h2>In zwei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ihre Kasse übernimmt einmal im Jahr die Zahnsteinentfernung. Die professionelle Reinigung entfernt zusätzlich die weichen
         Beläge zwischen den Zähnen und kostet bei uns etwa [Betrag]. Ob Ihre Kasse oder Zusatzversicherung etwas dazu zahlt, erfahren Sie dort.“
       </blockquote>

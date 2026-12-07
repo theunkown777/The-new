@@ -31,7 +31,7 @@ export default function DatenschutzPage() {
   const fehlerTage = zugesagteTage("fehlerlog");
   return (
     <LegalPage title="Datenschutzerklärung">
-      <p className="text-sm text-slate-500" data-testid="datenschutz-stand">
+      <p className="d-f" data-testid="datenschutz-stand">
         Stand: {STAND}
       </p>
 
@@ -289,7 +289,7 @@ export default function DatenschutzPage() {
         <p>
           Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit (Art. 15–20 DSGVO).
         </p>
-        <p className="rounded-lg border border-linie-stark px-4 py-3" data-testid="widerspruchsrecht">
+        <p className="border-l-2 border-brand-700 pl-4" data-testid="widerspruchsrecht">
           <b>Widerspruch:</b> Soweit wir Daten auf Grundlage berechtigter Interessen verarbeiten (Abschnitte 2 und 4), können Sie aus Gründen,
           die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO). Eine Nachricht an die oben genannte
           Adresse genügt.

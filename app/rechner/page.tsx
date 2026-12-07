@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JournalRahmen } from "@/components/start/JournalKopf";
+import { PublicShell } from "@/components/PublicShell";
 import { RECHNER } from "@/components/rechner/RechnerSeite";
 import { ZeitRechner } from "@/components/ZeitRechner";
+import { Seitenkopf } from "@/components/website/Seitenkopf";
+import { Teil } from "@/components/website/Teil";
 
 export const metadata: Metadata = {
   title: "Rechner: Zuzahlung, Zahnersatz, GOÄ – Sorrida",
@@ -10,33 +12,42 @@ export const metadata: Metadata = {
   alternates: { canonical: "/rechner" },
 };
 
+// Liste der Rechner (Spezifikation 7.3): Zeilen mit Haarlinie, Titel, darunter für wen und worum es geht.
+// Darunter der Zeitrechner für Praxen (stand bis zum Umbau „Das Blatt“ auf der Startseite).
 export default function RechnerUebersicht() {
   return (
-    <JournalRahmen>
-      <main className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-        <p className="j-marke">Rechner · ohne Anmeldung · nichts wird gespeichert</p>
-        <h1 className="j-schau mb-6 mt-4 text-[clamp(2.4rem,6vw,3.8rem)]">Was kostet mich das <em>selbst</em>?</h1>
-        <p className="j-text mb-10 text-lg">Drei Rechner nach den gesetzlichen Regeln. Sie zeigen, wie ein Betrag entsteht, und ersetzen nicht den Kostenplan Ihrer Praxis.</p>
-        <ul data-testid="rechner-liste">
-          {RECHNER.map((r) => (
-            <li key={r.slug} className="border-t border-linie last:border-b">
-              <Link prefetch={false} href={`/rechner/${r.slug}`} className="group block py-6">
-                <span className="j-marke">für {r.fuer}</span>
-                <span className="mt-1 block font-display text-[1.9rem] text-tinte group-hover:text-brand-700">{r.titel}</span>
-                <span className="j-text mt-1 block">{r.kurz}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+    <PublicShell>
+      <Seitenkopf
+        titel="Rechner"
+        vorspann="Drei Rechner nach den gesetzlichen Regeln. Sie zeigen, wie ein Betrag entsteht, und ersetzen nicht den Kostenplan Ihrer Praxis."
+        satz="Ohne Anmeldung. Ihre Eingaben bleiben in Ihrem Browser."
+      />
+      <section className="pb-16" aria-label="Alle Rechner">
+        <div className="d-satz">
+          <ul className="d-text border-t border-tinte" data-testid="rechner-liste">
+            {RECHNER.map((r) => (
+              <li key={r.slug} className="border-b border-linie">
+                <Link prefetch={false} href={`/rechner/${r.slug}`} className="group block py-6">
+                  <span className="d-g block font-semibold text-tinte group-hover:text-brand-700">{r.titel}</span>
+                  <span className="d-f block">für {r.fuer}</span>
+                  <span className="d-k mt-2 block text-tinte-2">{r.kurz}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-        {/* Zeitrechner für Praxen: stand bis zum Umbau „Das Blatt“ auf der Startseite (Spezifikation 7.3). */}
-        <section id="zeit" className="d-teil mt-16 scroll-mt-6 !pb-0" aria-labelledby="zeit-titel">
-          <h2 id="zeit-titel" className="d-t2 mb-4">
-            Für Praxen: Zeit für Rückfragen schätzen
-          </h2>
-          <ZeitRechner />
-        </section>
-      </main>
-    </JournalRahmen>
+      {/* Zeitrechner für Praxen: stand bis zum Umbau „Das Blatt“ auf der Startseite (Spezifikation 7.3). */}
+      <Teil id="zeit" titel="Für Praxen: Zeit für Rückfragen schätzen">
+        <ZeitRechner />
+        <p className="d-k d-text mt-12">
+          Wie Sorrida die Beträge für jeden Patienten zusammenstellt, zeigt die{" "}
+          <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
+            Vorschau →
+          </Link>
+        </p>
+      </Teil>
+    </PublicShell>
   );
 }

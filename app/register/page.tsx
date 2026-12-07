@@ -19,7 +19,12 @@ export const dynamic = "force-dynamic";
 // der Knopf zur Pilot-Anfrage (der eine Ort: /hilfe?anliegen=pilot) und ein Link zum Ansehen. Nur mit REGISTRIERUNG_OFFEN=1
 // erscheint das Formular mit den Pflicht-Bestätigungen.
 export default async function RegisterPage(props: { searchParams: Promise<{ fach?: string }> }) {
-  if (registrierungOffen()) return <RegisterForm />;
+  if (registrierungOffen())
+    return (
+      <PublicShell>
+        <RegisterForm />
+      </PublicShell>
+    );
 
   const { fach } = await props.searchParams;
   const s = SPECIALTIES.find((x) => x.id === fach);
@@ -30,7 +35,7 @@ export default async function RegisterPage(props: { searchParams: Promise<{ fach
   const gast = gastzugangOffen();
   const ansehen = f ? `?fach=${f}` : "";
   return (
-    <PublicShell blatt>
+    <PublicShell>
       <div data-testid="register-geschlossen">
         <Seitenkopf
           titel="Sorrida startet mit Pilotpraxen"

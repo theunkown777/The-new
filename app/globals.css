@@ -464,6 +464,26 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .d-notiz b { color: #5A1D1D; font-weight: 600; }
   .d-notiz-nr { color: #5A1D1D; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; margin-right: 0.5rem; }
 
+  /* Lesetext für Ratgeber und Rechtliches: Grundschrift, Titel T2 mit Haarlinie, Tabellen und Listen wie im Blatt */
+  .d-lesen { font-size: 1.0625rem; line-height: 1.6; color: #24201F; }
+  .d-lesen * + :where(p, ul, ol, dl, table, blockquote, section, div) { margin-top: 1rem; }
+  .d-lesen h2 {
+    font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+    font-weight: 500; font-size: clamp(1.6875rem, 1.5rem + 0.6vw, 2rem); line-height: 1.15; font-variant-numeric: lining-nums;
+    margin-top: 3rem; margin-bottom: 1rem; padding-top: 1.5rem; border-top: 1px solid #DCD2C6; text-wrap: balance;
+  }
+  .d-lesen > :first-child > h2:first-child, .d-lesen > h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .d-lesen h3 { font-weight: 600; margin-top: 2rem; }
+  .d-lesen a { color: #5A1D1D; text-decoration-line: underline; text-decoration-color: #C4B6A6; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .d-lesen a:hover { text-decoration-color: currentColor; }
+  .d-lesen ul { list-style: disc; padding-left: 1.25rem; }
+  .d-lesen ol { list-style: decimal; padding-left: 1.25rem; }
+  .d-lesen li + li { margin-top: 0.25rem; }
+  .d-lesen table { width: 100%; border-collapse: collapse; border-top: 1px solid #24201F; font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
+  .d-lesen th { text-align: left; font-weight: 600; font-size: 0.8125rem; color: #5E5650; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: bottom; }
+  .d-lesen td { padding: 0.625rem 0.75rem 0.625rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: top; }
+  .d-lesen :is(th, td):last-child { padding-right: 0; }
+
   /* Auftakt der Startseite: einmal einblenden, nur Deckkraft */
   .d-auftakt { animation: j-blende 300ms var(--ease-out) both; }
 

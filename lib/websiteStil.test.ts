@@ -26,9 +26,44 @@ const GEPRUEFT = [
   "components/SupportForm.tsx",
   "components/PraxisFaq.tsx",
   "components/Entlastung.tsx",
+  // Paket 4: übrige öffentliche Seiten, Demo, Anmeldung, Registrierung (offen)
+  "components/PublicShell.tsx",
+  "app/vorschau/page.tsx",
+  "components/VorschauDemo.tsx",
+  "app/leistungen/page.tsx",
+  "app/leistungen/[id]/page.tsx",
+  "app/rechner/page.tsx",
+  "components/rechner/RechnerSeite.tsx",
+  "components/rechner/Rechner.tsx",
+  "app/ratgeber/page.tsx",
+  "components/ArticlePage.tsx",
+  "app/neu/page.tsx",
+  "app/status/page.tsx",
+  "app/vertrauen/page.tsx",
+  "components/LegalPage.tsx",
+  "app/demo/page.tsx",
+  "app/login/page.tsx",
+  "components/RegisterForm.tsx",
   ...readdirSync("components/website")
     .filter((d) => d.endsWith(".tsx"))
     .map((d) => join("components", "website", d)),
+];
+
+/**
+ * Seiten mit Inhalt, der unverändert bleibt (Rechtliches, Ratgeber-Artikel, Rechner): Für sie gelten die Regeln zu Klassen,
+ * nicht die zum Wortlaut (dort steht z. B. „bis zu“ im Gesetzestext).
+ */
+const INHALT = [
+  "app/impressum/page.tsx",
+  "app/datenschutz/page.tsx",
+  "app/avv/page.tsx",
+  "app/lizenzen/page.tsx",
+  ...readdirSync("app/ratgeber", { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => join("app", "ratgeber", e.name, "page.tsx")),
+  ...readdirSync("app/rechner", { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => join("app", "rechner", e.name, "page.tsx")),
 ];
 
 /** Klassen und Muster, die auf der Website nicht mehr vorkommen. */
@@ -53,11 +88,21 @@ describe("Website „Das Blatt“: umgebaute Dateien", () => {
     expect(GEPRUEFT).toContain("components/start/JournalKopf.tsx");
     for (const d of ["app/page.tsx", "components/FachWahl.tsx", "components/PricingPlans.tsx", "components/start/Rundgang.tsx", "components/Grundsaetze.tsx", "components/ZeitRechner.tsx"]) expect(GEPRUEFT).toContain(d);
     for (const b of ["Teil", "Seitenkopf", "Randnotiz", "Beispielblatt", "SoBeginnenSie", "OffeneFragen"]) expect(GEPRUEFT).toContain(join("components", "website", `${b}.tsx`));
+    // Paket 4; /anatomie und components/modelle bleiben bewusst draußen (nicht angefasst).
+    for (const d of ["components/PublicShell.tsx", "components/VorschauDemo.tsx", "app/leistungen/page.tsx", "components/ArticlePage.tsx", "components/LegalPage.tsx", "app/demo/page.tsx", "app/login/page.tsx", "components/RegisterForm.tsx"]) expect(GEPRUEFT).toContain(d);
+    expect(GEPRUEFT.filter((d) => /anatomie|modelle/.test(d))).toEqual([]);
   });
 
   it.each(GEPRUEFT)("%s: keine verbotenen Muster", (d) => {
     const text = lies(d);
     for (const [name, re] of VERBOTEN) expect(text, `${d}: ${name}`).not.toMatch(re);
+  });
+
+  it.each(INHALT)("%s: keine verbotenen Klassen", (d) => {
+    const text = lies(d);
+    for (const [name, re] of VERBOTEN.filter(([n]) => n !== "Nelly-Wortlaut")) expect(text, `${d}: ${name}`).not.toMatch(re);
+    expect(anzahl(text, /j-knopf-voll/), d).toBe(0);
+    expect(anzahl(text, /<em\b/), d).toBe(0);
   });
 
   it.each(GEPRUEFT)("%s: höchstens zwei Hauptknöpfe", (d) => {

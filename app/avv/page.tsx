@@ -17,12 +17,12 @@ export default function AvvPage() {
   const b = BETREIBER;
   return (
     <LegalPage title="Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO (Muster)">
-      <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900" data-testid="avv-muster">
+      <p className="border-l-2 border-amber-700 pl-4 text-amber-800" data-testid="avv-muster">
         <b>Muster. Der Vertrag kommt erst mit der Unterschrift beider Seiten zustande.</b> Echte Patientendaten erst ab dem Tag, den
         Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten. Die Angaben zur Praxis und die im Text genannten Einzelheiten je Dienstleister werden bei
         Vertragsschluss eingetragen.
       </p>
-      <p className="text-sm text-slate-500">Stand: {STAND}</p>
+      <p className="d-f">Stand: {STAND}</p>
 
       <section>
         <h2>Vertragsparteien</h2>

@@ -79,7 +79,7 @@ export default function Page() {
       </p>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ihre Verordnung deckt sechs Behandlungen ab, dafür zahlen Sie nur die gesetzliche Zuzahlung. Wenn Sie danach weitermachen
         möchten, geht das mit einer neuen Verordnung Ihrer Ärztin wieder über die Kasse oder als Selbstzahler für [Betrag] je Termin.
         Ich gebe Ihnen beides schriftlich mit, entscheiden Sie in Ruhe.“

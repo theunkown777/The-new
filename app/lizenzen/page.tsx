@@ -154,7 +154,7 @@ export default function LizenzenPage() {
         <p>Diese Pakete bringen weitere Pakete mit. Eine vollständige Liste aller mitgelieferten Pakete liegt noch nicht vor.</p>
       </section>
 
-      <p className="text-sm text-slate-500">Stand: 15.11.2026</p>
+      <p className="d-f">Stand: 15.11.2026</p>
     </LegalPage>
   );
 }

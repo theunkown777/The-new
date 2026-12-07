@@ -102,7 +102,7 @@ export default function Page() {
       </ol>
 
       <h2>So erklären Sie es Patienten</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ab Januar zahlt Ihre Krankenkasse für Zahnersatz weniger dazu. Wenn wir den Plan noch in diesem Jahr einreichen und die Kasse
         ihn bewilligt, sparen Sie bei dieser Brücke etwa 175 Euro. Behandeln können wir trotzdem in Ruhe im neuen Jahr.“
       </blockquote>

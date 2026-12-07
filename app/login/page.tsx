@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { safeCallbackPath } from "@/lib/safeRedirect";
 import { AUTH_UNAVAILABLE_MESSAGE, authServiceAvailable } from "@/lib/authAvailable";
+import { fehlerMelden } from "@/components/fehlerMelden";
+import { Begriffnotiz } from "@/components/website/Randnotiz";
+
+/** Was Besucher sehen, wenn die Anmeldung technisch nicht geht. Die Ursache steht im Fehlerprotokoll. */
+const GESTOERT = "Die Anmeldung ist gerade gestört. Bitte versuchen Sie es später noch einmal.";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,8 +46,10 @@ export default function LoginPage() {
 
     setLoading(false);
 
+    // Technik nur ins Fehlerprotokoll (components/fehlerMelden.ts), der Besucher bekommt einen einfachen Satz.
     if (!result) {
-      setError("Der Anmeldedienst antwortet nicht. Meist fehlt NEXTAUTH_SECRET in den Einstellungen. Details unter /api/status.");
+      fehlerMelden(new Error("Anmeldung: Der Anmeldedienst antwortet nicht. Einstellungen der Anmeldung prüfen (/api/status)."));
+      setError(GESTOERT);
       return;
     }
 
@@ -53,18 +60,19 @@ export default function LoginPage() {
         return;
       }
       if (result.error === "2FA_INVALID") {
-        setError("Der 2FA-Code ist ungültig oder abgelaufen.");
+        setError("Der Code ist ungültig oder abgelaufen.");
         return;
       }
       if (result.error.startsWith("Zu viele")) {
         setError(result.error);
         return;
       }
-      setError(
-        result.error === "CredentialsSignin"
-          ? "E-Mail oder Passwort ist falsch."
-          : `Anmeldung nicht möglich (${result.error}). Bitte die Einstellungen unter /api/status prüfen.`
-      );
+      if (result.error === "CredentialsSignin") {
+        setError("E-Mail oder Passwort ist falsch.");
+        return;
+      }
+      fehlerMelden(new Error(`Anmeldung nicht möglich: ${result.error}`));
+      setError(GESTOERT);
       return;
     }
 
@@ -80,86 +88,104 @@ export default function LoginPage() {
     router.refresh();
   }
 
+  // Satz „Das Blatt“ (Spezifikation 8.6): Papier, kleine Wortmarke, linksbündig, keine Karte.
   return (
-    <main className="website flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sorrida-mark.webp" alt="" className="mx-auto mb-3 h-24 w-auto" />
-          <p className="font-brand text-3xl text-brand-700">SORRIDA</p>
-          <h1 className="mt-1 text-sm font-normal text-slate-500">Anmeldung für Ihre Praxis</h1>
-        </div>
-        <form onSubmit={handleSubmit} className="card space-y-4">
-          {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-          )}
-          <div>
-            <label className="label" htmlFor="email">E-Mail</label>
-            <input
-              id="email"
-              type="email"
-              required
-              disabled={needsTotp}
-              className="input disabled:opacity-60"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <div className="flex items-baseline justify-between">
-              <label className="label" htmlFor="password">Passwort</label>
-              {!needsTotp && (
-                <Link href="/forgot-password" className="text-xs text-brand-600 hover:underline">
-                  Passwort vergessen?
-                </Link>
-              )}
-            </div>
-            <input
-              id="password"
-              type="password"
-              required
-              disabled={needsTotp}
-              className="input disabled:opacity-60"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          {needsTotp && (
-            <div>
-              <label className="label" htmlFor="token">2FA-Code</label>
-              <input
-                id="token"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                required
-                placeholder="6-stelliger Code oder Backup-Code (XXXX-XXXX)"
-                className="input"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
-              />
-            </div>
-          )}
-          <button type="submit" disabled={loading} className="btn-primary w-full">
-            {loading ? "Anmelden…" : needsTotp ? "Code bestätigen" : "Anmelden"}
-          </button>
-        </form>
-        <p className="mt-4 text-center text-sm text-slate-500">
-          Noch kein Konto?{" "}
-          <Link href="/register" className="font-medium text-brand-600 hover:underline">
-            Zugang für Ihre Praxis
+    <main className="journal website min-h-screen">
+      <header className="border-b border-linie">
+        <div className="d-rahmen py-3">
+          <Link href="/" className="j-link inline-flex items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+            <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
           </Link>
-        </p>
-        <p className="mt-4 rounded-xl bg-[#F5F2EE] px-4 py-3 text-center text-sm text-slate-600">
-          Sie sind Patient? Hier ist keine Anmeldung nötig. Ihre Praxis schickt Ihnen einen persönlichen Link zu Ihrem Behandlungsweg.
-        </p>
-        <p className="mt-6 text-center text-xs text-slate-500">
-          <Link href="/demo" className="hover:underline">Als Gast ansehen</Link> ·{" "}
-          <Link href="/" className="hover:underline">Website</Link> ·{" "}
-          <Link href="/impressum" className="hover:underline">Impressum</Link> ·{" "}
-          <Link href="/datenschutz" className="hover:underline">Datenschutz</Link>
-        </p>
+        </div>
+      </header>
+
+      <div className="d-rahmen pb-24 pt-12 lg:pt-16">
+        <div className="d-satz">
+          <div className="d-text">
+            <h1 className="d-t1">Anmelden</h1>
+            <p className="d-t3 mt-6">Anmeldung für Ihre Praxis.</p>
+            <form onSubmit={handleSubmit} className="mt-12 max-w-[28rem] space-y-6">
+              {error && (
+                <p role="alert" className="d-k border-l-2 border-red-700 pl-4 text-red-700">
+                  {error}
+                </p>
+              )}
+              <div>
+                <label className="label" htmlFor="email">E-Mail</label>
+                <input
+                  id="email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  disabled={needsTotp}
+                  className="input disabled:opacity-60"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <label className="label" htmlFor="password">Passwort</label>
+                  {!needsTotp && (
+                    <Link href="/forgot-password" className="j-link d-f">
+                      Passwort vergessen?
+                    </Link>
+                  )}
+                </div>
+                <input
+                  id="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  disabled={needsTotp}
+                  className="input disabled:opacity-60"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+              {needsTotp && (
+                <div>
+                  <label className="label" htmlFor="token">Code aus der App auf Ihrem Handy</label>
+                  <input
+                    id="token"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    autoFocus
+                    required
+                    placeholder="6-stelliger Code oder Backup-Code (XXXX-XXXX)"
+                    className="input"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                  />
+                </div>
+              )}
+              <button type="submit" disabled={loading} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">
+                {loading ? "Anmelden…" : needsTotp ? "Code bestätigen" : "Anmelden"}
+              </button>
+            </form>
+            <p className="d-k mt-12">
+              Noch kein Konto?{" "}
+              <Link href="/register" className="j-link font-semibold text-brand-700">
+                Zugang für Ihre Praxis
+              </Link>
+            </p>
+            <p className="d-f mt-4">
+              <Link href="/vorschau" className="j-link">Vorschau ansehen</Link> ·{" "}
+              <Link href="/" className="j-link">Website</Link> ·{" "}
+              <Link href="/impressum" className="j-link">Impressum</Link> ·{" "}
+              <Link href="/datenschutz" className="j-link">Datenschutz</Link>
+            </p>
+          </div>
+          <aside className="d-rand space-y-4 lg:pt-2">
+            <p className="d-notiz">
+              <b>Sie sind Patient?</b> Hier ist keine Anmeldung nötig. Ihre Praxis schickt Ihnen einen persönlichen Link zu Ihrem Behandlungsweg.
+            </p>
+            <Begriffnotiz wort="zwei-faktor" />
+          </aside>
+        </div>
       </div>
     </main>
   );

@@ -91,7 +91,7 @@ export default function Page() {
       </p>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Ihre Kasse übernimmt die Behandlung. Sie selbst zahlen gesetzlich 10 Prozent der Kosten und einen festen Betrag für das Rezept,
         bei Ihrer Verordnung sind das zusammen [Betrag]. Wenn Sie eine Befreiung Ihrer Kasse haben, bringen Sie sie bitte mit.“
       </blockquote>

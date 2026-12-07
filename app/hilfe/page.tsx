@@ -60,7 +60,7 @@ export default async function HilfePage(props: { searchParams: Promise<Suche> })
 
 function HilfeAnsicht({ fach, roh }: { fach: ReturnType<typeof fachAus>; roh?: string }) {
   return (
-    <PublicShell blatt zweck={false}>
+    <PublicShell zweck={false}>
       <Seitenkopf
         titel="Hilfe und Kontakt"
         vorspann="Sie haben eine Frage zu Sorrida oder finden Ihr Fach nicht? Schreiben Sie uns. Wir antworten in der Regel innerhalb von zwei Werktagen."
@@ -136,7 +136,7 @@ function HilfeAnsicht({ fach, roh }: { fach: ReturnType<typeof fachAus>; roh?: s
 
 function PilotAnsicht({ fach }: { fach: ReturnType<typeof fachAus> }) {
   return (
-    <PublicShell blatt>
+    <PublicShell>
       <Seitenkopf
         titel="Pilotplatz anfragen"
         vorspann="Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach."

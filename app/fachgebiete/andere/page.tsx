@@ -25,7 +25,7 @@ export default function AnderesFach() {
   // Demo-Praxis nur, solange der Gastzugang offen ist; sonst die Vorschau mit demselben Beispiel (Spezifikation 8.1).
   const gast = gastzugangOffen();
   return (
-    <PublicShell blatt>
+    <PublicShell>
       <Seitenkopf
         titel="Ihr Fach ist nicht dabei? Dann legen Sie Ihre Leistungen selbst an."
         vorspann={`Für ${FACH_ZAHL} Fachrichtungen bringt Sorrida fertige Anlässe mit. Für alle anderen tragen Sie ein, was Sie anbieten.`}

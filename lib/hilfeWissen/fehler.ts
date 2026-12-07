@@ -143,7 +143,7 @@ export const FEHLER: HilfeEintrag[] = [
     href: "/settings/security",
     stichwoerter: ["Code ungültig", "nicht angenommen", "falscher Code", "Authenticator", "Uhrzeit", "sechsstellig"],
     art: F,
-    meldungen: ["Der Code ist ungültig oder abgelaufen.", "Der 2FA-Code ist ungültig oder abgelaufen.", "Bitte einen 6-stelligen Code eingeben."],
+    meldungen: ["Der Code ist ungültig oder abgelaufen.", "Bitte einen 6-stelligen Code eingeben."],
   },
   {
     id: "meldung-passwort-falsch",

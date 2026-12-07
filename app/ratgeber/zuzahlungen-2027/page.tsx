@@ -105,7 +105,7 @@ export default function Page() {
       </ol>
 
       <h2>In zwei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Der Gesetzgeber hat die Zuzahlungen zum 1. Januar 2027 angehoben, bei einer Verordnung für Krankengymnastik sind das zum Beispiel 5 Euro mehr als bisher. Wenn
         Sie im Jahr über 2 Prozent Ihres Einkommens an Zuzahlungen kommen, befreit Ihre Kasse Sie für den Rest des Jahres, heben Sie
         deshalb die Quittungen auf.“

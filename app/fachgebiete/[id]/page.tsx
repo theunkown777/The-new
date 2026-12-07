@@ -98,7 +98,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
   ].slice(0, 5);
 
   return (
-    <PublicShell blatt>
+    <PublicShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Seitenkopf
         titel={s.name}

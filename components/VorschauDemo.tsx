@@ -4,17 +4,22 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/proposals";
 import { buildNextSteps } from "@/lib/nextSteps";
+import { pilotZiel } from "@/lib/pricing";
 import { DENTAL_ID, specialty } from "@/lib/specialties";
-import { SpecialtyIcon } from "@/components/SpecialtyIcon";
-import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
+import { Begriffnotiz } from "@/components/website/Randnotiz";
+import { Teil } from "@/components/website/Teil";
+import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, VORSCHAU_PATIENTIN, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
 
 // Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk, speichert nichts (auch nicht im Browser).
 // Fach umschalten, Option antippen, Ergebnis sehen. Am Ende stehen Kosteninformation und Vereinbarung als
 // Muster-Blätter in HTML (lib/vorschauDemo.ts). Alle Namen und Daten sind erfunden.
+// Satz „Das Blatt“ (Spezifikation 7.1): Fachwahl als Textlinks, die vier Bereiche als Teile mit Haarlinie, kein Gerät:
+// Die Ansicht des Patienten ist eine schmale Spalte auf Papier, am PC neben der Praxis.
 
 const PATIENT = VORSCHAU_PATIENT;
+const istKasse = (type: string) => type === "kasse" || type === "regel";
 
-export function VorschauDemo({ startFach }: { startFach?: string | null }) {
+export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: string | null; gastzugang?: boolean }) {
   const auswahl = useMemo(() => vorschauAuswahl(startFach ?? null), [startFach]);
   const [fach, setFach] = useState(startFach ?? "hausarzt");
   const [patientFragt, setPatientFragt] = useState(false);
@@ -27,6 +32,7 @@ export function VorschauDemo({ startFach }: { startFach?: string | null }) {
   const steps = buildNextSteps({ items, choices, patient: PATIENT, reportFinal: true, hasProposal: true, today: VORSCHAU_HEUTE, fach: fach === DENTAL_ID ? undefined : fach });
   const name = vorschauPraxis(fach);
   const blaetter = vorschauBlaetter({ fach, items, choices, gesendet: sent, patientFragt });
+  const vorname = VORSCHAU_PATIENTIN.split(" ")[0];
 
   const switchFach = (f: string) => {
     setFach(f);
@@ -40,114 +46,122 @@ export function VorschauDemo({ startFach }: { startFach?: string | null }) {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Beispiel-Fach">
-        {auswahl.map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={fach === f}
-            onClick={() => switchFach(f)}
-            className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${fach === f ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700 hover:border-brand-600"}`}
-          >
-            <SpecialtyIcon id={f} className="h-4 w-4" />
-            {f === DENTAL_ID ? "Zahnmedizin" : specialty(f)?.kurz}
-          </button>
-        ))}
-      </div>
-
-      {/* Ablauf „Patient fragt danach“: Die Patientin fragt selbst nach einer Leistung, die Praxis vermerkt das. */}
-      <div className="flex flex-wrap items-start gap-3">
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-tinte">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={patientFragt}
-            aria-checked={patientFragt}
-            aria-describedby="vorschau-patient-fragt-hilfe"
-            onChange={(e) => umschalten(e.target.checked)}
-            className="h-4 w-4 accent-brand-700"
-            data-testid="vorschau-patient-fragt"
-          />
-          Patient fragt danach
-        </label>
-        <p id="vorschau-patient-fragt-hilfe" className="text-sm text-slate-600">
-          Aus: Die Praxis wählt den Anlass. An: Die Patientin fragt selbst nach einer Leistung.
-        </p>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* 1. Praxis */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="v1">
-          {patientFragt ? (
-            <>
-              <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Patientin fragt danach</p>
-              <h2 id="v1" className="mt-1 font-semibold text-slate-900">Die Praxis wählt die gefragte Leistung</h2>
-              <p className="mt-1 text-sm text-slate-500">Die Praxis vermerkt ‚Patient fragt danach‘. Die Kassenleistung steht trotzdem zuerst.</p>
-            </>
-          ) : (
-            <>
-              <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Praxis wählt</p>
-              <h2 id="v1" className="mt-1 font-semibold text-slate-900">Nach dem Gespräch: Befund oder Anlass wählen</h2>
-              <p className="mt-1 text-sm text-slate-500">Sorrida zeigt die Kassenleistung zuerst und die weiteren Möglichkeiten mit Eigenanteil.</p>
-            </>
-          )}
-          <ul className="mt-4 space-y-3 text-sm">
-            {items.map((it) => (
-              <li key={it.key} className="rounded-xl bg-slate-50 p-3">
-                <p className="text-xs text-slate-500">{it.where}</p>
-                <p className="font-medium text-slate-900">{it.title}</p>
-                <p className="mt-1 text-xs text-slate-600">
-                  {it.options.map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`).join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 2. Patient */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="v2">
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-700">2 · Patient, zu Hause</p>
-          <h2 id="v2" className="mt-1 font-semibold text-slate-900">Optionen auf dem Handy vergleichen</h2>
-          <div className="mx-auto mt-4 max-w-[300px] overflow-hidden rounded-[2rem] border-[8px] border-slate-800 bg-white">
-            <div className="max-h-[420px] space-y-3 overflow-y-auto p-3">
-              <p className="text-[11px] font-semibold text-brand-700">{name} am Markt</p>
-              <p className="text-sm font-semibold leading-tight text-slate-900">Hallo Martina, hier ist Ihr Vorschlag</p>
-              {items.map((it) => {
-                const cur = chosenOption(it, choices);
-                return (
-                  <div key={it.key} className="rounded-xl border border-slate-200 p-2">
-                    <p className="text-xs font-semibold text-slate-800">{it.title}</p>
-                    <div className="mt-1 space-y-1">
-                      {it.options.map((o) => (
-                        <button
-                          key={o.id}
-                          type="button"
-                          onClick={() => setChoices({ ...choices, [it.key]: o.id })}
-                          aria-pressed={cur?.id === o.id}
-                          className={`flex w-full items-start justify-between gap-2 rounded-lg border px-2 py-1.5 text-left text-[11px] ${cur?.id === o.id ? "border-brand-600 bg-brand-50" : "border-slate-200"}`}
-                        >
-                          <span>
-                            {o.name}
-                          </span>
-                          <b className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</b>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+    <>
+      {/* Fach und Ablauf wählen, darunter Praxis (1) und Patient (2) nebeneinander, am Handy untereinander. */}
+      <section id="vorschau-fach" className="scroll-mt-6 pb-16" aria-label="Beispiel einstellen">
+        <div className="max-w-[40rem]">
+          <p className="d-k font-semibold" id="vorschau-fach-titel">
+            Fach
+          </p>
+          <div className="mt-1 flex flex-wrap gap-x-6" role="tablist" aria-labelledby="vorschau-fach-titel">
+            {auswahl.map((f) => (
               <button
+                key={f}
                 type="button"
-                onClick={() => setRecOpen(!recOpen)}
-                aria-expanded={recOpen}
-                className="rounded-full border border-linie bg-papier-2 px-3 py-2 text-xs text-tinte"
+                role="tab"
+                aria-selected={fach === f}
+                onClick={() => switchFach(f)}
+                className={`j-link d-k inline-flex min-h-[44px] items-center ${fach === f ? "font-semibold text-brand-700 decoration-brand-700" : "text-tinte decoration-transparent"}`}
               >
+                {f === DENTAL_ID ? "Zahnmedizin" : specialty(f)?.kurz}
+              </button>
+            ))}
+          </div>
+
+          {/* Ablauf „Patient fragt danach“: Die Patientin fragt selbst nach einer Leistung, die Praxis vermerkt das. */}
+          <div className="mt-4 border-t border-linie pt-4">
+            <label className="d-k inline-flex min-h-[44px] cursor-pointer items-center gap-3 font-semibold text-tinte">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={patientFragt}
+                aria-checked={patientFragt}
+                aria-describedby="vorschau-patient-fragt-hilfe"
+                onChange={(e) => umschalten(e.target.checked)}
+                className="h-5 w-5 accent-brand-700"
+                data-testid="vorschau-patient-fragt"
+              />
+              Patient fragt danach
+            </label>
+            <p id="vorschau-patient-fragt-hilfe" className="d-f">
+              Aus: Die Praxis wählt den Anlass. An: Die Patientin fragt selbst nach einer Leistung.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="d-teil" aria-label="Praxis und Patient">
+        <div className="grid gap-16 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          {/* 1. Praxis */}
+          <section aria-labelledby="v1" className="min-w-0 max-w-[40rem]">
+            <h2 id="v1" className="d-t2">
+              <span className="d-nr">1</span>
+              {patientFragt ? "Die Praxis wählt die gefragte Leistung" : "Die Praxis wählt"}
+            </h2>
+            <p className="d-g mt-4">
+              {patientFragt
+                ? "Die Praxis vermerkt „Patient fragt danach“. Die Kassenleistung steht trotzdem zuerst."
+                : "Nach dem Gespräch wählt die Praxis Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und die weiteren Möglichkeiten mit Eigenanteil."}
+            </p>
+            <ul className="mt-6 border-t border-tinte">
+              {items.map((it) => (
+                <li key={it.key} className="border-b border-linie py-4">
+                  <p className="d-f">{it.where}</p>
+                  <p className="d-g font-semibold">{it.title}</p>
+                  <p className="d-k mt-1 text-tinte-2">{it.options.map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`).join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6">
+              <Begriffnotiz wort="selbstzahler" />
+            </div>
+          </section>
+
+          {/* 2. Patient: eine schmale Spalte auf Papier, kein Gerät */}
+          <section aria-labelledby="v2" className="min-w-0 border-t border-linie pt-16 lg:border-t-0 lg:pt-0">
+            <h2 id="v2" className="d-t2">
+              <span className="d-nr">2</span>
+              Was der Patient liest
+            </h2>
+            <p className="d-g mt-4">Ihr Patient liest zu Hause, über seinen Patienten-Link.</p>
+            <div className="mt-6 max-w-[22rem] border border-linie bg-papier p-4">
+              <p className="d-f">{name} am Markt</p>
+              <p className="d-g mt-1 font-semibold">Hallo {vorname}, hier ist Ihr Vorschlag</p>
+              <div className="mt-4 space-y-6">
+                {items.map((it) => {
+                  const cur = chosenOption(it, choices);
+                  return (
+                    <div key={it.key}>
+                      <p className="d-k font-semibold">{it.title}</p>
+                      <div className="mt-2 border-t border-linie">
+                        {it.options.map((o) => {
+                          const an = cur?.id === o.id;
+                          return (
+                            <button
+                              key={o.id}
+                              type="button"
+                              onClick={() => setChoices({ ...choices, [it.key]: o.id })}
+                              aria-pressed={an}
+                              className={`d-k flex min-h-[44px] w-full items-start justify-between gap-3 border-b py-2 text-left transition-colors ${an ? "border-brand-700 font-semibold text-brand-700" : "border-linie text-tinte hover:text-brand-700"}`}
+                            >
+                              <span className={istKasse(o.type) ? "d-kasse" : undefined}>
+                                {an && <span aria-hidden="true">✓ </span>}
+                                {o.name}
+                              </span>
+                              <span className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <button type="button" onClick={() => setRecOpen(!recOpen)} aria-expanded={recOpen} className="j-link d-k mt-4 inline-flex min-h-[44px] items-center text-tinte">
                 Was zahlt die Kasse ganz?
               </button>
               {recOpen && (
-                <div className="rounded-xl border border-linie bg-papier-2 p-2 text-[11px] text-tinte" data-testid="vorschau-empfehlung">
+                <div className="d-k space-y-1 border-l border-brand-700 pl-4" data-testid="vorschau-empfehlung">
                   {items.map((it) => {
                     // Vorauswahl ist immer die Kassen- bzw. Regelleistung.
                     const rec = it.options.find((o) => o.id === it.recommended);
@@ -161,30 +175,32 @@ export function VorschauDemo({ startFach }: { startFach?: string | null }) {
                   })}
                 </div>
               )}
-              <button
-                type="button"
-                onClick={() => setSent(true)}
-                className="w-full rounded-lg bg-brand-600 py-2 text-xs font-semibold text-white"
-              >
+              <button type="button" onClick={() => setSent(true)} className="j-knopf j-knopf-linie mt-4 w-full">
                 {sent ? "Gesendet ✓" : "Diese Auswahl besprechen"}
               </button>
+              <p className="d-k mt-4 flex items-baseline justify-between gap-3 border-t border-tinte pt-2">
+                Ihr Eigenanteil
+                <b className="tabular-nums" data-testid="vorschau-summe">
+                  {formatEuro(sum.netto)}
+                </b>
+              </p>
             </div>
-            <div className="flex items-baseline justify-between border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500">
-              Ihr Eigenanteil <b className="text-base tabular-nums text-slate-900" data-testid="vorschau-summe">{formatEuro(sum.netto)}</b>
+            <p className="d-f mt-2">Tippen Sie eine Option an. Was in der Praxis ankommt, steht in Teil 3.</p>
+            <div className="mt-6">
+              <Begriffnotiz wort="patienten-link" />
             </div>
-          </div>
-          <p className="mt-3 text-center text-xs text-slate-500">Tippen Sie eine Option an.</p>
-        </section>
+          </section>
+        </div>
+      </section>
 
-        {/* 3. Ergebnis */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5" aria-labelledby="v3">
-          <p className="font-mono text-xs uppercase tracking-wider text-brand-700">3 · Praxis</p>
-          <h2 id="v3" className="mt-1 font-semibold text-slate-900">Rückmeldung und To-dos</h2>
-          <div className={`mt-4 rounded-xl border p-3 text-sm ${sent ? "border-linie bg-papier-2 text-tinte" : "border-dashed border-slate-300 text-slate-500"}`} data-testid="vorschau-rueckmeldung">
+      {/* 3. Praxis: Rückmeldung und To-dos */}
+      <Teil nr={3} titel="Die Praxis sieht die Antwort">
+        <div className="d-text">
+          <div className={`d-k border-l pl-4 ${sent ? "border-brand-700 text-tinte" : "border-linie text-tinte-2"}`} data-testid="vorschau-rueckmeldung">
             {sent ? (
               <>
-                <b>Martina Weber möchte besprechen</b>
-                <ul className="mt-1 list-disc pl-5 text-xs">
+                <b>{VORSCHAU_PATIENTIN} möchte besprechen</b>
+                <ul className="mt-1 list-disc pl-5">
                   {items.map((it) => (
                     <li key={it.key}>
                       {it.title}: {chosenOption(it, choices)?.name}
@@ -193,96 +209,124 @@ export function VorschauDemo({ startFach }: { startFach?: string | null }) {
                 </ul>
               </>
             ) : (
-              "Hier erscheint die Rückmeldung, sobald die Patientin im Handy auf „besprechen“ tippt."
+              "Hier erscheint die Rückmeldung, sobald die Patientin auf „Diese Auswahl besprechen“ tippt."
             )}
           </div>
-          <ul className="mt-4 space-y-2 text-sm">
+          <h3 className="d-g mt-12 font-semibold">Was danach zu tun ist</h3>
+          <ul className="mt-2 border-t border-linie">
             {steps.map((st) => (
-              <li key={st.id} className={`rounded-lg px-3 py-2 ${st.urgent ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-700"}`}>
-                <span className="text-xs text-slate-500">{st.owner}</span>
-                <p className="leading-snug">{st.text}</p>
+              <li key={st.id} className="border-b border-linie py-4">
+                <p className={`d-f ${st.urgent ? "font-semibold text-amber-800" : ""}`}>
+                  {st.owner}
+                  {st.urgent ? " · mit Frist" : ""}
+                </p>
+                <p className="d-k">{st.text}</p>
               </li>
             ))}
           </ul>
-        </section>
-      </div>
+        </div>
+      </Teil>
 
       {/* 4. Auf Papier: Kosteninformation und Vereinbarung zum Unterschreiben als Muster-Blätter (A4), nur erfundene Daten. */}
-      <section className="rounded-2xl border border-linie bg-papier p-5" aria-labelledby="v4" data-testid="vorschau-papier">
-        <p className="font-mono text-xs uppercase tracking-wider text-brand-700">4 · Auf Papier</p>
-        <h2 id="v4" className="mt-1 font-semibold text-tinte">Kosteninformation und Vereinbarung zum Unterschreiben</h2>
-        <p className="mt-1 text-sm text-slate-600">So sehen die Blätter aus, die die Praxis druckt. Muster mit erfundenen Daten.</p>
-        <div className="mt-5 grid gap-6 rounded-xl bg-papier-2 p-4 sm:p-6 lg:grid-cols-2">
-          {/* Blatt A: Kosteninformation */}
-          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
-            <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.kosteninfo.praxis}</p>
-            <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.kosteninfo.titel}</h3>
-            <p className="mt-1 text-slate-600">{blaetter.kosteninfo.kopf}</p>
-            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
-              {blaetter.kosteninfo.befunde.map((b, n) => (
-                <div key={n}>
-                  <p className="font-semibold">
-                    {b.titel}
-                    {b.wo && b.wo !== b.titel ? <span className="font-normal text-slate-600"> · {b.wo}</span> : null}
+      <section className="d-teil scroll-mt-6" aria-labelledby="v4" data-testid="vorschau-papier">
+        <div className="d-satz">
+          <div className="d-text">
+            <h2 id="v4" className="d-t2">
+              <span className="d-nr">4</span>
+              Auf Papier
+            </h2>
+            <p className="d-g mt-4">So sehen die Kosteninformation und die Vereinbarung zum Unterschreiben aus, die die Praxis druckt. Muster mit erfundenen Daten.</p>
+          </div>
+          <div className="d-tisch d-breit mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Blatt A: Kosteninformation */}
+            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:aspect-[210/297] sm:p-8" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
+              <p className="d-k font-semibold text-brand-700">{blaetter.kosteninfo.praxis}</p>
+              <h3 className="d-t2 mt-2">{blaetter.kosteninfo.titel}</h3>
+              <p className="d-f mt-1">{blaetter.kosteninfo.kopf}</p>
+              <div className="d-k mt-4 flex-1 space-y-3 border-t border-tinte pt-4">
+                {blaetter.kosteninfo.befunde.map((b, n) => (
+                  <div key={n}>
+                    <p className="font-semibold">
+                      {b.titel}
+                      {b.wo && b.wo !== b.titel ? <span className="font-normal text-tinte-2"> · {b.wo}</span> : null}
+                    </p>
+                    <ul className="mt-1 space-y-1">
+                      {b.moeglichkeiten.map((m, k) => (
+                        <li key={k}>
+                          {m.text}
+                          {m.gewaehlt && <b className="text-brand-700"> · von der Patientin gewählt</b>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <p className="d-k mt-4 border-t border-linie pt-2 font-semibold">{blaetter.kosteninfo.summe}</p>
+              <p className="d-f mt-2">{blaetter.kosteninfo.fuss}</p>
+            </article>
+
+            {/* Blatt B: Vereinbarung zum Unterschreiben */}
+            <article className="flex min-w-0 flex-col border border-linie bg-papier p-6 text-tinte sm:aspect-[210/297] sm:p-8" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
+              <p className="d-k font-semibold text-brand-700">{blaetter.vereinbarung.praxis}</p>
+              <h3 className="d-t2 mt-2">{blaetter.vereinbarung.titel}</h3>
+              <p className="d-f mt-1">{blaetter.vereinbarung.kopf}</p>
+              <div className="d-k mt-4 flex-1 space-y-2 border-t border-tinte pt-4">
+                {blaetter.vereinbarung.ohneAuswahl ? (
+                  <p className="border-l border-linie pl-4 text-tinte-2" data-testid="vorschau-ohne-auswahl">
+                    {blaetter.vereinbarung.ohneAuswahl}
                   </p>
-                  <ul className="mt-0.5 space-y-0.5 pl-3">
-                    {b.moeglichkeiten.map((m, k) => (
-                      <li key={k}>
-                        {m.text}
-                        {m.gewaehlt && <b className="text-brand-700"> · von der Patientin gewählt</b>}
-                      </li>
+                ) : (
+                  <ul className="list-disc space-y-1 pl-5 font-semibold">
+                    {blaetter.vereinbarung.leistungen.map((l, n) => (
+                      <li key={n}>{l}</li>
                     ))}
                   </ul>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 border-t border-linie pt-2 font-semibold">{blaetter.kosteninfo.summe}</p>
-            <p className="mt-2 text-[10px] text-slate-600">{blaetter.kosteninfo.fuss}</p>
-          </article>
-
-          {/* Blatt B: Vereinbarung zum Unterschreiben */}
-          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
-            <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.vereinbarung.praxis}</p>
-            <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.vereinbarung.titel}</h3>
-            <p className="mt-1 text-slate-600">{blaetter.vereinbarung.kopf}</p>
-            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
-              {blaetter.vereinbarung.ohneAuswahl ? (
-                <p className="border border-dashed border-linie p-2 text-slate-600" data-testid="vorschau-ohne-auswahl">{blaetter.vereinbarung.ohneAuswahl}</p>
-              ) : (
-                <ul className="list-disc space-y-0.5 pl-4 font-semibold">
-                  {blaetter.vereinbarung.leistungen.map((l, n) => (
-                    <li key={n}>{l}</li>
-                  ))}
-                </ul>
-              )}
-              {blaetter.vereinbarung.saetze.map((t, n) => (
-                <p key={n}>{t}</p>
-              ))}
-              {blaetter.vereinbarung.vermerk && <p className="text-slate-600" data-testid="vorschau-vermerk">{blaetter.vereinbarung.vermerk}</p>}
-            </div>
-            <div className="mt-4 space-y-6">
-              {blaetter.vereinbarung.linien.map((zeile, n) => (
-                <div key={n} className="flex gap-6">
-                  {zeile.map((l) => (
-                    <p key={l} className="flex-1 border-t border-tinte pt-1 text-[10px] text-slate-600">{l}</p>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <p className="mt-4 text-[10px] text-slate-600">{blaetter.vereinbarung.fuss}</p>
-          </article>
+                )}
+                {blaetter.vereinbarung.saetze.map((t, n) => (
+                  <p key={n}>{t}</p>
+                ))}
+                {blaetter.vereinbarung.vermerk && (
+                  <p className="text-tinte-2" data-testid="vorschau-vermerk">
+                    {blaetter.vereinbarung.vermerk}
+                  </p>
+                )}
+              </div>
+              <div className="mt-6 space-y-6">
+                {blaetter.vereinbarung.linien.map((zeile, n) => (
+                  <div key={n} className="flex gap-6">
+                    {zeile.map((l) => (
+                      <p key={l} className="d-f flex-1 border-t border-tinte pt-1">
+                        {l}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <p className="d-f mt-4">{blaetter.vereinbarung.fuss}</p>
+            </article>
+          </div>
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-700 p-6 text-white">
-        <p className="mr-auto text-lg font-semibold">Gefällt Ihnen das? Mit Ihren eigenen Leistungen sieht es genauso aus.</p>
-        <Link href={`/demo?fach=${fach}`} className="rounded-full bg-white px-5 py-2.5 font-medium text-brand-700 hover:bg-brand-50">
-          Eigene Demo-Praxis öffnen
-        </Link>
-        <Link href="/#fach" className="rounded-full border border-white/60 px-5 py-2.5 font-medium text-white hover:bg-white/10">
-          Meine Praxis wählen
-        </Link>
-      </div>
-    </div>
+      {/* Schluss: ein Hauptknopf zur Pilot-Anfrage. Die Demo-Praxis nur, solange der Gastzugang offen ist. */}
+      <Teil titel="Passt das zu Ihrer Praxis?">
+        <div className="d-text">
+          <p className="d-g">Fragen Sie einen Pilotplatz an. Wir richten Sorrida mit Ihnen ein.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <Link href={pilotZiel(fach)} className="j-knopf j-knopf-voll">
+              Pilotplatz anfragen
+            </Link>
+            {gastzugang && (
+              <Link href={gastzugang ? `/demo?fach=${fach}` : `/vorschau?fach=${fach}`} className="j-link d-k inline-flex min-h-[44px] items-center">
+                Demo-Praxis mit diesem Fach öffnen
+              </Link>
+            )}
+            <a href="#vorschau-fach" className="j-link d-k inline-flex min-h-[44px] items-center">
+              Anderes Fach wählen
+            </a>
+          </div>
+        </div>
+      </Teil>
+    </>
   );
 }

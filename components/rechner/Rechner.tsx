@@ -7,21 +7,21 @@ import type { GoaeGruppe } from "@/lib/gebuehren";
 
 const eur = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 const zahl = (s: string) => Number(s.replace(/\./g, "").replace(",", "."));
-const feld = "mt-1 w-full rounded-[6px] border border-linie-stark bg-white px-3 py-2.5 text-[17px] text-tinte focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-200";
-const marke = "block text-[15px] font-semibold text-tinte";
+const feld = "input mt-1";
+const marke = "d-k block font-semibold text-tinte";
 
 function Ergebnis({ zeilen, hinweis, testid }: { zeilen: [string, string, boolean?][]; hinweis?: string; testid: string }) {
   return (
-    <div className="mt-8 bg-papier-2 p-6" role="status" aria-live="polite" data-testid={testid}>
-      <dl className="grid gap-4 sm:grid-cols-3">
+    <div className="mt-8 border-t border-tinte" role="status" aria-live="polite" data-testid={testid}>
+      <dl className="grid sm:grid-cols-3 sm:gap-x-6">
         {zeilen.map(([t, w, stark]) => (
-          <div key={t}>
-            <dt className="text-[14px] text-tinte-2">{t}</dt>
-            <dd className={`font-display tabular-nums ${stark ? "text-[2.2rem] text-brand-700" : "text-[1.9rem] text-tinte"}`}>{w}</dd>
+          <div key={t} className="border-b border-linie py-4">
+            <dt className="d-f">{t}</dt>
+            <dd className={`d-g mt-1 font-semibold tabular-nums ${stark ? "text-brand-700" : ""}`}>{w}</dd>
           </div>
         ))}
       </dl>
-      {hinweis && <p className="mt-4 text-[14px] text-tinte-2">{hinweis}</p>}
+      {hinweis && <p className="d-f mt-4">{hinweis}</p>}
     </div>
   );
 }
@@ -43,12 +43,12 @@ export function ZuzahlungRechner() {
           <select className={feld} value={art} onChange={(e) => setArt(e.target.value as ZuzahlungArt)} data-testid="zz-art">
             {(Object.keys(ZUZAHLUNG_ARTEN) as ZuzahlungArt[]).map((k) => <option key={k} value={k}>{ZUZAHLUNG_ARTEN[k].name}</option>)}
           </select>
-          <span className="mt-1 block text-[14px] font-normal text-tinte-2">{a.beispiel}</span>
+          <span className="d-f mt-1 block font-normal">{a.beispiel}</span>
         </label>
         <label className={marke}>
           {art === "heilmittel" ? "Kosten der Verordnung in Euro" : "Preis in Euro"}
           <input className={feld} inputMode="decimal" value={kosten} onChange={(e) => setKosten(e.target.value)} data-testid="zz-kosten" />
-          <span className="mt-1 block text-[14px] font-normal text-tinte-2">Den Betrag nennt Ihnen die Praxis, die Apotheke oder das Sanitätshaus.</span>
+          <span className="d-f mt-1 block font-normal">Den Betrag nennt Ihnen die Praxis, die Apotheke oder das Sanitätshaus.</span>
         </label>
       </div>
       <Ergebnis
@@ -56,15 +56,15 @@ export function ZuzahlungRechner() {
         zeilen={[["bis 31.12.2026", eur(r.bis2026)], ["ab 1.1.2027", eur(r.ab2027), true], ["Unterschied", `${r.mehr > 0 ? "+" : ""}${eur(r.mehr)}`]]}
         hinweis={`Regel bis 2026: ${a.regel2026}. Regel ab 2027: ${a.regel2027}. Kinder und Jugendliche unter 18 Jahren zahlen nichts zu.`}
       />
-      <h2 className="mt-12 border-t border-linie pt-6 font-display text-[1.9rem] text-tinte">Ihre Belastungsgrenze</h2>
-      <p className="mt-2 text-tinte-2">Mehr als 2 % Ihrer jährlichen Bruttoeinnahmen müssen Sie an Zuzahlungen nicht tragen, bei schwerwiegender chronischer Erkrankung 1 %. Danach befreit Sie Ihre Kasse auf Antrag für den Rest des Jahres.</p>
+      <h2 className="d-t2 mt-16 border-t border-linie pt-6">Ihre Belastungsgrenze</h2>
+      <p className="d-g mt-4 text-tinte-2">Mehr als 2 % Ihrer jährlichen Bruttoeinnahmen müssen Sie an Zuzahlungen nicht tragen, bei schwerwiegender chronischer Erkrankung 1 %. Danach befreit Sie Ihre Kasse auf Antrag für den Rest des Jahres.</p>
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
         <label className={marke}>
           Bruttoeinnahmen Ihres Haushalts im Jahr in Euro
           <input className={feld} inputMode="decimal" value={brutto} onChange={(e) => setBrutto(e.target.value)} placeholder="z. B. 30000" data-testid="zz-brutto" />
         </label>
-        <label className="flex items-start gap-3 self-end pb-2 text-[15px] text-tinte">
-          <input type="checkbox" className="mt-1 h-5 w-5" checked={chronisch} onChange={(e) => setChronisch(e.target.checked)} />
+        <label className="d-k flex items-start gap-3 self-end pb-2 text-tinte">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700" checked={chronisch} onChange={(e) => setChronisch(e.target.checked)} />
           Schwerwiegend chronisch krank (Bescheinigung der Ärztin oder des Arztes)
         </label>
       </div>
@@ -89,7 +89,7 @@ export function ZahnersatzRechner() {
           <select className={feld} value={befund} onChange={(e) => setBefund(e.target.value)} data-testid="ze-befund">
             {RECHNER_BEFUNDE.map((b) => <option key={b} value={b}>{b} · {FESTZUSCHUSS_BEFUNDE[b].name}</option>)}
           </select>
-          <span className="mt-1 block text-[14px] font-normal text-tinte-2">Die Nummer steht im Heil- und Kostenplan Ihrer Praxis.</span>
+          <span className="d-f mt-1 block font-normal">Die Nummer steht im Heil- und Kostenplan Ihrer Praxis.</span>
         </label>
         <label className={marke}>
           Bonusheft
@@ -103,8 +103,8 @@ export function ZahnersatzRechner() {
           Gesamtkosten laut Plan in Euro (freiwillig)
           <input className={feld} inputMode="decimal" value={kosten} onChange={(e) => setKosten(e.target.value)} placeholder={`ohne Angabe: Regelversorgung, ${eur(r.regelversorgung)}`} data-testid="ze-kosten" />
         </label>
-        <label className="flex items-start gap-3 self-end pb-2 text-[15px] text-tinte">
-          <input type="checkbox" className="mt-1 h-5 w-5" checked={haertefall} onChange={(e) => setHaertefall(e.target.checked)} />
+        <label className="d-k flex items-start gap-3 self-end pb-2 text-tinte">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-brand-700" checked={haertefall} onChange={(e) => setHaertefall(e.target.checked)} />
           Härtefall (geringes Einkommen, von der Kasse anerkannt)
         </label>
       </div>
@@ -148,7 +148,7 @@ export function GebuehrRechner() {
         <label className={marke}>
           Punktzahl der Ziffer
           <input className={feld} inputMode="numeric" value={punkte} onChange={(e) => setPunkte(e.target.value)} data-testid="go-punkte" />
-          <span className="mt-1 block text-[14px] font-normal text-tinte-2">Steht in der Gebührenordnung bei der Ziffer, z. B. 80 Punkte für die Beratung (GOÄ Nr. 1).</span>
+          <span className="d-f mt-1 block font-normal">Steht in der Gebührenordnung bei der Ziffer, z. B. 80 Punkte für die Beratung (GOÄ Nr. 1).</span>
         </label>
         <label className={marke}>
           Faktor laut Rechnung

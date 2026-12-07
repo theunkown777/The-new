@@ -73,7 +73,7 @@ export default function Page() {
       </ol>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Sie bekommen von uns eine Rechnung nach der Gebührenordnung, die Sie bei Ihrer Versicherung und, wenn Sie beihilfeberechtigt
         sind, bei der Beihilfestelle einreichen. Was erstattet wird, hängt von Ihrem Tarif ab, das können wir leider nicht für Sie
         prüfen. Wenn Sie vorher Sicherheit möchten, gebe ich Ihnen gern einen Kostenvoranschlag mit.“

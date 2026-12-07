@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { JournalRahmen } from "@/components/start/JournalKopf";
+import { PublicShell } from "@/components/PublicShell";
+import { Teil } from "@/components/website/Teil";
 
 export const RECHNER: { slug: string; titel: string; kurz: string; fuer: string }[] = [
   { slug: "zuzahlung-2027", titel: "Zuzahlung ab 2027", kurz: "Heilmittel, Hilfsmittel und Arzneimittel: Was Sie bis Ende 2026 zuzahlen und was ab dem 1. Januar 2027 gilt. Mit Belastungsgrenze.", fuer: "alle gesetzlich Versicherten" },
@@ -7,40 +8,61 @@ export const RECHNER: { slug: string; titel: string; kurz: string; fuer: string 
   { slug: "goae-rechnung", titel: "Rechnung nach GOÄ oder GOZ nachrechnen", kurz: "Punktzahl und Faktor eingeben: So entsteht der Betrag einer Position, und ab wann eine Begründung in der Rechnung stehen muss.", fuer: "Privatversicherte und Selbstzahler" },
 ];
 
-/** Rahmen für die öffentlichen Rechner: Titel, Rechner, Quellen, klarer Hinweis, was der Rechner nicht ist. */
+/**
+ * Rahmen für die öffentlichen Rechner im Satz „Das Blatt“: Titel, Rechner in der Textspalte, Quellen in der Randspalte,
+ * klarer Hinweis, was der Rechner nicht ist, und für Praxen ein Textlink zur Vorschau.
+ */
 export function RechnerSeite({ slug, quellen, children }: { slug: string; quellen: [string, string][]; children: React.ReactNode }) {
   const r = RECHNER.find((x) => x.slug === slug)!;
   const jsonLd = { "@context": "https://schema.org", "@type": "WebApplication", name: r.titel, description: r.kurz, applicationCategory: "FinanceApplication", operatingSystem: "Web", inLanguage: "de-DE", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } };
   return (
-    <JournalRahmen>
-      <main className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <Link prefetch={false} href="/rechner" className="j-link text-[15px] text-tinte-2">← Alle Rechner</Link>
-        <p className="j-marke mt-10">Rechner · für {r.fuer} · Stand 15.11.2026</p>
-        <h1 className="j-schau mb-6 mt-4 text-[clamp(2.2rem,5.5vw,3.4rem)]">{r.titel}</h1>
-        <p className="j-text mb-10 text-lg">{r.kurz}</p>
-        {children}
-        <p className="mt-8 border-l-2 border-linie-stark pl-4 text-[15px] text-tinte-2" data-testid="rechner-hinweis">
-          Unverbindliche Orientierung nach den gesetzlichen Regeln. Der Rechner kennt Ihren Fall nicht und ersetzt weder den Kostenplan Ihrer Praxis noch die Auskunft Ihrer Krankenkasse oder Versicherung.
-          Ihre Eingaben bleiben in Ihrem Browser; es wird nichts gespeichert oder übertragen.
-        </p>
-        <section className="mt-12">
-          <h2 className="j-marke border-b border-tinte pb-3">Quellen</h2>
-          <ul className="mt-3 space-y-2 text-[15px] text-tinte-2">
-            {quellen.map(([t, u]) => (
-              <li key={u}><a href={u} rel="noopener noreferrer" target="_blank" className="j-link">{t}</a></li>
-            ))}
-          </ul>
-        </section>
-        <aside className="mt-14 bg-papier-2 px-6 py-8 sm:px-8">
-          <h2 className="j-titel text-[1.7rem] text-tinte">Für Praxen</h2>
-          <p className="j-text mt-3">Sorrida stellt diese Beträge für jeden Patienten zusammen: Kassenleistung zuerst, daneben die weiteren Leistungen der Praxis mit Eigenanteil, zum Lesen zu Hause.</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link prefetch={false} href="/vorschau" className="j-knopf j-knopf-voll">So sieht es aus</Link>
-            <Link prefetch={false} href="/hilfe" className="j-knopf j-knopf-linie">Pilotplatz anfragen</Link>
+    <PublicShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <div className="d-satz pb-16 pt-12 lg:pt-16">
+        <div className="d-text">
+          <Link prefetch={false} href="/rechner" className="j-link d-k inline-flex min-h-[44px] items-center text-tinte-2">
+            ← Alle Rechner
+          </Link>
+          <h1 className="d-t1 mt-6">{r.titel}</h1>
+          <p className="d-f mt-2">Für {r.fuer} · Stand 15.11.2026</p>
+          <p className="d-t3 mt-6">{r.kurz}</p>
+        </div>
+      </div>
+      <section className="d-teil" aria-label="Rechner">
+        <div className="d-satz">
+          <div className="d-text">
+            {children}
+            <p className="d-k mt-12 border-l border-linie-stark pl-4 text-tinte-2" data-testid="rechner-hinweis">
+              Unverbindliche Orientierung nach den gesetzlichen Regeln. Der Rechner kennt Ihren Fall nicht und ersetzt weder den Kostenplan Ihrer Praxis noch die Auskunft Ihrer Krankenkasse oder Versicherung.
+              Ihre Eingaben bleiben in Ihrem Browser; es wird nichts gespeichert oder übertragen.
+            </p>
           </div>
-        </aside>
-      </main>
-    </JournalRahmen>
+          <aside className="d-rand" aria-labelledby="quellen">
+            <h2 id="quellen" className="d-k font-semibold">
+              Quellen
+            </h2>
+            <ul className="d-k mt-2 border-t border-linie">
+              {quellen.map(([t, u]) => (
+                <li key={u} className="border-b border-linie py-2">
+                  <a href={u} rel="noopener noreferrer" target="_blank" className="j-link text-tinte-2">
+                    {t}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>
+      </section>
+      <Teil titel="Für Praxen">
+        <div className="d-text">
+          <p className="d-g">Sorrida stellt diese Beträge für jeden Patienten zusammen: Kassenleistung zuerst, daneben die weiteren Leistungen der Praxis mit Eigenanteil, zum Lesen zu Hause.</p>
+          <p className="d-k mt-4">
+            <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
+              So sieht es aus: Vorschau ansehen →
+            </Link>
+          </p>
+        </div>
+      </Teil>
+    </PublicShell>
   );
 }

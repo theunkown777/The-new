@@ -96,7 +96,7 @@ export default function Page() {
       <p>Grundlage der Angaben zur Brille ist § 33 Abs. 2 SGB V.</p>
 
       <h2>In drei Sätzen erklärt</h2>
-      <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
+      <blockquote className="border-l border-brand-700 pl-4 text-tinte-2">
         „Mit dieser Verordnung bekommen Sie ein Hilfsmittel, das Ihre Kasse bezahlt; Sie selbst zahlen nur die gesetzliche Zuzahlung
         von höchstens [Betrag]. Wenn Sie beim Akustiker oder im Sanitätshaus ein aufwendigeres Modell wählen, kommen Mehrkosten dazu,
         die müssen Sie aber nicht annehmen. Lassen Sie sich dort immer zuerst die Versorgung ohne Mehrkosten zeigen.“

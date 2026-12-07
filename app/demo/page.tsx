@@ -15,7 +15,7 @@ import { fehlerMelden } from "@/components/fehlerMelden";
  */
 type DemoFehlerZustand = { art: "fach" | "zuViele"; text: string } | { art: "allgemein" };
 
-// Einstieg "Als Gast ansehen": legt per Klick eine eigene Demo-Praxis an und
+// Einstieg „Demo-Praxis ausprobieren“: legt per Klick eine eigene Demo-Praxis an und
 // meldet direkt an. Bewusst per Knopf statt automatisch, damit Suchmaschinen
 // und Link-Vorschauen keine Gastzugänge erzeugen.
 export default function DemoPage() {
@@ -93,68 +93,90 @@ export default function DemoPage() {
   }
 
   return (
-    <main className="website flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-md text-center">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/sorrida-mark.webp" alt="" className="mx-auto mb-3 h-24 w-auto" />
-        <p className="font-brand text-3xl text-brand-700">SORRIDA</p>
-        <h1 className="mt-1 text-sm font-normal text-slate-500">Gastzugang</h1>
-
-        <div className="card mt-6 space-y-4 text-left">
-          <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900" data-testid="demo-zugang">
-            Sie sehen Sorrida als <b>Geschäftsführung der Praxis</b>. Die Patientenansicht öffnen Sie von dort aus über den Link zum Behandlungsweg eines
-            Patienten, so wie Ihre Patienten es später auch bekommen.
-          </p>
-          <div>
-            <label className="label" htmlFor="demo-fach">Ihr Fachgebiet</label>
-            <select id="demo-fach" className="input" value={fach} onChange={(e) => { setFach(e.target.value); setError(null); }} data-testid="demo-fach">
-              <option value="" disabled>Bitte wählen …</option>
-              {FACH_GRUPPEN.map((g) => (
-                <optgroup key={g.titel} label={g.titel}>
-                  {g.faecher.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-slate-500">Die Demo-Praxis bekommt die Leistungen, Regeln und Beispielpatienten dieses Fachs.</p>
-          </div>
-          <p className="text-sm text-slate-700">
-            Sie bekommen eine eigene, überschaubare Demo-Praxis mit 30 bis 80 erfundenen Patienten, Vorschlägen, Rückmeldungen und Anamnesen aus mehreren Monaten. Alles lässt sich
-            ausprobieren, auch der Patienten-Link und der Anamnesebogen.
-          </p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-500">
-            <li>Keine Anmeldung, keine E-Mail nötig</li>
-            <li>Bitte keine echten Patientendaten eingeben</li>
-            <li>Der Zugang und alle Eingaben werden nach 24 Stunden gelöscht</li>
-          </ul>
-          {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" data-testid="demo-fehler">
-              {error.art === "allgemein" ? (
-                <>
-                  {DEMO_FEHLER.replace(/ schreiben Sie uns\.$/, " ")}
-                  <a href={`mailto:${BETREIBER.email}`} className="font-medium underline">schreiben Sie uns</a>.
-                </>
-              ) : (
-                error.text
-              )}
-            </p>
-          )}
-          <button type="button" onClick={start} disabled={busy} className="btn-primary w-full">
-            {busy ? "Demo-Praxis wird angelegt …" : "Demo-Praxis öffnen"}
-          </button>
+    <main className="journal website min-h-screen">
+      <header className="border-b border-linie">
+        <div className="d-rahmen py-3">
+          <Link href="/" className="j-link inline-flex items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+            <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
+          </Link>
         </div>
+      </header>
 
-        <p className="mt-4 text-sm text-slate-500">
-          Schon Kunde? <Link href="/login" className="font-medium text-brand-600 hover:underline">Anmelden</Link>
-          {" · "}
-          <Link href="/" className="hover:underline">Zur Website</Link>
-        </p>
-        <p className="mt-4 text-xs text-slate-500" data-testid="demo-rechtliches">
-          <Link href="/impressum" className="hover:underline">Impressum</Link> ·{" "}
-          <Link href="/datenschutz" className="hover:underline">Datenschutz</Link> ·{" "}
-          <Link href="/avv" className="hover:underline">AVV-Muster</Link>
-        </p>
+      <div className="d-rahmen pb-24 pt-12 lg:pt-16">
+        <div className="d-satz">
+          <div className="d-text">
+            <h1 className="d-t1">Demo-Praxis ausprobieren</h1>
+            <p className="d-t3 mt-6">Wählen Sie Ihr Fach. Danach öffnet sich eine Praxis mit erfundenen Patienten. Eine Leiste führt Sie in vier Schritten.</p>
+
+            <div className="mt-12 max-w-[28rem]">
+              <label className="label" htmlFor="demo-fach">Ihr Fachgebiet</label>
+              <select id="demo-fach" className="input" value={fach} onChange={(e) => { setFach(e.target.value); setError(null); }} data-testid="demo-fach">
+                <option value="" disabled>Bitte wählen …</option>
+                {FACH_GRUPPEN.map((g) => (
+                  <optgroup key={g.titel} label={g.titel}>
+                    {g.faecher.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <p className="d-f mt-2">Die Demo-Praxis bekommt die Leistungen, Regeln und Beispielpatienten dieses Fachs.</p>
+            </div>
+
+            {error && (
+              <p role="alert" className="d-k mt-6 max-w-[28rem] border-l-2 border-red-700 pl-4 text-red-700" data-testid="demo-fehler">
+                {error.art === "allgemein" ? (
+                  <>
+                    {DEMO_FEHLER.replace(/ schreiben Sie uns\.$/, " ")}
+                    <a href={`mailto:${BETREIBER.email}`} className="j-link font-semibold">schreiben Sie uns</a>.
+                  </>
+                ) : (
+                  error.text
+                )}
+              </p>
+            )}
+            <div className="mt-6">
+              <button type="button" onClick={start} disabled={busy} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">
+                {busy ? "Demo-Praxis wird angelegt …" : "Demo-Praxis öffnen"}
+              </button>
+              {busy && (
+                <p className="d-f mt-2" role="status">
+                  Das Anlegen kann einen Moment dauern.
+                </p>
+              )}
+            </div>
+
+            <p className="d-k mt-12">
+              Sie haben schon ein Konto? <Link href="/login" className="j-link">Anmelden</Link>
+              {" · "}
+              <Link href="/" className="j-link">Zur Website</Link>
+            </p>
+            <p className="d-f mt-4" data-testid="demo-rechtliches">
+              <Link href="/impressum" className="j-link">Impressum</Link> ·{" "}
+              <Link href="/datenschutz" className="j-link">Datenschutz</Link> ·{" "}
+              <Link href="/avv" className="j-link">AVV-Muster</Link>
+            </p>
+          </div>
+
+          <aside className="d-rand space-y-4 lg:pt-2">
+            <p className="d-notiz" data-testid="demo-zugang">
+              <b>Ihre Rolle.</b> Sie sehen Sorrida als Geschäftsführung der Praxis. Die Patientenansicht öffnen Sie von dort aus über den Link zum Behandlungsweg eines
+              Patienten, so wie Ihre Patienten es später auch bekommen.
+            </p>
+            <p className="d-notiz">
+              <b>Was drin ist.</b> Eine eigene, überschaubare Demo-Praxis mit 30 bis 80 erfundenen Patienten, Vorschlägen, Rückmeldungen und Anamnesen aus mehreren Monaten.
+              Alles lässt sich ausprobieren, auch der Patienten-Link und der Anamnesebogen.
+            </p>
+            <p className="d-notiz">
+              <b>Ohne Anmeldung.</b> Keine E-Mail nötig. Bitte geben Sie keine echten Patientendaten ein.
+            </p>
+            <p className="d-notiz">
+              <b>Nach 24 Stunden gelöscht.</b> Der Zugang und alle Eingaben werden danach gelöscht.
+            </p>
+          </aside>
+        </div>
       </div>
     </main>
   );
