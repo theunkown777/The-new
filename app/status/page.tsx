@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Haken } from "@/components/Haken";
 import { JournalRahmen } from "@/components/start/JournalKopf";
 import { kernStatus } from "@/lib/betriebsStatus";
 import { prisma } from "@/lib/prisma";
@@ -13,6 +14,15 @@ export const metadata: Metadata = {
 
 // Öffentliche Seite: drei Ja/Nein-Angaben ohne Einzelheiten (lib/betriebsStatus.ts) und die von Hand gepflegte Liste der
 // Störungen (lib/stoerungen.ts). Die Seite prüft nicht, unter welchem Hostnamen sie geöffnet ist; das macht nur /api/status.
+/** Kleines Kreuz für „nicht erreichbar“, so groß wie der Haken. Rein schmückend; der Text daneben sagt es. */
+function Kreuz() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="mr-[0.3em] inline-block h-[1.05em] w-[1.05em] align-[-0.16em]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+      <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" />
+    </svg>
+  );
+}
+
 export default async function StatusPage() {
   const status = await kernStatus(() => prisma.$queryRaw`SELECT 1`);
   const punkte: [string, string, boolean][] = [
@@ -48,7 +58,7 @@ export default async function StatusPage() {
                   <li key={id} className="flex items-baseline justify-between gap-4 border-b border-linie py-4" data-testid={`status-${id}`} data-ok={ok ? "ja" : "nein"}>
                     <span className="d-g">{name}</span>
                     <span className={`d-k font-semibold ${ok ? "text-salbei-600" : "text-red-700"}`}>
-                      <span aria-hidden="true">{ok ? "✓ " : "✗ "}</span>
+                      {ok ? <Haken /> : <Kreuz />}
                       erreichbar: {ok ? "ja" : "nein"}
                     </span>
                   </li>
@@ -85,7 +95,7 @@ export default async function StatusPage() {
               )}
               <p className="d-k mt-12 text-tinte-2">
                 Die Liste wird von Hand geführt. Wie Sorrida mit Daten umgeht, steht unter{" "}
-                <Link href="/vertrauen" className="j-link font-semibold text-brand-700">
+                <Link href="/vertrauen" prefetch={false} className="j-link font-semibold text-brand-700">
                   So geht Sorrida mit Daten um
                 </Link>
                 .

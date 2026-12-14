@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pfeil } from "@/components/website/Pfeil";
 import { JournalRahmen } from "@/components/start/JournalKopf";
 import { Seitenkopf } from "@/components/website/Seitenkopf";
 import { neuigkeitDatum, neuigkeitenNachTagen } from "@/lib/neuigkeiten";
@@ -49,7 +50,7 @@ export default function NeuSeite() {
         <p className="d-k max-w-[40rem]">
           Wie Sorrida heute aussieht, zeigt die{" "}
           <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
-            Vorschau →
+            Vorschau<Pfeil />
           </Link>
         </p>
       </main>

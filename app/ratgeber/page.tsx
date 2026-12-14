@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pfeil } from "@/components/website/Pfeil";
 import { ratgeberNachGruppen } from "@/lib/ratgeber";
 import { JournalRahmen } from "@/components/start/JournalKopf";
 import { Seitenkopf } from "@/components/website/Seitenkopf";
@@ -43,7 +44,7 @@ export default function RatgeberIndex() {
           <p className="d-k max-w-[40rem]">
             Für Praxen: Wie Sorrida diese Kosten für jeden Patienten zusammenstellt, zeigt die{" "}
             <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
-              Vorschau →
+              Vorschau<Pfeil />
             </Link>
           </p>
         </section>

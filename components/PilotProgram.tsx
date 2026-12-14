@@ -170,7 +170,7 @@ export function PilotProgram({
               />
               <span>
                 Ich bin einverstanden, dass Sorrida meine Angaben speichert, um mich wegen des Pilotprogramms zu kontaktieren (
-                <Link href="/datenschutz" className="j-link">Datenschutz</Link>).
+                <Link href="/datenschutz" prefetch={false} className="j-link">Datenschutz</Link>).
               </span>
             </label>
             {fehlerText("consent")}

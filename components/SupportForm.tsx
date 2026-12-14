@@ -65,7 +65,7 @@ export function SupportForm({ defaultFach = "" }: { defaultFach?: string }) {
         <button className="j-knopf j-knopf-voll w-full sm:w-auto" disabled={state === "busy"}>{state === "busy" ? "Wird gesendet …" : "Nachricht senden"}</button>
         <p className="d-f" data-testid="support-datenschutz">
           Wir nutzen Ihre Angaben nur, um Ihre Anfrage zu beantworten. Einzelheiten in der{" "}
-          <Link href="/datenschutz" className="j-link">Datenschutzerklärung</Link>.
+          <Link href="/datenschutz" prefetch={false} className="j-link">Datenschutzerklärung</Link>.
         </p>
       </div>
     </form>

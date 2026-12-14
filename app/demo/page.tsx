@@ -98,7 +98,7 @@ export default function DemoPage() {
         <div className="d-rahmen py-3">
           <Link href="/" className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+            <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
             <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
           </Link>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pfeil } from "@/components/website/Pfeil";
 import { redirect } from "next/navigation";
 import { PublicShell } from "@/components/PublicShell";
 import { Seitenkopf } from "@/components/website/Seitenkopf";
@@ -180,7 +181,7 @@ export default async function LeistungenPage(props: { searchParams: Promise<SP> 
             <Link href="/leistungen" className="j-link">
               Alle Bereiche
             </Link>{" "}
-            <span className="text-tinte-2">→ {bereich}</span>
+            <span className="text-tinte-2">› {bereich}</span>
           </p>
           <h2 id="bereich-titel" className="d-t2 mt-4">
             {bereich}
@@ -222,7 +223,7 @@ export default async function LeistungenPage(props: { searchParams: Promise<SP> 
         <p className="d-k max-w-[40rem]">
           Für Praxen: Wie Sorrida die Kosten für Ihre Patienten zusammenstellt, zeigt die{" "}
           <Link href="/vorschau" className="j-link font-semibold text-brand-700">
-            Vorschau →
+            Vorschau<Pfeil />
           </Link>
         </p>
       </section>

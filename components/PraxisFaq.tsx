@@ -57,7 +57,7 @@ export function PraxisFaq({ therapie = false, dental = false, alle = false, max 
         Anwendung und Datenbank laufen in Rechenzentren in Frankfurt am Main. Die Betreiber sind US-Unternehmen. Für E-Mail-Versand und die
         Formulierung von Berichtsentwürfen nutzen wir Dienste mit Verarbeitung in den USA; den Namen des Patienten, Geburtsdatum, Versichertennummer und
         Kontaktdaten ersetzen wir vorher durch Platzhalter. Alle Dienstleister stehen im{" "}
-        <Link href="/avv" className="j-link">
+        <Link href="/avv" prefetch={false} className="j-link">
           AVV-Muster
         </Link>
         . Patienten-Links enthalten keine Patientendaten und laufen ab.

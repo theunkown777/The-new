@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Pfeil } from "@/components/website/Pfeil";
 import { PublicShell } from "@/components/PublicShell";
 import { Teil } from "@/components/website/Teil";
 
@@ -58,7 +59,7 @@ export function RechnerSeite({ slug, quellen, children }: { slug: string; quelle
           <p className="d-g">Sorrida stellt diese Beträge für jeden Patienten zusammen: Kassenleistung zuerst, daneben die weiteren Leistungen der Praxis mit Eigenanteil, zum Lesen zu Hause.</p>
           <p className="d-k mt-4">
             <Link prefetch={false} href="/vorschau" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
-              So sieht es aus: Vorschau ansehen →
+              So sieht es aus: Vorschau ansehen<Pfeil />
             </Link>
           </p>
         </div>

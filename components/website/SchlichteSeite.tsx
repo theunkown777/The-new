@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Haken } from "@/components/Haken";
 
 /**
  * Schlichte Seite im Satz „Das Blatt“ (Spezifikation 8.6), für kurze Seiten ohne Website-Kopf:
@@ -14,7 +15,7 @@ export function SchlichteSeite({ children, rand }: { children: ReactNode; rand?:
         <div className="d-rahmen py-3">
           <Link href="/" className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+            <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
             <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
           </Link>
         </div>
@@ -42,7 +43,7 @@ export function Fehlerzeile({ children }: { children: ReactNode }) {
 export function Erledigtzeile({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="d-k flex items-start gap-2 text-tinte">
-      <span aria-hidden="true" className="font-semibold text-salbei-600">✓</span>
+      <Haken className="mt-[0.2em] shrink-0" />
       <span>{children}</span>
     </p>
   );

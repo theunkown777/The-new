@@ -178,16 +178,9 @@ h1 {
   }
 }
 
-/* Wortmarke SORRIDA (Schrift liegt lokal, keine Verbindung zu Google). */
-@font-face {
-  font-family: "Cormorant Garamond";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url(/fonts/cormorant-garamond-500-latin.woff2) format("woff2");
-}
+/* Wortmarke SORRIDA: derselbe Schnitt wie die Überschriften (next/font im Root-Layout), keine zweite Schriftdatei. */
 .font-brand {
-  font-family: "Cormorant Garamond", Georgia, serif;
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   font-weight: 500;
   letter-spacing: 0.3em;
 }
@@ -312,7 +305,7 @@ h1 {
   line-height: 0.98;
   text-wrap: balance;
 }
-.j-schau em { font-style: italic; font-weight: 400; color: #5A1D1D; }
+.j-schau em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; color: #5A1D1D; }
 .j-titel {
   font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   font-weight: 500;
@@ -320,7 +313,7 @@ h1 {
   line-height: 1.05;
   text-wrap: balance;
 }
-.j-titel em { font-style: italic; font-weight: 400; }
+.j-titel em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; }
 .j-text { color: #5E5650; }
 .j-ziffer {
   /* Zahlen in der klaren Grotesk statt in der Serife: gleich hohe, gleich breite Ziffern */
@@ -391,8 +384,9 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
     font-weight: 500; font-size: clamp(2.25rem, 1.7rem + 1.6vw, 3rem); line-height: 1.08; letter-spacing: -0.01em;
     font-variant-numeric: lining-nums; text-wrap: balance; color: #24201F;
   }
-  /* Nur einmal auf der ganzen Website: „Schriftlich vorab.“ in der H1 der Startseite. */
-  .d-t1 em { font-style: italic; font-weight: 400; color: #5A1D1D; }
+  /* Nur einmal auf der ganzen Website: „Schriftlich vorab.“ in der H1 der Startseite. Kursiv lädt nur dort vor
+     (lib/schriftKursiv.ts); ohne die Variable bleibt die normale Cormorant. */
+  .d-t1 em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; color: #5A1D1D; }
   .d-t2 {
     font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
     font-weight: 500; font-size: clamp(1.6875rem, 1.5rem + 0.6vw, 2rem); line-height: 1.15;
@@ -476,8 +470,9 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .d-lesen td { padding: 0.625rem 0.75rem 0.625rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: top; }
   .d-lesen :is(th, td):last-child { padding-right: 0; }
 
-  /* Auftakt der Startseite: einmal einblenden, nur Deckkraft */
-  .d-auftakt { animation: j-blende 300ms var(--ease-out) both; }
+  /* Auftakt der Startseite: bewusst ohne Bewegung: Der Auftakt ist das größte Element beim Laden. Die Klasse bleibt als
+     Marke (lib/websiteStil.test.ts). */
+  .d-auftakt { opacity: 1; }
 
   @media (min-width: 640px) {
     .d-rahmen { padding-inline: 2rem; }
@@ -510,9 +505,6 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
     .d-tabelle td[data-kopf]::before { content: attr(data-kopf); display: block; font-size: 0.8125rem; line-height: 1.45; font-weight: 400; color: #5E5650; }
     .d-tabelle tr.d-summe { border-bottom: 3px double #24201F; }
     .d-tabelle tr.d-summe > td { border-bottom: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .d-auftakt { animation: none !important; }
   }
 }
 

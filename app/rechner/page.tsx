@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pfeil } from "@/components/website/Pfeil";
 import { PublicShell } from "@/components/PublicShell";
 import { RECHNER } from "@/components/rechner/RechnerSeite";
 import { ZeitRechner } from "@/components/ZeitRechner";
@@ -44,7 +45,7 @@ export default function RechnerUebersicht() {
         <p className="d-k d-text mt-12">
           Wie Sorrida die Beträge für jeden Patienten zusammenstellt, zeigt die{" "}
           <Link prefetch={false} href="/vorschau" className="j-link font-semibold text-brand-700">
-            Vorschau →
+            Vorschau<Pfeil />
           </Link>
         </p>
       </Teil>

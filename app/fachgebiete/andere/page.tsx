@@ -52,7 +52,7 @@ export default function AnderesFach() {
         <ol className="d-g d-text space-y-4">
           {[
             "Im Pilotprogramm legen wir Ihre Praxis mit dem Fachgebiet „Andere Fachrichtung“ an.",
-            "Unter Einstellungen → Fachgebiet und Leistungen je Leistung eintragen: Anlass, Name, Preis.",
+            "Unter „Einstellungen“ im Bereich „Fachgebiet und Leistungen“ je Leistung eintragen: Anlass, Name, Preis.",
             "Optional: wann die Kasse zahlt und was über den Nutzen bekannt ist. Beides sieht der Patient.",
             "Kassenleistungen ankreuzen, damit sie in der Auswahl immer oben stehen.",
           ].map((schritt, i) => (

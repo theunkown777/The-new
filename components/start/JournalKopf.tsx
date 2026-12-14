@@ -24,7 +24,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
       <div className="d-rahmen flex items-center gap-4 py-3 sm:gap-6 lg:gap-12">
         <Link href="/" className="j-link flex min-h-[44px] shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/sorrida-mark.webp" alt="" className="h-9 w-9" />
+          <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
           <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
         </Link>
         <nav className="hidden items-center gap-8 lg:flex" aria-label="Hauptnavigation">
@@ -48,11 +48,11 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
             Fragen
           </a>
           {angemeldet ? (
-            <Link href="/dashboard" className={`${ziel} hidden font-semibold text-brand-700 lg:inline-flex`} data-testid="zur-uebersicht">
+            <Link href="/dashboard" prefetch={false} className={`${ziel} hidden font-semibold text-brand-700 lg:inline-flex`} data-testid="zur-uebersicht">
               Zur Übersicht
             </Link>
           ) : (
-            <KopfLink href="/login" className={`${ziel} hidden text-tinte-2 lg:inline-flex`}>
+            <KopfLink href="/login" prefetch={false} className={`${ziel} hidden text-tinte-2 lg:inline-flex`}>
               Anmelden
             </KopfLink>
           )}
@@ -63,10 +63,10 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
               <Link href="/#fach" className={menuePunkt}>Fachgebiete</Link>
               <Link href="/#preise" className={menuePunkt}>Preise</Link>
               <a href={RUNDGANG_HREF} className={menuePunkt} data-testid="rundgang-link-menue">Rundgang</a>
-              <KopfLink href="/ratgeber" className={menuePunkt}>Ratgeber</KopfLink>
+              <KopfLink href="/ratgeber" prefetch={false} className={menuePunkt}>Ratgeber</KopfLink>
               <KopfLink href="/hilfe" className={menuePunkt}>Hilfe und Kontakt</KopfLink>
               <Link href={PILOT_ZIEL} className={`${menuePunkt} font-semibold !text-brand-700`}>Pilotplatz anfragen</Link>
-              <Link href={angemeldet ? "/dashboard" : "/login"} className={`${menuePunkt} border-b-0`}>
+              <Link href={angemeldet ? "/dashboard" : "/login"} prefetch={false} className={`${menuePunkt} border-b-0`}>
                 {angemeldet ? "Zur Übersicht" : "Anmelden"}
               </Link>
             </nav>
@@ -95,7 +95,7 @@ export function JournalFuss({ gastzugang = gastzugangOffen(), zweckLink = true }
         <div className="max-w-[20rem]">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/sorrida-mark.webp" alt="" className="h-8 w-8" />
+            <img src="/brand/sorrida-mark-108.webp" alt="" width={32} height={32} className="h-8 w-8" />
             <span className="font-brand text-brand-700">SORRIDA</span>
           </div>
           <Laechelbogen className="mt-4 h-2 w-10 text-brand-700" />

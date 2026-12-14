@@ -62,7 +62,7 @@ export default function VertrauenPage() {
         <Teil id="dienstleister" nr={nr("dienstleister")} titel="Dienstleister und wozu" testid="vertrauen-dienstleister">
           <div className="d-text">
             <p className="d-g text-tinte-2">
-              Dieselbe Liste steht im <Link href="/avv" className="j-link text-brand-700">Muster des Vertrags zur Auftragsverarbeitung</Link>, Anlage 2.
+              Dieselbe Liste steht im <Link href="/avv" prefetch={false} className="j-link text-brand-700">Muster des Vertrags zur Auftragsverarbeitung</Link>, Anlage 2.
             </p>
             <ul className="mt-6 border-t border-tinte">
               {DIENSTE.map((d) => (
@@ -132,9 +132,9 @@ export default function VertrauenPage() {
             ))}
           </dl>
           <p className="d-k d-text mt-12 text-tinte-2">
-            Mehr dazu: <Link href="/datenschutz" className="j-link text-brand-700">Datenschutzerklärung</Link>,{" "}
-            <Link href="/avv" className="j-link text-brand-700">AVV-Muster</Link>,{" "}
-            <Link href="/status" className="j-link text-brand-700">Status und Störungen</Link>.
+            Mehr dazu: <Link href="/datenschutz" prefetch={false} className="j-link text-brand-700">Datenschutzerklärung</Link>,{" "}
+            <Link href="/avv" prefetch={false} className="j-link text-brand-700">AVV-Muster</Link>,{" "}
+            <Link href="/status" prefetch={false} className="j-link text-brand-700">Status und Störungen</Link>.
           </p>
         </Teil>
       </main>

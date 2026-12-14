@@ -17,6 +17,8 @@ import { Beispielblatt } from "@/components/website/Beispielblatt";
 import { Begriffnotiz, Rand, Randnotiz } from "@/components/website/Randnotiz";
 import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
 import { BEISPIEL_FACH } from "@/lib/beispielblatt";
+import { Pfeil } from "@/components/website/Pfeil";
+import { kursiv } from "@/lib/schriftKursiv";
 
 export const metadata: Metadata = {
   title: "Sorrida – damit beide Seiten lächeln",
@@ -71,7 +73,7 @@ export default async function Start() {
   const gast = gastzugangOffen();
 
   return (
-    <div className="journal website min-h-screen">
+    <div className={`journal website min-h-screen ${kursiv.variable}`}>
       {/* Angaben für Suchmaschinen: was Sorrida ist. Ohne Preise, Bewertungen oder Versprechen. */}
       <script
         type="application/ld+json"
@@ -149,7 +151,7 @@ export default async function Start() {
             <p className="d-k d-text mt-6">
               So sieht jede Kosteninformation aus, die Ihre Praxis mit Sorrida erstellt.{" "}
               <a href="#fach" className="j-link font-semibold text-brand-700">
-                Dasselbe für Ihr Fach ansehen →
+                Dasselbe für Ihr Fach ansehen
               </a>
             </p>
           </Teil>
@@ -182,8 +184,9 @@ export default async function Start() {
               </table>
               <p className="d-f mt-6">Termine und Rechnungen sind Zusatzmodule. Im Pilot sind sie aus.</p>
               <p className="d-k mt-4">
-                <Link href="/vertrauen#grundsaetze" className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
-                  Fünf Grundsätze, nach denen Sorrida arbeitet →
+                <Link href="/vertrauen#grundsaetze" prefetch={false} className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
+                  Fünf Grundsätze, nach denen Sorrida arbeitet
+                  <Pfeil />
                 </Link>
               </p>
             </div>
@@ -212,7 +215,7 @@ export default async function Start() {
               </p>
               <p data-testid="zugang-praxis">
                 {gast ? "Mit Beispieldaten selbst ausprobieren: " : "Die Demo-Praxis ist zurzeit für Pilotpraxen geöffnet. "}
-                <Link href={gast ? "/demo" : PILOT_ZIEL} className="j-link font-semibold text-brand-700">
+                <Link href={gast ? "/demo" : PILOT_ZIEL} prefetch={gast ? false : undefined} className="j-link font-semibold text-brand-700">
                   {gast ? "Demo-Praxis öffnen" : "Pilotplatz anfragen"}
                 </Link>
               </p>

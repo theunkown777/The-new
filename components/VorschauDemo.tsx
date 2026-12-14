@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { Haken } from "@/components/Haken";
 import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/proposals";
 import { buildNextSteps } from "@/lib/nextSteps";
 import { pilotZiel } from "@/lib/pricing";
@@ -160,7 +161,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                                 className={`d-k flex min-h-[44px] w-full items-start justify-between gap-3 border-b py-2 text-left transition-colors ${an ? "border-brand-700 font-semibold text-brand-700" : "border-linie text-tinte hover:text-brand-700"}`}
                               >
                                 <span className={istKasse(o.type) ? "d-kasse" : undefined}>
-                                  {an && <span aria-hidden="true">✓ </span>}
+                                  {an && <Haken className="!text-current" />}
                                   {o.name}
                                 </span>
                                 <span className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</span>
@@ -185,14 +186,14 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                     return (
                       <p key={it.key}>
                         {it.title}: <b>{rec?.name ?? "–"}</b>
-                        {mine?.id === rec?.id ? " ✓ wie gewählt" : ""}
+                        {mine?.id === rec?.id && <span className="ml-1"><Haken className="!text-current" />wie gewählt</span>}
                       </p>
                     );
                   })}
                 </div>
               )}
               <button type="button" onClick={() => setSent(true)} className="j-knopf j-knopf-linie mt-4 w-full">
-                {sent ? "Gesendet ✓" : "Diese Auswahl besprechen"}
+                {sent ? <><Haken />Gesendet</> : "Diese Auswahl besprechen"}
               </button>
               <p className="d-k mt-4 flex items-baseline justify-between gap-3 border-t border-tinte pt-2">
                 Ihr Eigenanteil

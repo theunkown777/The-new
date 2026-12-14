@@ -105,6 +105,7 @@ describe("Website „Das Blatt“: umgebaute Dateien", () => {
     // Paket 4; /anatomie und components/modelle bleiben bewusst draußen (nicht angefasst).
     for (const d of ["components/PublicShell.tsx", "components/VorschauDemo.tsx", "app/leistungen/page.tsx", "components/ArticlePage.tsx", "components/LegalPage.tsx", "app/demo/page.tsx", "app/login/page.tsx", "components/RegisterForm.tsx"]) expect(GEPRUEFT).toContain(d);
     expect(GEPRUEFT.filter((d) => /anatomie|modelle/.test(d))).toEqual([]);
+    expect(GEPRUEFT).toContain(join("components", "website", "Pfeil.tsx"));
   });
 
   it.each(GEPRUEFT)("%s: keine verbotenen Muster", (d) => {
@@ -117,6 +118,15 @@ describe("Website „Das Blatt“: umgebaute Dateien", () => {
     for (const [name, re] of VERBOTEN.filter(([n]) => n !== "Nelly-Wortlaut")) expect(text, `${d}: ${name}`).not.toMatch(re);
     expect(anzahl(text, /j-knopf-voll/), d).toBe(0);
     expect(anzahl(text, /<em\b/), d).toBe(0);
+  });
+
+  // Seit Verbesserung 1a: „→“, „✓“ und „✗“ liegen nicht in „latin“ und laden zusätzliche Schriftdateien. Stattdessen
+  // die Zeichnungen <Pfeil /> (components/website/Pfeil.tsx) und <Haken /> (components/Haken.tsx). Kommentare zählen nicht.
+  it.each(GEPRUEFT)("%s: keine Zeichen außerhalb von „latin“ (→, ✓, ✗) außerhalb von Kommentaren", (d) => {
+    const zeilen = lies(d)
+      .split("\n")
+      .filter((z) => !/^\s*(\/\/|\/?\*|\{\s*\/\*)/.test(z));
+    for (const z of zeilen) expect(z, d).not.toMatch(/[→✓✗]/);
   });
 
   it.each(GEPRUEFT)("%s: höchstens zwei Hauptknöpfe", (d) => {
@@ -188,7 +198,8 @@ describe("app/globals.css: Abschnitt „Website: Das Blatt“", () => {
       expect(blatt, k).toMatch(new RegExp(`\\.${k}[\\s,{.:]`));
     expect(blatt).toMatch(/\.d-t1 em \{[^}]*italic/);
     expect(blatt).toMatch(/td\[data-kopf\]::before \{ content: attr\(data-kopf\)/);
-    expect(blatt).toMatch(/prefers-reduced-motion: reduce\)[^}]*\.d-auftakt \{ animation: none/);
+    // Seit Verbesserung 1a bewusst ohne Einblenden: Der Auftakt ist das größte Element beim Laden (LCP am Handy).
+    expect(blatt).not.toMatch(/\.d-auftakt \{[^}]*animation/);
   });
 
   it("nutzt nur die Farben der Website", () => {

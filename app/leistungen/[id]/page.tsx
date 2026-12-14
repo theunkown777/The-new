@@ -41,8 +41,8 @@ export default async function LeistungPage(props: { params: Promise<{ id: string
         <div className="d-satz pb-16 pt-12 lg:pt-16">
           <div className="d-text">
             <nav className="d-f" aria-label="Brotkrumen">
-              <Link href="/leistungen" className="j-link">Leistungen</Link> →{" "}
-              <Link href={`/leistungen?bereich=${slugBereich(l.bereich)}`} className="j-link">{l.bereich}</Link> → {l.kategorie}
+              <Link href="/leistungen" className="j-link">Leistungen</Link> ›{" "}
+              <Link href={`/leistungen?bereich=${slugBereich(l.bereich)}`} className="j-link">{l.bereich}</Link> › {l.kategorie}
             </nav>
             <h1 className="d-t1 mt-6">{l.name}</h1>
             <p className="d-f mt-2">{l.fachbegriff}</p>
