@@ -40,10 +40,10 @@ function alleTexte(): string[] {
 }
 
 describe("Rundgang auf der Website", () => {
-  it("hat 5 Stationen mit eindeutigen Namen, in der Reihenfolge der Startseite", () => {
-    expect(RUNDGANG_WEBSITE).toHaveLength(5);
-    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(5);
-    expect(RUNDGANG_WEBSITE.map((s) => s.anker[0])).toEqual(["blatt", "ablauf", "fach", "preise", "start"]);
+  it("hat 6 Stationen mit eindeutigen Namen, in der Reihenfolge der Startseite", () => {
+    expect(RUNDGANG_WEBSITE).toHaveLength(6);
+    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(6);
+    expect(RUNDGANG_WEBSITE.map((s) => s.anker[0])).toEqual(["blatt", "ablauf", "fach", "daten", "preise", "start"]);
     for (const s of RUNDGANG_WEBSITE) {
       expect(s.titel.length, s.id).toBeGreaterThan(3);
       expect(s.text.length, s.id).toBeGreaterThan(0);

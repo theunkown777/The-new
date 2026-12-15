@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RundgangKarte, fokusZurueck } from "@/components/RundgangKarte";
 import { RUNDGANG_ANKER, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_ZU, rundgangWebsite } from "@/lib/rundgang";
 
-// Rundgang auf der Startseite (lib/rundgang.ts, RUNDGANG_WEBSITE): fünf Stationen, eine Karte, immer an derselben Stelle.
+// Rundgang auf der Startseite (lib/rundgang.ts, RUNDGANG_WEBSITE): sechs Stationen, eine Karte, immer an derselben Stelle.
 // Es gibt keine Einladung und nichts, das von selbst erscheint. Start nur über „/#rundgang“ (Links „Rundgang“ in Kopf,
 // Handy-Menü und Fuß). Gespeichert wird nur beim Beenden: „sorrida-rundgang“ = „zu“ im Sitzungsspeicher dieses Tabs
 // (app/datenschutz, Abschnitt 3; lib/browserSpeicher.test.ts). Ohne diesen Klick nichts.

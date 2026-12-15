@@ -116,10 +116,10 @@ describe("zeigZiel", () => {
     expect(zeigZiel(eintrag("web-patient-sieht"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#blatt", gleicheSeite: true });
     expect(zeigZiel(eintrag("web-kasse"), { pfad: "/" })).toMatchObject({ href: "/vertrauen", selektor: "#grundsaetze", gleicheSeite: false });
     expect(zeigZiel(eintrag("web-zeit"), { pfad: "/" })).toMatchObject({ href: "/rechner", selektor: "#zeitrechner" });
-    expect(zeigZiel(eintrag("web-echte-daten"), { pfad: "/" })).toMatchObject({ href: "/hilfe", selektor: "#faq" });
-    // „Was Praxen belastet“ steht auf jeder Fachseite: nur dort zeigen.
-    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/fachgebiete/haut" })).toMatchObject({ href: "/fachgebiete/haut", selektor: "#entlastung", gleicheSeite: true });
-    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/" })).toBeNull();
+    // Seit Verbesserung 2: Testdaten im Teil „Daten, Recht, Praxissoftware“, die Aufgaben des Teams in „So läuft es“.
+    expect(zeigZiel(eintrag("web-echte-daten"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#daten", gleicheSeite: true });
+    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#ablauf", gleicheSeite: true });
+    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/fachgebiete/haut" })).toMatchObject({ href: "/", selektor: "#ablauf", gleicheSeite: false });
   });
   it("das Ziel kommt aus dem Eintrag, nicht aus freiem Text", () => {
     for (const e of HILFE_WISSEN) {

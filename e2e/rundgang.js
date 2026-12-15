@@ -6,7 +6,7 @@
 // (VORSCHAU_HOSTS leer), sonst landet der Durchlauf auf „Demnächst“.
 // Geprüft wird:
 //   Website  Keine Einladung, ohne Klick nichts im Speicher; keine doppelten ids; Start über den Link „Rundgang“ in
-//            Kopf oder Handy-Menü; alle 5 Stationen mit Ziel im Blick; am Desktop verdeckt die Karte das Kernelement
+//            Kopf oder Handy-Menü; alle 6 Stationen mit Ziel im Blick; am Desktop verdeckt die Karte das Kernelement
 //            der Station nicht; kein seitlicher Überlauf; Pfeiltasten; Ende speichert nur „sorrida-rundgang“ = „zu“,
 //            Fokus am Auslöser; Esc mit Fokus in der Karte und nach einem Klick auf die Seite; Start über /#rundgang
 //            von einer Unterseite; Fachseite ohne doppelte ids, jedes Ziel der Inhaltsnavigation genau einmal.
@@ -18,8 +18,9 @@ const { L, D, sql, alleModule, pruef, KONTEXT, HANDY, demo, lauf } = require('./
 
 const WEBSITE = [
   ['blatt', 'So sieht es Ihr Patient'],
-  ['ablauf', 'So läuft es'],
+  ['ablauf', 'So läuft es, und was Ihr Team abgibt'],
   ['fach', 'Ihr Fach'],
+  ['daten', 'Daten, Recht, Praxissoftware'],
   ['preise', 'Preis'],
   ['start', 'So beginnen Sie'],
 ];
@@ -29,6 +30,8 @@ const KERN = {
   blatt: ['#blatt h2', '#blatt h2 + p'],
   ablauf: ['#ablauf h2', '#ablauf table thead'],
   fach: ['#fach h2', '#fach input[type="search"], #fach input'],
+  // Die Liste ist breit und reicht unter die Karte: geprüft wird ihr erster Punkt.
+  daten: ['#daten h2', '#daten dl > div:first-child'],
   preise: ['#preise h2', '[data-testid="preise-pilot"]', '[data-testid="preise"] table thead'],
   start: ['#start h2'],
 };
@@ -120,7 +123,7 @@ async function website(b, name, opt, ruhig) {
     await p.waitForFunction((n) => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === String(n), i + 1);
     await warte(ruhig ? 150 : 1200);
     const stand = await p.getByTestId('rundgang-stand').textContent();
-    pruef(`${name}: Station ${i + 1} von 5`, stand.trim() === `Station ${i + 1} von 5`, stand);
+    pruef(`${name}: Station ${i + 1} von ${WEBSITE.length}`, stand.trim() === `Station ${i + 1} von ${WEBSITE.length}`, stand);
     pruef(`${name}: Titel ${i + 1}`, (await p.getByTestId('rundgang-titel').innerText()).trim() === titel);
     const blick = await zielImBlick(p, anker);
     pruef(`${name}: Ziel ${anker} markiert und im Blick`, blick.ok, blick.grund);
@@ -140,7 +143,7 @@ async function website(b, name, opt, ruhig) {
       await p.keyboard.press('ArrowLeft');
       await p.waitForFunction(() => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === '1');
       pruef(`${name}: Pfeil links geht zurück`, true);
-      const angesagt = await p.waitForFunction(() => (document.querySelector('[data-testid="rundgang-ansage"]')?.textContent || '').includes('Station 1 von 5'), null, { timeout: 3000 }).then(() => true, () => false);
+      const angesagt = await p.waitForFunction(() => (document.querySelector('[data-testid="rundgang-ansage"]')?.textContent || '').includes('Station 1 von 6'), null, { timeout: 3000 }).then(() => true, () => false);
       pruef(`${name}: Ansage nach dem Wechsel`, angesagt);
       await p.keyboard.press('ArrowRight');
       await p.waitForFunction(() => document.querySelector('[data-testid="rundgang-karte"]')?.getAttribute('data-station') === '2');
@@ -168,7 +171,7 @@ async function website(b, name, opt, ruhig) {
   // Wieder aufrufen über den Link in Kopf oder Handy-Menü, dann Esc
   await starte();
   await karte.waitFor();
-  pruef(`${name}: Start über den Link „Rundgang“`, (await p.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 5'));
+  pruef(`${name}: Start über den Link „Rundgang“`, (await p.getByTestId('rundgang-stand').textContent()).includes(`Station 1 von ${WEBSITE.length}`));
   pruef(`${name}: Adresse ohne #rundgang`, !p.url().includes('#'));
   await p.keyboard.press('Escape');
   await karte.waitFor({ state: 'detached' });
@@ -199,7 +202,7 @@ async function websiteAnker(b) {
   await p2.goto(L + '/ratgeber', { waitUntil: 'networkidle' });
   await p2.getByTestId('rundgang-link-fuss').click();
   await p2.getByTestId('rundgang-karte').waitFor({ timeout: 30000 });
-  pruef('Von /ratgeber über den Fuß: Rundgang startet auf der Startseite', new URL(p2.url()).pathname === '/' && (await p2.getByTestId('rundgang-stand').textContent()).includes('Station 1 von 5'));
+  pruef('Von /ratgeber über den Fuß: Rundgang startet auf der Startseite', new URL(p2.url()).pathname === '/' && (await p2.getByTestId('rundgang-stand').textContent()).includes(`Station 1 von ${WEBSITE.length}`));
   pruef('Von /ratgeber: keine Einladung zusätzlich', (await p2.getByTestId('rundgang-einladung').count()) === 0);
   pruef('Von /ratgeber: Adresse ohne #rundgang', !p2.url().includes('#'));
   await p2.screenshot({ path: `${D}/web-start-von-unterseite.png` });

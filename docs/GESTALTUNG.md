@@ -305,7 +305,7 @@ Eine Vorlage für jede Unterseite, in dieser Reihenfolge:
 
 ## Rundgang
 
-- Fünf Stationen auf der Startseite (`lib/rundgang.ts`): So sieht es Ihr Patient, So läuft es, Ihr Fach, Preis, So beginnen Sie.
+- Sechs Stationen auf der Startseite (`lib/rundgang.ts`): „So sieht es Ihr Patient“, „So läuft es, und was Ihr Team abgibt“, „Ihr Fach“, „Daten, Recht, Praxissoftware“, „Preis“, „So beginnen Sie“.
 - Start nur über die Links „Rundgang“ in Kopf, Menü und Fuß (`/#rundgang`). Keine Einladung, nichts schwebt vorher.
 - Die Karte steht am Desktop rechts unten, am Handy unten über die ganze Breite. Sie schwebt, deshalb mit Schatten. Titel in T2, Text in K, Stand in F, keine Rundung.
 - Immer nur eine Führung zur Zeit (Website-Rundgang, Demo-Führung oder Einrichtung).

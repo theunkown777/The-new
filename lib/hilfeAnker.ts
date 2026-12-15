@@ -141,14 +141,15 @@ export { PM_THEMEN };
 export type PmThema = ThemaId;
 
 /**
- * Abschnitte der Website (Attribut id="…"): die sechs Teile der Startseite und einige Teile von Unterseiten.
+ * Abschnitte der Website (Attribut id="…"): Auftakt und die sechs Teile der Startseite, dazu einige Teile von Unterseiten.
  * Eine Seite mit Platzhalter ([id]) gilt nur, solange man schon auf einer solchen Seite ist (lib/hilfeZeiger.ts).
  */
 export const WEBSITE_ANKER = {
   auftakt: { seite: "/", name: "Anfang der Startseite" },
   blatt: { seite: "/", name: "Beispielblatt" },
-  ablauf: { seite: "/", name: "Abschnitt „So läuft es“" },
+  ablauf: { seite: "/", name: "Abschnitt „So läuft es, und was Ihr Team abgibt“" },
   fach: { seite: "/", name: "Fachauswahl" },
+  daten: { seite: "/", name: "Abschnitt „Daten, Recht, Praxissoftware“" },
   preise: { seite: "/", name: "Preise" },
   start: { seite: "/", name: "So beginnen Sie" },
   grundsaetze: { seite: "/vertrauen", name: "Grundsätze" },

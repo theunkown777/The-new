@@ -47,7 +47,7 @@ export interface WebsiteStation {
   links?: RundgangLink[];
 }
 
-// Fünf Stationen in der Reihenfolge der Startseite: Blatt, Ablauf, Fach, Preis, So beginnen Sie.
+// Sechs Stationen in der Reihenfolge der Startseite: Blatt, Ablauf, Fach, Daten, Preis, So beginnen Sie.
 export const RUNDGANG_WEBSITE: WebsiteStation[] = [
   {
     id: "patient",
@@ -61,9 +61,9 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
   {
     id: "ablauf",
     anker: ["ablauf"],
-    titel: "So läuft es",
+    titel: "So läuft es, und was Ihr Team abgibt",
     text: [
-      "In jeder Praxis vier Schritte: Gespräch, Kosteninformation, Entscheidung und Vereinbarung, neben Ihrer Praxissoftware.",
+      "Fünf Schritte vom Gespräch bis vor die Abrechnung. Daneben steht, was Ihr Team ohne Sorrida von Hand erledigt.",
       "Von selbst verschickt Sorrida nichts an Patienten.",
     ],
     links: [{ href: "/vorschau", name: "Vorschau: Praxis und Patient nebeneinander" }],
@@ -77,6 +77,13 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
       "Wählen Sie hier Ihr Fach: Sie sehen dann Anlässe, Leistungen und Regeln, etwa den Festzuschuss beim Zahnersatz oder die Zuzahlung bei Heilmitteln.",
     ],
     links: [{ href: "/leistungen", name: "Leistungen von A bis Z" }],
+  },
+  {
+    id: "daten",
+    anker: ["daten"],
+    titel: "Daten, Recht, Praxissoftware",
+    text: ["Im Pilot arbeiten Sie nur mit erfundenen Testdaten. Wo die Daten liegen und was es noch nicht gibt, steht offen auf „Umgang mit Daten“."],
+    links: [{ href: "/vertrauen", name: "Umgang mit Daten" }],
   },
   {
     id: "preise",

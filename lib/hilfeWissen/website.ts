@@ -105,7 +105,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     pfad: "Häufige Fragen",
     href: "/hilfe#faq",
     stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"],
-    anker: "website:faq",
+    anker: "website:daten",
     art: W,
   },
   {
@@ -160,7 +160,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     id: "web-ablauf",
     frage: "Wie läuft es in der Praxis ab?",
     antwort: "Sie öffnen Sorrida aus der Praxissoftware oder im Browser und wählen Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und daneben Ihre Leistungen mit Eigenanteil. Der Patient entscheidet zu Hause, das Team erledigt den Rest von der To-do-Liste.",
-    pfad: "Startseite → So läuft es",
+    pfad: "Startseite, So läuft es, und was Ihr Team abgibt",
     href: "/",
     stichwoerter: ["Ablauf", "läuft", "Schritte", "wie funktioniert", "Alltag", "Praxis"],
     anker: "website:ablauf",
@@ -179,7 +179,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-rundgang",
     frage: "Gibt es einen Rundgang durch Sorrida?",
-    antwort: "Ja. Ein kurzer Rundgang führt in fünf Stationen über die Startseite und erklärt jeden Teil. Sie starten ihn über den Link „Rundgang“ oben auf jeder Seite, am Handy im Menü, und können ihn jederzeit beenden.",
+    antwort: "Ja. Ein kurzer Rundgang führt in sechs Stationen über die Startseite und erklärt jeden Teil. Sie starten ihn über den Link „Rundgang“ oben auf jeder Seite, am Handy im Menü, und können ihn jederzeit beenden.",
     pfad: "Kopf der Website → Rundgang",
     href: "/#rundgang",
     stichwoerter: ["Rundgang", "Tour", "Einführung", "Stationen", "erklärt", "Schritt für Schritt"],
@@ -207,11 +207,11 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-entlastung",
     frage: "Wobei entlastet Sorrida das Praxisteam?",
-    antwort: "Nach dem Gespräch entstehen in einem Ablauf die Kosteninformation, der Hinweis zur Vereinbarung und die To-dos für das Team. Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Mehr dazu steht auf jeder Fachseite im Teil „Was Praxen belastet“.",
-    pfad: "Fachseite → Was Praxen belastet",
-    href: "/#fach",
+    antwort: "Sorrida stellt die Kosteninformation zusammen, Ihr Team prüft sie und gibt sie mit. Patienten lesen zu Hause nach, was die Kasse zahlt. Ihr Team druckt die Vereinbarung und vermerkt die Unterschrift. Vor der Abrechnung zeigt die Prüfung, was noch fehlt.",
+    pfad: "Startseite, So läuft es, und was Ihr Team abgibt",
+    href: "/#ablauf",
     stichwoerter: ["entlasten", "Entlastung", "Team", "Empfang", "Arbeit", "abtippen"],
-    anker: "website:entlastung",
+    anker: "website:ablauf",
     art: W,
   },
   {

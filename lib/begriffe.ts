@@ -1,7 +1,7 @@
 // Fachwörter der Website, kurz erklärt. Ausgabe als Randnotiz (components/website/Randnotiz.tsx, Begriffnotiz) und
 // gesammelt auf /hilfe#begriffe. Kein Tooltip, kein Aufklappen. Jeder Satz sagt nur, was die Website an anderer Stelle
 // schon sagt (Anbindung: lib/rundgang.ts und Einstellungen, AVV: app/avv, Zwei-Faktor: lib/hilfeWissen, GiroCode:
-// Patientenportal, § 630c: Ratgeber). Prüfung: lib/begriffe.test.ts.
+// Patientenportal, § 630c: Ratgeber, Eingang: lib/eingang.ts). Prüfung: lib/begriffe.test.ts.
 
 export interface Begriff {
   wort: string;
@@ -19,6 +19,7 @@ export const BEGRIFFE = {
   "patienten-link": { wort: "Patienten-Link", erklaerung: "Ein persönlicher Link zur Kosteninformation. Der Patient braucht kein Konto." },
   testdaten: { wort: "Testdaten", erklaerung: "Erfundene Patienten und Werte. Im Pilot arbeiten Sie zuerst nur damit." },
   "630c": { wort: "§ 630c BGB", erklaerung: "Die Pflicht, Patienten vor der Behandlung in Textform über voraussichtliche Kosten zu informieren, wenn die Kasse sie nicht sicher übernimmt." },
+  eingang: { wort: "Eingang", erklaerung: "Die Liste in Sorrida, in der Antworten und Rückrufwünsche Ihrer Patienten ankommen." },
 } as const satisfies Record<string, Begriff>;
 
 export type BegriffSchluessel = keyof typeof BEGRIFFE;

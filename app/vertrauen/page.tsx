@@ -6,7 +6,8 @@ import { Seitenkopf } from "@/components/website/Seitenkopf";
 import { Teil } from "@/components/website/Teil";
 import { DIENSTE } from "@/lib/dienstleister";
 import { LOESCHFRISTEN, NICHT_AUTOMATISCH } from "@/lib/loeschfristen";
-import { KI_ERSETZT, KI_GEHT, KI_HINWEISE, NOCH_NICHT, ORT, SCHUTZ, VERTRAUEN_STAND } from "@/lib/vertrauen";
+import { KI_ERSETZT, KI_GEHT, KI_HINWEISE, KURZ_GESAGT, NOCH_NICHT, ORT, SCHUTZ, VERTRAUEN_STAND } from "@/lib/vertrauen";
+import { OffeneFragen } from "@/components/website/OffeneFragen";
 
 export const metadata: Metadata = {
   title: "So geht Sorrida mit Daten um – Sorrida",
@@ -19,6 +20,7 @@ export const metadata: Metadata = {
 // Keine Siegel, keine Zusagen.
 export default function VertrauenPage() {
   const abschnitte: [string, string][] = [
+    ["kurz", "Kurz gesagt"],
     ["grundsaetze", "Fünf Grundsätze"],
     ["ort", "Wo die Daten liegen"],
     ["dienstleister", "Dienstleister"],
@@ -37,6 +39,13 @@ export default function VertrauenPage() {
           satz={<span className="d-f block">Stand: {VERTRAUEN_STAND}</span>}
           inhalt={abschnitte.map(([id, titel]) => [`#${id}`, titel])}
         />
+
+        {/* Dieselben fünf Punkte wie auf der Startseite im Teil „Daten, Recht, Praxissoftware“ (lib/vertrauen.ts). */}
+        <Teil id="kurz" nr={nr("kurz")} titel="Kurz gesagt" testid="vertrauen-kurz">
+          <div className="d-breit">
+            <OffeneFragen fragen={KURZ_GESAGT.map((p) => [p.titel, p.text])} spalten={2} />
+          </div>
+        </Teil>
 
         {/* Die Grundsätze standen bis zum Umbau „Das Blatt“ auf der Startseite (Spezifikation 7.6). */}
         <Teil id="grundsaetze" nr={nr("grundsaetze")} titel="Fünf Grundsätze, nach denen Sorrida arbeitet">

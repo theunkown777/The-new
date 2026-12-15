@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SPECIALTIES } from "@/lib/specialties";
 import { FachWahl, type FachKachel } from "@/components/FachWahl";
 import { PricingPlans } from "@/components/PricingPlans";
-import { PILOT_KURZ, PILOT_ZIEL, PLANS } from "@/lib/pricing";
+import { PILOT_KURZ, PILOT_ZIEL } from "@/lib/pricing";
 import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
 import { websiteBasis } from "@/lib/betreiber";
@@ -12,16 +12,19 @@ import { gastzugangOffen } from "@/lib/vorschau";
 import { KERNSATZ_TEXT, KERNSATZ_TITEL } from "@/lib/kernsatz";
 import { Teil } from "@/components/website/Teil";
 import { Beispielblatt } from "@/components/website/Beispielblatt";
-import { Begriffnotiz, Rand, Randnotiz } from "@/components/website/Randnotiz";
+import { Begriffnotiz, Rand } from "@/components/website/Randnotiz";
 import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
 import { BEISPIEL_FACH } from "@/lib/beispielblatt";
 import { Pfeil } from "@/components/website/Pfeil";
 import { kursiv } from "@/lib/schriftKursiv";
+import { Handgriffe } from "@/components/website/Handgriffe";
+import { OffeneFragen } from "@/components/website/OffeneFragen";
+import { KURZ_GESAGT } from "@/lib/vertrauen";
 
 export const metadata: Metadata = {
   title: "Sorrida – damit beide Seiten lächeln",
   alternates: { canonical: "/" },
-  description: `${KERNSATZ_TITEL} ${KERNSATZ_TEXT} Für Arzt-, Zahnarzt- und Therapiepraxen.`,
+  description: `${KERNSATZ_TITEL} ${KERNSATZ_TEXT} Für Arzt-, Zahnarzt-, Psychotherapie- und Therapiepraxen.`,
   // Kein Vorschaubild: Das alte Bild unter public/og zeigt einen Satz, den Sorrida nicht mehr verwendet (F8). Die Datei bleibt liegen.
   openGraph: {
     title: "Sorrida – damit beide Seiten lächeln",
@@ -46,25 +49,18 @@ const GRUPPEN: { titel: string; kacheln: FachKachel[] }[] = [
   },
 ];
 
-/** Teil 2: der Ablauf in vier Schritten, je Schritt die Praxis und der Patient. */
-const ABLAUF: [string, string, string][] = [
-  ["Gespräch", "Sie wählen Befund oder Anlass. Sorrida stellt die Leistungen zusammen, die Kassenleistung zuerst.", "Er bespricht mit Ihnen, was nötig ist."],
-  ["Kosteninformation", "Sie prüfen die Beträge und geben das Blatt mit, gedruckt oder als Link.", "Er liest zu Hause in Ruhe."],
-  ["Entscheidung", "Sie sehen seine Antwort in Sorrida.", "Er wählt und bestätigt mit seinem Namen."],
-  ["Vereinbarung", "Sie drucken die Vereinbarung aus Sorrida.", "Er unterschreibt vor der Behandlung in der Praxis."],
-];
-
 /** „Auf dieser Seite“ in der Randspalte des Auftakts, nummeriert wie die Teile. */
 const INHALT: [string, string][] = [
   ["#blatt", "So sieht es Ihr Patient"],
-  ["#ablauf", "So läuft es"],
+  ["#ablauf", "So läuft es, und was Ihr Team abgibt"],
   ["#fach", "Ihr Fach"],
+  ["#daten", "Daten, Recht, Praxissoftware"],
   ["#preise", "Preis"],
   ["#start", "So beginnen Sie"],
 ];
 
-// Startseite „Das Blatt“ (Spezifikation 4): sechs Teile. Was ist es? Wie sieht es aus? Wie läuft es? Gibt es das für
-// mein Fach? Was kostet es? Wie fange ich an? Alles linksbündig in Textspalte und Randspalte, Bordeaux als einziger Akzent.
+// Startseite „Das Blatt“ (Spezifikation 4): Auftakt und sechs Teile. Was ist es? Wie sieht es aus? Wie läuft es, und was
+// gibt mein Team ab? Gibt es das für mein Fach? Was gilt für Daten und Recht? Was kostet es? Wie fange ich an? Alles linksbündig in Textspalte und Randspalte, Bordeaux als einziger Akzent.
 // Statisch (ohne Sitzung): Die Seite kommt aus dem Zwischenspeicher. Wer angemeldet ist und „Anmelden“ wählt, landet
 // über /login direkt in der Übersicht.
 export default function Start() {
@@ -87,7 +83,7 @@ export default function Start() {
                 applicationCategory: "BusinessApplication",
                 operatingSystem: "Web",
                 inLanguage: "de-DE",
-                description: `Kostenaufklärung für Arzt-, Zahnarzt- und Therapiepraxen. ${KERNSATZ_TITEL} ${KERNSATZ_TEXT}`,
+                description: `Kostenaufklärung für Arzt-, Zahnarzt-, Psychotherapie- und Therapiepraxen. ${KERNSATZ_TITEL} ${KERNSATZ_TEXT}`,
                 url: websiteBasis(),
               },
             ],
@@ -106,7 +102,9 @@ export default function Start() {
                 Was die Kasse zahlt. Was nicht. <em>Schriftlich vorab.</em>
               </h1>
               <p className="d-t3 mt-6">{KERNSATZ_TEXT}</p>
-              <p className="d-g mt-4 text-tinte">Sorrida ist ein Programm im Browser für Arzt-, Zahnarzt- und Therapiepraxen.</p>
+              <p className="d-g mt-4 text-tinte">
+                Ihr Team schreibt die Kosteninformation nicht mehr selbst. Es prüft sie und gibt sie mit. Sorrida läuft im Browser, für Arzt-, Zahnarzt-, Psychotherapie- und Therapiepraxen.
+              </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Link href="/vorschau" className="j-knopf j-knopf-voll">
                   Vorschau ansehen
@@ -117,7 +115,7 @@ export default function Start() {
               </div>
               <p className="d-f mt-4">Die Vorschau braucht keine Anmeldung. {PILOT_KURZ}.</p>
             </div>
-            {/* Rundgang in fünf Stationen (components/start/Rundgang.tsx): nur die Karte, gestartet über „Rundgang“ in Kopf,
+            {/* Rundgang in sechs Stationen (components/start/Rundgang.tsx): nur die Karte, gestartet über „Rundgang“ in Kopf,
                 Menü oder Fuß. Nach der Hauptüberschrift, damit Überschriften und Tab-Reihenfolge stimmen. Außerhalb von
                 .d-auftakt: Dessen Einblenden bildet eine eigene Ebene, die feste Karte läge sonst unter späteren Teilen. */}
             <Rundgang gastzugang={gast} />
@@ -148,80 +146,77 @@ export default function Start() {
             </p>
           </Teil>
 
-          {/* Teil 2: der Ablauf als Tabelle, Praxis und Patient nebeneinander. */}
-          <Teil id="ablauf" nr={2} titel="So läuft es">
+          {/* Teil 2: der Ablauf als Tabelle. Je Schritt, was Sorrida übernimmt, und was das Team ohne Sorrida von Hand tut. */}
+          <Teil id="ablauf" nr={2} titel="So läuft es, und was Ihr Team abgibt">
             <div className="d-text">
-              <p className="d-g">Sorrida läuft im Browser neben Ihrer Praxissoftware. Sie stellen nichts um.</p>
-              <table className="d-tabelle mt-6">
-                <caption className="sr-only">Ablauf in vier Schritten</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Schritt</th>
-                    <th scope="col">In der Praxis</th>
-                    <th scope="col">Beim Patienten</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ABLAUF.map(([schritt, praxis, patient], i) => (
-                    <tr key={schritt}>
-                      <td className="whitespace-nowrap">
-                        <span className="d-nr">{i + 1}</span>
-                        <span className="font-semibold">{schritt}</span>
-                      </td>
-                      <td data-kopf="In der Praxis">{praxis}</td>
-                      <td data-kopf="Beim Patienten">{patient}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="d-f mt-6">Termine und Rechnungen sind Zusatzmodule. Im Pilot sind sie aus.</p>
+              <p className="d-g">Je Schritt steht daneben, was Ihr Team ohne Sorrida von Hand erledigt.</p>
+            </div>
+            <div className="d-breit mt-6">
+              <Handgriffe />
+            </div>
+            <div className="d-text">
+              <p className="d-k mt-6">
+                Bei Ihnen bleiben das Gespräch, die Unterschrift auf Papier und die Abrechnung in Ihrer Praxissoftware. Von selbst schickt Sorrida nichts an Patienten.
+              </p>
               <p className="d-k mt-4">
-                <Link href="/vertrauen#grundsaetze" prefetch={false} className="j-link inline-flex min-h-[44px] items-center font-semibold text-brand-700">
-                  Fünf Grundsätze, nach denen Sorrida arbeitet
+                Wie viel Zeit Rückfragen am Tresen und das Schreiben von Hand bei Ihnen kosten, schätzen Sie mit Ihren eigenen Zahlen:{" "}
+                <Link href="/rechner#zeit" prefetch={false} className="j-link font-semibold text-brand-700">
+                  Zeit-Rechner
                   <Pfeil />
                 </Link>
               </p>
             </div>
-            <Rand>
-              <Randnotiz leitwort="Praxissoftware.">
-                Ab dem Paket „{PLANS[1].name}“ kann Ihre Praxissoftware Sorrida direkt öffnen: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media.
-              </Randnotiz>
-              <Begriffnotiz wort="gdt" />
-              <Begriffnotiz wort="vdds" />
+            <Rand className="lg:mt-6">
+              <Begriffnotiz wort="eingang" />
             </Rand>
           </Teil>
 
-          {/* Teil 3: das Fach. Register aller Fächer, darunter drei Wege ohne Fachwahl. */}
+          {/* Teil 3: das Fach. Register aller Fächer. Die Vorschau ohne Fachwahl steht im Kopf, im Auftakt und in „So beginnen Sie“. */}
           <Teil id="fach" nr={3} titel="Ihr Fach">
             <p className="d-g d-text">Jedes Fach hat eigene Anlässe und Regeln. Wählen Sie Ihres. Sie sehen dann Beispiele aus Ihrem Fach.</p>
             <div className="d-breit mt-6">
               <FachWahl gruppen={GRUPPEN} />
             </div>
-            <div className="d-text d-k mt-12 space-y-4" data-testid="zugaenge">
-              <p data-testid="vorschau-link">
-                Ohne Fachwahl:{" "}
-                <Link href="/vorschau" className="j-link font-semibold text-brand-700">
-                  Vorschau ansehen
-                </Link>
-                . Sie zeigt Praxis und Patient nebeneinander.
-              </p>
-              <p data-testid="zugang-praxis">
-                {gast ? "Mit Beispieldaten selbst ausprobieren: " : "Die Demo-Praxis ist zurzeit für Pilotpraxen geöffnet. "}
-                <Link href={gast ? "/demo" : PILOT_ZIEL} prefetch={gast ? false : undefined} className="j-link font-semibold text-brand-700">
-                  {gast ? "Demo-Praxis öffnen" : "Pilotplatz anfragen"}
-                </Link>
-              </p>
-              <p data-testid="hinweis-patienten">Patienten brauchen kein Konto und keine App. Sie bekommen einen Link von Ihrer Praxis.</p>
-            </div>
           </Teil>
 
-          {/* Teil 4: der Preis, gesetzt wie eine Gebührenordnung. */}
-          <Teil id="preise" nr={4} titel="Preis" testid="preise">
+          {/* Teil 4: Daten, Recht, Praxissoftware. Fünf Punkte aus lib/vertrauen.ts (KURZ_GESAGT), dieselben oben auf
+              /vertrauen. Die Anbindung an die Praxissoftware steht auf der Startseite nur hier. */}
+          <Teil id="daten" nr={4} titel="Daten, Recht, Praxissoftware">
+            <div className="d-text">
+              <p className="d-g">Was Sie vor der Entscheidung wissen sollten, in fünf Punkten.</p>
+            </div>
+            <div className="d-breit mt-6">
+              {/* Die Begriffe gehören zu Punkt 5 und füllen ab 1024 px die freie Zelle daneben. */}
+              <OffeneFragen
+                fragen={KURZ_GESAGT.map((p) => [p.titel, p.text])}
+                spalten={2}
+                zusatz={{
+                  titel: "Begriffe zu Punkt 5",
+                  inhalt: (
+                    <>
+                      <Begriffnotiz wort="gdt" />
+                      <Begriffnotiz wort="vdds" />
+                    </>
+                  ),
+                }}
+              />
+            </div>
+            {/* Ohne inline-flex: Bricht der Link am Handy um, steht der Pfeil am Ende der zweiten Zeile. */}
+            <p className="d-k d-text mt-6 py-2">
+              <Link href="/vertrauen" prefetch={false} className="j-link font-semibold text-brand-700">
+                Alles zu Daten, Dienstleistern und was es noch nicht gibt
+                <Pfeil />
+              </Link>
+            </p>
+          </Teil>
+
+          {/* Teil 5: der Preis, gesetzt wie eine Gebührenordnung. */}
+          <Teil id="preise" nr={5} titel="Preis" testid="preise">
             <PricingPlans />
           </Teil>
 
-          {/* Teil 5: So beginnen Sie. Anker „ausprobieren“ für alte Links auf den früheren Schlussaufruf. */}
-          <Teil id="start" nr={5} titel="So beginnen Sie">
+          {/* Teil 6: So beginnen Sie. Anker „ausprobieren“ für alte Links auf den früheren Schlussaufruf. */}
+          <Teil id="start" nr={6} titel="So beginnen Sie">
             <div id="ausprobieren" className="d-breit scroll-mt-24" aria-hidden="true" />
             <SoBeginnenSie />
           </Teil>

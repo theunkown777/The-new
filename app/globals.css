@@ -497,6 +497,8 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
     .d-tabelle td { border-bottom: 0; padding: 0.25rem 0; }
     .d-tabelle td:first-child { flex-basis: 100%; }
     .d-tabelle td:not(:first-child) { flex: 1 1 0; min-width: 0; }
+    /* Schritt-Tabelle (components/website/Handgriffe.tsx): „Mit Sorrida“ und „Ohne Sorrida“ untereinander, je volle Breite. */
+    .d-tabelle.d-schritte td:not(:first-child) { flex-basis: 100%; }
     .d-tabelle td:empty { display: none; }
     .d-tabelle .betrag { text-align: left; }
     /* Kassenzeile: der Balken steht an der ganzen Zeile */
