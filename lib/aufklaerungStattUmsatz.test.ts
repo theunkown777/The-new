@@ -22,18 +22,20 @@ describe("Aufklärung statt Umsatz (F9)", () => {
     expect(lies(datei)).not.toMatch(/Mehrumsatz|mehr Umsatz|liegen bleibt/i);
   });
 
-  it("der Editor zeigt drei Kacheln ohne Prozent und ohne Plus, mit dem Betrag des Patienten", () => {
-    const t = lies("components/ProposalEditor.tsx");
-    const start = t.lastIndexOf("\n", t.indexOf('data-testid="editor-summen"'));
-    const block = t.slice(start, t.indexOf("</div>", start));
-    expect(block).toContain("sm:grid-cols-3");
-    expect(block.match(/<Stat /g)?.length).toBe(4); // eine davon nur je nach Fach: Nur Kasse/Basis oder Anlässe
-    expect(block).toContain('"Gewählter Plan"');
-    expect(block).toContain("Gesamtbetrag, den die Praxis berechnet");
-    expect(block).toMatch(/`Davon zahlt \$\{w\.derPerson\.replace\(\/\^D\/, "d"\)\} selbst`/);
-    expect(block).toContain("formatEuro(summary.eigen)");
-    expect(block).not.toMatch(/accent|%|"\+"/);
-    expect(t).not.toMatch(/const delta = /);
+  it("die Leiste unten zeigt nur, was der Patient selbst zahlt: ohne Prozent, ohne Plus, ohne Plan-Betrag und Volumen", () => {
+    const t = lies("components/vorschlag/SummenLeiste.tsx");
+    expect(t).toContain('data-testid="editor-summen"');
+    expect(t).toContain("formatEuro(summary.eigen)");
+    expect(t).toContain("Gesamtbetrag, den die Praxis berechnet");
+    expect(t).toContain("`${person} zahlt selbst`");
+    expect(t).not.toMatch(/%/);
+    expect(t).not.toMatch(/\+\s*\{?\s*formatEuro|"\+"|'\+'|`\+/);
+    expect(t).not.toMatch(/Volumen|Gewählter Plan|planTotal|baseTotal|aufpreis/i);
+    // Der Editor baut die Leiste ein und hat die drei Kacheln nicht mehr.
+    const e = lies("components/ProposalEditor.tsx");
+    expect(e).toContain("<SummenLeiste");
+    expect(e).not.toMatch(/<Stat |"Gewählter Plan"|Davon zahlt/);
+    expect(e).not.toMatch(/const delta = /);
   });
 
   it("Vorschlagsliste: Kennzahl „Kassenleistung gewählt“ statt Eurobetrag", () => {

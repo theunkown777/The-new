@@ -196,7 +196,7 @@ Vorschlagspreise (Beispielwerte, bitte ersetzen).
 
 **Offenes Risiko:** Die frühere Umsatzkennzahl auf Übersicht und
 Vorschlagsliste ist ersetzt durch „Kassenleistung gewählt in X von Y
-Fällen“ und „Davon zahlt der Patient selbst“. Regelwerk und Darstellung
+Fällen“ und „Patient zahlt selbst“. Regelwerk und Darstellung
 sollten vor dem Verkauf trotzdem fachlich und standesrechtlich geprüft
 werden.
 

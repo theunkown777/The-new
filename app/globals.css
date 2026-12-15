@@ -941,6 +941,14 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
   .praxis-app :where(.fixed, .sticky).bottom-0 { bottom: var(--leiste-unten); }
   .praxis-app :where(.fixed, .sticky).bottom-4 { bottom: calc(var(--leiste-unten) + 1rem); }
 }
+/* Vorschlags-Editor: Die Leiste mit Summe und Speichern (components/vorschlag/SummenLeiste.tsx) verdeckt keinen Fokus.
+   --leiste-unten gilt erst in .praxis-app, darum steht die Höhe der App-Leiste hier ausgeschrieben. */
+:root:has(.summen-leiste) { scroll-padding-bottom: 5.5rem; }
+@media (max-width: 1023px) {
+  :root:has(.praxis-app .summen-leiste) { scroll-padding-bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px) + 5.5rem); }
+  /* Bildschirm-Tastatur: Solange ein Textfeld im Editor den Fokus hat, ist die Leiste weg. Eine Fehlermeldung bleibt sichtbar. */
+  .vorschlag-editor:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) .summen-leiste:not(.mit-fehler) { display: none; }
+}
 /* Die Leiste selbst (components/UntereLeiste.tsx): fest am unteren Rand, mit Abstand für die Gestenleiste des Handys. */
 .leiste-unten {
   position: fixed;

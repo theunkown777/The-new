@@ -52,7 +52,7 @@ const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? 
     const vor = await p.locator('main').innerText();
     await p.getByTestId('gespraech-schalter').click(); await p.waitForTimeout(300);
     const im = await p.locator('main').innerText();
-    pruef('Gesprächsansicht: Praxiszahlen ausgeblendet, Eigenanteil groß', /DAVON ZAHLT|GESAMTBETRAG/i.test(vor) && !/Volumen|Nicht vorgeschlagen/i.test(im) && await p.getByTestId('editor-summen').count() === 0 && await p.getByTestId('gespraech-summen').count() === 1 && !(await p.getByTestId('schnell-kuerzel').isVisible()));
+    pruef('Gesprächsansicht: Praxiszahlen ausgeblendet, Eigenanteil groß', /zahlt selbst|GESAMTBETRAG/i.test(vor) && !/Volumen|Nicht vorgeschlagen/i.test(im) && await p.getByTestId('editor-summen').count() === 0 && await p.getByTestId('gespraech-summen').count() === 1 && !(await p.getByTestId('schnell-kuerzel').isVisible()));
     await p.screenshot({ path: D + '/04-gespraech.png' });
     await p.getByTestId('gespraech-schalter').click();
     await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c.*qr=1/, { timeout: 20000 });
@@ -74,10 +74,10 @@ const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? 
     await p.waitForTimeout(800); await p.reload(); await p.waitForTimeout(1000);
     pruef('Entwurf: Hinweis nach dem Neuladen', await p.getByTestId('entwurf-hinweis').count() === 1);
     await p.getByTestId('entwurf-uebernehmen').click(); await p.waitForTimeout(400);
-    pruef('Entwurf: Auswahl ist wieder da', /Reise/.test(await p.locator('main section.card h3').first().innerText().catch(() => '')));
+    pruef('Entwurf: Auswahl ist wieder da', /Reise/.test(await p.locator('#schritt-3 section.card h3').first().innerText().catch(() => '')));
     await p.goto(L + '/proposals/new?patientId=' + pat); await p.waitForTimeout(800); await p.getByTestId('entwurf-verwerfen').click().catch(() => {});
     await p.getByTestId('favorit-anwenden').first().click(); await p.waitForTimeout(400);
-    pruef('Favorit übernommen: Anlass und Optionen erscheinen', await p.locator('main section.card h3').count() >= 1);
+    pruef('Favorit übernommen: Anlass und Optionen erscheinen', await p.locator('#schritt-3 section.card h3').count() >= 1);
     await p.screenshot({ path: D + '/07-favorit.png' });
     // 3.8/3.9/3.14 Eingang
     await p.goto(L + '/eingang'); await p.waitForTimeout(800); const titel = await p.title(); const offenVor = await p.getByTestId('eingang-eintrag').count();

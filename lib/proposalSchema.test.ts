@@ -32,8 +32,8 @@ describe("computeProposal: gespeicherte Wahl", () => {
 
 describe("leererVorschlag", () => {
   it("meldet einen Vorschlag ohne Position, je nach Fach", () => {
-    expect(leererVorschlag({ ...haut, anlaesse: [] }, DEFAULT_PRICES)).toBe("Bitte zuerst links einen Anlass ankreuzen.");
-    expect(leererVorschlag({ teeth: {}, globals: {}, patient, fach: "zahn" }, DEFAULT_PRICES)).toBe("Bitte zuerst im Zahnschema einen Befund setzen.");
+    expect(leererVorschlag({ ...haut, anlaesse: [] }, DEFAULT_PRICES)).toBe("Bitte zuerst ankreuzen, worum es geht.");
+    expect(leererVorschlag({ teeth: {}, globals: {}, patient, fach: "zahn" }, DEFAULT_PRICES)).toBe("Bitte zuerst einen Zahn antippen und den Befund wählen.");
   });
   it("lässt Vorschläge mit Position durch", () => {
     expect(leererVorschlag(haut, DEFAULT_PRICES)).toBeNull();
