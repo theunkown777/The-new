@@ -8,7 +8,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "uebersicht",
     frage: "Was zeigt die Übersicht?",
-    antwort: "Die Übersicht „Heute in Ihrer Praxis“ zeigt oben vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, Vorschläge ohne vermerkte Vereinbarung auf Papier und Berichte zur Freigabe. Darunter sehen Sie, wo Ihre {P} gerade stehen. Jede Zahl führt zur passenden Liste.",
+    antwort: "Ganz oben auf der Übersicht „Heute in Ihrer Praxis“ legen Sie einen neuen Vorschlag an: Namen eingeben und antippen. Darunter stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, Vorschläge ohne vermerkte Vereinbarung auf Papier und Berichte zur Freigabe. Darunter sehen Sie, wo Ihre {P} gerade stehen. Jede Zahl führt zur passenden Liste.",
     pfad: "Übersicht",
     href: "/dashboard",
     stichwoerter: ["Übersicht", "Startseite", "heute", "Dashboard", "Aufgaben"],
@@ -450,7 +450,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-neu",
     frage: "Wie lege ich einen Behandlungsvorschlag an?",
-    antwort: "Öffnen Sie Vorschläge und wählen Sie „Neuer Vorschlag“. Wählen Sie den Patienten und kreuzen Sie an, worum es geht. Die Kassenleistung steht immer zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
+    antwort: "Am schnellsten auf der Übersicht: Unter „Neuer Vorschlag“ den Namen eingeben und antippen, oder unter Vorschläge „Neuer Vorschlag“ wählen. Kreuzen Sie an, worum es geht. Die Kassenleistung steht immer zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
     pfad: "Vorschläge → Neuer Vorschlag",
     href: "/proposals/new",
     stichwoerter: ["Vorschlag", "Behandlungsvorschlag", "Kostenvorschlag", "anlegen", "erstellen", "neu", "Angebot"],

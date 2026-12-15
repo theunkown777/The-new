@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { consumeAttempt } from "@/lib/rateLimit";
 import { mitPatientenGrenze } from "@/lib/patientenImportSperre";
+import { PATIENT_SUCHE_MAX, nachRang, patientRang, patientSucheArgs } from "@/lib/suche";
 
 // Geburtsdatum als Tag (JJJJ-MM-TT, auch mit Uhrzeit); leer erlaubt. Ein ungültiges Datum wäre sonst ein Serverfehler.
 const datum = z.string().trim().max(40).refine((s) => s === "" || (/^\d{4}-\d{2}-\d{2}/.test(s) && !Number.isNaN(new Date(s).getTime())), "Das Geburtsdatum ist ungültig.");
@@ -28,22 +30,22 @@ const patientSchema = z.object({
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  const practiceId = session.user.practiceId;
 
   const { searchParams } = new URL(req.url);
-  const q = searchParams.get("q")?.trim();
+  const roh = searchParams.get("q");
+
+  // Namenssuche (components/PatientSuche.tsx, Empfang, Termine, Warteliste): Groß- und Kleinschreibung egal,
+  // höchstens 20 Treffer, nur die nötigen Felder, beste zuerst. Zu kurze Eingabe: leere Liste.
+  if (roh !== null && roh.trim()) {
+    const suche = patientSucheArgs(roh, practiceId);
+    if (!suche) return NextResponse.json({ patients: [] });
+    const treffer = await prisma.patient.findMany({ ...suche.args, where: suche.args.where as Prisma.PatientWhereInput });
+    return NextResponse.json({ patients: nachRang(treffer, (p) => patientRang(p, suche.begriffe) || 1, PATIENT_SUCHE_MAX) });
+  }
 
   const patients = await prisma.patient.findMany({
-    where: {
-      practiceId: session.user.practiceId,
-      ...(q
-        ? {
-            OR: [
-              { firstName: { contains: q } },
-              { lastName: { contains: q } },
-            ],
-          }
-        : {}),
-    },
+    where: { practiceId },
     orderBy: { createdAt: "desc" },
   });
 

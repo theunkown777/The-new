@@ -44,6 +44,8 @@ import {
   festzuschussSaetzeText,
 } from "@/lib/proposals";
 import { PatientAuswahl } from "@/components/PatientAuswahl";
+import { PatientSuche } from "@/components/PatientSuche";
+import Link from "next/link";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 
 import { useAppText } from "@/components/FachKontext";
@@ -98,7 +100,10 @@ export function ProposalEditor({
   med: practiceMed,
   schnell,
   favoriten: favoritenStart = [],
+  patientSuche = false,
 }: {
+  /** Neuer Vorschlag unter /proposals/new: Namenssuche (components/PatientSuche.tsx) und „Neu anlegen“ über der Liste. */
+  patientSuche?: boolean;
   /** Schnellvorschlag ohne Akte: statt eines Patienten nur ein Kürzel (kein Name, kein Geburtsdatum). */
   schnell?: { vorschlag: string };
   /** Gespeicherte Kombinationen der Praxis für neue Vorschläge. */
@@ -155,6 +160,8 @@ export function ProposalEditor({
   const [favMeldung, setFavMeldung] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState<{ zeit: number; daten: EntwurfDaten } | null>(null);
 
+  // Namenssuche und „Neu anlegen“ nur auf /proposals/new (nicht im Abschluss, nicht in der Einbettung, nicht bei gespeicherten).
+  const mitSuche = patientSuche && !existing && !compact;
   const status = existing?.status ?? "ENTWURF";
   const locked = status === "ANGENOMMEN" || status === "ABGELEHNT";
 
@@ -201,9 +208,12 @@ export function ProposalEditor({
   function entwurfUebernehmen() {
     if (!entwurf) return;
     const d = entwurf.daten;
-    if (d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
+    // Gerade über die Namenssuche eine andere Person gewählt: Diese bleibt, übernommen werden nur Anlässe und Wahl.
+    const andereGewaehlt = !!initialPatientId && d.patientId !== initialPatientId;
+    if (!andereGewaehlt && d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
     if (schnell && d.kuerzel) setKuerzel(d.kuerzel);
-    setFactors(d.factors); setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
+    if (!andereGewaehlt) setFactors(d.factors);
+    setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
     setEntwurf(null);
   }
   function entwurfVerwerfen() {
@@ -403,8 +413,28 @@ export function ProposalEditor({
               </div>
             ) : (
             <div>
-              <label className="label" htmlFor="proposal-patient">{w.person}</label>
-              <PatientAuswahl id="proposal-patient" patients={patients} value={patientId} disabled={!!existing} onChange={changePatient} leer="Bitte wählen…" />
+              {/* Neuer Vorschlag: Namenssuche über der Liste. Ein Treffer lädt die Seite für diese Person neu (Anamnese, Modell-Marken). */}
+              {mitSuche && patients.length > 0 && (
+                <div className="mb-3">
+                  <PatientSuche ziel="/proposals/new?patientId=" autoFocus={!patientId} />
+                </div>
+              )}
+              {mitSuche && patients.length === 0 ? (
+                <p className="text-sm text-slate-700" data-testid="vorschlag-ohne-personen">
+                  Noch k{w.einePerson} angelegt.{" "}
+                  <Link href="/patients/new?weiter=vorschlag" className="font-medium text-brand-700 underline" data-testid="vorschlag-neu-anlegen">Neu anlegen</Link>
+                </p>
+              ) : (
+                <>
+                  <label className="label" htmlFor="proposal-patient">{mitSuche ? `${w.person} aus der Liste` : w.person}</label>
+                  <PatientAuswahl id="proposal-patient" patients={patients} value={patientId} disabled={!!existing} onChange={changePatient} leer="Bitte wählen…" eigeneSuche={!mitSuche} />
+                  {mitSuche && (
+                    <p className="mt-2 text-xs text-slate-600">
+                      Nicht dabei? <Link href="/patients/new?weiter=vorschlag" className="font-medium text-brand-700 underline" data-testid="vorschlag-neu-anlegen">Neu anlegen</Link>
+                    </p>
+                  )}
+                </>
+              )}
             </div>
             )}
             <div className="grid grid-cols-2 gap-3">

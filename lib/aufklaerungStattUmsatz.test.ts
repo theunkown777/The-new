@@ -119,7 +119,9 @@ describe("Aufklärung statt Umsatz (F9)", () => {
     expect(hilfe.anker).toBe("heute-kern");
     expect(hilfe.antwort).toContain("vier Zahlen");
     const station = RUNDGANG_APP.find((s) => s.id === "uebersicht")!.text.map(absatzText);
-    expect(station[0]).toContain("Oben stehen vier Zahlen");
+    // Paket 5a: Ganz oben steht die Namenssuche für einen neuen Vorschlag, darunter die vier Zahlen.
+    expect(station[0]).toContain("Oben legen Sie einen neuen Vorschlag an");
+    expect(station.join(" ")).toContain("Darunter stehen vier Zahlen");
     expect(station.join(" ")).toContain("Nutzen Sie Termine in Sorrida");
     for (const satz of [hilfe.antwort, ...station]) expect(satz).not.toMatch(/Mehrumsatz|mehr Umsatz|liegen bleibt|[–—]| - /);
   });

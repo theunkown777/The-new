@@ -1,4 +1,4 @@
-import { abschlussWort, fachprofil } from "@/lib/fachprofile";
+import { abschlussWort, fachWoerter, fachprofil } from "@/lib/fachprofile";
 import Link from "next/link";
 import { Einrichtung } from "@/components/Einrichtung";
 import { einrichtungStand } from "@/lib/einrichtung";
@@ -25,6 +25,7 @@ import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { eingangOffen } from "@/lib/eingang";
 import { ungeoeffnetTun } from "@/lib/nachfassen";
 import { RundgangHinweis } from "@/components/RundgangHinweis";
+import { PatientSuche } from "@/components/PatientSuche";
 import { ZUSATZMODULE, istZusatzmodul, modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
@@ -182,12 +183,23 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
             {heute ? `${heute} ${heute === 1 ? `${P.sg} braucht` : `${P.pl} brauchen`} heute Ihre Aufmerksamkeit` : "Heute braucht niemand dringend Ihre Aufmerksamkeit"}
           </p>
         </div>
-        {/* Höchstens ein Hauptknopf: Solange die ersten Schritte einen Knopf zeigen, ist dieser hier ein zweiter Knopf. */}
-        {!einfach && <Link href="/abschluss/new" className={einrichtungOffen ? "btn-secondary" : "btn-primary"} data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>}
+        {/* Höchstens ein Hauptknopf. Der Hauptweg ist die Namenssuche „Neuer Vorschlag“ darunter; dieser Knopf ist ein zweiter Weg. */}
+        {!einfach && <Link href="/abschluss/new" className="btn-secondary" data-hilfe="uebersicht-abschluss">{abschlussWort(practice?.specialty)} abschließen</Link>}
       </div>
 
       {!einrichtungOffen && <RundgangHinweis userId={session!.user.id} practiceId={practiceId} />}
       <Einrichtung stand={einrichtung} />
+      {/* Hauptweg für das Team: Namen eingeben, Treffer antippen, im Vorschlag Anlass wählen und speichern.
+          Ohne Patienten (einfach) zeigt die Übersicht nur die ersten Schritte. Der Kasten hat keinen Hauptknopf. */}
+      {!einfach && (
+        <section className="card mb-6 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:items-start" aria-labelledby="neuer-vorschlag-titel" data-testid="neuer-vorschlag">
+          <div>
+            <h2 id="neuer-vorschlag-titel" className="font-semibold text-slate-900">Neuer {fachWoerter(practice?.specialty).vorschlag}</h2>
+            <p className="mt-1 text-sm text-slate-600">{ft(`Namen eingeben und antippen. Sie kommen direkt in den Vorschlag, dort ${dental ? "tragen Sie den Befund ein" : "wählen Sie den Anlass"} und speichern. Danach geben Sie den Link mit oder drucken die Vereinbarung.`)}</p>
+          </div>
+          <PatientSuche ziel="/proposals/new?patientId=" />
+        </section>
+      )}
       <NachfassHinweis practiceId={practiceId} />
 
       {eingangZahl > 0 && (

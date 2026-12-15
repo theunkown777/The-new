@@ -119,6 +119,32 @@ export function patientBedingung(b: Suchbegriffe): { AND: Record<string, unknown
   return und.length ? { AND: und } : null;
 }
 
+/** Höchstens so viele Treffer liefert die Namenssuche (GET /api/patients?q=). */
+export const PATIENT_SUCHE_MAX = 20;
+
+/** Felder, die die Namenssuche liefert. Keine Notizen, keine E-Mail, keine Telefonnummer. */
+export const PATIENT_SUCHE_FELDER = { id: true, firstName: true, lastName: true, birthDate: true, insuranceType: true } as const;
+
+/**
+ * Prisma-Argumente für die Namenssuche der App (PatientSuche, Empfang, Termine, Warteliste):
+ * immer nur in der eigenen Praxis, Groß- und Kleinschreibung egal, höchstens PATIENT_SUCHE_MAX Treffer,
+ * nur die Felder aus PATIENT_SUCHE_FELDER. Null, wenn die Eingabe zu kurz ist oder nichts zu suchen bleibt.
+ */
+export function patientSucheArgs(q: string, practiceId: string) {
+  const b = suchbegriffe(q);
+  const bedingung = sucheLangGenug(b) ? patientBedingung(b) : null;
+  if (!bedingung || !practiceId) return null;
+  return {
+    begriffe: b,
+    args: {
+      where: { practiceId, ...bedingung },
+      orderBy: [{ lastName: "asc" as const }, { firstName: "asc" as const }],
+      take: PATIENT_SUCHE_MAX,
+      select: PATIENT_SUCHE_FELDER,
+    },
+  };
+}
+
 /** Rang eines Patienten: Nachname am Anfang schlägt Vorname, Wortanfang schlägt „enthält“. */
 export function patientRang(p: { firstName: string; lastName: string }, b: Suchbegriffe): number {
   if (!b.woerter.length) return b.geburt ? 50 : 0;
