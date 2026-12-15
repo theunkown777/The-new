@@ -11,6 +11,8 @@ declare module "next-auth" {
       practiceId: string;
       practiceName: string;
       mfaPending?: boolean;
+      /** Sitzung einer Demo-Praxis (Gastzugang). /login leitet sie nicht zur Übersicht weiter. */
+      demo?: boolean;
     };
   }
 

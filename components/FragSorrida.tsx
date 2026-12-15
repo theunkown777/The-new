@@ -71,8 +71,14 @@ export function FragSorrida({
   abschluss = "Behandlung",
   gebuehrenrechner,
   module,
+  startAusloeser,
 }: {
   modus?: Modus;
+  /**
+   * Nur Website: Der Chat wird erst beim ersten Klick auf „Fragen“ geladen (components/WebsiteHilfe.tsx). Gesetzt öffnet
+   * er sich beim Einhängen sofort, und der Fokus geht beim Schließen an diesen Link zurück.
+   */
+  startAusloeser?: HTMLElement | null;
   /** Eingeschaltete Module der Praxis (lib/module.ts). Ohne Angabe: keine Einschränkung (Website). */
   module?: Modul[];
   fach?: "zahn" | "andere";
@@ -162,6 +168,15 @@ export function FragSorrida({
   useEffect(() => {
     oeffnenAktuell.current = oeffnen;
   });
+  // Website: beim Einhängen nach dem ersten Klick (startAusloeser gesetzt) gleich öffnen. Einmal, auch wenn React den
+  // Effekt in der Entwicklung doppelt ausführt.
+  const gestartet = useRef(false);
+  useEffect(() => {
+    if (!web || !erlaubt || !startAusloeser || gestartet.current) return;
+    gestartet.current = true;
+    ausloeser.current = startAusloeser;
+    oeffnenAktuell.current();
+  }, [web, erlaubt, startAusloeser]);
   useEffect(() => {
     if (!web || !erlaubt) return;
     const klick = (e: MouseEvent) => {

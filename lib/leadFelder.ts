@@ -1,0 +1,46 @@
+/**
+ * Felder und Prüfregeln der Pilot-Anfrage, ohne zod und ohne die Fächerliste. So bleibt das Formular im Browser klein
+ * (components/PilotProgram.tsx). Der Server prüft weiter mit leadSchema (lib/leads.ts), das dieselben Listen,
+ * Meldungen und Regeln von hier nimmt. lib/leadFelder.test.ts vergleicht beide Prüfungen.
+ */
+
+/**
+ * Auswahl „Welche Praxissoftware nutzen Sie?“ im Anfrageformular. Nur eine Frage an die Praxis, keine Aussage,
+ * dass Sorrida mit diesen Programmen getestet ist: Solche Aussagen erst mit Testprotokoll je Programm (Prüfbericht A19).
+ */
+export const LEAD_PVS_DENTAL = ["DS-Win", "CGM Z1", "charly", "EVIDENT"] as const;
+export const LEAD_PVS_MEDICAL = ["Medistar", "TURBOMED", "CGM M1 PRO", "x.isynet", "ALBIS", "T2med"] as const;
+export const LEAD_PVS_THERAPIE = ["THEORG"] as const;
+export const LEAD_PVS = [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE, "andere", "weiß nicht"] as const;
+
+/** Wie viele Personen in der Praxis behandeln. */
+export const LEAD_BEHANDLER = ["1", "2–3", "4–5", "mehr als 5"] as const;
+
+export const MELDUNG_PRAXIS = "Bitte den Namen der Praxis angeben";
+export const MELDUNG_NAME = "Bitte Ihren Namen angeben";
+export const MELDUNG_KONTAKT = "Bitte Telefonnummer oder E-Mail angeben";
+export const MELDUNG_KONTAKT_GUELTIG = "Bitte eine gültige Telefonnummer oder E-Mail angeben";
+export const MELDUNG_ZU_LANG = "Bitte höchstens 120 Zeichen angeben";
+
+/** Kontakt: eine E-Mail (mit „@“) oder eine Telefonnummer mit mindestens 5 Ziffern (Leerzeichen, /, (, ), +, - zählen nicht). */
+export function kontaktGueltig(v: string): boolean {
+  return /@/.test(v) || /\d{5,}/.test(v.replace(/[\s/()+-]/g, ""));
+}
+
+export type PilotPflichtFeld = "practiceName" | "contactName" | "contact";
+
+/** Pflichtfelder der Pilot-Anfrage im Browser: je Feld die erste Meldung, wie leadSchema sie gibt. Leer, wenn alles passt. */
+export function pilotPflichtPruefen(form: Record<PilotPflichtFeld, string>): Partial<Record<PilotPflichtFeld, string>> {
+  const fehler: Partial<Record<PilotPflichtFeld, string>> = {};
+  const text = (feld: PilotPflichtFeld, min: number, meldung: string) => {
+    const v = (form[feld] ?? "").trim();
+    if (v.length < min) fehler[feld] = meldung;
+    else if (v.length > 120) fehler[feld] = MELDUNG_ZU_LANG;
+    return v;
+  };
+  text("practiceName", 2, MELDUNG_PRAXIS);
+  text("contactName", 2, MELDUNG_NAME);
+  const kontakt = text("contact", 5, MELDUNG_KONTAKT);
+  if (!fehler.contact && !kontaktGueltig(kontakt)) fehler.contact = MELDUNG_KONTAKT_GUELTIG;
+  return fehler;
+}

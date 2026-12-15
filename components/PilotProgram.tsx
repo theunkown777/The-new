@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Haken } from "@/components/Haken";
 import { PILOT_DANKE } from "@/lib/einstieg";
-import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE, leadSchema } from "@/lib/leads";
+import { LEAD_BEHANDLER, LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE, pilotPflichtPruefen } from "@/lib/leadFelder";
 
 // Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, drei Kernfragen) steht
 // auf der Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx, /hilfe?anliegen=pilot), dem einen Ort für die Anfrage.
@@ -13,8 +13,8 @@ import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE, leadSchema } from
 // denselben Regeln wie der Server (lib/leads.ts) und zeigt jeden Fehler direkt am Feld (aria-invalid, aria-describedby);
 // der Fokus geht auf das erste fehlerhafte Feld. Nach dem Senden geht der Fokus auf die Fehlermeldung oder die Bestätigung.
 
-/** Pflichtfelder, die der Browser vorab prüft; Regeln und Wortlaut aus leadSchema. */
-const PFLICHT = leadSchema.pick({ practiceName: true, contactName: true, contact: true });
+// Pflichtfelder prüft der Browser mit pilotPflichtPruefen (lib/leadFelder.ts): dieselben Regeln und Meldungen wie
+// leadSchema, aber ohne zod und ohne die Fächerliste im Browser. Der Server prüft danach mit leadSchema.
 type Feld = "practiceName" | "contactName" | "contact" | "consent";
 const FELD_ID: Record<Feld, string> = { practiceName: "p-praxis", contactName: "p-name", contact: "p-kontakt", consent: "p-einwilligung" };
 const REIHENFOLGE: Feld[] = ["practiceName", "contactName", "contact", "consent"];
@@ -56,9 +56,7 @@ export function PilotProgram({
 
   /** Fehler je Feld; leer, wenn alles passt. */
   const pruefen = (): Partial<Record<Feld, string>> => {
-    const neu: Partial<Record<Feld, string>> = {};
-    const r = PFLICHT.safeParse(form);
-    if (!r.success) for (const i of r.error.issues) neu[i.path[0] as Feld] ??= i.message;
+    const neu: Partial<Record<Feld, string>> = pilotPflichtPruefen(form);
     if (!consent) neu.consent = "Bitte der Speicherung Ihrer Angaben zustimmen.";
     return neu;
   };
@@ -123,7 +121,7 @@ export function PilotProgram({
             <div>
               <label className="label" htmlFor="p-beh">{dental ? "Behandler" : therapie ? "Therapeutinnen und Therapeuten" : "Ärztinnen und Ärzte"}</label>
               <select id="p-beh" className="input" value={form.dentists} onChange={set("dentists")}>
-                {["1", "2–3", "4–5", "mehr als 5"].map((v) => <option key={v}>{v}</option>)}
+                {LEAD_BEHANDLER.map((v) => <option key={v}>{v}</option>)}
               </select>
             </div>
           </div>

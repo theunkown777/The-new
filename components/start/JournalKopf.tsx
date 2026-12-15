@@ -11,8 +11,10 @@ import { gastzugangOffen } from "@/lib/vorschau";
 // Links drei Ziele (Vorschau, Fachgebiete, Preise), rechts drei Werkzeuge (Rundgang, Fragen, Anmelden).
 // Am Handy: Wortmarke, „Fragen“ und „Menü“. Das Menü ist ein <details> (geht ohne JavaScript) und schließt sich mit
 // Escape, beim Tippen daneben und nach einem Link (MenueSchliessen).
-// „Fragen“ öffnet „Frag Sorrida“ (components/FragSorrida.tsx hört auf data-frag-oeffnen); ohne JavaScript und auf
-// Seiten ohne Chat führt der Link zur Hilfe. Den Link gibt es nur einmal, er steht am PC und am Handy an derselben Stelle.
+// „Fragen“ öffnet „Frag Sorrida“ (Links mit data-frag-oeffnen; components/WebsiteHilfe.tsx lädt den Chat beim ersten
+// Klick). Ohne JavaScript und auf Seiten ohne Chat führt der Link zur Hilfe. Den Link gibt es nur einmal, er steht am PC und am Handy an derselben Stelle.
+// Links auf die Startseite (Wortmarke, Fachgebiete, Preise) ohne Vorabladen: Sie ist statisch und kommt schnell;
+// vorgeladen brächte sie auf jeder Unterseite ihren Code und die kursive Schrift mit (die es nur auf der Startseite gibt).
 
 const ziel = "j-link d-k inline-flex min-h-[44px] items-center decoration-transparent";
 const menuePunkt = "flex min-h-[44px] items-center border-b border-linie d-k text-tinte hover:text-brand-700";
@@ -22,7 +24,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
   return (
     <header className="border-b border-linie">
       <div className="d-rahmen flex items-center gap-4 py-3 sm:gap-6 lg:gap-12">
-        <Link href="/" className="j-link flex min-h-[44px] shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+        <Link href="/" prefetch={false} className="j-link flex min-h-[44px] shrink-0 items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
           <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
@@ -31,10 +33,10 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
           <KopfLink href="/vorschau" className={`${ziel} text-tinte`} testid="kopf-knopf">
             Vorschau
           </KopfLink>
-          <Link href="/#fach" className={`${ziel} text-tinte`}>
+          <Link href="/#fach" prefetch={false} className={`${ziel} text-tinte`}>
             Fachgebiete
           </Link>
-          <Link href="/#preise" className={`${ziel} text-tinte`}>
+          <Link href="/#preise" prefetch={false} className={`${ziel} text-tinte`}>
             Preise
           </Link>
         </nav>
@@ -60,8 +62,8 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
             <summary className={`j-menue-knopf ${ziel} min-w-[44px] cursor-pointer list-none justify-end text-tinte-2`}>Menü</summary>
             <nav className="j-menue-liste absolute right-0 top-full z-30 mt-2 w-64 border border-linie bg-papier px-4 py-1" aria-label="Menü">
               <KopfLink href="/vorschau" className={menuePunkt}>Vorschau</KopfLink>
-              <Link href="/#fach" className={menuePunkt}>Fachgebiete</Link>
-              <Link href="/#preise" className={menuePunkt}>Preise</Link>
+              <Link href="/#fach" prefetch={false} className={menuePunkt}>Fachgebiete</Link>
+              <Link href="/#preise" prefetch={false} className={menuePunkt}>Preise</Link>
               <a href={RUNDGANG_HREF} className={menuePunkt} data-testid="rundgang-link-menue">Rundgang</a>
               <KopfLink href="/ratgeber" prefetch={false} className={menuePunkt}>Ratgeber</KopfLink>
               <KopfLink href="/hilfe" className={menuePunkt}>Hilfe und Kontakt</KopfLink>

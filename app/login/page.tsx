@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { safeCallbackPath } from "@/lib/safeRedirect";
@@ -20,6 +20,22 @@ export default function LoginPage() {
   const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Schon angemeldet? Dann gleich zur Übersicht (die Startseite ist statisch und zeigt keine Sitzung). Nicht bei einer
+  // Demo-Sitzung (man soll in ein echtes Konto wechseln können), nicht bei offener Zwei-Faktor-Einrichtung (dort ist die
+  // neue Anmeldung gewollt) und nicht mit Rücksprung-Adresse. Bis zur Antwort steht das Formular wie sonst; Fehler still.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("callbackUrl")) return;
+    let aktiv = true;
+    getSession()
+      .then((s) => {
+        if (aktiv && s?.user?.id && !s.user.demo && !s.user.mfaPending) router.replace("/dashboard");
+      })
+      .catch(() => {});
+    return () => {
+      aktiv = false;
+    };
+  }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,7 +109,7 @@ export default function LoginPage() {
     <main className="journal website min-h-screen">
       <header className="border-b border-linie">
         <div className="d-rahmen py-3">
-          <Link href="/" className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+          <Link href="/" prefetch={false} className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
             <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
@@ -174,7 +190,7 @@ export default function LoginPage() {
             </p>
             <p className="d-f mt-4">
               <Link href="/vorschau" className="j-link">Vorschau ansehen</Link> ·{" "}
-              <Link href="/" className="j-link">Website</Link> ·{" "}
+              <Link href="/" prefetch={false} className="j-link">Website</Link> ·{" "}
               <Link href="/impressum" className="j-link">Impressum</Link> ·{" "}
               <Link href="/datenschutz" className="j-link">Datenschutz</Link>
             </p>

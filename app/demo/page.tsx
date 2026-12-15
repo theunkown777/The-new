@@ -96,7 +96,7 @@ export default function DemoPage() {
     <main className="journal website min-h-screen">
       <header className="border-b border-linie">
         <div className="d-rahmen py-3">
-          <Link href="/" className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
+          <Link href="/" prefetch={false} className="j-link inline-flex min-h-[44px] items-center gap-3 decoration-transparent" aria-label="Sorrida Startseite">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
             <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
@@ -151,7 +151,7 @@ export default function DemoPage() {
             <p className="d-k mt-12">
               Sie haben schon ein Konto? <Link href="/login" className="j-link">Anmelden</Link>
               {" · "}
-              <Link href="/" className="j-link">Zur Website</Link>
+              <Link href="/" prefetch={false} className="j-link">Zur Website</Link>
             </p>
             <p className="d-f mt-4" data-testid="demo-rechtliches">
               <Link href="/impressum" className="j-link">Impressum</Link> ·{" "}

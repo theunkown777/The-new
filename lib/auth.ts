@@ -141,6 +141,7 @@ export const authOptions: AuthOptions = {
         session.user.practiceId = token.practiceId;
         session.user.practiceName = token.practiceName;
         session.user.mfaPending = !!token.mfaPending;
+        session.user.demo = !!token.demo;
       }
       return session;
     },

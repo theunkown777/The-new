@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { SPECIALTIES } from "@/lib/specialties";
 import { FachWahl, type FachKachel } from "@/components/FachWahl";
 import { PricingPlans } from "@/components/PricingPlans";
@@ -67,8 +65,9 @@ const INHALT: [string, string][] = [
 
 // Startseite „Das Blatt“ (Spezifikation 4): sechs Teile. Was ist es? Wie sieht es aus? Wie läuft es? Gibt es das für
 // mein Fach? Was kostet es? Wie fange ich an? Alles linksbündig in Textspalte und Randspalte, Bordeaux als einziger Akzent.
-export default async function Start() {
-  const session = await getServerSession(authOptions);
+// Statisch (ohne Sitzung): Die Seite kommt aus dem Zwischenspeicher. Wer angemeldet ist und „Anmelden“ wählt, landet
+// über /login direkt in der Übersicht.
+export default function Start() {
   // Gastzugang (/demo) für Besucher offen? Sonst führen die Demo-Links zur Vorschau bzw. zur Pilot-Anfrage.
   const gast = gastzugangOffen();
 
@@ -96,17 +95,10 @@ export default async function Start() {
         }}
       />
       <a href="#inhalt" className="sprunglink">Zum Inhalt</a>
-      <JournalKopf angemeldet={!!session} gastzugang={gast} />
+      <JournalKopf angemeldet={false} gastzugang={gast} />
 
       <main id="inhalt">
         <div className="d-rahmen">
-          {session && (
-            <p className="d-k pt-6 text-tinte-2">
-              Angemeldet: <b className="font-semibold text-tinte">{session.user.practiceName}</b> ·{" "}
-              <Link href="/dashboard" className="j-link font-semibold text-brand-700">zurück zur Übersicht</Link>
-            </p>
-          )}
-
           {/* Teil 0: Auftakt. Anker „rundgang“: Ohne JavaScript führt „/#rundgang“ hierher, zum Anfang der Seite. */}
           <section id="auftakt" className="d-satz scroll-mt-6 pb-16 pt-16 lg:pt-24" data-testid="auftakt">
             <div id="rundgang" className="d-text d-auftakt">

@@ -9,6 +9,7 @@ import { ankerInfo, ankerSelektor, istMenueAnker, menueAnker, menueFuer, MENUE_Z
 import type { HilfeEintrag } from "@/lib/hilfeWissen/typ";
 import type { MenueRechte } from "@/lib/rollen";
 import { pfadAn, type ModulQuelle } from "@/lib/module";
+import { ersteStufe } from "@/lib/chatOrt";
 
 /** Ereignis an components/HilfeZeiger.tsx (detail: ZeigAuftrag). Nach dem Muster von MENUE_UMSCHALTEN. */
 export const HILFE_ZEIGEN = "sorrida:hilfe-zeigen";
@@ -190,23 +191,9 @@ export function ankerWaehlen<T extends { sichtbar: boolean }>(kandidaten: T[]): 
   return kandidaten.find((k) => k.sichtbar) ?? null;
 }
 
-/** Ordner unter app/(app): Seiten der angemeldeten App (lib/hilfeZeiger.test.ts prüft die Liste). */
-export const APP_BEREICHE = [
-  "abrechnung", "abrechnungspruefung", "abschluss", "analyse", "anfragen", "betrieb", "dashboard", "eingang", "empfang", "hilfe-praxis",
-  "leistungsverzeichnis", "mein-bereich", "modelle", "patients", "praxismanager", "proposals", "reports", "settings", "termine", "vorsorge", "zahlungen",
-] as const;
-
-/** Seiten ohne Frag Sorrida auf der Website: Patientenseiten, Links mit Token, Demnächst-Seite, eingebettete Fenster. */
-const OHNE_WEBSITE_HILFE = ["p", "portal", "a", "t", "demnaechst", "embed", "uebergabe", "api", "website"];
-
-/** Erste Pfadstufe ohne Abfrage und Sprungmarke. */
-const ersteStufe = (pfad: string) => (pfad.split(/[?#]/)[0].split("/").filter(Boolean)[0] ?? "");
-
-/** Frag Sorrida im Modus „website“: öffentliche Seiten, nicht die App und nicht die Seiten für Patienten. */
-export function websiteChatErlaubt(pfad: string): boolean {
-  const s = ersteStufe(pfad);
-  return !OHNE_WEBSITE_HILFE.includes(s) && !(APP_BEREICHE as readonly string[]).includes(s);
-}
+// Wo der Chat erscheint: in lib/chatOrt.ts (klein, ohne weitere Importe), damit die Website den Chat-Code erst beim
+// ersten Klick auf „Fragen“ laden muss (components/WebsiteHilfe.tsx). Hier unter den bisherigen Namen weitergegeben.
+export { APP_BEREICHE, websiteChatErlaubt } from "@/lib/chatOrt";
 
 /** Frag Sorrida in der App: überall außer am Tablet im Wartezimmer (/empfang), das Patienten in der Hand halten. */
 export function appChatErlaubt(pfad: string): boolean {

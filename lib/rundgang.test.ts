@@ -88,7 +88,8 @@ describe("Rundgang auf der Website", () => {
     const seite = lesen("app/page.tsx");
     // Jeder Link auf /demo hängt an gast; Kopf und Fuß bekommen denselben Wert.
     for (const m of seite.matchAll(/href=\{?"\/demo"/g)) expect(seite.slice(Math.max(0, m.index - 10), m.index + 20), "fester Link auf /demo").toMatch(/gast \?/);
-    expect(seite).toMatch(/<JournalKopf angemeldet=\{!!session\} gastzugang=\{gast\} \/>/);
+    // Seit Verbesserung 1b ist die Startseite statisch, ohne Sitzung (Angemeldete kommen über /login zur Übersicht).
+    expect(seite).toMatch(/<JournalKopf angemeldet=\{false\} gastzugang=\{gast\} \/>/);
     expect(seite).toMatch(/<JournalFuss gastzugang=\{gast\} \/>/);
     expect(lesen("components/start/JournalKopf.tsx")).not.toMatch(/href="\/demo"/);
   });
