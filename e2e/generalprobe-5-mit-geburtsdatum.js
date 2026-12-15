@@ -86,7 +86,8 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
 
   // Praxis: Wahl annehmen, ohne Neuladen stimmt die Ansicht
   await p.goto(L + '/proposals/' + propId); await p.getByTestId('patient-wahl').waitFor();
-  await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
+  // Vor „Angenommen“ fragt Sorrida nach (Befund und Wahl sind danach festgehalten).
+  p.once('dialog', (d) => d.accept()); await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
   const nachAnnahme = await p.locator('main').innerText();
   ok('Nach „Wahl des Patienten annehmen“ zeigt die Ansicht sofort die Wahl', !/Festgehalten ist eine andere Wahl/.test(nachAnnahme) && new RegExp(`DAVON ZAHLT DER PATIENT SELBST\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`, 'i').test(nachAnnahme), nachAnnahme.match(/Davon zahlt der Patient selbst\s*[^\n]*/i)?.[0]);
   // Nachweis-PDF

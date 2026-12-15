@@ -28,7 +28,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang",
     frage: "Was kommt im Eingang an?",
-    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: Anamnesebögen, Rückmeldungen zu Vorschlägen und digitale Bestätigungen der Wahl. Jeder Eintrag sagt, was zu tun ist. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
+    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: Anamnesebögen, Rückmeldungen zu Vorschlägen und digitale Bestätigungen der Wahl. Jeder Eintrag sagt, was zu tun ist. „Möchte besprechen“ hakt sich ab, sobald Sie den Vorschlag als angenommen oder abgelehnt markieren; ein Rückruf bleibt offen, bis Sie ihn abhaken. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
     pfad: "Eingang",
     href: "/eingang",
     stichwoerter: ["Eingang", "Rückmeldung", "Anfrage", "gemeldet", "abhaken", "erledigt", "Posteingang"],

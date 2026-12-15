@@ -11,8 +11,11 @@ import { istOhneAkte } from "@/lib/ohneAkte";
 // Blatt „Kosteninformation“ zum Unterschreiben auf Papier (schriftliche Vereinbarung) und zum Gegenzeichnen.
 // Geht bei jedem Vorschlag außer ABGELEHNT, auch ohne digitale Bestätigung des Patienten. Liegt sie vor, steht sie
 // mit dem gespeicherten Erklärungstext auf dem Blatt; sonst kommt der Text aus der aktuellen Wahl.
-export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
+// ?ansehen=1 (Druckknopf, components/VereinbarungDruckenLink.tsx): Der Browser zeigt das Blatt in einem neuen Tab
+// an, dort druckt die Praxis direkt. Ohne Parameter bleibt es ein Download.
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
+  const ansehen = new URL(req.url).searchParams.get("ansehen") === "1";
   const session = await getServerSession(authOptions);
   if (!session) return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
   const p = await prisma.treatmentProposal.findFirst({
@@ -40,6 +43,6 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     fach: p.practice.specialty,
   });
   return new NextResponse(new Uint8Array(pdf), {
-    headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${pdfDateiname("einverstaendnis", p.id)}"`, "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/pdf", "Content-Disposition": `${ansehen ? "inline" : "attachment"}; filename="${pdfDateiname("einverstaendnis", p.id)}"`, "Cache-Control": "no-store" },
   });
 }

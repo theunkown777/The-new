@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 // Sperre des Empfangs-Tablets: Der Patient ist fertig (oder die Zeit ist abgelaufen). Zurück in die
 // Praxis-Ansicht führt nur die vierstellige Empfangs-PIN oder eine neue Anmeldung.
+// Die PIN sendet sich nicht von selbst nach vier Ziffern ab: Jeder Fehlversuch zählt bis zur Sperre (lib/empfangParkung.ts).
+// Abschicken mit dem Knopf oder mit Enter (Formular).
 export function EmpfangSperre({ mitPin }: { mitPin: boolean }) {
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [nurAnmeldung, setNurAnmeldung] = useState(!mitPin);
+  const feld = useRef<HTMLInputElement>(null);
 
   async function entsperren(e: React.FormEvent) {
     e.preventDefault();
@@ -21,6 +24,8 @@ export function EmpfangSperre({ mitPin }: { mitPin: boolean }) {
     setBusy(false);
     setFehler(d?.error ?? "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.");
     if (d?.code === "VERWORFEN" || d?.code === "KEINE_SITZUNG" || d?.code === "KEINE_PIN") setNurAnmeldung(true);
+    // Falsche PIN: Der Fokus geht zurück ins Feld, ohne es erst anzutippen.
+    else feld.current?.focus();
   }
 
   return (
@@ -34,7 +39,7 @@ export function EmpfangSperre({ mitPin }: { mitPin: boolean }) {
         {!nurAnmeldung && (
           <form onSubmit={entsperren} className="mt-2 flex items-end gap-2">
             <label className="min-w-0 flex-1"><span className="label">Empfangs-PIN</span>
-              <input className="input text-center text-lg tracking-[0.5em]" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Empfangs-PIN" data-testid="empfang-pin-eingabe" /></label>
+              <input className="input text-center text-lg tracking-[0.5em]" type="password" inputMode="numeric" pattern="\d{4}" maxLength={4} autoComplete="off" ref={feld} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Empfangs-PIN" autoFocus data-testid="empfang-pin-eingabe" /></label>
             <button className="btn btn-primary" disabled={busy || pin.length !== 4} data-testid="empfang-entsperren">{busy ? "Prüft …" : "Entsperren"}</button>
           </form>
         )}

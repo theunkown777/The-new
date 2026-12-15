@@ -4,8 +4,19 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { vermerkZeit } from "@/lib/vereinbarung";
 
+/** Hinweis abhaken oder wieder öffnen; true, wenn der Server es gespeichert hat. Wirft nie. */
+export async function pruefungSenden(schluessel: string, erledigt: boolean): Promise<boolean> {
+  const res = await fetch("/api/abrechnungspruefung", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ schluessel, erledigt }),
+  }).catch(() => null);
+  return !!res?.ok;
+}
+
 // Hinweis der Abrechnungsprüfung abhaken oder wieder öffnen (POST /api/abrechnungspruefung).
-export function PruefungAbhaken({ schluessel, am, von }: { schluessel: string; am: string | null; von: string | null }) {
+// Mit nachSetzen blendet die offene Liste die Zeile selbst aus (components/PruefungZeile.tsx), sonst lädt die Seite neu.
+export function PruefungAbhaken({ schluessel, am, von, nachSetzen }: { schluessel: string; am: string | null; von: string | null; nachSetzen?: (erledigt: boolean) => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState(false);
@@ -13,17 +24,14 @@ export function PruefungAbhaken({ schluessel, am, von }: { schluessel: string; a
   async function senden(erledigt: boolean) {
     setBusy(true);
     setFehler(false);
-    const res = await fetch("/api/abrechnungspruefung", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ schluessel, erledigt }),
-    }).catch(() => null);
+    const ok = await pruefungSenden(schluessel, erledigt);
     setBusy(false);
-    if (!res?.ok) {
+    if (!ok) {
       setFehler(true);
       return;
     }
-    router.refresh();
+    if (nachSetzen) nachSetzen(erledigt);
+    else router.refresh();
   }
 
   return (

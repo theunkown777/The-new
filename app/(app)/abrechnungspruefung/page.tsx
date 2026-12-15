@@ -6,8 +6,8 @@ import { abrechnungsStelle } from "@/lib/abrechnungsarten";
 import { prisma } from "@/lib/prisma";
 import { artHinweis, artTitel, type BefundArt, type Befund } from "@/lib/billingCheck";
 import { formatCent } from "@/lib/invoices";
-import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { PruefungAbhaken } from "@/components/PruefungAbhaken";
+import { PruefungListe, PruefungZeile } from "@/components/PruefungZeile";
 
 import { praxisText } from "@/lib/praxisFach";
 export const dynamic = "force-dynamic";
@@ -80,6 +80,7 @@ export default async function AbrechnungsPruefungPage() {
         )}
       </div>
       {offen.length === 0 && <p className="card text-sm text-slate-600">Keine offenen Hinweise.</p>}
+      <PruefungListe>
       {REIHENFOLGE.map((art) => {
         const list = offen.filter((b) => b.art === art);
         if (!list.length) return null;
@@ -94,18 +95,15 @@ export default async function AbrechnungsPruefungPage() {
             </div>
             <div className="card divide-y divide-slate-100 p-0">
               {list.slice(0, GRENZE).map((b) => (
-                <div key={b.schluessel} className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm" data-testid="pruefung-zeile">
-                  <p className="min-w-0 flex-1 basis-full text-slate-800 sm:basis-0">
-                    <span className={`mr-2 inline-block h-2 w-2 rounded-full ${b.schwere === "hoch" ? "bg-red-600" : "bg-amber-500"}`} aria-hidden="true" />
-                    {b.text}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {art === "ohne_rechnung" && <VorschlagVermerk proposalId={vorschlagId(b)} vermerk="pvs" am={null} von={null} kompakt />}
-                    {art === "ohne_vereinbarung" && <VorschlagVermerk proposalId={vorschlagId(b)} vermerk="papier" am={null} von={null} kompakt />}
-                    {art !== "ohne_rechnung" && <PruefungAbhaken schluessel={b.schluessel} am={null} von={null} />}
-                    <Link href={b.href} className="btn-secondary whitespace-nowrap !py-1 text-xs">Prüfen</Link>
-                  </div>
-                </div>
+                <PruefungZeile
+                  key={b.schluessel}
+                  schluessel={b.schluessel}
+                  art={b.art}
+                  proposalId={art === "ohne_rechnung" || art === "ohne_vereinbarung" ? vorschlagId(b) : null}
+                  text={b.text}
+                  schwere={b.schwere}
+                  href={b.href}
+                />
               ))}
             </div>
             {list.length > GRENZE && (
@@ -116,6 +114,7 @@ export default async function AbrechnungsPruefungPage() {
           </section>
         );
       })}
+      </PruefungListe>
       {erledigt.length > 0 && (
         <details className="card" data-testid="pruefung-erledigt">
           <summary className="cursor-pointer font-semibold text-slate-900">Abgehakt ({erledigt.length})</summary>

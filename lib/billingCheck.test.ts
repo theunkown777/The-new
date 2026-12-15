@@ -21,6 +21,8 @@ describe("Abrechnungsprüfung", () => {
     });
     expect(r.map((x) => x.art)).toEqual(["ohne_doku", "ohne_rechnung"]);
     expect(r[1].betragCent).toBe(45000);
+    // „Prüfen“ führt direkt zur Karte „Abrechnung“ mit dem Haken.
+    expect(r[1].href).toBe("/proposals/v#abgerechnet");
   });
   it("Termin mit Bericht am selben Tag ist in Ordnung", () => {
     const r = billingCheck({

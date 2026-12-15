@@ -6,7 +6,7 @@ import { fachText } from "@/lib/fachText";
 
 import { useAppText } from "@/components/FachKontext";
 // Portal-Link für einen Patienten erzeugen: Link, QR-Code und SMS-Text zum Kopieren.
-export function PortalLinkButton({ patientId, firstName, practiceName, label = "Behandlungsweg senden", className = "btn-secondary", onCreated, message, copyLabel = "SMS-Text kopieren" }: {
+export function PortalLinkButton({ patientId, firstName, practiceName, label = "Behandlungsweg senden", className = "btn-secondary", onCreated, message, copyLabel = "SMS-Text kopieren", mitRechnungen = true }: {
   patientId: string;
   firstName: string;
   practiceName: string;
@@ -16,13 +16,15 @@ export function PortalLinkButton({ patientId, firstName, practiceName, label = "
   /** Eigener Nachrichtentext, z. B. für eine Mahnstufe. */
   message?: (url: string) => string;
   copyLabel?: string;
+  /** Rechnungen im Portal gibt es nur mit dem Zusatzmodul „rechnungen“; ohne steht das Wort nicht im Text. */
+  mitRechnungen?: boolean;
 }) {
   const ft = useAppText();
   const [state, setState] = useState<{ url: string; qr: string; fach?: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const text = state ? (message ? message(state.url) : `${anrede("Hallo", firstName)}, ${fachText("unter diesem Link sehen Sie Ihren Behandlungsweg bei", state.fach)} ${practiceName}: den nächsten Schritt, Unterlagen und Rechnungen. ${state.url}`) : "";
+  const text = state ? (message ? message(state.url) : `${anrede("Hallo", firstName)}, ${fachText("unter diesem Link sehen Sie Ihren Behandlungsweg bei", state.fach)} ${practiceName}: den nächsten Schritt${mitRechnungen ? ", Unterlagen und Rechnungen" : " und Unterlagen"}. ${state.url}`) : "";
 
   async function create() {
     setBusy(true);

@@ -12,8 +12,8 @@ export const EINGANG_ARTEN = {
   LASTSCHRIFT: { titel: "Lastschriftmandat erteilt", tun: "Unter Zahlungen in die nächste Lastschrift-Datei übernehmen.", gruppe: "Geld" },
   ANAMNESE: { titel: "Anamnesebogen abgeschickt", tun: "Vor dem Termin in der Akte ansehen.", gruppe: "Unterlagen" },
   KURZCHECK: { titel: "Kurz-Fragebogen ausgefüllt", tun: "Vor dem Termin in der Akte ansehen: wo, wie stark, seit wann.", gruppe: "Unterlagen" },
-  VORSCHLAG_INTERESSE: { titel: RUECKMELDUNG_TITEL.INTERESSE, tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Termin anbieten oder annehmen.", gruppe: "Vorschläge" },
-  VORSCHLAG_RUECKRUF: { titel: RUECKMELDUNG_TITEL.RUECKRUF, tun: "Patient anrufen.", gruppe: "Vorschläge" },
+  VORSCHLAG_INTERESSE: { titel: RUECKMELDUNG_TITEL.INTERESSE, tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Wenn Sie ihn als angenommen oder abgelehnt markieren, hakt sich dieser Eintrag von selbst ab.", gruppe: "Vorschläge" },
+  VORSCHLAG_RUECKRUF: { titel: RUECKMELDUNG_TITEL.RUECKRUF, tun: "Patient anrufen. Danach hier abhaken: Der Status des Vorschlags hakt den Rückruf nicht ab.", gruppe: "Vorschläge" },
   VEREINBARUNG: { titel: "Kosteninformation digital bestätigt", tun: "Vorschlag öffnen. Falls eine Vereinbarung nötig ist: auf Papier unterschreiben lassen (Blatt drucken) und im Vorschlag vermerken. Danach als angenommen eintragen.", gruppe: "Vorschläge" },
   ZWEITMEINUNG: { titel: "Zweitmeinung geteilt", tun: "Im Vorschlag ansehen und im Gespräch darauf eingehen.", gruppe: "Vorschläge" },
   // Der Patient hat in seiner Ansicht „Erinnern Sie mich“ gewählt (lib/erinnerungWunsch.ts). Sorrida verschickt nichts von selbst.
@@ -65,6 +65,26 @@ export async function eingangErledigen(practiceId: string, arten: EingangArt[], 
     await prisma.eingang.updateMany({ where: { practiceId, art: { in: arten }, entityId, erledigtAt: null }, data: { erledigtAt: new Date(), erledigtVon: von } });
   } catch (err) {
     console.error("Eingang konnte nicht abgehakt werden", err);
+  }
+}
+
+/**
+ * Welche offenen Einträge sich erledigen, wenn die Praxis den Vorschlag als angenommen oder abgelehnt einträgt.
+ * Nur „Möchte besprechen“: Die Entscheidung ist gefallen, die Rückmeldung ist damit beantwortet.
+ * „Bittet um Rückruf“ bleibt offen: Ob jemand angerufen hat, belegt der Status nicht.
+ */
+export function eingangArtenBeiStatus(status: string): EingangArt[] {
+  return status === "ANGENOMMEN" || status === "ABGELEHNT" ? ["VORSCHLAG_INTERESSE"] : [];
+}
+
+/** Gibt es zu diesem Vorgang noch einen offenen Eintrag einer dieser Arten? Wirft nie (dann false). */
+export async function eingangNochOffen(practiceId: string, arten: EingangArt[], entityId: string): Promise<boolean> {
+  try {
+    const n = await prisma.eingang.count({ where: { practiceId, art: { in: arten }, entityId, erledigtAt: null } });
+    return n > 0;
+  } catch (err) {
+    console.error("Eingang konnte nicht gelesen werden", err);
+    return false;
   }
 }
 

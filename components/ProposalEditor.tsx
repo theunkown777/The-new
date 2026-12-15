@@ -45,7 +45,7 @@ import {
 } from "@/lib/proposals";
 import { PatientAuswahl } from "@/components/PatientAuswahl";
 import { PatientSuche } from "@/components/PatientSuche";
-import { gespeichertZiel, zielHatLinkKasten } from "@/lib/vorschlagStand";
+import { endgueltigFrage, gespeichertZiel, istEndgueltig, patientWahlGueltig, wahlWeichtAb as istWahlAbweichend, zielHatLinkKasten } from "@/lib/vorschlagStand";
 import Link from "next/link";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 
@@ -281,16 +281,9 @@ export function ProposalEditor({
   }
 
   // Wahl des Patienten (unterschrieben geht vor Rückmeldung), nur für Positionen, die es im Vorschlag gibt.
-  const patientWahl = (() => {
-    const w = existing?.agreedChoices ?? existing?.patientChoices;
-    if (!w) return null;
-    const gueltig = Object.fromEntries(
-      Object.entries(w).filter(([k, v]) => items.some((it) => it.key === k && (v === ABGEWAEHLT || it.options.some((o) => o.id === v)))),
-    );
-    return Object.keys(gueltig).length ? gueltig : null;
-  })();
+  const patientWahl = patientWahlGueltig(items, existing?.agreedChoices, existing?.patientChoices);
   const wahlUnterschrieben = !!existing?.agreedChoices;
-  const wahlWeichtAb = !!patientWahl && Object.entries(patientWahl).some(([k, v]) => (chosenOption(items.find((it) => it.key === k)!, choices)?.id ?? ABGEWAEHLT) !== v);
+  const wahlWeichtAb = istWahlAbweichend(items, choices, patientWahl);
   const wahlText = patientWahl
     ? Object.entries(patientWahl)
         .map(([k, v]) => {
@@ -344,6 +337,12 @@ export function ProposalEditor({
     if (existing) router.refresh();
     // Nach dem ersten Speichern gleich zum Link-Kasten; beim Schnellvorschlag mit QR-Code für den Patienten am Stuhl.
     else router.push(gespeichertZiel({ prefix: savedHrefPrefix, id: data!.proposal!.id, schnell: !!schnell, mitLink: zielHatLinkKasten(savedHrefPrefix) }));
+  }
+
+  /** Status setzen. Nur vor „Angenommen“ und „Abgelehnt“ fragt Sorrida nach: Danach ist der Vorschlag festgehalten. */
+  function statusSetzen(s: "BESPROCHEN" | "ANGENOMMEN" | "ABGELEHNT", choicesOverride?: Record<string, string>) {
+    if (!locked && istEndgueltig(s) && !window.confirm(endgueltigFrage(PROPOSAL_STATUS_LABELS[s]))) return;
+    void save(s, choicesOverride);
   }
 
   /** Entwurf sofort in den Speicher dieses Tabs schreiben; true, wenn er danach dort liegt. */
@@ -916,15 +915,15 @@ export function ProposalEditor({
                 .map((s) =>
                   s === "ANGENOMMEN" && !locked && wahlWeichtAb && patientWahl ? (
                     <span key={s} className="contents">
-                      <button type="button" disabled={saving} onClick={() => save(s, { ...choices, ...patientWahl })} className="btn-primary" data-testid="annehmen-patientenwahl">
+                      <button type="button" disabled={saving} onClick={() => statusSetzen(s, { ...choices, ...patientWahl })} className="btn-primary" data-testid="annehmen-patientenwahl">
                         Wahl {w.desPerson} annehmen
                       </button>
-                      <button type="button" disabled={saving} onClick={() => save(s)} className="btn-secondary">
+                      <button type="button" disabled={saving} onClick={() => statusSetzen(s)} className="btn-secondary">
                         Mit Ihrer Planung annehmen
                       </button>
                     </span>
                   ) : (
-                    <button key={s} type="button" disabled={saving} onClick={() => save(s)} className="btn-secondary">
+                    <button key={s} type="button" disabled={saving} onClick={() => statusSetzen(s)} className="btn-secondary">
                       Als „{PROPOSAL_STATUS_LABELS[s]}“ markieren
                     </button>
                   ),

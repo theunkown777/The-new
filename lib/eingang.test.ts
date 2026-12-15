@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { EINGANG_ARTEN, eingangZiel, istEingangArt } from "./eingang";
+import { EINGANG_ARTEN, eingangArtenBeiStatus, eingangZiel, istEingangArt } from "./eingang";
+
+describe("Eingang erledigt sich mit dem Status", () => {
+  it("angenommen und abgelehnt erledigen „Möchte besprechen“", () => {
+    expect(eingangArtenBeiStatus("ANGENOMMEN")).toEqual(["VORSCHLAG_INTERESSE"]);
+    expect(eingangArtenBeiStatus("ABGELEHNT")).toEqual(["VORSCHLAG_INTERESSE"]);
+  });
+  it("Entwurf, besprochen und Unbekanntes erledigen nichts", () => {
+    for (const s of ["ENTWURF", "BESPROCHEN", "", "angenommen", "X"]) expect(eingangArtenBeiStatus(s), s).toEqual([]);
+  });
+  it("liefert nie den Rückruf: Der Anruf ist mit dem Status nicht belegt", () => {
+    for (const s of ["ENTWURF", "BESPROCHEN", "ANGENOMMEN", "ABGELEHNT", "RUECKRUF", "VORSCHLAG_RUECKRUF"]) {
+      expect(eingangArtenBeiStatus(s), s).not.toContain("VORSCHLAG_RUECKRUF");
+      for (const a of eingangArtenBeiStatus(s)) expect(istEingangArt(a)).toBe(true);
+    }
+  });
+});
 
 describe("Eingang", () => {
   it("kennt für jede Art Titel, Aufgabe und Ziel", () => {

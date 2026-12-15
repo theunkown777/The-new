@@ -10,12 +10,24 @@ type P = { id: string; firstName: string; lastName: string; birthDate: string | 
 type Lage = { anamneseOffen: boolean; anamneseZuletzt: string | null; einverstaendnisse: number };
 
 // Empfang: Patient suchen, Schritte wählen, Tablet übergeben oder QR-Code für das eigene Handy zeigen.
-export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGesetzt: boolean; admin: boolean; minuten: number; leerlauf: number; fach?: string | null }) {
+export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach, mitTerminen = false, vorwahl = null }: {
+  pinGesetzt: boolean;
+  admin: boolean;
+  minuten: number;
+  leerlauf: number;
+  fach?: string | null;
+  /** Zusatzmodul „termine“ (lib/module.ts): Nur dann nennt der QR-Code-Hinweis Termine. */
+  mitTerminen?: boolean;
+  /** /empfang?patientId=…: Person schon gewählt, z. B. nach „Neu anlegen“. */
+  vorwahl?: P | null;
+}) {
   const ft = useAppText();
   const w = fachWoerter(fach);
   const derPerson = w.derPerson.charAt(0).toLowerCase() + w.derPerson.slice(1);
   const [q, setQ] = useState("");
   const [treffer, setTreffer] = useState<P[]>([]);
+  // Für welche Eingabe die letzte Antwort kam: So erscheint „Kein Treffer“ erst, wenn die Suche wirklich leer war.
+  const [gesucht, setGesucht] = useState<string | null>(null);
   const [patient, setPatient] = useState<P | null>(null);
   const [lage, setLage] = useState<Lage | null>(null);
   const [kontakt, setKontakt] = useState(true);
@@ -29,13 +41,31 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
   const gewaehlt = useRef<string | null>(null);
 
   useEffect(() => {
-    if (patient || q.trim().length < 2) return setTreffer([]);
+    if (patient || q.trim().length < 2) {
+      setGesucht(null);
+      return setTreffer([]);
+    }
+    const suche = q.trim();
+    let gilt = true;
     const t = setTimeout(async () => {
-      const r = await fetch(`/api/patients?q=${encodeURIComponent(q.trim())}`).catch(() => null);
-      if (r?.ok) setTreffer(((await r.json()).patients as P[]).slice(0, 8));
+      const r = await fetch(`/api/patients?q=${encodeURIComponent(suche)}`).catch(() => null);
+      const d = r?.ok ? await r.json().catch(() => null) : null;
+      // Inzwischen weitergetippt: Diese Antwort gilt nicht mehr.
+      if (!gilt || !d) return;
+      setTreffer(((d.patients ?? []) as P[]).slice(0, 8));
+      setGesucht(suche);
     }, 200);
-    return () => clearTimeout(t);
+    return () => { gilt = false; clearTimeout(t); };
   }, [q, patient]);
+
+  // Vorgewählte Person (/empfang?patientId=…) einmal übernehmen und ihre Lage laden.
+  const vorwahlGenommen = useRef(false);
+  useEffect(() => {
+    if (vorwahl && !vorwahlGenommen.current) {
+      vorwahlGenommen.current = true;
+      void waehlen(vorwahl);
+    }
+  }, [vorwahl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function waehlen(p: P) {
     setPatient(p); setTreffer([]); setLage(null); setQr(null); setFehler(null);
@@ -50,7 +80,7 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
     if (!beruehrt.current.anamnese) setAnamnese(d.anamneseOffen || !d.anamneseZuletzt);
     if (!beruehrt.current.unterschrift) setUnterschrift(d.einverstaendnisse > 0);
   }
-  function zuruecksetzen() { gewaehlt.current = null; setPatient(null); setQ(""); setLage(null); setQr(null); setFehler(null); }
+  function zuruecksetzen() { gewaehlt.current = null; setPatient(null); setQ(""); setGesucht(null); setLage(null); setQr(null); setFehler(null); }
 
   async function uebergeben() {
     if (!patient) return;
@@ -98,7 +128,14 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
               <button type="button" className="ziel shrink-0 text-sm underline" onClick={zuruecksetzen} data-testid="empfang-aendern">ändern</button>
             </p>
           ) : (
-            <input className="input" placeholder="Name suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Name suchen" autoComplete="off" data-testid="empfang-suche" />
+            // Autofokus: Am Empfang geht es fast immer mit dem Namen los.
+            <input className="input" placeholder="Name suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Name suchen" autoComplete="off" autoFocus data-testid="empfang-suche" />
+          )}
+          {!patient && gesucht !== null && gesucht === q.trim() && treffer.length === 0 && (
+            <p className="mt-2 text-sm text-slate-600" role="status" data-testid="empfang-kein-treffer">
+              Kein Treffer für „{gesucht}“.{" "}
+              <Link href="/patients/new?weiter=empfang" className="font-medium text-brand-700 underline">{w.person} neu anlegen</Link>
+            </p>
           )}
           {treffer.length > 0 && !patient && (
             <ul className="absolute z-10 mt-1 w-full rounded-lg border border-slate-200 bg-white text-sm shadow-lg">
@@ -139,7 +176,7 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
       {qr && patient && (
         <section className="card text-center" data-testid="empfang-qr-karte">
           <h2 className="font-semibold text-slate-900">Mit dem eigenen Handy scannen</h2>
-          <p className="mt-1 text-sm text-slate-600">Für {patient.firstName} {patient.lastName}. Dort stehen Anamnesebogen, Kosteninformation und Termine.</p>
+          <p className="mt-1 text-sm text-slate-600">Für {patient.firstName} {patient.lastName}. Dort stehen Anamnesebogen{mitTerminen ? ", Kosteninformation und Termine" : " und Kosteninformation"}.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr.qr} alt="QR-Code zum persönlichen Link" className="mx-auto mt-4 h-60 w-60" data-testid="empfang-qr-bild" />
           <p className="mt-3 text-xs text-slate-500">Der Code ist persönlich und ersetzt den bisherigen Link dieser Person. Bitte nur ihr zeigen.</p>

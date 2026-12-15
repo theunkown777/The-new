@@ -33,42 +33,53 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
   const params = await props.params;
   const session = await getServerSession(authOptions);
 
-  const patient = await prisma.patient.findFirst({
-    where: { id: params.id, practiceId: session!.user.practiceId },
-    include: {
-      reports: {
-        orderBy: { createdAt: "desc" },
-        include: { author: { select: { name: true } } },
+  const practiceId = session!.user.practiceId;
+  const [patient, praxis, team] = await Promise.all([
+    prisma.patient.findFirst({
+      where: { id: params.id, practiceId },
+      include: {
+        reports: {
+          orderBy: { createdAt: "desc" },
+          include: { author: { select: { name: true } } },
+        },
+        // Nur, was Liste und Stand-Zeile brauchen (lib/vorschlagStand.ts); nicht Befund, Schreiben und Unterschrift.
+        proposals: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true, createdAt: true, status: true, eigenanteilCent: true, baseTotalCent: true, planTotalCent: true,
+            shareCreatedAt: true, shareTokenHash: true, shareExpiresAt: true, patientViewedAt: true, patientResponse: true,
+            agreedAt: true, vereinbarungPapierAt: true, pvsAbgerechnetAt: true,
+          },
+        },
       },
-      proposals: { orderBy: { createdAt: "desc" } },
-    },
-  });
+    }),
+    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
+    prisma.user.findMany({ where: { practiceId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+  ]);
 
   if (!patient) notFound();
-  const practiceId = session!.user.practiceId;
-  const naechster = await prisma.appointment.findFirst({
-    where: { practiceId, ...terminFilter(await standortRechtVon(session!.user.id, practiceId)), patientId: patient.id, start: { gte: new Date(Date.now() - 2 * 3600e3) }, status: { not: "ABGESAGT" } },
-    orderBy: { start: "asc" },
-    select: { start: true, reason: true },
-  });
-  const [anamnesis, briefing, entries, documents] = await Promise.all([
+  // Termine sind ein Zusatzmodul (lib/module.ts): ohne Modul keine Abfrage nach dem nächsten Termin.
+  const naechster = !modulAn(praxis, "termine")
+    ? null
+    : await prisma.appointment.findFirst({
+        where: { practiceId, ...terminFilter(await standortRechtVon(session!.user.id, practiceId)), patientId: patient.id, start: { gte: new Date(Date.now() - 2 * 3600e3) }, status: { not: "ABGESAGT" } },
+        orderBy: { start: "asc" },
+        select: { start: true, reason: true },
+      });
+  // Fragen vor dem Termin (Portal) sind ein Zusatzmodul (lib/module.ts): ohne Modul keine Karte.
+  const mitKurzcheck = modulAn(praxis, "kurzcheck");
+  const [anamnesis, briefing, entries, documents, kurzchecks, modellMarken] = await Promise.all([
     loadAnamnesis(practiceId, patient.id),
     loadBriefing(practiceId, patient.id, naechster ? `${naechster.reason}, ${naechster.start.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" })}` : null),
     prisma.patientEntry.findMany({ where: { practiceId, patientId: patient.id }, orderBy: [{ inaktiv: "asc" }, { createdAt: "desc" }] }),
     prisma.patientDocument.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, select: { id: true, name: true, mime: true, size: true, createdAt: true, createdBy: true } }),
+    !mitKurzcheck ? [] : prisma.kurzcheck.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, antworten: true, createdAt: true } }),
+    prisma.modellMarkierung.findMany({ where: { practiceId, patientId: patient.id }, select: { modell: true, teil: true, notiz: true, befund: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const de = (d: Date) => d.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" });
-  const [praxis, team] = await Promise.all([
-    prisma.practice.findUnique({ where: { id: practiceId }, select: { specialty: true, zusatzmodule: true } }),
-    prisma.user.findMany({ where: { practiceId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-  ]);
   const fach = praxis?.specialty ?? "andere";
   const w = fachWoerter(fach);
-  // Fragen vor dem Termin (Portal) sind ein Zusatzmodul (lib/module.ts): ohne Modul keine Karte.
-  const mitKurzcheck = modulAn(praxis, "kurzcheck");
-  const kurzchecks = !mitKurzcheck ? [] : await prisma.kurzcheck.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, antworten: true, createdAt: true } });
   const offenerVorschlag = patient.proposals.map((p) => ({ id: p.id, createdAt: p.createdAt, stand: vorschlagStand(p) })).find((p) => p.stand.offen) ?? null;
-  const modellMarken = await prisma.modellMarkierung.findMany({ where: { practiceId, patientId: patient.id }, select: { modell: true, teil: true, notiz: true, befund: true }, orderBy: { createdAt: "asc" } });
 
   return (
     <div>

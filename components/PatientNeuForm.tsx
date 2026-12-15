@@ -15,7 +15,13 @@ const WEITER_TEXT: Record<Weiter, (w: ReturnType<typeof fachWoerter>) => string>
  * Formular „Neu anlegen“ (app/(app)/patients/new/page.tsx). Personenwort und Hinweise kommen aus dem Fach der Praxis.
  * Mit `weiter` geht es nach dem Anlegen zurück zum Vorschlag, zum Abschluss oder zum Empfang (lib/weiterZiel.ts).
  */
-export function PatientNeuForm({ fach, weiter = null }: { fach: string | null; weiter?: Weiter | null }) {
+export function PatientNeuForm({ fach, weiter = null, mitTerminen = false, mitRechnungen = false }: {
+  fach: string | null;
+  weiter?: Weiter | null;
+  /** Zusatzmodule der Praxis (lib/module.ts): Nur was die Praxis nutzt, steht im Satz zur Einwilligung. */
+  mitTerminen?: boolean;
+  mitRechnungen?: boolean;
+}) {
   const w = fachWoerter(fach);
   const router = useRouter();
   const [form, setForm] = useState({
@@ -147,7 +153,7 @@ export function PatientNeuForm({ fach, weiter = null }: { fach: string | null; w
         </div>
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" className="mt-1 h-4 w-4" checked={einwilligung} onChange={(e) => setEinwilligung(e.target.checked)} />
-          <span>{w.derPerson} willigt ein, Terminbestätigungen, Erinnerungen und Zahlungserinnerungen per E-Mail zu erhalten.</span>
+          <span>{w.derPerson} willigt ein, {[mitTerminen && "Terminbestätigungen", "Erinnerungen", mitRechnungen && "Zahlungserinnerungen"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " und $1")} per E-Mail zu erhalten.</span>
         </label>
         <div>
           <label className="label" htmlFor="patient-neu-notizen">Notizen (optional)</label>

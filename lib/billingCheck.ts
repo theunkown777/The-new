@@ -185,7 +185,8 @@ export function billingCheck(i: CheckInput): Befund[] {
         ? `${name(p.patientId)}: Vorschlag seit ${fmt(p.updatedAt)} angenommen, in der Praxissoftware noch nicht als abgerechnet vermerkt.`
         : `${name(p.patientId)}: Vorschlag seit ${fmt(p.updatedAt)} angenommen, Eigenanteil noch nicht in Rechnung gestellt.`,
       patientId: p.patientId,
-      href: `/proposals/${p.id}`,
+      // Direkt zur Karte „Abrechnung“ mit dem Haken (app/(app)/proposals/[id]/page.tsx, id="abgerechnet").
+      href: `/proposals/${p.id}#abgerechnet`,
       betragCent: p.eigenanteilCent,
     });
   }

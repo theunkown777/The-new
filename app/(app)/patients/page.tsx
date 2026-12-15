@@ -313,8 +313,9 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <PortalLinkButton patientId={selected.id} firstName={selected.firstName} practiceName={session!.user.practiceName ?? ""} label="Link zum Portal" />
-            <CreateInvoiceButton patientId={selected.id} title="Selbstzahlerleistung" label="Rechnung" free />
+            <PortalLinkButton patientId={selected.id} firstName={selected.firstName} practiceName={session!.user.practiceName ?? ""} label="Link zum Portal" mitRechnungen={rechnungenAn} />
+            {/* Rechnungen in Sorrida sind ein Zusatzmodul (lib/module.ts); im Pilot rechnet die Praxis in ihrer Praxissoftware ab. */}
+            {rechnungenAn && <CreateInvoiceButton patientId={selected.id} title="Selbstzahlerleistung" label="Rechnung" free />}
           </div>
           <p className="mt-2 text-xs text-slate-500">{ft(`Link zum Portal: alles für ${selected.firstName} an einem Ort, mit allen Vorschlägen und Unterlagen. Der Link zu einer Kosteninformation steht im Vorschlag selbst.`)}</p>
 

@@ -3,6 +3,7 @@
 // „In der Praxissoftware abgerechnet“. Zusatzmodule (Rechnungen in Sorrida, Termine) zählen hier nicht mit.
 
 import { vereinbarungNoetig } from "@/lib/vereinbarung";
+import { ABGEWAEHLT, chosenOption, type ProposalItem } from "@/lib/proposals";
 
 /** Ziele auf der Detailseite eines Vorschlags (app/(app)/proposals/[id]/page.tsx). */
 export const STAND_ANKER = { link: "#patient-link", vereinbarung: "#vereinbarung", abgerechnet: "#abgerechnet" } as const;
@@ -84,3 +85,33 @@ export function gespeichertZiel({ prefix, id, schnell = false, mitLink = false }
 
 /** Hat die Zielseite den Link-Kasten (components/PatientLinkPanel.tsx)? /proposals/ und /embed/proposal/ ja, Berichte nein. */
 export const zielHatLinkKasten = (prefix: string): boolean => prefix === "/proposals/" || prefix === "/embed/proposal/";
+
+/**
+ * Wahl des Patienten, wie sie vorliegt: digital bestätigt vor nur gewählt. Nur Einträge, die es im Vorschlag noch gibt.
+ * null, wenn er nichts gewählt hat. (Editor und Detailseite rechnen gleich.)
+ */
+export function patientWahlGueltig(items: ProposalItem[], agreed: Record<string, string> | null | undefined, gewaehlt: Record<string, string> | null | undefined): Record<string, string> | null {
+  const w = agreed ?? gewaehlt;
+  if (!w) return null;
+  const gueltig = Object.fromEntries(
+    Object.entries(w).filter(([k, v]) => items.some((it) => it.key === k && (v === ABGEWAEHLT || it.options.some((o) => o.id === v)))),
+  );
+  return Object.keys(gueltig).length ? gueltig : null;
+}
+
+/** Weicht die Planung der Praxis von der Wahl des Patienten ab? */
+export function wahlWeichtAb(items: ProposalItem[], choices: Record<string, string>, patientWahl: Record<string, string> | null): boolean {
+  return !!patientWahl && Object.entries(patientWahl).some(([k, v]) => {
+    const it = items.find((x) => x.key === k);
+    return ((it ? chosenOption(it, choices)?.id : undefined) ?? ABGEWAEHLT) !== v;
+  });
+}
+
+/** „Angenommen“ und „Abgelehnt“ halten den Vorschlag fest (Aufklärungsnachweis): Befund und Wahl bleiben dann, wie sie sind. */
+export const istEndgueltig = (status: string): boolean => status === "ANGENOMMEN" || status === "ABGELEHNT";
+
+/** Satz der Rückfrage vor einem endgültigen Status. */
+export const ENDGUELTIG_HINWEIS = "Danach lassen sich Befund und Wahl nicht mehr ändern.";
+
+/** Rückfrage vor „Angenommen“ oder „Abgelehnt“, z. B. „Als „Angenommen“ markieren? Danach …“ */
+export const endgueltigFrage = (label: string): string => `Als „${label}“ markieren? ${ENDGUELTIG_HINWEIS}`;

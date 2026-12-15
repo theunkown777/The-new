@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { gespeichertZiel, vorschlagStand, zielHatLinkKasten, type VorschlagStandEingabe } from "@/lib/vorschlagStand";
+import { ENDGUELTIG_HINWEIS, endgueltigFrage, gespeichertZiel, istEndgueltig, patientWahlGueltig, vorschlagStand, wahlWeichtAb, zielHatLinkKasten, type VorschlagStandEingabe } from "@/lib/vorschlagStand";
+import type { ProposalItem } from "@/lib/proposals";
 
 const jetzt = new Date("2026-12-15T10:00:00Z");
 const tag = (n: number) => new Date(jetzt.getTime() + n * 864e5);
@@ -90,5 +91,35 @@ describe("gespeichertZiel: nach dem ersten Speichern", () => {
   });
   it("der Editor nutzt die Funktion", () => {
     expect(readFileSync("components/ProposalEditor.tsx", "utf8")).toMatch(/gespeichertZiel\(\{ prefix: savedHrefPrefix/);
+  });
+});
+
+describe("Wahl des Patienten und Rückfrage vor endgültigem Status", () => {
+  const opt = (id: string, type = "kasse") => ({ id, type }) as unknown as ProposalItem["options"][number];
+  const items = [
+    { key: "a", where: "", title: "A", options: [opt("a1"), opt("a2", "privat")], recommended: "a1", notes: [], excluded: [] },
+    { key: "b", where: "", title: "B", options: [opt("b1", "privat")], recommended: null, notes: [], excluded: [] },
+  ] as ProposalItem[];
+
+  it("bestätigte Wahl vor bloß gewählter, nur bekannte Einträge", () => {
+    expect(patientWahlGueltig(items, { a: "a2" }, { a: "a1" })).toEqual({ a: "a2" });
+    expect(patientWahlGueltig(items, null, { a: "a1", x: "y", b: "zz" })).toEqual({ a: "a1" });
+    expect(patientWahlGueltig(items, null, { b: "-" })).toEqual({ b: "-" });
+    expect(patientWahlGueltig(items, null, null)).toBeNull();
+    expect(patientWahlGueltig(items, undefined, { x: "1" })).toBeNull();
+  });
+
+  it("erkennt, ob die Planung von der Wahl abweicht", () => {
+    expect(wahlWeichtAb(items, {}, { a: "a1" })).toBe(false);
+    expect(wahlWeichtAb(items, {}, { a: "a2" })).toBe(true);
+    expect(wahlWeichtAb(items, { a: "a2" }, { a: "a2" })).toBe(false);
+    expect(wahlWeichtAb(items, { b: "-" }, { b: "-" })).toBe(false);
+    expect(wahlWeichtAb(items, {}, null)).toBe(false);
+  });
+
+  it("fragt nur vor Angenommen und Abgelehnt", () => {
+    expect(["ENTWURF", "BESPROCHEN", "ANGENOMMEN", "ABGELEHNT"].filter(istEndgueltig)).toEqual(["ANGENOMMEN", "ABGELEHNT"]);
+    expect(endgueltigFrage("Angenommen")).toBe("Als „Angenommen“ markieren? Danach lassen sich Befund und Wahl nicht mehr ändern.");
+    expect(endgueltigFrage("Abgelehnt")).toContain(ENDGUELTIG_HINWEIS);
   });
 });

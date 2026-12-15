@@ -940,3 +940,13 @@ html[data-rundgang] .praxis-inhalt { padding-bottom: calc(var(--leiste-unten) + 
 html[data-rundgang][data-rundgang-ecke] .rundgang-ausweichen { bottom: calc(var(--rundgang-oben, 0px) + 0.75rem); }
 /* Führung im Gastzugang: Platzhalter bis zum Lesen des Stands; weggeklickt (Skript beim Laden) gleich unsichtbar. */
 html[data-fuehrung-zu] .demo-fuehrung-platz { display: none; }
+
+/* Ladehinweis der App (app/(app)/loading.tsx): Papierfläche mit „Wird geladen …“, kein Spinner.
+   Erst nach 300 ms sichtbar, damit schnelle Seitenwechsel nicht flackern; dann 150 ms Einblenden.
+   Bei weniger Bewegung ohne Einblenden, aber ebenfalls erst nach 300 ms (genauer als die allgemeine Regel oben). */
+@keyframes lade-hinweis-ein { from { opacity: 0; } to { opacity: 1; } }
+.lade-hinweis { opacity: 0; animation: lade-hinweis-ein 150ms ease-out 300ms forwards; }
+.lade-flaeche { background-color: var(--papier-2); border: 1px solid var(--linie); }
+@media (prefers-reduced-motion: reduce) {
+  .lade-hinweis { animation-duration: 0.01ms !important; animation-delay: 300ms !important; }
+}
