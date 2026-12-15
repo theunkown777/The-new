@@ -41,7 +41,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-pilot",
     frage: "Was ist das Pilotprogramm?",
-    antwort: `Im Pilotprogramm startet Sorrida mit den ersten Praxen. ${PILOT_SATZ} Die Einrichtung übernehmen wir mit Ihnen. Einen Pilotplatz fragen Sie über die Hilfe-Seite an.`,
+    antwort: `Im Pilotprogramm startet Sorrida mit den ersten Praxen. ${PILOT_SATZ} Die Einrichtung übernehmen wir mit Ihnen, und im Pilot arbeiten Sie mit erfundenen Testdaten. Einen Pilotplatz fragen Sie über „Pilotplatz anfragen“ an.`,
     pfad: "Hilfe → Pilotprogramm",
     href: "/hilfe#pilot",
     stichwoerter: ["Pilot", "Pilotprogramm", "Pilotplatz", "kostenlos", "testen", "anfragen", "registrieren"],

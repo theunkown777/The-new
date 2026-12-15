@@ -18,6 +18,9 @@ const PVS_DAZU = ["andere", "weiß nicht"];
 const pvsFuer = (art: PilotFach["art"] | undefined): readonly string[] =>
   art === "zahn" ? LEAD_PVS_DENTAL : art === "therapie" ? LEAD_PVS_THERAPIE : LEAD_PVS_MEDICAL;
 
+/** Betreff der E-Mail „Seite an die Praxisleitung schicken“. */
+export const TEILEN_BETREFF = "Sorrida: Pilotprogramm für unsere Praxis";
+
 /** id des Eingabefelds je geprüftem Feld; die Fehlerzeile darunter heißt `<id>-fehler`. */
 const FELD_ID: Record<LeadFeld, string> = { fach: "p-fach", practiceName: "p-praxis", contactName: "p-name", contact: "p-kontakt", consent: "p-zustimmung" };
 
@@ -39,6 +42,8 @@ export function PilotProgram({
   fachVorwahl,
   gross = false,
   kontaktEmail,
+  gastzugang,
+  teilenAdresse,
 }: {
   fach: string;
   kurz: string;
@@ -53,6 +58,10 @@ export function PilotProgram({
   gross?: boolean;
   /** Adresse für den zweiten Weg, wenn das Senden nicht klappt. */
   kontaktEmail?: string;
+  /** Gastzugang /demo für Besucher offen (lib/vorschau.ts gastzugangOffen, vom Server berechnet)? Sonst führt der Link zur Vorschau. */
+  gastzugang: boolean;
+  /** Adresse, die das Team per E-Mail an die Praxisleitung gibt: Fachseite oder Startseite (lib/betreiber.ts websiteBasis). */
+  teilenAdresse: string;
 }) {
   const mitFach = !!faecher?.length;
   const [form, setForm] = useState({
@@ -119,29 +128,57 @@ export function PilotProgram({
 
   const Titel = als;
   const vorschau = fachFuerLinks && fachFuerLinks !== "andere" ? `/vorschau?fach=${encodeURIComponent(fachFuerLinks)}` : "/vorschau";
+  // Sorrida verschickt nichts: Der Link öffnet das eigene E-Mail-Programm, ohne Empfänger.
+  const teilen = `mailto:?subject=${encodeURIComponent(TEILEN_BETREFF)}&body=${encodeURIComponent(`Zum Ansehen: ${teilenAdresse}`)}`;
 
   return (
     <section id="pilot" className={`${als === "h1" ? "" : "mt-14 "}grid scroll-mt-6 gap-8 rounded-3xl bg-white p-6 sm:p-10 lg:grid-cols-2`} data-testid="pilot-program">
       <div className="space-y-4">
         <p className="text-sm font-semibold text-brand-700">{mitFach ? "Pilotprogramm" : `Pilotprogramm ${kurz}`}</p>
-        <Titel className="font-display text-4xl text-slate-900">Wir suchen zehn Pilotpraxen in Ihrem Fach</Titel>
+        <Titel className="font-display text-4xl text-slate-900">{mitFach ? "Pilotplatz für Ihre Praxis anfragen" : "Wir suchen Pilotpraxen in Ihrem Fach"}</Titel>
         <p className="text-slate-600">
-          Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit
-          Ihnen.
+          Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen und schärfen das Regelwerk gemeinsam mit
+          Ihnen. Im Pilot sprechen Sie direkt mit uns. Wir entwickeln Sorrida selbst.
         </p>
-        <ul className="space-y-2 text-slate-700">
+        <ul className="space-y-2 text-slate-700" data-testid="pilot-punkte">
           <li><b>Erfundene Testdaten:</b> Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.</li>
-          <li><b>Drei Monate kostenlos</b>, danach 30 % Nachlass auf den Listenpreis, solange der Pilotvertrag läuft; Einzelheiten im Pilotvertrag</li>
+          <li><b>Ihr Team:</b> legt erfundene Testpatienten an, erstellt Kosteninformationen und druckt Vereinbarungen, so wie später im Alltag.</li>
+          <li><b>Drei Monate kostenlos</b>, Einrichtung kostenlos. Was danach gilt, legen wir Ihnen vor dem Start schriftlich vor.</li>
           <li><b>Persönliche Einrichtung</b> mit Ihren Leistungen und Preisen</li>
+          {art !== "therapie" && (
+            <li><b>Ihre Praxissoftware:</b> Die Anbindung ist gebaut. Mit einer echten Praxissoftware getestet ist sie noch nicht. Diesen Test machen wir im Pilot mit Ihnen, auch dann mit Testpatienten.</li>
+          )}
+          <li><b>Im Pilot nutzen Sie:</b> Kosteninformation, Patienten-Link, Vereinbarung, Anamnese und Empfang. Termine und Rechnungen sind im Pilot noch aus.</li>
           <li><b>Ihr Fach-Regelwerk</b> mitgestalten: was Patienten am häufigsten fragen, steht danach im Vorschlag</li>
           <li><b>Ihr Teil:</b> ein 30-Minuten-Gespräch im Monat, in dem Sie sagen, was stört</li>
         </ul>
-        <p className="text-sm text-slate-500">
+        <p className="text-slate-600">
+          Im ersten Gespräch fragen wir Sie: Was müsste nach drei Monaten passiert sein, damit es sich für Sie lohnt? Daran messen wir den
+          Pilot gemeinsam.
+        </p>
+        <p className="text-sm text-slate-500" data-testid="pilot-team">
+          Sie arbeiten im Team einer Praxis und möchten Sorrida vorschlagen? Fragen Sie gern an. Auf Wunsch sprechen wir gemeinsam mit Ihrer
+          Praxisleitung.{" "}
+          <a href={teilen} className="text-brand-700 underline" data-testid="pilot-teilen">
+            Seite an die Praxisleitung schicken
+          </a>
+        </p>
+        <p className="text-sm text-slate-500" data-testid="pilot-demo">
           Lieber erst selbst ansehen?{" "}
-          <Link href={`/demo?fach=${fach}`} className="text-brand-700 underline">
-            Demo-Praxis öffnen
+          {gastzugang ? (
+            <Link href={`/demo?fach=${fach}`} className="text-brand-700 underline">
+              Demo-Praxis öffnen
+            </Link>
+          ) : (
+            <Link href={vorschau} className="text-brand-700 underline">
+              Vorschau ansehen
+            </Link>
+          )}
+          , ohne Anmeldung. Wie Sorrida mit Daten umgeht:{" "}
+          <Link href="/vertrauen" className="text-brand-700 underline">
+            So geht Sorrida mit Daten um
           </Link>
-          , ohne Anmeldung.
+          .
         </p>
       </div>
 

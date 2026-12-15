@@ -7,7 +7,8 @@ import { Zweckbestimmung } from "@/components/Zweckbestimmung";
 import { ZWECK_TITEL } from "@/lib/zweckbestimmung";
 import { FACH_ZAHL } from "@/lib/fachZahl";
 import { DENTAL_ID, NEU_WAEHLBARE_IDS, SPECIALTY_LABELS, isTherapie, specialty } from "@/lib/specialties";
-import { BETREIBER } from "@/lib/betreiber";
+import { BETREIBER, websiteBasis } from "@/lib/betreiber";
+import { gastzugangOffen } from "@/lib/vorschau";
 
 type Suche = { fach?: string | string[]; anliegen?: string | string[]; behandler?: string | string[] };
 const eins = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -49,6 +50,8 @@ export default async function HilfePage(props: { searchParams: Promise<Suche> })
       fachVorwahl={istPilotFach(fach) ? fach : undefined}
       gross={eins(searchParams.behandler) === "6plus"}
       kontaktEmail={BETREIBER.email || undefined}
+      gastzugang={gastzugangOffen()}
+      teilenAdresse={websiteBasis()}
     />
   );
   return (

@@ -5,6 +5,8 @@ import { PilotProgram } from "@/components/PilotProgram";
 import { RegisterForm } from "@/components/RegisterForm";
 import { registrierungOffen } from "@/lib/registrierung";
 import { DENTAL_ID, SPECIALTIES, isTherapie } from "@/lib/specialties";
+import { gastzugangOffen } from "@/lib/vorschau";
+import { websiteBasis } from "@/lib/betreiber";
 
 export const metadata: Metadata = { title: "Praxis registrieren – Sorrida", robots: { index: false, follow: false } };
 // Der Schalter REGISTRIERUNG_OFFEN wird bei jedem Aufruf gelesen, nicht beim Bauen.
@@ -42,7 +44,14 @@ export default async function RegisterPage(props: { searchParams: Promise<{ fach
           </Link>
         </p>
       </div>
-      <PilotProgram fach={dental ? DENTAL_ID : s?.id ?? "andere"} kurz={dental ? "Zahnarztpraxis" : s?.kurz ?? "Ihre Praxis"} dental={dental} therapie={s ? isTherapie(s) : false} />
+      <PilotProgram
+        fach={dental ? DENTAL_ID : s?.id ?? "andere"}
+        kurz={dental ? "Zahnarztpraxis" : s?.kurz ?? "Ihre Praxis"}
+        dental={dental}
+        therapie={s ? isTherapie(s) : false}
+        gastzugang={gastzugangOffen()}
+        teilenAdresse={websiteBasis()}
+      />
     </PublicShell>
   );
 }

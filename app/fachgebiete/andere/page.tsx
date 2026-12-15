@@ -4,6 +4,8 @@ import { PublicShell } from "@/components/PublicShell";
 import { PilotProgram } from "@/components/PilotProgram";
 import { FACH_ZAHL } from "@/lib/fachZahl";
 import { NUTZEN_FRAGEN } from "@/lib/nutzenQuelle";
+import { gastzugangOffen } from "@/lib/vorschau";
+import { websiteBasis } from "@/lib/betreiber";
 
 export const metadata: Metadata = {
   title: "Sorrida für jedes Fach – mit eigenen Leistungen",
@@ -64,7 +66,7 @@ export default function AnderesFach() {
         </div>
       </section>
 
-      <PilotProgram fach="andere" kurz="Ihre Fachrichtung" />
+      <PilotProgram fach="andere" kurz="Ihre Fachrichtung" gastzugang={gastzugangOffen()} teilenAdresse={websiteBasis()} />
 
       <section className="mt-12">
         <h2 className="font-display text-2xl text-slate-900">Ihr Fach soll fertige Vorlagen bekommen?</h2>

@@ -139,8 +139,9 @@ describe("Texte", () => {
     expect(avv).not.toContain("Bis dahin dürfen in Sorrida keine echten");
     const pilot = lies("components/PilotProgram.tsx").replace(/\s+/g, " ");
     expect(pilot).toContain(`<b>Erfundene Testdaten:</b> ${SATZ}. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.`);
-    expect(pilot).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit Ihnen.");
-    expect(pilot).toContain("30 % Nachlass");
+    expect(pilot).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen und schärfen das Regelwerk gemeinsam mit Ihnen.");
+    expect(pilot).not.toContain("30 % Nachlass");
+    expect(pilot).not.toContain("zehn Praxen");
     expect(lies("app/(app)/settings/page.tsx")).toContain(`Pilot mit erfundenen Daten. ${SATZ}.`);
   });
 

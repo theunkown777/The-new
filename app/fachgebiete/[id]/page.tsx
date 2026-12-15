@@ -15,6 +15,8 @@ import { festzuschussRegelText, heilmittelPauschale, hilfsmittelZuzahlungText } 
 import { bereicheFuerFach, katalogFuerAnlass, slugBereich } from "@/lib/leistungskatalog";
 import { leistungenJeFach } from "@/lib/amtlich/zaehlung";
 import { ratgeberFuerFach } from "@/lib/ratgeber";
+import { gastzugangOffen } from "@/lib/vorschau";
+import { websiteBasis } from "@/lib/betreiber";
 
 // Zahl der amtlichen Leistungen kommt aus der Datenbank; einmal täglich neu berechnet.
 export const revalidate = 86400;
@@ -302,7 +304,14 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
           {/* Ziel des Inhaltsverzeichnisses ist die Überschrift im Baustein (id="entlastung"); hier keine zweite id. */}
           <Entlastung gruppe={dental ? "zahn" : therapie ? "therapie" : systemGruppe(s.id) === "arzt" ? "arzt" : "andere"} />
 
-          <PilotProgram fach={s.id} kurz={s.kurz} therapie={therapie} dental={dental} />
+          <PilotProgram
+            fach={s.id}
+            kurz={s.kurz}
+            therapie={therapie}
+            dental={dental}
+            gastzugang={gastzugangOffen()}
+            teilenAdresse={`${websiteBasis()}/fachgebiete/${s.id}`}
+          />
 
           <PraxisFaq therapie={therapie} dental={dental} />
 
