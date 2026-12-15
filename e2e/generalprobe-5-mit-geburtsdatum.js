@@ -48,8 +48,8 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   const liste = await p.locator('main').innerText();
   ok('Kasse: PSI als BEMA 04, Beratung umbenannt', /Parodontaler Screening Index \(PSI\)\s*Kasse\s*BEMA 04/.test(liste) && /\nBeratung\n/.test(liste) && !/Eingehende Beratung/.test(liste));
   ok('Hinweis: Zahn/Region fehlt bei Röntgen', (await p.getByTestId('region-fehlt').innerText()).includes('Röntgen Einzelzahnaufnahme'));
-  await p.getByText('Befunde eintragen').click(); const sels = p.locator('main select');
-  for (let i = 0; i < await sels.count(); i++) if (/10 Jahre/.test(await sels.nth(i).innerText())) await sels.nth(i).selectOption({ label: '10 Jahre (75 %)' });
+  await p.getByText('Befunde eintragen').click();
+  await p.getByRole('radio', { name: '10 Jahre' }).check();
   for (const [n, bef] of [[36, 'zerstoert'], [46, 'karies_klein'], [24, 'fehlt'], [26, 'fehlt']]) { await p.locator(`button[aria-label^="Zahn ${n}"]:visible`).first().click(); await p.locator('main select').last().selectOption(bef); await p.waitForTimeout(300); }
   const karten = await p.locator('main').innerText();
   ok('Krone: Regelversorgung mit Durchschnittskosten 398 €, Eigenanteil 100 €', /Krone, Regelversorgung[\s\S]{0,200}Festzuschuss Befund 1\.1: 298,79\s€[\s\S]{0,60}Eigenanteil\s*100 €/.test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);

@@ -39,7 +39,7 @@ export function schrittUnter(
 ): string | null {
   if (nr === 1) {
     if (a.gewaehlt) return null;
-    return a.schnell ? "Ohne Akte: nur ein Kürzel" : `${a.person} aus der Liste wählen`;
+    return a.schnell ? "Ohne Akte: nur ein Kürzel" : "Name oder Geburtsdatum eingeben";
   }
   if (nr === 2) return a.dental ? "Zahn antippen, dann darunter den Befund wählen" : "Ankreuzen, worum es im Gespräch geht. Mehrere sind möglich.";
   const mit = `${a.mitPerson.charAt(0).toUpperCase()}${a.mitPerson.slice(1)} wählen.`;

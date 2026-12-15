@@ -70,6 +70,6 @@ describe("Wahl bestätigen statt unterschreiben", () => {
 
 describe("Keine Vorgabe von 80 % bei PKV (F2)", () => {
   it("Editor und Demo setzen den Erstattungssatz nicht mehr von selbst", () => {
-    for (const d of ["components/ProposalEditor.tsx", "lib/demo.ts", "lib/demoBulk.ts"]) expect(readFileSync(d, "utf8"), d).not.toMatch(/"PKV" \? 80/);
+    for (const d of ["components/ProposalEditor.tsx", "components/vorschlag/SchrittPatient.tsx", "lib/demo.ts", "lib/demoBulk.ts"]) expect(readFileSync(d, "utf8"), d).not.toMatch(/"PKV" \? 80/);
   });
 });

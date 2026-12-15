@@ -5,7 +5,6 @@ import { resolvePrices } from "@/lib/proposals";
 import { ProposalEditor } from "@/components/ProposalEditor";
 import { resolveMed } from "@/lib/practiceMed";
 import { favoritenLesen } from "@/lib/favoriten";
-import Link from "next/link";
 import { fachWoerter } from "@/lib/fachprofile";
 import { loadAnamnesis } from "@/lib/anamnesisView";
 import { MODELLE, MODELL_BEFUNDE, istBleibenderZahn, teilBezeichnung, teilGueltig, type Modell } from "@/lib/modelle/markierung";
@@ -50,11 +49,10 @@ export default async function NewProposalPage(props: {
 
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
-        <h1 className="font-display text-3xl text-slate-900">Neuer {fachWoerter(practice?.specialty).vorschlag}</h1>
-        <Link href="/proposals/schnell" className="text-sm text-brand-700 underline" data-testid="link-schnell">Schnellvorschlag ohne Akte</Link>
-      </div>
+      {/* Der Weg ohne Akte steht jetzt in Schritt 1 unter der Suche („Ohne Akte weiter“, data-testid="link-schnell"). */}
+      <h1 className="mb-6 font-display text-3xl text-slate-900">Neuer {fachWoerter(practice?.specialty).vorschlag}</h1>
       <ProposalEditor
+        suche
         patients={patients.map((p) => ({ ...p, birthDate: p.birthDate?.toISOString() ?? null }))}
         initialPatientId={searchParams.patientId}
         prices={resolvePrices(practice?.proposalPrices)}

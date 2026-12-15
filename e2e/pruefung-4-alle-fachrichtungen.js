@@ -52,7 +52,8 @@ const horch = (p, liste) => { p.on('console', (m) => { const t = m.text(); if (/
     // Vorschlag mit Hautkrebs-Screening anlegen
     await p.goto(L + '/patients'); const ph = await p.locator('main a[href*="sel="]').first().getAttribute('href'); const pid = new URLSearchParams(ph.split('?')[1]).get('sel');
     await p.goto(L + '/proposals/new?patientId=' + pid); await p.waitForTimeout(1200);
-    await p.locator('main input[type="number"]').first().fill('52'); await p.getByTestId('anlass-picker').getByText(/Hautkrebs/).first().click(); await p.waitForTimeout(600);
+    // Alter: sichtbar in Schritt 1, wenn es unbekannt ist; sonst unter „Weitere Angaben“.
+    await p.getByText('Weitere Angaben').first().click(); await p.locator('main input[type="number"]').first().fill('52'); await p.getByTestId('anlass-picker').getByText(/Hautkrebs/).first().click(); await p.waitForTimeout(600);
     const zh = await p.getByTestId('zusatz-hinweis').count(); pruef('Vorschlag: Zusatzleistungen als eigene Positionen neben dem Screening', zh === 2, `${zh} Zusatzpositionen`);
     const vor = await p.locator('main').innerText();
     await p.getByRole('button', { name: /Auflichtmikroskopie/ }).click(); await p.waitForTimeout(400);

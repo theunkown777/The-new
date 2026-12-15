@@ -33,7 +33,8 @@ describe("Festzuschuss-Sätze als Text", () => {
   });
 
   it("der Editor zeigt beim Bonusheft den Satz des gewählten Jahres", () => {
-    const editor = lies("components/ProposalEditor.tsx");
+    // Das Bonusheft steht seit dem neuen Schritt 1 „Für wen?“ in components/vorschlag/SchrittPatient.tsx.
+    const editor = lies("components/vorschlag/SchrittPatient.tsx");
     expect(editor).not.toMatch(/5 Jahre \(70 %\)|10 Jahre \(75 %\)/);
     expect(editor).toMatch(/FESTZUSCHUSS_SAETZE\[jahr\]\[10\]/);
   });

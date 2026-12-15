@@ -3,9 +3,20 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { fachWoerter } from "@/lib/fachprofile";
+import { weiterZiel, type Weiter } from "@/lib/weiterZiel";
 
-/** Formular „Neu anlegen“ (app/(app)/patients/new/page.tsx). Personenwort und Hinweise kommen aus dem Fach der Praxis. */
-export function PatientNeuForm({ fach }: { fach: string | null }) {
+const WEITER_TEXT: Record<Weiter, (w: ReturnType<typeof fachWoerter>) => string> = {
+  vorschlag: (w) => `Nach dem Anlegen geht es direkt weiter zum ${w.vorschlag}.`,
+  abschluss: (w) => `Nach dem Anlegen geht es direkt weiter zu „${w.abschluss} abschließen“.`,
+  empfang: () => "Nach dem Anlegen geht es direkt zurück zum Empfang.",
+};
+
+/**
+ * Formular „Neu anlegen“ (app/(app)/patients/new/page.tsx). Personenwort und Hinweise kommen aus dem Fach der Praxis.
+ * Mit `weiter` geht es nach dem Anlegen zurück zum Vorschlag, zum Abschluss oder zum Empfang (lib/weiterZiel.ts),
+ * der neue Patient ist dort schon gewählt.
+ */
+export function PatientNeuForm({ fach, weiter = null }: { fach: string | null; weiter?: Weiter | null }) {
   const w = fachWoerter(fach);
   const router = useRouter();
   const [form, setForm] = useState({
@@ -33,26 +44,27 @@ export function PatientNeuForm({ fach }: { fach: string | null }) {
     setLoading(true);
     setError(null);
 
+    // Bricht die Verbindung ab oder kommt keine lesbare Antwort, bleibt der Knopf nicht auf „Wird gespeichert…“ stehen.
     const res = await fetch("/api/patients", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...form, einwilligung }),
-    });
-
-    const data = await res.json();
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { error?: string; patient?: { id: string } } | null;
     setLoading(false);
 
-    if (!res.ok) {
-      setError(data.error ?? "Das Anlegen hat nicht geklappt.");
+    if (!res?.ok || !data?.patient?.id) {
+      setError(res && data?.error ? data.error : "Das Anlegen hat nicht geklappt.");
       return;
     }
 
-    router.push(`/patients/${data.patient.id}`);
+    router.push(weiterZiel(weiter, data.patient.id));
   }
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="mb-6 font-display text-3xl text-slate-900">Neu anlegen</h1>
+      <h1 className={`${weiter ? "mb-1" : "mb-6"} font-display text-3xl text-slate-900`}>Neu anlegen</h1>
+      {weiter && <p className="mb-6 text-sm text-slate-600" data-testid="patient-neu-weiter">{WEITER_TEXT[weiter](w)}</p>}
       <form onSubmit={handleSubmit} className="card space-y-4" data-hilfe="patient-formular">
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

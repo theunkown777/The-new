@@ -27,7 +27,7 @@ describe("Schritte: wann fertig", () => {
 
   it("Zeilen unter den Titeln, mit den Wörtern des Fachs", () => {
     const basis = { dental: true, schnell: false, gewaehlt: false, privat: false, kasse: true, mitPerson: "mit dem Patienten", person: "Patient" };
-    expect(schrittUnter(1, basis)).toBe("Patient aus der Liste wählen");
+    expect(schrittUnter(1, basis)).toBe("Name oder Geburtsdatum eingeben");
     expect(schrittUnter(1, { ...basis, schnell: true })).toBe("Ohne Akte: nur ein Kürzel");
     expect(schrittUnter(1, { ...basis, gewaehlt: true })).toBeNull();
     expect(schrittUnter(2, basis)).toBe("Zahn antippen, dann darunter den Befund wählen");

@@ -45,9 +45,9 @@ import {
   type MedInput,
   type ZuschussJahr,
   festzuschuss2027Amtlich,
-  festzuschussSaetzeText,
 } from "@/lib/proposals";
-import { PatientAuswahl } from "@/components/PatientAuswahl";
+import { SchrittPatient } from "@/components/vorschlag/SchrittPatient";
+import { faktorenNachWechsel } from "@/lib/patientAuswahl";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { SchrittKarte } from "@/components/vorschlag/SchrittKarte";
 import { SummenLeiste } from "@/components/vorschlag/SummenLeiste";
@@ -116,7 +116,10 @@ export function ProposalEditor({
   med: practiceMed,
   schnell,
   favoriten: favoritenStart = [],
+  suche = false,
 }: {
+  /** Neuer Vorschlag mit der Liste der Praxis: Schritt 1 sucht nach Name oder Geburtsdatum, mit „Neu anlegen“ und „Ohne Akte weiter“. */
+  suche?: boolean;
   /** Schnellvorschlag ohne Akte: statt eines Patienten nur ein Kürzel (kein Name, kein Geburtsdatum). */
   schnell?: { vorschlag: string };
   /** Gespeicherte Kombinationen der Praxis für neue Vorschläge. */
@@ -195,7 +198,6 @@ export function ProposalEditor({
   // Aufpreis gegenüber der Kassen- bzw. Basisleistung: dieselbe Regel wie im Schreiben und in der Patientenansicht.
   const aufpreisCtx = { zahn: dental, alle: items };
   const satz = erstattungSatz(factors);
-  const erstattungLabel = `${privat ? "PKV-Tarif erstattet" : "Zusatzversicherung erstattet"}: ${satz ? `${satz} %` : "unbekannt"}`;
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
   const letter = buildLetter({ items, choices, patient: factors, patientName, practiceName, date: new Date(), fach });
   const jv = vergleicheJahre(items, choices, factors);
@@ -218,9 +220,13 @@ export function ProposalEditor({
       if (roh && typeof roh.zeit === "number" && Date.now() - roh.zeit < 12 * 3600e3 && roh.daten) setEntwurf(roh);
     } catch { /* kein Entwurf */ }
   }, [entwurfKey]);
+  // Nach „Neu anlegen“ oder „Ohne Akte weiter“ schreibt ein noch laufender Zeitgeber den Entwurf nicht noch einmal.
+  const weggegangen = useRef(false);
   useEffect(() => {
     if (!entwurfKey || entwurf) return;
+    weggegangen.current = false;
     const t = setTimeout(() => {
+      if (weggegangen.current) return;
       try {
         if (hatInhalt) {
           const zeit = Date.now();
@@ -237,10 +243,34 @@ export function ProposalEditor({
   function entwurfUebernehmen() {
     if (!entwurf) return;
     const d = entwurf.daten;
-    if (d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
+    // Ist inzwischen jemand gewählt (z. B. nach „Neu anlegen“ mit ?patientId=), bleibt diese Person.
+    // Alter und Versicherung kommen dann aus ihrer Akte, der Rest aus dem Entwurf (lib/patientAuswahl.ts).
+    if (patient && d.patientId !== patient.id) {
+      setFactors(faktorenNachWechsel(d.factors, defaultFactors(patient)).factors);
+    } else {
+      if (d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
+      setFactors(d.factors);
+    }
     if (schnell && d.kuerzel) setKuerzel(d.kuerzel);
-    setFactors(d.factors); setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
+    setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
     setEntwurf(null);
+  }
+  /**
+   * Vor „Neu anlegen“ oder „Ohne Akte weiter“: den Stand sofort sichern (nicht erst nach 500 ms), damit nichts verloren geht.
+   * „Ohne Akte weiter“ legt die Einträge ohne Patient in den Entwurf des Schnellvorschlags (sorrida:entwurf:schnell:<fach>).
+   */
+  function entwurfSichernFuer(ziel: "neu" | "schnell") {
+    if (!entwurfKey || !hatInhalt) return;
+    weggegangen.current = true;
+    try {
+      const daten: EntwurfDaten = ziel === "schnell"
+        ? { patientId: "", kuerzel: "", factors, teeth, globals, anlaesse, choices }
+        : { patientId, kuerzel, factors, teeth, globals, anlaesse, choices };
+      const zeit = Date.now();
+      window.sessionStorage.setItem(`sorrida:entwurf:${ziel}:${fach}`, JSON.stringify({ zeit, daten }));
+      // Die Einträge gehen in den Schnellvorschlag; hier bietet sie sonst später noch einmal „Weiterarbeiten“ an.
+      if (ziel === "schnell" && entwurfKey !== `sorrida:entwurf:schnell:${fach}`) window.sessionStorage.removeItem(entwurfKey);
+    } catch { /* Speicher voll oder gesperrt */ }
   }
   function entwurfVerwerfen() {
     if (entwurfKey) try { window.sessionStorage.removeItem(entwurfKey); } catch { /* egal */ }
@@ -276,10 +306,49 @@ export function ProposalEditor({
     if (res?.ok) { setFavoriten(d.favoriten); setFavMeldung(null); }
   }
 
+  // Wechsel der Person: Alter und Versicherung aus der Akte, der Rest bleibt bei gleicher Versicherung.
+  // Ändert sich die Versicherung, sagt eine Meldung, was zurückgesetzt ist; Rückgängig bleibt bis zur nächsten Änderung.
+  const [wechsel, setWechsel] = useState<{ text: string; vorher: { patientId: string; factors: PatientFactors } } | null>(null);
+  const wechselFrisch = useRef(false);
   function changePatient(id: string) {
+    const neu = patients.find((p) => p.id === id);
+    const r = faktorenNachWechsel(factors, defaultFactors(neu));
     setPatientId(id);
-    setFactors(defaultFactors(patients.find((p) => p.id === id)));
+    setFactors(r.factors);
+    if (patientId && patientId !== id && r.zurueckgesetzt) {
+      const vers = r.factors.insurance === "PKV" ? "privat" : "gesetzlich";
+      wechselFrisch.current = true;
+      setWechsel({
+        text: `Versicherung aus der Akte übernommen (${vers}).${dental ? " Bonusheft und Härtefall zurückgesetzt." : ""}`,
+        vorher: { patientId, factors },
+      });
+    } else setWechsel(null);
   }
+  function wechselZurueck() {
+    if (!wechsel) return;
+    wechselFrisch.current = true;
+    setPatientId(wechsel.vorher.patientId);
+    setFactors(wechsel.vorher.factors);
+    setWechsel(null);
+  }
+  useEffect(() => {
+    if (wechselFrisch.current) { wechselFrisch.current = false; return; }
+    setWechsel(null);
+  }, [patientId, factors, teeth, globals, anlaesse, choices]);
+  /** Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf den ersten Zahn bzw. die erste Kachel. */
+  function fokusSchritt2() {
+    requestAnimationFrame(() => {
+      const el = document.getElementById("schritt-2")?.querySelector<HTMLElement>('[data-testid="zahnschema-oben"] button, [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])');
+      el?.focus();
+    });
+  }
+  // Mit ?patientId= steht die Person schon fest: Der Fokus steht gleich auf Schritt 2 (auf seinem Titel, die Seite bleibt oben).
+  // Der nächste Tab führt zum ersten Zahn bzw. zur ersten Kachel.
+  useEffect(() => {
+    if (!existing && !compact && initialPatientId && patients.some((p) => p.id === initialPatientId)) {
+      requestAnimationFrame(() => document.getElementById("schritt-2-titel")?.focus({ preventScroll: true }));
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   function setFinding(n: number, f: string) {
     setTeeth((t) => {
       const next = { ...t };
@@ -324,6 +393,8 @@ export function ProposalEditor({
     : "";
 
   const leerHinweis = dental ? LEER_ZAHN : LEER_MEDIZIN;
+  // Geschlecht aus der Akte, Alter aus Schritt 1 (factors.age): Dasselbe Alter gilt für den Filter und die Kassenregeln.
+  const anlassPerson = patient || factors.age != null ? { geschlecht: patient?.geschlecht ?? null, alter: factors.age } : undefined;
   const ohneAkte = !!schnell && !existing;
   const kasseDa = dental || bietetKasse(fach);
   const fertig = schritteFertig({ schnell: ohneAkte, kuerzel, patientId, eintraege: dental ? Object.keys(teeth).length + Object.values(globals).filter(Boolean).length : anlaesse.length });
@@ -457,119 +528,6 @@ export function ProposalEditor({
     return p ? `${p.firstName} ${p.lastName}` : null;
   })();
 
-  // Schritt 1: für wen (Patient aus der Akte oder Kürzel), dazu Versicherung und Zuschüsse.
-  const schritt1 = (
-    <>
-      {ohneAkte ? (
-        <div>
-          <label className="label" htmlFor="proposal-kuerzel">Kürzel</label>
-          <input id="proposal-kuerzel" className="input" maxLength={24} value={kuerzel} onChange={(e) => setKuerzel(e.target.value)} data-testid="schnell-kuerzel" />
-          <p className="mt-1 text-xs text-slate-600">Bitte keinen Namen und kein Geburtsdatum eintragen. Das Kürzel hilft Ihnen, den Vorschlag wiederzufinden, z. B. Zimmer und Uhrzeit.</p>
-        </div>
-      ) : (
-        !compact && (
-          <div>
-            <label className="label" htmlFor="proposal-patient">{w.person}</label>
-            <PatientAuswahl id="proposal-patient" patients={patients} value={patientId} disabled={!!existing} onChange={changePatient} leer="Bitte wählen…" />
-          </div>
-        )
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="label" htmlFor="proposal-age">Alter</label>
-          <input
-            id="proposal-age"
-            type="number"
-            min={0}
-            max={120}
-            className="input"
-            value={factors.age ?? ""}
-            onChange={(e) => setFactors({ ...factors, age: e.target.value === "" ? null : Number(e.target.value) })}
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="proposal-insurance">Versicherung</label>
-          <select
-            id="proposal-insurance"
-            className="input"
-            value={factors.insurance}
-            onChange={(e) => {
-              const ins = e.target.value as "GKV" | "PKV";
-              setFactors({ ...factors, insurance: ins, erstattungProzent: 0 });
-            }}
-          >
-            <option value="GKV">Gesetzlich</option>
-            <option value="PKV">Privat</option>
-          </select>
-        </div>
-      </div>
-      {dental && factors.insurance === "GKV" && (
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label" htmlFor="proposal-bonus">Bonusheft</label>
-            <select
-              id="proposal-bonus"
-              className="input"
-              value={factors.bonusYears}
-              onChange={(e) => setFactors({ ...factors, bonusYears: Number(e.target.value) as 0 | 5 | 10 })}
-            >
-              <option value={0}>kein Bonus</option>
-              {/* Die Sätze hängen am Jahr der Bewilligung (2026: 70/75 %, ab 2027: 60/65 %). */}
-              <option value={5}>5 Jahre ({Math.round(FESTZUSCHUSS_SAETZE[jahr][5] * 100)} %)</option>
-              <option value={10}>10 Jahre ({Math.round(FESTZUSCHUSS_SAETZE[jahr][10] * 100)} %)</option>
-            </select>
-          </div>
-          <label className="mt-6 flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={factors.haertefall}
-              onChange={(e) => setFactors({ ...factors, haertefall: e.target.checked })}
-            />
-            Härtefall
-          </label>
-        </div>
-      )}
-      {dental && factors.insurance === "GKV" && (
-        <div>
-          <label className="label" htmlFor="proposal-zuschussjahr">Bewilligung des HKP durch die Kasse</label>
-          <select
-            id="proposal-zuschussjahr"
-            className="input"
-            value={jahr}
-            onChange={(e) => setFactors({ ...factors, zuschussJahr: Number(e.target.value) as ZuschussJahr })}
-          >
-            <option value={2026}>bis 31.12.2026 ({festzuschussSaetzeText(2026, "/")})</option>
-            <option value={2027}>ab 1.1.2027 ({festzuschussSaetzeText(2027, "/")})</option>
-          </select>
-        </div>
-      )}
-      <div>
-        <label className="label" htmlFor="proposal-erstattung">
-          {erstattungLabel}
-        </label>
-        <input
-          id="proposal-erstattung"
-          type="range"
-          min={0}
-          max={100}
-          step={10}
-          className="w-full accent-brand-600"
-          value={factors.erstattungProzent}
-          aria-valuetext={erstattungLabel}
-          onChange={(e) => setFactors({ ...factors, erstattungProzent: Number(e.target.value) })}
-        />
-        <p className="mt-1 text-xs text-slate-600" data-testid="erstattung-hinweis">
-          Nur eintragen, wenn der Satz bekannt ist. Schreiben und Einverständnis nennen zuerst den Betrag, den die Praxis berechnet. Eine Erstattung steht nur als „falls“ dabei.
-        </p>
-        {existing && !locked && factors.insurance === "PKV" && existing.input.patient.erstattungProzent === 80 && factors.erstattungProzent === 80 && (
-          <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="erstattung-alt-80">
-            Bei älteren Vorschlägen stand hier automatisch 80 %. Wenn der Tarif nicht bekannt ist, bitte auf „unbekannt“ schieben und speichern.
-          </p>
-        )}
-      </div>
-    </>
-  );
-
   const ausModellKasten = !existing && ausModell.length > 0 && (
     <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800" data-testid="aus-modell">
       <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Im Modell markiert</p>
@@ -683,11 +641,11 @@ export function ProposalEditor({
     <>
       {ausModellKasten}
       <div className={ruhigerKasten}>
-        <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={patient ? { geschlecht: patient.geschlecht ?? null, alter: ageFromBirthDate(patient.birthDate) } : undefined} />
+        <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={anlassPerson} />
       </div>
       {anlaesse.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Noch nichts angekreuzt. Mehrere Anlässe sind möglich.</p>}
       <div className={ohneRahmen}>
-        <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={patient ? { geschlecht: patient.geschlecht ?? null, alter: ageFromBirthDate(patient.birthDate) } : undefined} />
+        <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={anlassPerson} />
       </div>
       {favoritenKasten}
     </>
@@ -1007,15 +965,28 @@ export function ProposalEditor({
       {/* Bis 1279 px eine Spalte; ab 1280 links Schritt 1 und 2, rechts Schritt 3. */}
       <div className={zweiSpalten ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : "grid gap-6"} data-gespraech={gespraech ? "an" : "aus"}>
         <fieldset disabled={locked} className={gespraech ? "hidden" : "min-w-0 space-y-6"}>
-          <SchrittKarte
-            id="schritt-1"
+          <SchrittPatient
             nr={compact ? undefined : 1}
             titel={compact ? "Versicherung und Alter" : "Für wen?"}
             unter={compact ? null : schrittUnter(1, { ...unterArgs, gewaehlt: !!existing || fertig[1] })}
             fertig={!compact && fertig[1]}
-          >
-            {schritt1}
-          </SchrittKarte>
+            dental={dental}
+            ohneAkte={ohneAkte}
+            compact={compact}
+            person={w.person}
+            patients={patients}
+            patient={patient}
+            aenderbar={suche && !existing}
+            factors={factors}
+            setFactors={setFactors}
+            kuerzel={kuerzel}
+            setKuerzel={setKuerzel}
+            onWahl={(id) => { changePatient(id); fokusSchritt2(); }}
+            onNeu={() => entwurfSichernFuer("neu")}
+            onOhneAkte={() => entwurfSichernFuer("schnell")}
+            wechsel={wechsel ? { text: wechsel.text, rueckgaengig: wechselZurueck } : null}
+            erstattungAlt80={!!existing && !locked && factors.insurance === "PKV" && existing.input.patient.erstattungProzent === 80 && factors.erstattungProzent === 80}
+          />
           <SchrittKarte
             id="schritt-2"
             nr={compact ? undefined : 2}
