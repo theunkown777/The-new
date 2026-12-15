@@ -1,5 +1,6 @@
 // "Was Praxen heute belastet – und was Sorrida abnimmt": aus der Recherche
 // (Vault: Recherche Bedürfnisse von Praxen). Zahlen nur mit Quelle.
+// Die Fakten mit Quelle stehen im Wortlaut der Quelle und sagen nicht mehr als sie (geprüft 15.12.2026).
 const QUELLEN = {
   personal: "https://biermann-medizin.de/zi-umfrage-buerokratie-und-it-chaos-bewegen-viele-aerzte-zum-praxis-ausstieg/",
   igel: "https://patientenbeauftragter.de/2025/08/19/umfassendere-aufklaerung-bei-igel-gefordert/",
@@ -29,7 +30,7 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
     aerztlich
       ? {
           titel: "Entlastung für das Team",
-          fakt: "Fehlendes Personal ist neben der Bürokratie das größte Problem der Praxen und ein häufiger Grund für den vorzeitigen Ausstieg.",
+          fakt: "Viele Niedergelassene denken über einen vorzeitigen Ausstieg nach. Sie nennen dafür Bürokratie, hohe Arbeitsbelastung und fehlendes Praxispersonal (Zi-Praxis-Panel).",
           quelle: QUELLEN.personal,
           sorrida: "Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Rückrufwünsche kommen gesammelt an.",
         }
@@ -53,7 +54,7 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
         : gruppe === "arzt"
           ? {
               titel: "Selbstzahlerleistungen mit Quelle und Bedenkzeit",
-              fakt: "Über mögliche Schäden von IGeL werden Patienten kaum aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.",
+              fakt: "Über mögliche Schäden von IGeL werden Patienten oft nicht aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.",
               quelle: QUELLEN.igel,
               sorrida: "Kassenleistung zuerst, Angaben zum Nutzen nur mit Quelle, Bedenkzeit und Kostenschätzung in Textform.",
             }
@@ -66,11 +67,11 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
       titel: "Kein weiteres Insel-System",
       fakt: "Programme, die nicht zusammenpassen, kosten im Alltag Zeit.",
       sorrida: alle
-        ? "Öffnet sich aus Ihrer Praxissoftware (GDT oder VDDS-media) mit der aktuellen Akte. Ihre Abrechnung bleibt, wo sie ist."
+        ? "Gebaut, um sich aus Ihrer Praxissoftware zu öffnen (GDT oder VDDS-media). Den Test mit einer echten Praxissoftware machen wir im Pilot. Ihre Abrechnung bleibt, wo sie ist."
         : gruppe === "zahn"
-          ? "Öffnet sich aus Ihrer Praxissoftware (VDDS-media) mit dem aktuellen Patienten. Ihre Abrechnung bleibt, wo sie ist."
+          ? "Gebaut, um sich aus Ihrer Praxissoftware zu öffnen (VDDS-media). Den Test mit einer echten Praxissoftware machen wir im Pilot. Ihre Abrechnung bleibt, wo sie ist."
           : gruppe === "arzt"
-            ? "Öffnet sich aus Ihrer Praxissoftware (GDT) mit dem aktuellen Patienten. Ihre Abrechnung bleibt, wo sie ist."
+            ? "Gebaut, um sich aus Ihrer Praxissoftware zu öffnen (GDT). Den Test mit einer echten Praxissoftware machen wir im Pilot. Ihre Abrechnung bleibt, wo sie ist."
             : "Läuft im Browser, ohne Installation und ohne Umstellung Ihrer Abrechnung.",
     },
   ];

@@ -4,6 +4,7 @@ import { JournalRahmen } from "@/components/start/JournalKopf";
 import { DIENSTE } from "@/lib/dienstleister";
 import { LOESCHFRISTEN, NICHT_AUTOMATISCH } from "@/lib/loeschfristen";
 import { KI_ERSETZT, KI_GEHT, KI_HINWEISE, NOCH_NICHT, ORT, SCHUTZ, VERTRAUEN_STAND } from "@/lib/vertrauen";
+import { PILOT_ZIEL } from "@/lib/pricing";
 
 export const metadata: Metadata = {
   title: "So geht Sorrida mit Daten um – Sorrida",
@@ -133,7 +134,13 @@ export default function VertrauenPage() {
           </dl>
         </section>
 
-        <p className="mt-12 text-[15px] leading-relaxed text-tinte-2">
+        <p className="mt-12 text-[15px] leading-relaxed text-tinte-2" data-testid="vertrauen-pilot">
+          Fragen Ihrer Datenschutzbeauftragten beantworten wir gern vor dem Pilot.{" "}
+          <Link href={PILOT_ZIEL} className="j-link text-brand-700">
+            Pilotplatz anfragen →
+          </Link>
+        </p>
+        <p className="mt-4 text-[15px] leading-relaxed text-tinte-2">
           Mehr dazu: <Link href="/datenschutz" className="j-link text-brand-700">Datenschutzerklärung</Link>,{" "}
           <Link href="/avv" className="j-link text-brand-700">AVV-Muster</Link>,{" "}
           <Link href="/status" className="j-link text-brand-700">Status und Störungen</Link>.

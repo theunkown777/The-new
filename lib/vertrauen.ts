@@ -100,6 +100,7 @@ export const SCHUTZ: Punkt[] = [
 export const NOCH_NICHT: Punkt[] = [
   { titel: "Kein Zertifikat", text: "Sorrida hat kein Zertifikat einer Prüfstelle, zum Beispiel nach ISO 27001 oder C5.", beleg: "Stand des Betriebs" },
   { titel: "Kein unabhängiger Sicherheitstest", text: "Bisher hat keine unabhängige Stelle die Anwendung auf Schwachstellen geprüft.", beleg: "Stand des Betriebs" },
+  { titel: "Anbindung noch nicht im Praxisalltag getestet", text: "Die Anbindung an Praxissoftware über GDT und VDDS-media ist gebaut. Mit einer echten Praxissoftware getestet ist sie noch nicht. Das geschieht im Pilot, mit Testpatienten.", beleg: "Stand des Betriebs" },
   { titel: "Wiederherstellung noch nicht geübt", text: "Der Datenbank-Anbieter sichert die Daten. Das Zurückspielen einer Sicherung wurde noch nicht als Übung durchgeführt.", beleg: "docs/BETRIEB.md" },
   { titel: "Betrieb durch eine Einzelperson", text: "Sorrida wird von einer Person betrieben. Es gibt keine Bereitschaft rund um die Uhr und keine Vertretung.", beleg: "Stand des Betriebs" },
 ];

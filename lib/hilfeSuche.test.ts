@@ -506,6 +506,15 @@ describe("Frag Sorrida auf der Website: typische Fragen vor dem Kauf", () => {
     ["Gibt es einen Vertrag zur Auftragsverarbeitung?", "web-avv"],
     ["Funktioniert das mit Medistar?", "web-praxissoftware"],
     ["Geht das mit Dampsoft?", "web-praxissoftware"],
+    ["Muss ich meine Praxissoftware wechseln?", "web-praxissoftware"],
+    ["Wie lange binde ich mich?", "web-laufzeit"],
+    ["Wie lange binden wir uns?", "web-laufzeit"],
+    ["Bekommen wir einen AVV?", "web-avv"],
+    ["Was passiert mit den Daten, wenn wir aufhören?", "web-daten-ende"],
+    ["Bekommen wir unsere Daten zurück?", "web-daten-ende"],
+    ["Wer steht hinter Sorrida?", "web-wer"],
+    ["Wer betreibt Sorrida?", "web-impressum"],
+    ["Müssen wir Daten doppelt eingeben?", "web-doppelt"],
   ])("%s → %s", (frage, id) => {
     expect(sucheHilfe(frage, WEBSITE_WISSEN)[0]?.eintrag.id).toBe(id);
   });

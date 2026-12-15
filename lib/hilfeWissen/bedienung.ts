@@ -450,7 +450,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-neu",
     frage: "Wie lege ich einen Behandlungsvorschlag an?",
-    antwort: "Öffnen Sie Vorschläge und wählen Sie „Neuer Vorschlag“. Wählen Sie den Patienten und kreuzen Sie an, worum es geht. Die Kassenleistung steht immer zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
+    antwort: "Öffnen Sie Vorschläge und wählen Sie „Neuer Vorschlag“. Wählen Sie den Patienten und kreuzen Sie an, worum es geht. Gibt es eine Kassenleistung, steht sie zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
     pfad: "Vorschläge → Neuer Vorschlag",
     href: "/proposals/new",
     stichwoerter: ["Vorschlag", "Behandlungsvorschlag", "Kostenvorschlag", "anlegen", "erstellen", "neu", "Angebot"],

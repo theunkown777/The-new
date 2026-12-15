@@ -247,16 +247,16 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   To-do:{" "}
                   {dental ? "Mehrkostenvereinbarung bzw. Heil- und Kostenplan vor der Behandlung" : therapie ? "Privatvereinbarung vor der Behandlung" : "schriftliche IGeL-Vereinbarung vor der Leistung"}
                 </li>
-                <li>Rechnung für den Eigenanteil auf dem Behandlungsweg des Patienten, Zahlung per GiroCode</li>
+                <li>Rechnung für den Eigenanteil auf dem Behandlungsweg des Patienten, Zahlung per GiroCode (Zusatzmodul, im Pilot noch aus)</li>
                 {zuzahlungText && <li>To-do: gesetzliche Zuzahlung kassieren oder Befreiung prüfen</li>}
                 <li>Digitaler Anamnesebogen, Warnhinweise beim Gespräch</li>
-                <li>Gemessene Annahmequote statt Bauchgefühl</li>
+                <li>Gemessene Annahmequote statt Bauchgefühl (Zusatzmodul, im Pilot noch aus)</li>
                 <li>
                   {dental
-                    ? "Nutzt die Standardschnittstelle VDDS-media: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen"
+                    ? "Nutzt die Standardschnittstelle VDDS-media: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Getestet wird das im Pilot."
                     : therapie
                       ? "Läuft im Browser neben Ihrer Software, ohne Installation"
-                      : "Nutzt die Standardschnittstelle GDT: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen"}
+                      : "Nutzt die Standardschnittstelle GDT: Praxisprogramme, die sie anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Getestet wird das im Pilot."}
                 </li>
               </ul>
             </div>
@@ -287,13 +287,13 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   </li>
                 )}
                 <li>
-                  <b>Kein Druck:</b> Vorausgewählt ist immer die Kassenleistung. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.
+                  <b>Kein Druck:</b> Gibt es eine Kassenleistung, ist sie vorausgewählt. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.
                 </li>
                 <li>
                   <b>Nutzen nur mit Quelle:</b> Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot.
                 </li>
                 <li>
-                  <b>Kasse zuerst:</b> Wann die Kasse zahlt, steht bei jeder Leistung.
+                  <b>Kasse zuerst:</b> Wann die Kasse zahlt, steht bei der Leistung, wo es bekannt ist.
                 </li>
               </ul>
             </div>

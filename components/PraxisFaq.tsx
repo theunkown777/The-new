@@ -2,8 +2,17 @@ import { PILOT_ZIEL, PRICE_SHORT, PRICE_TERMS } from "@/lib/pricing";
 import Link from "next/link";
 
 // Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (Prüfbericht A19).
-const SCHNITTSTELLE_SATZ =
-  "Programme, die diese Schnittstellen anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Welche Programme wir schon in einer Praxis getestet haben, sagen wir Ihnen auf Anfrage.";
+// Mit einer echten Praxissoftware ist die Anbindung noch nicht getestet: Das sagt der Satz offen (gleicher Satz in
+// lib/hilfeWissen/website.ts, web-praxissoftware; lib/vertrauen.ts, NOCH_NICHT).
+export const SCHNITTSTELLE_SATZ =
+  "Programme mit diesen Schnittstellen können Sorrida mit dem aktuellen Patienten öffnen. Mit einer echten Praxissoftware getestet ist das noch nicht. Den Test machen wir mit Pilotpraxen, auch dann nur mit Testpatienten.";
+
+export const EINFUEHRUNG_SATZ =
+  "Dazu gehören: Preise prüfen, eigene Leistungen ergänzen und Ihr Team kurz einweisen. Sie können ohne Anbindung beginnen und die Anbindung später mit Ihrem IT-Dienstleister einrichten. Im Pilot übernehmen wir die Einrichtung mit Ihnen. Wie lange das in Ihrer Praxis dauert, sehen wir im Pilot.";
+
+// Laufzeit und Kündigung stehen noch nicht fest (wie bisher in web-laufzeit); der Pilot ist kostenlos (lib/pricing.ts, PILOT_SATZ).
+export const BINDUNG_SATZ =
+  "Mit der Anfrage gehen Sie keine Verpflichtung ein. Der Pilot kostet nichts und läuft mit erfundenen Testdaten. Laufzeit und Kündigung für die Zeit danach stehen noch nicht fest. Wir legen sie Ihnen vor dem Start schriftlich vor.";
 
 type FaqGruppe = { therapie?: boolean; dental?: boolean; alle?: boolean };
 
@@ -15,8 +24,8 @@ export function faqVerkaufen({
   return therapie
     ? "Nein. Sorrida zeigt zuerst, was auf Verordnung möglich ist, und rechnet die gesetzliche Zuzahlung nach § 32 und § 61 SGB V. Selbstzahler-Einheiten stehen daneben, mit Preis und Hinweis auf Kassenzuschüsse. Empfohlen wird nichts von sich aus."
     : dental
-      ? "Nein. Die Kassenleistung (Regelversorgung) steht immer zuerst und ist vorausgewählt. Gleich- und andersartige Versorgungen stehen mit Eigenanteil daneben. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus."
-      : "Nein. Die Kassenleistung steht immer zuerst und ist immer vorausgewählt. Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus. Das entspricht dem, was Patientenvertreter fordern: Information, Bedenkzeit und Kosten vorab.";
+      ? "Nein. Die Kassenleistung (Regelversorgung) steht zuerst und ist vorausgewählt. Gleich- und andersartige Versorgungen stehen mit Eigenanteil daneben. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus."
+      : "Nein. Gibt es eine Kassenleistung, steht sie zuerst und ist vorausgewählt. Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus. Das entspricht dem, was Patientenvertreter fordern: Information, Bedenkzeit und Kosten vorab.";
 }
 
 /** Antwort auf „Wobei hilft Sorrida rechtlich?“ je Fachgruppe. */
@@ -58,13 +67,46 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
         <Link href="/avv" className="underline">
           AVV-Muster
         </Link>
-        . Patienten-Links enthalten keine Patientendaten und laufen ab.
+        . Patienten-Links enthalten keine Patientendaten und laufen ab. Alles Weitere, auch was es noch nicht gibt:{" "}
+        <Link href="/vertrauen" className="underline">
+          So geht Sorrida mit Daten um
+        </Link>
+        .
       </>,
     ],
     [
       // Pilot mit erfundenen Daten (F3). Gleicher Text in lib/hilfeWissen/website.ts (web-echte-daten).
+      // Der Nachweis nach § 393 SGB V ist ein C5-Testat; Sorrida hat keins (lib/vertrauen.ts, NOCH_NICHT „Kein Zertifikat“).
       "Können wir schon mit echten Patientendaten arbeiten?",
-      "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.",
+      "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten. Dafür verlangt die Regel ein Sicherheitstestat (C5). Das hat Sorrida noch nicht. Ab wann echte Daten möglich sind, sagen wir Ihnen im Gespräch.",
+    ],
+    [
+      // Beleg: app/avv/page.tsx § 4 Abs. 2 (data-testid="avv-203").
+      "Bekommen wir einen Vertrag zur Auftragsverarbeitung (AVV)?",
+      <>
+        Ja. Er regelt auch die Verschwiegenheit nach § 203 StGB. Das Muster können Sie vorher lesen und an die Datenschutzbeauftragte oder den
+        Datenschutzbeauftragten Ihrer Praxis geben:{" "}
+        <Link href="/avv" className="underline">
+          AVV-Muster
+        </Link>
+        . Vor der Unterschrift verarbeitet Sorrida keine echten Patientendaten.
+      </>,
+    ],
+    [
+      // Beleg: app/avv/page.tsx § 10 (Löschung und Rückgabe); Fristen auf /vertrauen#loeschen.
+      "Was passiert mit unseren Daten, wenn wir aufhören?",
+      <>
+        Nach Vertragsende bekommen Sie einen vollständigen Export in einem gängigen maschinenlesbaren Format. 30 Tage nach der Bereitstellung des
+        Exports löscht Sorrida die Daten und bestätigt das in Textform. So steht es im{" "}
+        <Link href="/avv" className="underline">
+          AVV-Muster
+        </Link>{" "}
+        (§ 10). Maßgeblich für Ihre Aufbewahrungspflicht bleibt die Akte in Ihrer Praxissoftware. Löschfristen:{" "}
+        <Link href="/vertrauen#loeschen" className="underline">
+          So geht Sorrida mit Daten um
+        </Link>
+        .
+      </>,
     ],
     [
       "Müssen wir unsere Praxissoftware wechseln?",
@@ -74,7 +116,37 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
           ? `Nein. Sorrida nutzt die Standardschnittstellen GDT (Arztpraxen) und VDDS-media (Zahnarztpraxen). ${SCHNITTSTELLE_SATZ} Therapiepraxen und alle ohne Anbindung nutzen Sorrida im Browser neben ihrer Software.`
           : `Nein. Sorrida nutzt die Standardschnittstelle ${dental ? "VDDS-media" : "GDT"}. ${SCHNITTSTELLE_SATZ} Ohne Anbindung geht es im Browser.`,
     ],
-    ["Wie viel Arbeit macht die Einführung?", "Erfahrungswert aus der Entwicklung: etwa eine Stunde für Preise prüfen, eigene Leistungen ergänzen und eine kurze Einweisung fürs Team. Im Pilot messen wir es. Im Pilotprogramm übernehmen wir die Einrichtung mit Ihnen."],
+    [
+      // GDT (lib/connector.ts, GDT_FIELDS 3101/3102/3103) und VDDS-media (VDDS_PATIENT_FIELDS) übergeben Name und Geburtsdatum.
+      // Der Import ((app)/patients/import) gehört zum Kern (lib/module.ts). Nichts geht automatisch in die Praxissoftware zurück.
+      "Muss unser Team Daten doppelt eingeben?",
+      therapie
+        ? "Sorrida läuft neben Ihrer Software. Den Patienten legen Sie in Sorrida kurz an oder übernehmen eine Liste per Import. Leistungen tragen Sie weiter selbst in Ihre Software ein."
+        : "Öffnet Ihre Praxissoftware Sorrida über die Schnittstelle, kommen Name und Geburtsdatum des Patienten mit. Mit einer echten Praxissoftware getestet ist das noch nicht; das machen wir im Pilot. Ohne Anbindung legen Sie den Patienten in Sorrida kurz an oder übernehmen eine Liste per Import. Leistungen tragen Sie weiter selbst in Ihre Praxissoftware ein.",
+    ],
+    // Keine Stundenzahl: Gemessen ist sie in keiner Praxis. Gleicher Text in lib/hilfeWissen/website.ts (web-einfuehrung).
+    ["Wie viel Arbeit macht die Einführung?", EINFUEHRUNG_SATZ],
+    // Paket „Empfang“ fügt hier die Frage „Macht das unserem Empfang mehr Arbeit?“ ein.
+    [
+      // Gleicher Text in lib/hilfeWissen/website.ts (web-laufzeit).
+      "Wie lange binden wir uns?",
+      BINDUNG_SATZ,
+    ],
+    [
+      "Wer steht hinter Sorrida?",
+      <>
+        Sorrida ist neu. Wir entwickeln es selbst, und im Pilot sprechen Sie direkt mit uns, nicht mit einem Vertrieb. Wer Sorrida betreibt, steht
+        mit Name und Anschrift im{" "}
+        <Link href="/impressum" className="underline">
+          Impressum
+        </Link>
+        . Wie wir mit Daten umgehen und was es noch nicht gibt, steht offen auf{" "}
+        <Link href="/vertrauen" className="underline">
+          So geht Sorrida mit Daten um
+        </Link>
+        .
+      </>,
+    ],
     ["Was kostet es?", `${PRICE_SHORT}. ${PRICE_TERMS}`],
   ];
   if (journal)

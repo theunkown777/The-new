@@ -89,7 +89,7 @@ export function JournalFuss({ gastzugang = gastzugangOffen() }: { gastzugang?: b
   const spalten: [string, [string, string][]][] = [
     ["Sorrida", [["/#fach", "Fachgebiete"], ["/leistungen", "Leistungen A–Z"], ["/#preise", "Preise"], ["/neu", "Neu"]]],
     ["Ausprobieren", [[RUNDGANG_HREF, "Rundgang"], ...demo, ["/vorschau", "Vorschau"], ["/hilfe", "Hilfe und Kontakt"], ["/ratgeber", "Ratgeber"], ["/rechner", "Rechner"]]],
-    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "Umgang mit Daten"], ["/status", "Status"], ["/lizenzen", "Lizenzen und Quellen"], ["/impressum#zweck", "Wofür Sorrida bestimmt ist"]]],
+    ["Rechtliches", [["/impressum", "Impressum"], ["/datenschutz", "Datenschutz"], ["/avv", "AVV-Muster"], ["/vertrauen", "So geht Sorrida mit Daten um"], ["/status", "Status"], ["/lizenzen", "Lizenzen und Quellen"], ["/impressum#zweck", "Wofür Sorrida bestimmt ist"]]],
   ];
   const fussLink = "j-link flex min-h-[36px] items-center text-tinte-2 decoration-transparent hover:text-brand-700 md:inline md:min-h-0";
   return (
