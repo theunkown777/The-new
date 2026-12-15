@@ -7,7 +7,7 @@ import { buildNextSteps } from "@/lib/nextSteps";
 import { DENTAL_ID, specialty } from "@/lib/specialties";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
 import { PILOT_ZIEL, pilotZiel } from "@/lib/pricing";
-import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
+import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAufpreise, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
 
 // Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk, speichert nichts (auch nicht im Browser).
 // Fach umschalten, Option antippen, Ergebnis sehen. Am Ende stehen Kosteninformation und Vereinbarung als
@@ -25,6 +25,8 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
   const [recOpen, setRecOpen] = useState(false);
   const input = useMemo(() => vorschauInput(fach, patientFragt), [fach, patientFragt]);
   const items = useMemo(() => vorschauItems(input), [input]);
+  // Aufpreis-Zeile je Option wie im Vorschlag (gegenüber der Kassenleistung bzw. „ganz selbst“).
+  const aufpreise = useMemo(() => vorschauAufpreise(fach, items), [fach, items]);
   const sum = summarize(items, choices, PATIENT);
   const steps = buildNextSteps({ items, choices, patient: PATIENT, reportFinal: true, hasProposal: true, today: VORSCHAU_HEUTE, fach: fach === DENTAL_ID ? undefined : fach });
   const name = vorschauPraxis(fach);
@@ -92,7 +94,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
             <>
               <p className="font-mono text-xs uppercase tracking-wider text-brand-700">1 · Praxis wählt</p>
               <h2 id="v1" className="mt-1 font-semibold text-slate-900">Nach dem Gespräch: Befund oder Anlass wählen</h2>
-              <p className="mt-1 text-sm text-slate-500">Sorrida zeigt die Kassenleistung zuerst und die weiteren Möglichkeiten mit Eigenanteil.</p>
+              <p className="mt-1 text-sm text-slate-500">Sorrida zeigt die Kassenleistung zuerst und jede weitere Möglichkeit mit Eigenanteil und Aufpreis.</p>
             </>
           )}
           <ul className="mt-4 space-y-3 text-sm">
@@ -100,9 +102,18 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               <li key={it.key} className="rounded-xl bg-slate-50 p-3">
                 <p className="text-xs text-slate-500">{it.where}</p>
                 <p className="font-medium text-slate-900">{it.title}</p>
-                <p className="mt-1 text-xs text-slate-600">
-                  {it.options.map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`).join(" · ")}
-                </p>
+                <ul className="mt-1 space-y-1 text-xs text-slate-600">
+                  {it.options.map((o) => (
+                    <li key={o.id}>
+                      {o.name} ({typeLabelOf(o, "GKV")})
+                      {aufpreise[it.key]?.[o.id] && (
+                        <span className="block text-slate-800" data-testid="vorschau-aufpreis">
+                          {aufpreise[it.key][o.id]}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -132,6 +143,11 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                         >
                           <span>
                             {o.name}
+                            {aufpreise[it.key]?.[o.id] && (
+                              <span className="mt-0.5 block text-[10px] leading-snug text-slate-600" data-testid="vorschau-handy-aufpreis">
+                                {aufpreise[it.key][o.id]}
+                              </span>
+                            )}
                           </span>
                           <b className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</b>
                         </button>

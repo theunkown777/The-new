@@ -58,7 +58,7 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     titel: "So sieht es Ihr Patient",
     text: [
       "Sorrida zeigt Patienten zuerst, was die Kasse zahlt. Danach folgen die weiteren Leistungen Ihrer Praxis mit dem Betrag, den sie selbst zahlen.",
-      "Das Handybild zeigt ein Beispiel aus einer Hautarztpraxis: Hautkrebs-Screening als Kassenleistung für 0 €, darunter Auflichtmikroskopie als Selbstzahlerleistung für 35 € mit dem Hinweis, wann die Kasse zahlt.",
+      "Das Handybild zeigt ein Beispiel aus einer Hautarztpraxis: Hautkrebs-Screening als Kassenleistung für 0 €, darunter Auflichtmikroskopie als Selbstzahlerleistung für 35 € mit dem Satz, was sie zusätzlich kostet, und dem Hinweis, wann die Kasse zahlt.",
       "Patienten öffnen ihren Link ohne App und ohne Konto. Sie lesen zu Hause in Ruhe und antworten mit einem Fingertipp. Den Vorschlag gibt es in sieben Sprachen.",
     ],
   },
@@ -89,7 +89,7 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     text: ["Der Ablauf ist in jeder Praxis gleich:"],
     punkte: [
       `Sie öffnen Sorrida aus Ihrer Praxissoftware: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media. Die Anbindung gibt es ab dem Paket „${PLANS[1].name}“. Ohne Anbindung wählen Sie die Person direkt in Sorrida.`,
-      "Sie wählen Befund oder Anlass. Die Kassenleistung steht zuerst, daneben die Leistungen aus Ihrer Preisliste mit dem Eigenanteil.",
+      "Sie wählen Befund oder Anlass. Die Kassenleistung steht zuerst, danach jede weitere Möglichkeit mit Eigenanteil und Aufpreis.",
       "Der Patient bekommt seinen Link per QR-Code oder SMS und entscheidet zu Hause.",
       "Vereinbarungen, Anträge, Fristen und Termine stehen danach auf der To-do-Liste des Teams.",
     ],

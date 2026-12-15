@@ -32,9 +32,10 @@ export function PatientenKarte() {
               </div>
             </div>
             {[
-              ["Hautkrebs-Screening", "Kassenleistung", "0 €", true, "Alle zwei Jahre ab 35 Jahren"],
-              ["Auflichtmikroskopie", "Selbstzahlerleistung", "35 €", false, "Bei verdächtigen Malen zahlt die Kasse"],
-            ].map(([n, art, v, sel, hint]) => (
+              ["Hautkrebs-Screening", "Kassenleistung", "0 €", true, "Alle zwei Jahre ab 35 Jahren", null],
+              // Dieselbe Zeile wie im Vorschlag (lib/proposals.ts aufpreisGegenBasis, Zusatz zur Kassenleistung).
+              ["Auflichtmikroskopie", "Selbstzahlerleistung", "35 €", false, "Bei verdächtigen Malen zahlt die Kasse", "Zusätzlich zur Kassenleistung: Sie zahlen ca. 35 € selbst."],
+            ].map(([n, art, v, sel, hint, aufpreis]) => (
               <div key={n as string} className={`rounded-2xl border bg-white p-3 ${sel ? "border-salbei-500 ring-2 ring-salbei-500" : "border-slate-200"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -43,6 +44,7 @@ export function PatientenKarte() {
                   </div>
                   <b className="text-base tabular-nums text-slate-900">{v}</b>
                 </div>
+                {aufpreis && <p className="mt-1 text-[13px] font-medium leading-snug text-slate-800" data-testid="karte-aufpreis">{aufpreis}</p>}
                 <p className={`mt-1 text-[13px] ${sel ? "text-salbei-700" : "text-slate-600"}`}>{hint}</p>
               </div>
             ))}

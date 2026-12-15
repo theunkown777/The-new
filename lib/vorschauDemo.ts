@@ -2,7 +2,7 @@
 // Muster-Blätter am Ende (Kosteninformation und Vereinbarung zum Unterschreiben). Rein, ohne Datenbank und ohne
 // lib/pdf.ts, damit es im Browser läuft und prüfbar bleibt (lib/vorschauDemo.test.ts). Alle Namen und Daten sind erfunden.
 
-import { DEFAULT_PRICES, buildProposal, chosenOption, formatEuro, money, summarize, typeLabelOf, type PatientFactors, type ProposalInput, type ProposalItem } from "@/lib/proposals";
+import { DEFAULT_PRICES, aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, formatEuro, money, summarize, typeLabelOf, type PatientFactors, type ProposalInput, type ProposalItem } from "@/lib/proposals";
 import { DENTAL_ID, istSichtbar, specialty } from "@/lib/specialties";
 import { passtZuPerson, vereinbarungFuer } from "@/lib/fachprofile";
 
@@ -40,7 +40,8 @@ export const vorschauPraxis = (fach: string): string => (fach === DENTAL_ID ? "Z
  * steht zuerst der Anlass, den es nur auf Wunsch gibt (z. B. Ästhetik), danach ein Anlass der Praxis.
  */
 export function vorschauInput(fach: string, patientFragt = false): ProposalInput {
-  if (fach === DENTAL_ID) return { teeth: { "36": "fehlt", "25": "karies_klein" }, globals: {}, patient: VORSCHAU_PATIENT };
+  // Zahn: Lücke mit Zahnersatz (Regelversorgung, gleich- und andersartig) und große Karies im Seitenzahn (Füllung, Inlays).
+  if (fach === DENTAL_ID) return { teeth: { "36": "fehlt", "16": "karies_gross" }, globals: {}, patient: VORSCHAU_PATIENT };
   const s = specialty(fach);
   const anlaesse = s?.anlaesse ?? [];
   const normal = anlaesse.filter((a) => !a.nurAufWunsch);
@@ -63,6 +64,23 @@ export function vorschauItems(input: ProposalInput): ProposalItem[] {
     return n < 0 ? reihe.length : n;
   };
   return items.map((it, n) => ({ it, n })).sort((a, b) => rang(a.it) - rang(b.it) || a.n - b.n).map((x) => x.it);
+}
+
+/**
+ * Aufpreis-Zeile je Position und Option (Positions-Key → Options-ID → Satz), dieselbe Regel wie im Vorschlag
+ * (aufpreisGegenBasis), z. B. „Aufpreis: ca. 155 € mehr als die Kassenfüllung.“ Die Kassenleistung hat keine Zeile.
+ */
+export function vorschauAufpreise(fach: string, items: ProposalItem[]): Record<string, Record<string, string>> {
+  const out: Record<string, Record<string, string>> = {};
+  for (const it of items) {
+    const zeilen: Record<string, string> = {};
+    for (const o of it.options) {
+      const a = aufpreisGegenBasis(it, o, VORSCHAU_PATIENT, { zahn: fach === DENTAL_ID, alle: items });
+      if (a) zeilen[o.id] = aufpreisText(a);
+    }
+    out[it.key] = zeilen;
+  }
+  return out;
 }
 
 /** Selbstzahler- oder Mehrkostenleistung: weder Kassenleistung noch Regelversorgung. */
@@ -100,13 +118,14 @@ export interface VorschauBlaetter {
 export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choices: Record<string, string>; gesendet: boolean; patientFragt: boolean }): VorschauBlaetter {
   const p = VORSCHAU_PATIENT;
   const praxis = `${vorschauPraxis(a.fach)} am Markt`;
+  const aufpreise = vorschauAufpreise(a.fach, a.items);
   const befunde = a.items.map((it) => {
     const wahl = chosenOption(it, a.choices);
     return {
       titel: it.title,
       wo: it.where,
       moeglichkeiten: it.options.map((o) => ({
-        text: `${o.name} (${typeLabelOf(o, p.insurance)}): Eigenanteil ${ca(money(o, p).eigen)}`,
+        text: `${o.name} (${typeLabelOf(o, p.insurance)}): Eigenanteil ${ca(money(o, p).eigen)}${aufpreise[it.key]?.[o.id] ? `. ${aufpreise[it.key][o.id]}` : ""}`,
         gewaehlt: a.gesendet && wahl?.id === o.id,
       })),
     };

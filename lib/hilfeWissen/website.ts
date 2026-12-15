@@ -202,7 +202,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-ablauf",
     frage: "Wie läuft es in der Praxis ab?",
-    antwort: "Sie öffnen Sorrida aus der Praxissoftware oder im Browser und wählen Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und daneben Ihre Leistungen mit Eigenanteil. Der Patient entscheidet zu Hause, das Team erledigt den Rest von der To-do-Liste.",
+    antwort: "Sie öffnen Sorrida aus der Praxissoftware oder im Browser und wählen Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und danach jede weitere Möglichkeit mit Eigenanteil und Aufpreis. Der Patient entscheidet zu Hause, das Team erledigt den Rest von der To-do-Liste.",
     pfad: "Startseite → So läuft es",
     href: "/",
     stichwoerter: ["Ablauf", "läuft", "Schritte", "wie funktioniert", "Alltag", "Praxis"],

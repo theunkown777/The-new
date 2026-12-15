@@ -87,7 +87,7 @@ const SYMBOLE: Record<string, React.ReactNode> = {
 
 const SCHRITTE = [
   ["Neben Ihrer Praxissoftware", "Sorrida läuft im Browser neben Ihrer Software. Die Anbindung über GDT bzw. VDDS-media ist gebaut und wird im Pilot getestet."],
-  ["Befund oder Anlass wählen", "Sorrida zeigt die Kassenleistung zuerst und daneben die Leistungen aus Ihrer Preisliste mit dem Eigenanteil."],
+  ["Befund oder Anlass wählen", "Sorrida zeigt die Kassenleistung zuerst und danach jede weitere Möglichkeit mit Eigenanteil und Aufpreis."],
   ["Patient entscheidet zu Hause", "Per QR-Code oder SMS. Die Antwort geht direkt an die Praxis."],
   ["Das Team erledigt den Rest", "Vereinbarungen, Anträge, Fristen und Termine stehen fertig auf der To-do-Liste."],
 ];

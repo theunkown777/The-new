@@ -10,7 +10,8 @@ import { Entlastung } from "@/components/Entlastung";
 import { systemGruppe } from "@/lib/fachprofile";
 import { PraxisFaq } from "@/components/PraxisFaq";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
-import { DENTAL_SHOWCASE } from "@/lib/dentalShowcase";
+import { DENTAL_SHOWCASE, DENTAL_SHOWCASE_AUFPREIS } from "@/lib/dentalShowcase";
+import { websiteAufpreise } from "@/lib/medicalProposals";
 import { festzuschussRegelText, heilmittelPauschale, hilfsmittelZuzahlungText } from "@/lib/proposals";
 import { bereicheFuerFach, katalogFuerAnlass, slugBereich } from "@/lib/leistungskatalog";
 import { leistungenJeFach } from "@/lib/amtlich/zaehlung";
@@ -176,7 +177,11 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               </p>
             )}
             <div className="mt-6 grid gap-5 xl:grid-cols-2">
-              {s.anlaesse.map((a) => (
+              {s.anlaesse.map((a) => {
+                // Aufpreis je Option wie im Vorschlag (lib/proposals.ts aufpreisGegenBasis): gegenüber der Kassenleistung
+                // bzw. „ganz selbst“, wo die Kasse nichts trägt. Die Kassenleistung selbst hat keine Zeile.
+                const aufpreis = dental ? DENTAL_SHOWCASE_AUFPREIS[a.id] ?? {} : websiteAufpreise(s.id, a.id);
+                return (
                 <div key={a.id} className="rounded-2xl border border-slate-200 bg-white p-5">
                   <p className="text-xs uppercase tracking-wide text-slate-500">{a.bereich}</p>
                   <h3 className="font-semibold text-slate-900">
@@ -211,10 +216,15 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                                   ? "Kasse, mit Zuzahlung"
                                   : "Kassenleistung"
                               : o.kasseAnteil != null
-                                ? `Aufzahlung ca. ${euro(o.price - o.kasseAnteil)}`
+                                ? `${dental ? "Eigenanteil" : "Aufzahlung"} ca. ${euro(o.price - o.kasseAnteil)}`
                                 : `${dental ? "Privat" : "Selbstzahler"} ca. ${euro(o.price)}`}
                           </span>
                         </div>
+                        {aufpreis[o.id] && (
+                          <p className="mt-1 text-sm font-medium text-slate-800" data-testid="aufpreis">
+                            {aufpreis[o.id]}
+                          </p>
+                        )}
                         {o.benefits.length > 0 && <p className="mt-1 text-sm text-slate-600">{o.benefits.join(" · ")}</p>}
                         {o.kasseWenn && <p className="mt-1 text-sm text-green-800">Kasse zahlt: {o.kasseWenn}</p>}
                         {o.nutzen && (
@@ -232,7 +242,8 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                     </p>
                   ))}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 

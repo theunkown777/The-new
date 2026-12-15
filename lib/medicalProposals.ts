@@ -170,19 +170,40 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
 /** Beispielpatient der Website: gesetzlich versichert, Alter unbekannt (alle Altersgrenzen als Hinweis). */
 export const WEBSITE_PATIENT: PatientFactors = { age: null, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0 };
 
-/**
- * Aufpreis-Zeilen eines Anlasses für die Website-Fachseite (Paket 5): Options-ID → Satz, z. B.
- * „Ohne Kassenanteil: Sie zahlen ca. 1.800 € ganz selbst.“ Dieselbe Regel wie im Vorschlag (aufpreisGegenBasis),
- * mit Beispielpreisen, GKV und Alter unbekannt. Optionen ohne Zeile (Kassenleistung) fehlen.
- */
-export function websiteAufpreise(fach: string, anlassId: string): Record<string, string> {
-  const items = buildMedicalProposal({ teeth: {}, globals: {}, patient: WEBSITE_PATIENT, fach, anlaesse: [anlassId] }).map(kasseZuerst);
+/** Aufpreis-Zeilen eines Anlasses für einen Patienten (Options-ID → Satz). */
+function aufpreiseFuer(fach: string, anlassId: string, patient: PatientFactors): Record<string, string> {
+  const items = buildMedicalProposal({ teeth: {}, globals: {}, patient, fach, anlaesse: [anlassId] }).map(kasseZuerst);
   const out: Record<string, string> = {};
   for (const it of items) {
     for (const o of it.options) {
-      const a = aufpreisGegenBasis(it, o, WEBSITE_PATIENT, { zahn: false, alle: items });
+      const a = aufpreisGegenBasis(it, o, patient, { zahn: false, alle: items });
       if (a) out[o.id] = aufpreisText(a);
     }
+  }
+  return out;
+}
+
+/**
+ * Aufpreis-Zeilen eines Anlasses für die Website-Fachseite (Paket 5): Options-ID → Satz, z. B.
+ * „Ohne Kassenanteil: Sie zahlen ca. 1.800 € ganz selbst.“ Dieselbe Regel wie im Vorschlag (aufpreisGegenBasis),
+ * mit Beispielpreisen, GKV und Alter unbekannt. Ist eine Kassenleistung nur in einem Alter Kassenleistung (z. B.
+ * Darmspiegelung ab 50), steht die Zeile für das Alter außerhalb davor: „Jünger als 50 Jahre? Ohne Kassenanteil: …“.
+ * Optionen ohne Zeile (Kassenleistung ohne Altersgrenze) fehlen.
+ */
+export function websiteAufpreise(fach: string, anlassId: string): Record<string, string> {
+  const out = aufpreiseFuer(fach, anlassId, WEBSITE_PATIENT);
+  const anlass = specialty(fach)?.anlaesse.find((a) => a.id === anlassId);
+  for (const o of anlass?.options ?? []) {
+    if (out[o.id] || o.nurKasse) continue;
+    const grenzen: [number, string][] = [];
+    if (o.kasseAbAlter != null)
+      grenzen.push([o.kasseAbAlter - 1, o.zeigenAbAlter != null && o.zeigenAbAlter < o.kasseAbAlter ? `Mit ${o.zeigenAbAlter} bis ${o.kasseAbAlter - 1} Jahren?` : `Jünger als ${o.kasseAbAlter} Jahre?`]);
+    if (o.kasseBisAlter != null) grenzen.push([o.kasseBisAlter + 1, `Älter als ${o.kasseBisAlter} Jahre?`]);
+    const zeilen = grenzen.flatMap(([age, frage]) => {
+      const z = aufpreiseFuer(fach, anlassId, { ...WEBSITE_PATIENT, age })[o.id];
+      return z ? [`${frage} ${z}`] : [];
+    });
+    if (zeilen.length) out[o.id] = zeilen.join(" ");
   }
   return out;
 }

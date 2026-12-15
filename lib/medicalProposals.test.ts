@@ -324,6 +324,15 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
     expect(websiteAufpreise("augen", "lasern").au_lasik).toBe("Ohne Kassenanteil: Sie zahlen ca. 1.800 € ganz selbst.");
     expect(websiteAufpreise("augen", "katarakt")).toEqual({ kat_torisch: "Aufpreis: ca. 700 € mehr als die Kassenleistung.", kat_multifokal: "Aufpreis: ca. 1.400 € mehr als die Kassenleistung." });
     expect(websiteAufpreise("haut", "hautkrebs").auflicht).toBe("Zusätzlich zur Kassenleistung: Sie zahlen ca. 35 € selbst.");
+    // Kassenleistung nur in einem Alter: Die Website nennt den Betrag außerhalb davon.
+    expect(websiteAufpreise("gastro", "darm")).toEqual({
+      koloskopie: "Jünger als 50 Jahre? Ohne Kassenanteil: Sie zahlen ca. 300 € ganz selbst.",
+      ifobt: "Jünger als 50 Jahre? Ohne Kassenanteil: Sie zahlen ca. 30 € ganz selbst.",
+    });
+    expect(websiteAufpreise("gyn", "verhuetung").gyn_pille).toBe("Älter als 21 Jahre? Das Mittel zahlen Sie in der Apotheke selbst.");
+    expect(websiteAufpreise("hausarzt", "impfen").ha_impf_gs).toBe("Mit 50 bis 59 Jahren? Zusätzlich zur Kassenleistung: Sie zahlen ca. 460 € selbst.");
+    // Nur im Programm (Mammographie), nie Selbstzahler: keine Zeile.
+    expect(websiteAufpreise("radiologie", "mamma").mammo_screening).toBeUndefined();
     expect(websiteAufpreise("podo", "fuss").fusspflege).toBe("Ohne Kassenanteil: Sie zahlen ca. 35 € ganz selbst. Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.");
   });
 });

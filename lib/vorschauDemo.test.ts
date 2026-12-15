@@ -6,7 +6,7 @@ import { VorschauDemo } from "@/components/VorschauDemo";
 import { DENTAL_ID, SPECIALTIES, specialty } from "./specialties";
 import { vereinbarungFuer } from "./fachprofile";
 import { chosenOption } from "./proposals";
-import { STARTFACH, VORSCHAU_AUSWAHL, vorschauAuswahl, vorschauBlaetter, vorschauFach, vorschauInput, vorschauItems } from "./vorschauDemo";
+import { STARTFACH, VORSCHAU_AUSWAHL, vorschauAufpreise, vorschauAuswahl, vorschauBlaetter, vorschauFach, vorschauInput, vorschauItems } from "./vorschauDemo";
 
 const alleFaecher = [DENTAL_ID, ...SPECIALTIES.map((s) => s.id)];
 const istWunsch = (fach: string, id: string) => !!specialty(fach)?.anlaesse.find((a) => a.id === id)?.nurAufWunsch;
@@ -160,6 +160,43 @@ describe("Vorschau: Muster-Blätter", () => {
     expect(mit.b.vereinbarung.ohneAuswahl).toBeNull();
     expect(mit.b.vereinbarung.leistungen.length).toBeGreaterThan(0);
     for (const l of mit.b.vereinbarung.leistungen) expect(l).toMatch(/ · ca\. /);
+  });
+
+  it("Zahn-Beispiel: Lücke an 36 und große Karies an 16, jede Möglichkeit mit der Aufpreis-Zeile", () => {
+    expect(vorschauInput("zahn").teeth).toEqual({ "36": "fehlt", "16": "karies_gross" });
+    const { items, b } = blaetter("zahn");
+    const t16 = items.find((it) => it.key === "t16")!;
+    expect(t16.options.map((o) => o.id)).toEqual(["fk", "komp", "inlay", "goldinlay"]);
+    const zeilen = vorschauAufpreise("zahn", items);
+    expect(zeilen.t16).toEqual({
+      komp: "Aufpreis: ca. 155 € mehr als die Kassenfüllung.",
+      inlay: "Aufpreis: ca. 805 € mehr als die Kassenfüllung.",
+      goldinlay: "Aufpreis: ca. 865 € mehr als die Kassenfüllung.",
+    });
+    const fuellung = b.kosteninfo.befunde.find((x) => x.wo === "Zahn 16")!;
+    expect(fuellung.moeglichkeiten[0].text).toBe("Kassenfüllung (selbstadhäsiv) (Kassenleistung): Eigenanteil ca. 0 €");
+    expect(fuellung.moeglichkeiten[1].text).toBe("Mehrschicht-Komposit, adhäsiv (Mehrkostenvereinbarung): Eigenanteil ca. 155 €. Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
+  });
+
+  it("in jedem Fach hat jede Möglichkeit außer der Kassenleistung die Aufpreis-Zeile auf dem Blatt", () => {
+    for (const f of alleFaecher) {
+      const { items, b } = blaetter(f);
+      const zeilen = vorschauAufpreise(f, items);
+      items.forEach((it, n) => {
+        it.options.forEach((o, k) => {
+          const text = b.kosteninfo.befunde[n].moeglichkeiten[k].text;
+          if (zeilen[it.key][o.id]) expect(text, `${f}/${o.id}`).toContain(`. ${zeilen[it.key][o.id]}`);
+          else expect(text, `${f}/${o.id}`).not.toMatch(/Aufpreis:|Kassenanteil:|Zusätzlich/);
+        });
+      });
+    }
+    // Die Komponente zeigt die Zeile in der Liste der Praxis und im Handy-Bild.
+    const k = readFileSync("components/VorschauDemo.tsx", "utf8");
+    expect(k).toContain('data-testid="vorschau-aufpreis"');
+    expect(k).toContain('data-testid="vorschau-handy-aufpreis"');
+    const html = renderToStaticMarkup(createElement(VorschauDemo, { startFach: "zahn" }));
+    expect(html).toContain("Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
+    expect(html).toContain("jede weitere Möglichkeit mit Eigenanteil und Aufpreis");
   });
 
   it("der Vermerk „selbst danach gefragt“ steht nur mit dem Schalter da", () => {
