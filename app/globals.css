@@ -557,6 +557,12 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .zeit-zeile-oben { top: 0.75rem; bottom: auto; transform: translateY(-8px); }
 /* Die Zahl bleibt immer ganz zu sehen; auf sehr schmalen Handys rückt die Beschriftung zusammen. */
 .zeit-zeile > .j-marke { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Unter sm steht die Zeile zwischen den Rändern fest; „Pro Monat, mit Beispielwerten“ passt dort nicht in eine Zeile.
+   Die Beschriftung bricht deshalb in zwei Zeilen um, statt abgeschnitten zu werden. */
+@media (max-width: 639px) {
+  .zeit-zeile { align-items: center; padding-top: 0; padding-bottom: 0; }
+  .zeit-zeile > .j-marke { white-space: normal; line-height: 14px; }
+}
 @media (max-width: 359px) {
   .zeit-zeile { gap: 0.5rem; padding-left: 10px; padding-right: 10px; }
   .zeit-zeile > .j-marke { letter-spacing: 0.08em; }

@@ -17,6 +17,9 @@ export function PricingPlans({ cta = PILOT_ZIEL }: { cta?: string }) {
           <p className="mt-5 text-balance text-[17px] font-semibold text-brand-700" data-testid="preise-pilot">
             {PILOT_PREISZEILE}
           </p>
+          <p className="j-text mt-2 text-[15px]" data-testid="preise-unverbindlich">
+            Die Anfrage ist unverbindlich und kostet nichts. Was nach den drei Monaten gilt, legen wir Ihnen vor dem Start schriftlich vor.
+          </p>
         </div>
         <p className="j-text self-end lg:col-span-4 lg:col-start-9">
           Vorschläge, Patienten-Link, Behandlungsweg mit Zahlung, Anamnese, Diktat und Analyse. Wofür Praxen sonst mehrere Abos bezahlen und
