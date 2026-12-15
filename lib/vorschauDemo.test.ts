@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { VorschauDemo } from "@/components/VorschauDemo";
 import { DENTAL_ID, SPECIALTIES, specialty } from "./specialties";
 import { vereinbarungFuer } from "./fachprofile";
 import { chosenOption } from "./proposals";
@@ -50,10 +53,37 @@ describe("Vorschau: Fach aus der Adresse", () => {
 
   it("die Seite reicht das geprüfte Fach weiter, die Fachseite verlinkt mit Fach", () => {
     const seite = readFileSync("app/vorschau/page.tsx", "utf8");
-    expect(seite).toContain("<VorschauDemo startFach={vorschauFach(fach)} />");
+    expect(seite).toContain("<VorschauDemo startFach={vorschauFach(fach)} gastzugang={gastzugangOffen()} />");
     expect(seite).toContain("searchParams: Promise<{ fach?: string | string[] }>");
     expect(readFileSync("app/fachgebiete/[id]/page.tsx", "utf8")).toContain("href={`/vorschau?fach=${s.id}`}");
     expect(readFileSync("components/VorschauDemo.tsx", "utf8")).toContain('useState(startFach ?? "hausarzt")');
+  });
+
+  it("das Ende der Vorschau bietet zuerst den Pilot an, die Demo-Praxis nur bei offenem Gastzugang", () => {
+    const k = readFileSync("components/VorschauDemo.tsx", "utf8");
+    const ende = k.slice(k.indexOf("Gefällt Ihnen das?"));
+    const pilot = ende.indexOf('data-testid="vorschau-ende-pilot"');
+    expect(pilot).toBeGreaterThan(0);
+    expect(ende).toContain('pilotZiel({ fach })');
+    expect(ende.indexOf("{gastzugang && (")).toBeGreaterThan(pilot);
+    expect(ende.indexOf("Eigene Demo-Praxis öffnen")).toBeGreaterThan(ende.indexOf("{gastzugang && ("));
+    expect(ende.indexOf("Meine Praxis wählen")).toBeGreaterThan(ende.indexOf("Eigene Demo-Praxis öffnen"));
+  });
+
+  it("gerendert: Pilot mit Fach zuerst; ohne Gastzugang kein Link auf /demo", () => {
+    const ende = (gastzugang: boolean, startFach = "augen") => {
+      const html = renderToStaticMarkup(createElement(VorschauDemo, { startFach, gastzugang }));
+      return html.slice(html.indexOf("Gefällt Ihnen das?"));
+    };
+    const offen = ende(true);
+    expect(offen).toContain('href="/hilfe?anliegen=pilot&amp;fach=augen#pilot"');
+    expect(offen.indexOf("Pilotplatz anfragen")).toBeLessThan(offen.indexOf("Eigene Demo-Praxis öffnen"));
+    expect(offen).toContain('href="/demo?fach=augen"');
+    const zu = ende(false);
+    expect(zu).toContain("Pilotplatz anfragen");
+    expect(zu).toContain("Meine Praxis wählen");
+    expect(zu).not.toContain("/demo");
+    expect(ende(false, "hausarzt")).toContain('href="/hilfe?anliegen=pilot&amp;fach=hausarzt#pilot"');
   });
 });
 

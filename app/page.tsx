@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { SPECIALTIES } from "@/lib/specialties";
 import { FachWahl, type FachKachel } from "@/components/FachWahl";
+import { FACH_SYNONYME } from "@/lib/fachSuche";
 import { PricingPlans } from "@/components/PricingPlans";
 import { Grundsaetze } from "@/components/Grundsaetze";
 import { PILOT_ALS_PRAXIS, PILOT_KURZ, PILOT_ZIEL, PREIS_AB_START } from "@/lib/pricing";
@@ -32,11 +33,12 @@ export const metadata: Metadata = {
   },
 };
 
-const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: x.beruf === "therapie" ? "therapie" : "arzt" });
+// suche: amtliche Bezeichnung (x.name, z. B. „Dermatologie“) und weitere Wörter, damit die Fachsuche auch sie findet.
+const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: x.beruf === "therapie" ? "therapie" : "arzt", suche: [x.name, ...(FACH_SYNONYME[x.id] ?? [])].join(" ") });
 
 // Reihenfolge wie im Verzeichnis der Fächer; Zahnmedizin steht als ein Fach unter vielen dazwischen.
 const AERZTLICH = SPECIALTIES.filter((x) => x.beruf !== "therapie").map(kachel);
-const ZAHN: FachKachel = { id: "zahn", name: "Zahnmedizin", href: "/fachgebiete/zahn", teaser: "Zahnschema, Festzuschuss, Mehrkostenvereinbarung", art: "zahn" };
+const ZAHN: FachKachel = { id: "zahn", name: "Zahnmedizin", href: "/fachgebiete/zahn", teaser: "Zahnschema, Festzuschuss, Mehrkostenvereinbarung", art: "zahn", suche: FACH_SYNONYME.zahn.join(" ") };
 
 const GRUPPEN: { titel: string; kacheln: FachKachel[] }[] = [
   {
@@ -142,7 +144,7 @@ export default async function Start() {
                   Pilotplatz anfragen
                 </Link>
               </div>
-              <p className="mt-8 text-[15px] text-tinte-2">{PILOT_KURZ} · keine Zähler</p>
+              <p className="mt-8 text-[15px] text-tinte-2">{PILOT_KURZ} · Einrichtung inklusive</p>
             </div>
             {/* Rundgang in 8 Stationen (components/start/Rundgang.tsx): Die Einladung steht an Handy und Tablet hier als letzte
                 Zeile des Auftakts, am PC schwebt sie unten rechts, solange der Auftakt im Bild ist. Start jederzeit über /#rundgang.
@@ -204,6 +206,12 @@ export default async function Start() {
 
         <div className={`${rahmen} py-24 sm:py-36`}>
           <ZweiAnsichten />
+          {/* Nächster Schritt nach dem Vergleich der beiden Seiten: selbst ausprobieren. Ohne Gastzugang die Vorschau. */}
+          <p className="mt-10">
+            <Link href={gast ? "/demo" : "/vorschau"} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="zwei-ansichten-weiter">
+              {gast ? "Die Demo-Praxis selbst öffnen" : "In der Vorschau selbst durchklicken"}&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
+            </Link>
+          </p>
         </div>
 
         {/* Ablauf und Nutzen für Patienten: direkt nach „Ein Weg, zwei Seiten“, in der Reihenfolge des Rundgangs (lib/rundgang.ts) */}
@@ -260,6 +268,12 @@ export default async function Start() {
 
         <div className={`${rahmen} py-24 sm:py-36`}>
           <Entlastung journal />
+          {/* Nach dem Nutzen fürs Team der Pilot. Kein Rechner-Link: Das Lächeln-Zitat verlinkt ihn, der Rechner folgt direkt. */}
+          <p className="mt-10">
+            <Link href={PILOT_ZIEL} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="entlastung-pilot">
+              Pilotplatz anfragen&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
+            </Link>
+          </p>
         </div>
 
         <div id="zeit" className={rahmen}>

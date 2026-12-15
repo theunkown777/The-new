@@ -3,11 +3,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
+import { fachTrifft, ohneAkzent, suchtextVorbereiten } from "@/lib/fachSuche";
 
 export type FachArt = "arzt" | "zahn" | "therapie";
-export type FachKachel = { id: string; name: string; href: string; teaser: string; art?: FachArt };
-
-const ohneAkzent = (s: string) => s.toLocaleLowerCase("de-DE").normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** suche: weitere Wörter, die das Fach finden, aber nicht auf der Kachel stehen (lib/fachSuche.ts, z. B. „Dermatologie“). */
+export type FachKachel = { id: string; name: string; href: string; teaser: string; art?: FachArt; suche?: string };
 
 const FILTER: { id: "alle" | FachArt; name: string }[] = [
   { id: "alle", name: "Alle" },
@@ -40,7 +40,7 @@ function Zeile({ staffel, stelle, className = "", children }: { staffel: boolean
 // Zwischenüberschrift, sonst als einfache Liste. Die Wahl wird nicht
 // im Browser gespeichert: Das wäre bequem, aber nicht erforderlich (§ 25 TDDDG), und bräuchte eine Einwilligung.
 export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachKachel[] }[] }) {
-  const mitArt = useMemo(() => gruppen.map((g) => ({ titel: g.titel, kacheln: g.kacheln.map((k) => ({ ...k, art: k.art ?? ("arzt" as FachArt) })) })), [gruppen]);
+  const mitArt = useMemo(() => gruppen.map((g) => ({ titel: g.titel, kacheln: g.kacheln.map((k) => ({ ...k, art: k.art ?? ("arzt" as FachArt), text: suchtextVorbereiten(k.name, k.teaser, k.suche) })) })), [gruppen]);
   const kacheln = useMemo(() => mitArt.flatMap((g) => g.kacheln), [mitArt]);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"alle" | FachArt>("alle");
@@ -49,7 +49,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
   const [anlass, setAnlass] = useState<"start" | "filter" | "suche">("start");
 
   const such = ohneAkzent(q.trim());
-  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter) && (!such || ohneAkzent(`${k.name} ${k.teaser}`).includes(such)));
+  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter) && fachTrifft(k.text, q));
   const zahl = (f: "alle" | FachArt) => kacheln.filter((k) => f === "alle" || k.art === f).length;
   const waehle = (f: "alle" | FachArt) => {
     if (f === filter) return;

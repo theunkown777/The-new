@@ -6,6 +6,7 @@ import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/p
 import { buildNextSteps } from "@/lib/nextSteps";
 import { DENTAL_ID, specialty } from "@/lib/specialties";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
+import { PILOT_ZIEL, pilotZiel } from "@/lib/pricing";
 import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
 
 // Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk, speichert nichts (auch nicht im Browser).
@@ -14,7 +15,8 @@ import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, vorschauAuswahl, vorschauBlaetter, vo
 
 const PATIENT = VORSCHAU_PATIENT;
 
-export function VorschauDemo({ startFach }: { startFach?: string | null }) {
+// gastzugang: Ist die Demo-Praxis offen (lib/vorschau.ts gastzugangOffen)? Sonst führt das Ende nur zum Pilot und zur Fachwahl.
+export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: string | null; gastzugang?: boolean }) {
   const auswahl = useMemo(() => vorschauAuswahl(startFach ?? null), [startFach]);
   const [fach, setFach] = useState(startFach ?? "hausarzt");
   const [patientFragt, setPatientFragt] = useState(false);
@@ -276,9 +278,14 @@ export function VorschauDemo({ startFach }: { startFach?: string | null }) {
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-brand-700 p-6 text-white">
         <p className="mr-auto text-lg font-semibold">Gefällt Ihnen das? Mit Ihren eigenen Leistungen sieht es genauso aus.</p>
-        <Link href={`/demo?fach=${fach}`} className="rounded-full bg-white px-5 py-2.5 font-medium text-brand-700 hover:bg-brand-50">
-          Eigene Demo-Praxis öffnen
+        <Link href={fach && fach !== "andere" ? pilotZiel({ fach }) : PILOT_ZIEL} className="rounded-full bg-white px-5 py-2.5 font-medium text-brand-700 hover:bg-brand-50" data-testid="vorschau-ende-pilot">
+          Pilotplatz anfragen
         </Link>
+        {gastzugang && (
+          <Link href={`/demo?fach=${fach}`} className="rounded-full border border-white/60 px-5 py-2.5 font-medium text-white hover:bg-white/10">
+            Eigene Demo-Praxis öffnen
+          </Link>
+        )}
         <Link href="/#fach" className="rounded-full border border-white/60 px-5 py-2.5 font-medium text-white hover:bg-white/10">
           Meine Praxis wählen
         </Link>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
 import { MenueSchliessen } from "@/components/start/MenueSchliessen";
 import { RUNDGANG_HREF } from "@/lib/rundgang";
+import { PILOT_ZIEL } from "@/lib/pricing";
 import { gastzugangOffen } from "@/lib/vorschau";
 
 // Kopfzeile der Website im Journal-Stil: Wortmarke links, Textnavigation, ein Knopf.
@@ -66,6 +67,10 @@ export function JournalKopf({ angemeldet, gastzugang = gastzugangOffen() }: { an
               <a href={RUNDGANG_HREF} className="block border-b border-linie px-3 py-3 text-[15px] hover:text-brand-700" data-testid="rundgang-link-menue">
                 Rundgang
               </a>
+              {/* Der Pilot steht am Handy im Menü; am PC bleibt der Kopf ohne Dauer-Knopf. */}
+              <Link href={PILOT_ZIEL} className="block border-b border-linie px-3 py-3 text-[15px] font-semibold text-brand-700 hover:text-brand-700" data-testid="pilot-link-menue">
+                Pilotplatz anfragen
+              </Link>
               <Link href={angemeldet ? "/dashboard" : "/login"} className="block px-3 py-3 text-[15px] font-semibold text-brand-700">
                 {angemeldet ? "Zur Übersicht" : "Anmelden"}
               </Link>

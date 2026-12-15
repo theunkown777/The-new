@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PublicShell } from "@/components/PublicShell";
 import { VorschauDemo } from "@/components/VorschauDemo";
 import { vorschauFach } from "@/lib/vorschauDemo";
+import { gastzugangOffen } from "@/lib/vorschau";
 
 export const metadata: Metadata = {
   title: "Sorrida ansehen – Vorschau ohne Anmeldung",
@@ -20,7 +21,7 @@ export default async function Vorschau({ searchParams }: { searchParams: Promise
         Wählen Sie oben ein Fach, tippen Sie im Handy eine Option an und schicken Sie die Rückmeldung ab. Unten sehen Sie die Kosteninformation und
         die Vereinbarung zum Unterschreiben als Muster. Gerechnet wird mit dem echten Regelwerk und Beispielpreisen. Alle Namen und Daten sind erfunden.
       </p>
-      <VorschauDemo startFach={vorschauFach(fach)} />
+      <VorschauDemo startFach={vorschauFach(fach)} gastzugang={gastzugangOffen()} />
     </PublicShell>
   );
 }

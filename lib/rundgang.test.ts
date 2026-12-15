@@ -138,6 +138,46 @@ describe("Rundgang auf der Website", () => {
   });
 });
 
+describe("Keine Sackgassen: der nächste Schritt", () => {
+  it("das Handy-Menü bietet den Pilot direkt über „Anmelden“, der PC-Kopf bleibt ohne", () => {
+    const kopf = lesen("components/start/JournalKopf.tsx").split("export function JournalFuss")[0];
+    const menue = kopf.slice(kopf.indexOf("j-menue-liste"));
+    expect(menue).toMatch(/<Link href=\{PILOT_ZIEL\}[^>]*data-testid="pilot-link-menue"/);
+    expect(menue.indexOf('data-testid="pilot-link-menue"')).toBeLessThan(menue.indexOf('"Anmelden"'));
+    expect(kopf.slice(kopf.indexOf("export function JournalKopf"), kopf.indexOf("j-menue-liste"))).not.toContain("PILOT_ZIEL");
+  });
+
+  it("die Startseite führt nach „Ein Weg, zwei Seiten“ und nach der Entlastung weiter", () => {
+    const seite = lesen("app/page.tsx");
+    expect(seite.indexOf('data-testid="zwei-ansichten-weiter"')).toBeGreaterThan(seite.indexOf("<ZweiAnsichten />"));
+    expect(seite.indexOf('data-testid="zwei-ansichten-weiter"')).toBeLessThan(seite.indexOf('id="ablauf"'));
+    expect(seite).toMatch(/<Link href=\{PILOT_ZIEL\}[^>]*data-testid="entlastung-pilot"/);
+    expect(seite.indexOf('data-testid="entlastung-pilot"')).toBeGreaterThan(seite.indexOf("<Entlastung journal />"));
+    expect(seite.indexOf('data-testid="entlastung-pilot"')).toBeLessThan(seite.indexOf("<ZeitRechner />"));
+    expect(seite).toContain("{PILOT_KURZ} · Einrichtung inklusive");
+  });
+
+  it("die Fachseite endet nicht ohne Aufforderung; Demo-Links nur bei offenem Gastzugang", () => {
+    const seite = lesen("app/fachgebiete/[id]/page.tsx");
+    expect(seite).toMatch(/<a href="#pilot"[^>]*data-testid="preis-karte-pilot"/);
+    expect(seite).toMatch(/<a href="#pilot"[^>]*data-testid="entwurf-pilot"/);
+    expect(seite).toContain('href="/#preise"');
+    expect(seite.indexOf('data-testid="fach-schluss"')).toBeGreaterThan(seite.indexOf("Weitere Fachgebiete"));
+    // Jeder Link auf /demo hängt am Gastzugang.
+    expect(seite.match(/\/demo\?fach=/g)).toHaveLength(1);
+    expect(seite).toMatch(/gast \? \{ href: `\/demo\?fach=/);
+    expect(zweig("components/PraxisFaq.tsx", false)).toMatch(/<a href="#pilot"[^>]*data-testid="faq-frage-stellen-fach"/);
+    expect(lesen("components/PricingPlans.tsx")).toContain('id="preise"');
+  });
+
+  it("/demo spricht niemanden als Kunden an und bietet den Pilot an", () => {
+    const demo = lesen("app/demo/page.tsx");
+    expect(demo).not.toContain("Schon Kunde");
+    expect(demo).toContain("Schon einen Zugang?");
+    expect(demo).toMatch(/Lieber gemeinsam mit uns ansehen\? <Link href=\{PILOT_ZIEL\}/);
+  });
+});
+
 describe("Fachseiten", () => {
   it("jedes Ziel der Inhaltsnavigation steht genau einmal als id, keine id doppelt", () => {
     const seite = lesen("app/fachgebiete/[id]/page.tsx");

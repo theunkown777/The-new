@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { authServiceAvailable } from "@/lib/authAvailable";
 import { FACH_GRUPPEN } from "@/lib/specialties";
 import { BETREIBER } from "@/lib/betreiber";
+import { PILOT_ZIEL } from "@/lib/pricing";
 import { DEMO_FEHLER, DEMO_PROTOKOLL } from "@/lib/demoFehler";
 import { fehlerMelden } from "@/components/fehlerMelden";
 
@@ -146,9 +147,12 @@ export default function DemoPage() {
         </div>
 
         <p className="mt-4 text-sm text-slate-500">
-          Schon Kunde? <Link href="/login" className="font-medium text-brand-600 hover:underline">Anmelden</Link>
+          Schon einen Zugang? <Link href="/login" className="font-medium text-brand-600 hover:underline">Anmelden</Link>
           {" · "}
           <Link href="/" className="hover:underline">Zur Website</Link>
+        </p>
+        <p className="mt-2 text-sm text-slate-500" data-testid="demo-pilot">
+          Lieber gemeinsam mit uns ansehen? <Link href={PILOT_ZIEL} className="font-medium text-brand-600 hover:underline">Pilotplatz anfragen</Link>
         </p>
         <p className="mt-4 text-xs text-slate-500" data-testid="demo-rechtliches">
           <Link href="/impressum" className="hover:underline">Impressum</Link> ·{" "}

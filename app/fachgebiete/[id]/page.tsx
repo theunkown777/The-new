@@ -45,6 +45,9 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
   const amtlich = await leistungenJeFach(s.id);
   const therapie = isTherapie(s);
   const dental = s.id === "zahn";
+  // Ist die Demo-Praxis offen? Sonst führen die Demo-Links zur Vorschau statt auf „Demnächst“.
+  const gast = gastzugangOffen();
+  const zweiterWeg = gast ? { href: `/demo?fach=${s.id}`, text: "Demo-Praxis ansehen" } : { href: `/vorschau?fach=${s.id}`, text: "Vorschau ansehen" };
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -107,8 +110,8 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               <a href="#pilot" className="btn-primary text-center">
                 Pilotplatz anfragen
               </a>
-              <Link prefetch={false} href={`/demo?fach=${s.id}`} className="btn-secondary text-center">
-                Demo-Praxis ansehen
+              <Link prefetch={false} href={zweiterWeg.href} className="btn-secondary text-center">
+                {zweiterWeg.text}
               </Link>
             </div>
             <nav className="mt-5 hidden border-t border-slate-100 pt-4 text-sm lg:block" aria-label="Inhalt">
@@ -151,7 +154,11 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             ) : (
               <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 Entwurf: Die Regeln für dieses Fach sind nach öffentlichen Quellen zusammengestellt und werden im Pilotprogramm mit Praxen des
-                Fachs gegengelesen. Bitte prüfen Sie die Angaben für Ihre Praxis.
+                Fachs gegengelesen. Bitte prüfen Sie die Angaben für Ihre Praxis. Prüfen Sie die Regeln Ihres Fachs mit uns:{" "}
+                <a href="#pilot" className="font-medium underline" data-testid="entwurf-pilot">
+                  im Pilotprogramm
+                </a>
+                .
               </p>
             )}
             {bereicheFuerFach(s.id).length > 0 && (
@@ -295,9 +302,18 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               <p className="mt-2 text-sm text-white/85">
                 {PRICE_SHORT}. Mit Behandlungsweg für Patienten, Zahlungen und Analyse. Ohne Zähler. {PILOT_KURZ}. Geplante Preise ab dem allgemeinen Start; zurzeit nehmen wir nur Pilotpraxen auf.
               </p>
-              <Link prefetch={false} href={`/demo?fach=${s.id}`} className="mt-auto inline-block rounded-full bg-white px-4 py-2 text-center text-sm font-medium text-brand-700 hover:bg-brand-50">
-                Demo-Praxis ansehen
-              </Link>
+              <a href="#pilot" className="mt-auto inline-block rounded-full bg-white px-4 py-2 text-center text-sm font-medium text-brand-700 hover:bg-brand-50" data-testid="preis-karte-pilot">
+                Pilotplatz anfragen
+              </a>
+              <p className="mt-3 text-sm text-white/85">
+                <Link prefetch={false} href={zweiterWeg.href} className="underline">
+                  {zweiterWeg.text}
+                </Link>
+                {" · "}
+                <Link prefetch={false} href="/#preise" className="underline">
+                  Preise im Einzelnen
+                </Link>
+              </p>
             </div>
           </section>
 
@@ -346,6 +362,16 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               ))}
             </ul>
           </section>
+          <p className="mt-10 text-slate-700" data-testid="fach-schluss">
+            Passt Sorrida zu Ihrer Praxis?{" "}
+            <a href="#pilot" className="font-medium text-brand-700 underline">
+              Pilotplatz anfragen
+            </a>
+            {" · "}
+            <Link prefetch={false} href={zweiterWeg.href} className="font-medium text-brand-700 underline">
+              {zweiterWeg.text}
+            </Link>
+          </p>
         </div>
       </div>
     </PublicShell>

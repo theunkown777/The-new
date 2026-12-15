@@ -113,6 +113,10 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
           Was Praxen vor dem Start fragen
         </h2>
         <p className="mt-2 text-sm text-slate-500">Ihre Frage fehlt? Im Pilotprogramm klären wir sie persönlich.</p>
+        {/* Auf der Fachseite steht die Pilot-Karte direkt darüber: Sprung dorthin statt auf eine andere Seite. */}
+        <a href="#pilot" className="j-link mt-2 inline-block py-3 text-[15px] font-semibold text-brand-700" data-testid="faq-frage-stellen-fach">
+          Frage stellen <span className="j-pfeil inline-block" aria-hidden="true">→</span>
+        </a>
       </div>
       <div className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
         {fragen.map(([q, a]) => (
