@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FachWahl } from "@/components/FachWahl";
-import { fachRegister } from "@/lib/fachRegister";
+import { fachRegisterMitSuche } from "@/lib/fachRegister";
 import { PricingPlans } from "@/components/PricingPlans";
 import { PILOT_KURZ, PILOT_ZIEL } from "@/lib/pricing";
 import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
@@ -32,8 +32,9 @@ export const metadata: Metadata = {
   },
 };
 
-// Register der Fächer: dieselbe Liste baut die Fachwahl der Pilot-Anfrage (lib/fachRegister.ts).
-const GRUPPEN = fachRegister();
+// Register der Fächer: dieselbe Liste baut die Fachwahl der Pilot-Anfrage (lib/fachRegister.ts). Dazu je Fach ein
+// Suchtext (offizielle Bezeichnung, Anlässe, Wörter wie „Dermatologie“ oder „Zahnarzt“), gebaut hier auf dem Server.
+const GRUPPEN = fachRegisterMitSuche();
 
 /** „Auf dieser Seite“ in der Randspalte des Auftakts, nummeriert wie die Teile. */
 const INHALT: [string, string][] = [

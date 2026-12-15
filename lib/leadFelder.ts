@@ -58,3 +58,28 @@ export function pilotPflichtPruefen(form: Record<PilotPflichtFeld, string>): Par
   if (!fehler.contact && !kontaktGueltig(kontakt)) fehler.contact = MELDUNG_KONTAKT_GUELTIG;
   return fehler;
 }
+
+export const MELDUNG_NACHRICHT_LANG = "Bitte höchstens 2000 Zeichen angeben";
+
+export type SupportFeld = "contactName" | "practiceName" | "fach" | "contact" | "message";
+
+/**
+ * Felder der Hilfe-Anfrage (components/SupportForm.tsx) im Browser: dieselben Regeln und ersten Meldungen wie supportSchema
+ * in lib/leads.ts. Pflicht sind Name und Kontakt; Praxis, Fachrichtung und Nachricht sind freiwillig, aber begrenzt.
+ */
+export function supportPflichtPruefen(form: Record<SupportFeld, string>): Partial<Record<SupportFeld, string>> {
+  const fehler: Partial<Record<SupportFeld, string>> = {};
+  const text = (feld: SupportFeld, min: number, meldung: string, max = 120, zuLang = MELDUNG_ZU_LANG) => {
+    const v = (form[feld] ?? "").trim();
+    if (v.length < min) fehler[feld] = meldung;
+    else if (v.length > max) fehler[feld] = zuLang;
+    return v;
+  };
+  text("contactName", 2, MELDUNG_NAME);
+  text("practiceName", 0, "");
+  text("fach", 0, "");
+  const kontakt = text("contact", 5, MELDUNG_KONTAKT);
+  if (!fehler.contact && !kontaktGueltig(kontakt)) fehler.contact = MELDUNG_KONTAKT_GUELTIG;
+  text("message", 0, "", 2000, MELDUNG_NACHRICHT_LANG);
+  return fehler;
+}

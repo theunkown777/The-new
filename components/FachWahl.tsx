@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { fachTrifft, suchtextVorbereiten } from "@/lib/fachSuche";
 
 export type FachArt = "arzt" | "zahn" | "therapie";
-export type FachKachel = { id: string; name: string; href: string; teaser: string; art?: FachArt };
-
-const ohneAkzent = (s: string) => s.toLocaleLowerCase("de-DE").normalize("NFD").replace(/[̀-ͯ]/g, "");
+/** `suche`: weitere Wörter für die Suche (offizielle Bezeichnung, Anlässe, Synonyme), auf dem Server gebaut (lib/fachRegister.ts). */
+export type FachKachel = { id: string; name: string; href: string; teaser: string; art?: FachArt; suche?: string };
 
 const FILTER: { id: "alle" | FachArt; name: string }[] = [
   { id: "alle", name: "Alle" },
@@ -20,15 +20,20 @@ const FILTER: { id: "alle" | FachArt; name: string }[] = [
 // hervorgehoben. Ohne Filter und Suche stehen die Fächer in ihren Gruppen, sonst als einfache Liste.
 // Die Wahl wird nicht im Browser gespeichert: Das wäre bequem, aber nicht erforderlich (§ 25 TDDDG), und bräuchte eine Einwilligung.
 export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachKachel[] }[] }) {
-  const mitArt = useMemo(() => gruppen.map((g) => ({ titel: g.titel, kacheln: g.kacheln.map((k) => ({ ...k, art: k.art ?? ("arzt" as FachArt) })) })), [gruppen]);
+  // Suchtext je Fach einmal vorbereitet (ohne Akzente), damit das Tippen nicht bei jedem Zeichen neu umwandelt.
+  const mitArt = useMemo(
+    () => gruppen.map((g) => ({ titel: g.titel, kacheln: g.kacheln.map((k) => ({ ...k, art: k.art ?? ("arzt" as FachArt), text: suchtextVorbereiten(k.name, k.teaser, k.suche) })) })),
+    [gruppen],
+  );
   const kacheln = useMemo(() => mitArt.flatMap((g) => g.kacheln), [mitArt]);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"alle" | FachArt>("alle");
   // Ob schon jemand gesucht oder gefiltert hat: Erst dann sagt die Ansage etwas.
   const [benutzt, setBenutzt] = useState(false);
+  const feld = useRef<HTMLInputElement>(null);
 
-  const such = ohneAkzent(q.trim());
-  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter) && (!such || ohneAkzent(`${k.name} ${k.teaser}`).includes(such)));
+  const such = q.trim();
+  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter) && fachTrifft(k.text, such));
   const gruppiert = filter === "alle" && !such;
   const bloecke: { titel?: string; eintraege: typeof kacheln }[] = gruppiert ? mitArt.map((g) => ({ titel: g.titel, eintraege: g.kacheln })) : [{ eintraege: sichtbar }];
   // Für Vorleseprogramme: nur die Zahl der Treffer, nicht die ganze Liste. Vor der ersten Eingabe bleibt die Ansage leer.
@@ -46,6 +51,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
             <path d="M16 16l4 4" />
           </svg>
           <input
+            ref={feld}
             type="search"
             value={q}
             onChange={(e) => {
@@ -106,9 +112,20 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
           ),
         )}
         {sichtbar.length === 0 && (
-          <p className="d-g max-w-[40rem] border-t border-linie pt-4 text-tinte-2" data-testid="fach-keins">
-            Kein Fach gefunden für „{q}“. Schreiben Sie uns, wir richten Sorrida auch für Ihr Angebot ein.
-          </p>
+          <div className="d-g max-w-[40rem] border-t border-linie pt-4 text-tinte-2" data-testid="fach-keins">
+            <p>Kein Fach gefunden für „{q}“.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setQ("");
+                feld.current?.focus();
+              }}
+              className="j-link mt-1 inline-flex min-h-[44px] items-center font-semibold text-brand-700"
+              data-testid="fach-suche-leeren"
+            >
+              Suche leeren
+            </button>
+          </div>
         )}
       </div>
 

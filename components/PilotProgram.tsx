@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Haken } from "@/components/Haken";
+import { Sendefehler } from "@/components/website/Sendefehler";
 import { PILOT_DANKE } from "@/lib/einstieg";
 import { LEAD_BEHANDLER, behandlerWort, pilotPflichtPruefen, pvsFuer, type PilotFachArt, type PilotFachGruppe } from "@/lib/leadFelder";
 
@@ -40,7 +41,8 @@ export function PilotProgram({
   const [form, setForm] = useState({ practiceName: "", contactName: "", dentists: "1", contact: "", pvs: "", callbackTime: "egal", website: "" });
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
-  const [error, setError] = useState("");
+  // Sendefehler: null = keiner, sonst der Grund vom Server ("" ohne Grund). Die Meldung nennt dazu die E-Mail-Adresse.
+  const [error, setError] = useState<string | null>(null);
   const [fehler, setFehler] = useState<Partial<Record<Feld, string>>>({});
   const meldung = useRef<HTMLParagraphElement>(null);
   const danke = useRef<HTMLParagraphElement>(null);
@@ -64,7 +66,7 @@ export function PilotProgram({
     if (state === "done") danke.current?.focus();
   }, [state]);
   useEffect(() => {
-    if (error) meldung.current?.focus();
+    if (error !== null) meldung.current?.focus();
   }, [error]);
 
   /** Fehler je Feld; leer, wenn alles passt. */
@@ -88,7 +90,7 @@ export function PilotProgram({
     e.preventDefault();
     const neu = pruefen();
     setFehler(neu);
-    setError("");
+    setError(null);
     const erstes = REIHENFOLGE.find((k) => neu[k]);
     if (erstes) {
       document.getElementById(FELD_ID[erstes])?.focus();
@@ -102,7 +104,7 @@ export function PilotProgram({
     }).catch(() => null);
     if (res?.ok) return setState("done");
     const data = await res?.json().catch(() => null);
-    setError(data?.error ?? "Senden hat nicht geklappt. Bitte später erneut versuchen.");
+    setError(typeof data?.error === "string" ? data.error : "");
     setState("idle");
   }
 
@@ -205,9 +207,9 @@ export function PilotProgram({
             </label>
             {fehlerText("consent")}
           </div>
-          {error && (
+          {error !== null && (
             <p ref={meldung} tabIndex={-1} className="d-k text-red-700 focus:outline-none" role="alert" data-testid="pilot-fehler">
-              {error}
+              <Sendefehler grund={error} />
             </p>
           )}
           <button className="j-knopf j-knopf-voll w-full sm:w-auto" disabled={state === "sending"}>

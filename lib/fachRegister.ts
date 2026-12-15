@@ -4,7 +4,8 @@
 // Nur auf dem Server benutzen: lib/specialties.ts gehört nicht in den Browser.
 import type { FachKachel } from "@/components/FachWahl";
 import type { PilotFachGruppe } from "@/lib/leadFelder";
-import { SPECIALTIES } from "@/lib/specialties";
+import { DENTAL_ID, SPECIALTIES } from "@/lib/specialties";
+import { FACH_SYNONYME } from "@/lib/fachSuche";
 
 const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: x.beruf === "therapie" ? "therapie" : "arzt" });
 
@@ -17,6 +18,26 @@ export function fachRegister(): { titel: string; kacheln: FachKachel[] }[] {
     { titel: "Ärztliche und zahnärztliche Praxen", kacheln: [...aerztlich.slice(0, 3), zahn, ...aerztlich.slice(3)] },
     { titel: "Therapie und Gesundheitsberufe", kacheln: SPECIALTIES.filter((x) => x.beruf === "therapie" && !x.gruppe).map(kachel) },
   ];
+}
+
+/**
+ * Suchtext eines Fachs für die Fachsuche der Startseite: offizielle Bezeichnung, Kurzname, die Zeile darunter, die Namen
+ * der Anlässe und die Wörter aus lib/fachSuche.ts. Dazu „IGeL“ für ärztliche Fächer mit Selbstzahlerleistungen und
+ * „Selbstzahler“ für jedes Fach mit Selbstzahlerleistungen, beides aus den Daten (Option vom Typ „igel“).
+ */
+export function fachSuchtext(id: string): string {
+  const syn = FACH_SYNONYME[id] ?? [];
+  if (id === DENTAL_ID) return ["Zahnmedizin", "Zahnärztliche Praxis", "Selbstzahler", ...syn].join(" ");
+  const x = SPECIALTIES.find((s) => s.id === id);
+  if (!x) return syn.join(" ");
+  const selbst = x.anlaesse.some((a) => a.options.some((o) => o.type === "igel"));
+  const extra = selbst ? (x.beruf === "therapie" ? ["Selbstzahler"] : ["IGeL", "Selbstzahler"]) : [];
+  return [x.name, x.kurz, x.teaser ?? "", ...x.anlaesse.map((a) => a.label), ...extra, ...syn].filter(Boolean).join(" ");
+}
+
+/** Das Register der Startseite mit Suchtext je Fach (nur auf dem Server, die Suche läuft im Browser). */
+export function fachRegisterMitSuche(): { titel: string; kacheln: FachKachel[] }[] {
+  return fachRegister().map((g) => ({ titel: g.titel, kacheln: g.kacheln.map((k) => ({ ...k, suche: fachSuchtext(k.id) })) }));
 }
 
 /** Fachwahl der Pilot-Anfrage: das Register, zuletzt „Anderes Fach“ (Id „andere“). */

@@ -1,7 +1,7 @@
 // Die Prüfung im Browser (pilotPflichtPruefen, ohne zod) gibt je Feld dieselbe erste Meldung wie leadSchema auf dem Server.
 import { describe, expect, it } from "vitest";
-import { kontaktGueltig, LEAD_BEHANDLER, LEAD_PVS, pilotPflichtPruefen, type PilotPflichtFeld } from "@/lib/leadFelder";
-import { LEAD_PVS as LEAD_PVS_ALT, leadSchema } from "@/lib/leads";
+import { kontaktGueltig, LEAD_BEHANDLER, LEAD_PVS, pilotPflichtPruefen, supportPflichtPruefen, type PilotPflichtFeld, type SupportFeld } from "@/lib/leadFelder";
+import { LEAD_PVS as LEAD_PVS_ALT, leadSchema, supportEmailHtml, supportSchema } from "@/lib/leads";
 
 const PFLICHT = leadSchema.pick({ practiceName: true, contactName: true, contact: true });
 
@@ -52,5 +52,56 @@ describe("lib/leadFelder.ts: Pflichtfelder der Pilot-Anfrage ohne zod", () => {
     expect(LEAD_BEHANDLER).toEqual(["1", "2–3", "4–5", "mehr als 5"]);
     expect(LEAD_PVS_ALT).toBe(LEAD_PVS);
     expect(leadSchema.shape.dentists.options).toEqual([...LEAD_BEHANDLER]);
+  });
+});
+
+// Hilfe-Anfrage (components/SupportForm.tsx): dieselbe erste Meldung je Feld wie supportSchema; die Fachrichtung ist freiwillig.
+const SUPPORT_FELDER = ["contactName", "practiceName", "fach", "contact", "message"] as const;
+const SUPPORT_GUT: Record<SupportFeld, string> = { contactName: "Anna Weber", practiceName: "", fach: "", contact: "anna@praxis.de", message: "" };
+
+function supportMitZod(form: Record<SupportFeld, string>) {
+  const neu: Partial<Record<SupportFeld, string>> = {};
+  const r = supportSchema.safeParse(form);
+  if (!r.success) for (const i of r.error.issues) neu[i.path[0] as SupportFeld] ??= i.message;
+  return neu;
+}
+
+describe("lib/leadFelder.ts: Felder der Hilfe-Anfrage ohne zod", () => {
+  it("gibt je Feld dieselbe erste Meldung wie supportSchema", () => {
+    let geprueft = 0;
+    for (const feld of SUPPORT_FELDER) {
+      for (const wert of [...EINGABEN, "x".repeat(2000), "x".repeat(2001)]) {
+        const form = { ...SUPPORT_GUT, [feld]: wert };
+        expect(supportPflichtPruefen(form), `${feld} = ${JSON.stringify(wert).slice(0, 30)}`).toEqual(supportMitZod(form));
+        geprueft++;
+      }
+    }
+    expect(geprueft).toBeGreaterThanOrEqual(100);
+  });
+
+  it("ohne Fachrichtung, Praxis und Nachricht geht die Anfrage durch", () => {
+    expect(supportPflichtPruefen(SUPPORT_GUT)).toEqual({});
+    expect(supportSchema.safeParse({ contactName: "Anna Weber", contact: "0171 2345678" }).success).toBe(true);
+  });
+
+  it("alles leer: Name und Kontakt fehlen, sonst nichts", () => {
+    const leer = { contactName: "", practiceName: "", fach: "", contact: "", message: "" };
+    expect(Object.keys(supportPflichtPruefen(leer)).sort()).toEqual(["contact", "contactName"]);
+    expect(supportPflichtPruefen(leer)).toEqual(supportMitZod(leer));
+  });
+});
+
+describe("lib/leads.ts: E-Mail zur Hilfe-Anfrage", () => {
+  it("ohne Fach: Kopf ohne Zusatz, Fachrichtung „nicht angegeben“", () => {
+    const html = supportEmailHtml({ contactName: "Anna Weber", contact: "anna@praxis.de" });
+    expect(html).toContain("<p>Neue Hilfe-Anfrage über die Sorrida-Website:</p>");
+    expect(html).not.toContain("Fachrichtung nicht gefunden");
+    expect(html).toContain("<li><b>Fachrichtung:</b> nicht angegeben</li>");
+  });
+
+  it("mit Fach: Kopf mit Zusatz, Fach maskiert", () => {
+    const html = supportEmailHtml({ contactName: "Anna", contact: "a@b", fach: "Nephrologie <b>" });
+    expect(html).toContain("(Fachrichtung nicht gefunden):");
+    expect(html).toContain("<li><b>Fachrichtung:</b> Nephrologie &lt;b&gt;</li>");
   });
 });
