@@ -53,6 +53,7 @@ describe("Häufige Fragen: Einwände ehrlich beantwortet", () => {
       "Müssen wir unsere Praxissoftware wechseln?",
       "Muss unser Team Daten doppelt eingeben?",
       "Wie viel Arbeit macht die Einführung?",
+      "Macht das unserem Empfang mehr Arbeit?",
       "Wie lange binden wir uns?",
       "Wer steht hinter Sorrida?",
       "Was kostet es?",

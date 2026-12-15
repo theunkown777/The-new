@@ -57,7 +57,17 @@ const FUER_PATIENTEN: [string, string, string | null][] = [
   ["Alles in einem Eingang", "Gemeldete Zahlungen, abgeschickte Anamnesebögen und gebuchte Termine stehen für die Praxis gesammelt auf einer Seite.", null],
 ];
 
-// Kleine Strichsymbole für "Was Ihre Patienten davon haben"
+// Drei Handgriffe am Empfang, nur Kern-Funktionen (lib/module.ts: (app)/empfang, api/empfang/patient/anamnese, …/kontakt,
+// …/vereinbarung; Portal-Anamnese). Tablet übergeben oder QR-Code: components/Empfang.tsx; Kontakt und Einwilligung:
+// components/EmpfangKontakt.tsx; Unterschrift vermerken: components/VorschlagVermerk.tsx. Keine Zeitangabe, kein „ohne Abtippen“:
+// In die Praxissoftware geht nichts von selbst (lib/gdtExport.ts überträgt nur Berichte).
+const FUER_EMPFANG: [string, string][] = [
+  ["Anamnese ohne Klemmbrett", "Der Bogen kommt aufs Tablet am Empfang oder vorab aufs Handy des Patienten. Die Antworten stehen danach lesbar in Sorrida, nicht in Handschrift auf Papier."],
+  ["Kontaktdaten vom Patienten selbst", "Am Tablet prüft der Patient seine Telefonnummer und E-Mail selbst, berichtigt sie und gibt seine Einwilligung in Nachrichten."],
+  ["Vereinbarung fertig zum Drucken", "Die Vereinbarung steht mit Leistung und Betrag fertig zum Drucken. Ihr Team vermerkt die Unterschrift, statt ein Formular von Hand auszufüllen."],
+];
+
+// Kleine Strichsymbole für "Was Ihre Patienten davon haben" und "Was Ihr Empfang davon hat"
 const sym = (d: string) => (
   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
     <path d={d} />
@@ -67,6 +77,10 @@ const SYMBOLE: Record<string, React.ReactNode> = {
   "In der eigenen Sprache": sym("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.500 5.6 12 3Z"),
   "Termine ohne Telefon": sym("M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"),
   "Alles in einem Eingang": sym("M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5"),
+  // Klemmbrett, Person mit Haken, Blatt mit Unterschriftslinie
+  "Anamnese ohne Klemmbrett": sym("M9 3h6v3H9zM9 4.5H6V21h12V4.5h-3M9 11h6M9 15h6M9 18h3"),
+  "Kontaktdaten vom Patienten selbst": sym("M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2.5 21c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5M15.5 10.5l2 2 4-4"),
+  "Vereinbarung fertig zum Drucken": sym("M6 3h8.5L19 7.5V21H6zM14 3v5h5M9 12h7M9 18h7"),
 };
 
 const SCHRITTE = [
@@ -214,7 +228,7 @@ export default async function Start() {
           </p>
         </div>
 
-        {/* Ablauf und Nutzen für Patienten: direkt nach „Ein Weg, zwei Seiten“, in der Reihenfolge des Rundgangs (lib/rundgang.ts) */}
+        {/* Ablauf und Nutzen für Patienten und Empfang: direkt nach „Ein Weg, zwei Seiten“, in der Reihenfolge des Rundgangs (lib/rundgang.ts) */}
         <section id="ablauf" className={`${rahmen} scroll-mt-6`}>
           <div className={mitLinie}>
             <h2 className="j-schau max-w-3xl text-[clamp(2.4rem,4.6vw,3.8rem)]">
@@ -253,6 +267,31 @@ export default async function Start() {
                   </li>
                 ))}
               </ul>
+            </div>
+
+            {/* Zwilling von „Was Ihre Patienten davon haben“: drei Handgriffe am Tresen, gleiche Kästen und Symbole. Danach der
+                nächste Schritt für die, die am Empfang arbeiten: selbst ansehen oder einen Pilotplatz anfragen. */}
+            <div id="fuer-empfang" className="mt-24 scroll-mt-6" data-testid="fuer-empfang">
+              <h3 className="j-titel text-[2.2rem] text-tinte">
+                Was Ihr Empfang <em className="text-brand-700">davon hat</em>
+              </h3>
+              <ul className="j-staffel mt-10 grid gap-4 md:grid-cols-3">
+                {FUER_EMPFANG.map(([t, d]) => (
+                  <li key={t} className="j-ein rounded-[6px] border border-linie p-6">
+                    <span aria-hidden="true" className="mb-4 grid h-10 w-10 place-items-center rounded-full bg-[#F3E4DF] text-brand-700">{SYMBOLE[t]}</span>
+                    <h4 className="j-titel text-[1.7rem] text-tinte md:min-h-[2.1em]">{t}</h4>
+                    <p className="j-text mt-2 text-[15px]">{d}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-8 flex flex-wrap gap-x-8">
+                <Link href={gast ? "/demo" : "/vorschau"} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="empfang-ansehen">
+                  {gast ? "Den Empfang in der Demo ansehen" : "Die Aufgaben fürs Team ansehen"}&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
+                </Link>
+                <Link href={PILOT_ZIEL} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="empfang-pilot">
+                  Pilotplatz anfragen&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
+                </Link>
+              </p>
             </div>
           </div>
         </section>

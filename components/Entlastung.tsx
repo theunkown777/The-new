@@ -32,12 +32,12 @@ export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
           titel: "Entlastung für das Team",
           fakt: "Viele Niedergelassene denken über einen vorzeitigen Ausstieg nach. Sie nennen dafür Bürokratie, hohe Arbeitsbelastung und fehlendes Praxispersonal (Zi-Praxis-Panel).",
           quelle: QUELLEN.personal,
-          sorrida: "Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Rückrufwünsche kommen gesammelt an.",
+          sorrida: "Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Rückrufwünsche kommen gesammelt an. Den Anamnesebogen füllen Patienten am Tablet oder vorab auf dem Handy aus.",
         }
       : {
           titel: "Entlastung für das Team",
           fakt: "Fragen zu Kosten und Terminen kommen oft am Telefon und am Empfang an.",
-          sorrida: "Optionen und Kosten stehen zum Nachlesen auf dem Handy. Rückrufwünsche kommen gesammelt an.",
+          sorrida: "Optionen und Kosten stehen zum Nachlesen auf dem Handy. Rückrufwünsche kommen gesammelt an. Den Anamnesebogen füllen Patienten am Tablet oder vorab auf dem Handy aus.",
         },
     gruppe === "zahn"
       ? {
@@ -125,6 +125,12 @@ export function Entlastung({ gruppe, journal = false }: { gruppe?: EntlastungGru
             </li>
           ))}
         </ul>
+        {/* Kontrolle bleibt in der Praxis. Geprüft: Die täglichen Läufe (vercel.json) räumen auf und schicken die Morgenmail an die
+            Praxis; „Erinnern Sie mich“ legt nur einen Eintrag im Eingang an (lib/erinnerungWunsch.ts); E-Mails an Patienten gehen nur
+            auf Knopfdruck des Teams (app/api/nachrichten). Gleicher Satz im Rundgang (lib/rundgang.ts, Station „alltag“). */}
+        <p className="j-text mt-8 max-w-2xl text-[15px]" data-testid="entlastung-kontrolle">
+          Bei Ihnen bleiben das Gespräch, die Unterschrift auf Papier und die Abrechnung in Ihrer Praxissoftware. Von selbst schickt Sorrida nichts an Patienten.
+        </p>
       </section>
     );
   return (

@@ -10,6 +10,11 @@ export const SCHNITTSTELLE_SATZ =
 export const EINFUEHRUNG_SATZ =
   "Dazu gehören: Preise prüfen, eigene Leistungen ergänzen und Ihr Team kurz einweisen. Sie können ohne Anbindung beginnen und die Anbindung später mit Ihrem IT-Dienstleister einrichten. Im Pilot übernehmen wir die Einrichtung mit Ihnen. Wie lange das in Ihrer Praxis dauert, sehen wir im Pilot.";
 
+// Was am Empfang neu ist und was wegfällt; der Rest des Satzes verlinkt den Zeitrechner (web-empfang: EMPFANG_ANTWORT).
+export const EMPFANG_SATZ =
+  "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür fallen Handgriffe weg: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im";
+export const EMPFANG_ANTWORT = `${EMPFANG_SATZ} Zeitrechner mit Ihren eigenen Zahlen nach.`;
+
 // Laufzeit und Kündigung stehen noch nicht fest (wie bisher in web-laufzeit); der Pilot ist kostenlos (lib/pricing.ts, PILOT_SATZ).
 export const BINDUNG_SATZ =
   "Mit der Anfrage gehen Sie keine Verpflichtung ein. Der Pilot kostet nichts und läuft mit erfundenen Testdaten. Laufzeit und Kündigung für die Zeit danach stehen noch nicht fest. Wir legen sie Ihnen vor dem Start schriftlich vor.";
@@ -126,7 +131,18 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
     ],
     // Keine Stundenzahl: Gemessen ist sie in keiner Praxis. Gleicher Text in lib/hilfeWissen/website.ts (web-einfuehrung).
     ["Wie viel Arbeit macht die Einführung?", EINFUEHRUNG_SATZ],
-    // Paket „Empfang“ fügt hier die Frage „Macht das unserem Empfang mehr Arbeit?“ ein.
+    [
+      // Gleicher Text in lib/hilfeWissen/website.ts (web-empfang). Keine Zeitzahl: Gemessen ist sie in keiner Praxis.
+      // „per SMS von Ihrem Telefon“: sms:-Link auf dem Gerät der Praxis (components/PatientLinkPanel.tsx), kein SMS-Dienst.
+      "Macht das unserem Empfang mehr Arbeit?",
+      <>
+        {EMPFANG_SATZ}{" "}
+        <Link href="/#zeitrechner" className="underline">
+          Zeitrechner
+        </Link>{" "}
+        mit Ihren eigenen Zahlen nach.
+      </>,
+    ],
     [
       // Gleicher Text in lib/hilfeWissen/website.ts (web-laufzeit).
       "Wie lange binden wir uns?",

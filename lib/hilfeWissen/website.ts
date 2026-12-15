@@ -189,6 +189,17 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     art: W,
   },
   {
+    // Gleicher Text wie die Frage in components/PraxisFaq.tsx (EMPFANG_ANTWORT). Keine Zeitzahl.
+    id: "web-empfang",
+    frage: "Macht das unserem Empfang mehr Arbeit?",
+    antwort: "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür fallen Handgriffe weg: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.",
+    pfad: "Startseite → Häufige Fragen",
+    href: "/#zeitrechner",
+    stichwoerter: ["Empfang", "MFA", "Anmeldung", "Team", "Mehrarbeit", "Tresen"],
+    anker: "website:faq",
+    art: W,
+  },
+  {
     id: "web-ablauf",
     frage: "Wie läuft es in der Praxis ab?",
     antwort: "Sie öffnen Sorrida aus der Praxissoftware oder im Browser und wählen Befund oder Anlass. Sorrida zeigt die Kassenleistung zuerst und daneben Ihre Leistungen mit Eigenanteil. Der Patient entscheidet zu Hause, das Team erledigt den Rest von der To-do-Liste.",
