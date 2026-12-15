@@ -23,6 +23,8 @@ export { FINDINGS, GLOBAL_FINDINGS, UPPER_TEETH, LOWER_TEETH, isValidTooth } fro
 export type { FindingCode, GlobalCode } from "@/lib/dentalFindings";
 import { FINDINGS, GLOBAL_FINDINGS, UPPER_TEETH, LOWER_TEETH, type FindingCode, type GlobalCode } from "@/lib/dentalFindings";
 import { datumDE } from "@/lib/datum";
+import { aufpreisSatz, type Aufpreis } from "@/lib/aufpreisSatz";
+export type { Aufpreis, AufpreisBezug } from "@/lib/aufpreisSatz";
 const ALL_TEETH = [...UPPER_TEETH, ...LOWER_TEETH];
 
 export const PRICE_DEFS = [
@@ -110,6 +112,15 @@ export interface ProposalOption {
   typeLabel?: string;
   /** Rein kosmetisch (z. B. Bleaching): Zusatzversicherung und Privattarif erstatten nichts. */
   ohneErstattung?: boolean;
+  /**
+   * Neutraler Satz für den Patienten zu einer Option, die medizinisch nur selten passt (statt sie auszublenden).
+   * Nicht `hinweis`: Der sagt, wann die Kasse zahlt.
+   */
+  einordnung?: string;
+  /** Fester Satz statt der berechneten Aufpreis-Zeile, wo es keinen belegbaren Betrag gibt (aufpreisGegenBasis). */
+  aufpreisFest?: string;
+  /** Zuschlag für eine Goldlegierung an einer Regel-Variante; zählt nie zur Kassenleistung (money, Härtefall). */
+  legierung?: number;
 }
 
 export interface ProposalItem {
@@ -471,7 +482,7 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
 }
 
 export function buildProposal(input: ProposalInput, prices: Prices): ProposalItem[] {
-  if (!istZahnVorschlag(input.fach)) return buildMedicalProposal(input);
+  if (!istZahnVorschlag(input.fach)) return buildMedicalProposal(input).map(kasseZuerst);
   // Lücken zuerst je Kiefer planen: ein Eintrag je Lücke bzw. Kiefer statt je fehlendem Zahn.
   const gruppen = [...planKiefer(UPPER_TEETH, input.teeth), ...planKiefer(LOWER_TEETH, input.teeth)];
   const lueckeBei = new Map<number, ProposalItem>();
@@ -516,12 +527,85 @@ export function buildProposal(input: ProposalInput, prices: Prices): ProposalIte
  */
 export function kasseZuerst(item: ProposalItem): ProposalItem {
   if (item.zusatz) return item;
-  const istBasis = (o: ProposalOption) => o.type === "kasse" || o.type === "regel";
+  // Die erste Kassen- bzw. Regelleistung steht immer an Position 0; sonst bleibt die Reihenfolge, wie sie ist.
+  const i = item.options.findIndex(istBasis);
+  const options = i > 0 ? [item.options[i], ...item.options.slice(0, i), ...item.options.slice(i + 1)] : item.options;
   // Eine Kassen-Vorauswahl aus dem Regelwerk bleibt (z. B. „in der Brücke enthalten“ beim Pfeilerzahn).
-  const vorgabe = item.options.find((o) => o.id === item.recommended);
-  if (vorgabe && istBasis(vorgabe)) return item;
+  const vorgabe = options.find((o) => o.id === item.recommended);
+  if (vorgabe && istBasis(vorgabe)) return { ...item, options };
+  return { ...item, options, recommended: i >= 0 ? options[0].id : null };
+}
+
+/** Kassen- bzw. Regelleistung (PKV: Basisleistung bzw. Basisversorgung). */
+export const istBasis = (o: Pick<ProposalOption, "type">) => o.type === "kasse" || o.type === "regel";
+
+/** Optionen, die gegen die Basis einen Aufpreis haben (Mehrkosten, Zusatz, gleich-/andersartig, Regel-Variante). */
+const istMehrTyp = (o: ProposalOption, basis: ProposalOption | undefined) =>
+  o.type === "mehrkosten" || o.type === "privatzusatz" || o.type === "gleichartig" || o.type === "andersartig" || (o.type === "regel" && o !== basis);
+
+/**
+ * Was eine Option gegenüber der Kassen- bzw. Basisleistung kostet, als neutrale Angabe (§ 630c Abs. 3 BGB).
+ * Eine Regel für Zahn, Medizin und Therapie. `mehr` nur, wo die Kasse bzw. Basis wirklich einen Anteil trägt
+ * (Füllung/Inlay § 28 Abs. 2 SGB V, Zahnersatz mit Festzuschuss, Hilfsmittel mit Kassenanteil). Eine IGeL oder
+ * Privatleistung ist nie „Kassenleistung plus Aufpreis“, sondern eine eigene Leistung (§ 18 Abs. 8 BMV-Ä).
+ * null: keine Zeile (die Basis selbst, kein Betrag, eine weitere Kassenleistung).
+ */
+export function aufpreisGegenBasis(
+  item: ProposalItem,
+  o: ProposalOption,
+  p: PatientFactors,
+  ctx: { zahn: boolean; alle?: ProposalItem[] }
+): Aufpreis | null {
   const basis = item.options.find(istBasis);
-  return { ...item, recommended: basis ? basis.id : null };
+  // 1. Die Basis selbst (Identität, nicht Typ): keine Zeile
+  if (o === basis) return null;
+  // 2. Fester Satz ohne Betrag
+  if (o.aufpreisFest) return { art: "fest", text: o.aufpreisFest };
+  const eigen = (x: ProposalOption) => money(x, p).eigen;
+  const betrag = eigen(o);
+  // 3. Nichts zu zahlen
+  if (betrag < 0.5) return null;
+  const mehrTyp = istMehrTyp(o, basis);
+  if (p.insurance === "PKV") {
+    // 4. Zahn: Wahlleistung gegen die Basisleistung bzw. Basisversorgung
+    if (ctx.zahn && mehrTyp && basis) {
+      const d = cent(betrag - eigen(basis));
+      if (d >= 0.5) return { art: "mehr", betrag: d, bezug: basis.type === "regel" ? "basisversorgung" : "basisleistung" };
+    }
+    // 5. Sonst Betrag mit Hinweis auf den Tarif
+    return { art: "tarif", betrag, zusatz: !!item.zusatz, ohneErstattung: !!o.ohneErstattung };
+  }
+  // 6. Zusatz-Position zu einer Hauptleistung
+  if (item.zusatz) {
+    const haupt = item.hauptKey ? ctx.alle?.find((x) => x.key === item.hauptKey) : undefined;
+    return { art: "zusaetzlich", betrag, mitKasse: !!haupt?.options.some(istBasis) };
+  }
+  if (mehrTyp) {
+    // 7. Kasse trägt einen Anteil: Unterschied zur Basis
+    if (basis) {
+      const d = cent(betrag - eigen(basis));
+      if (d < 0.5) return null;
+      return { art: "mehr", betrag: d, bezug: basis.type === "regel" ? "regelversorgung" : basis.id === "fk" ? "kassenfuellung" : "kassenleistung" };
+    }
+    // 8. Ohne Basis im Punkt
+    return { art: "ohneKasse", betrag, zuzahlungHinweis: false };
+  }
+  // 9. IGeL und Privatleistung: ganz selbst gezahlt, auch neben einer Kassenleistung
+  if (o.type === "igel" || o.type === "privat") {
+    return { art: "ohneKasse", betrag, zuzahlungHinweis: basis?.zuzahlung === true || basis?.zuzahlung === "heilmittel" };
+  }
+  // Eine weitere Kassenleistung: kein Aufpreis
+  return null;
+}
+
+/** Aufpreis-Zeile auf Deutsch, z. B. „Aufpreis: ca. 155 € mehr als die Kassenfüllung.“ */
+export const aufpreisText = (a: Aufpreis): string => aufpreisSatz(a, (n) => `ca. ${formatEuro(n)}`);
+
+/** Kurzer Hinweis unter der Befund- bzw. Anlass-Auswahl. `kasse`: das Fach kennt eine Kassenleistung. */
+export function auswahlHinweis({ pkv, kasse }: { pkv: boolean; kasse: boolean }): string {
+  const satz = "Danach sehen Sie alle Möglichkeiten mit Preis.";
+  if (!kasse) return satz;
+  return pkv ? `${satz} Die Basisleistung steht immer zuerst.` : `${satz} Was die Kasse zahlt, steht immer zuerst.`;
 }
 
 /**
@@ -694,7 +778,8 @@ export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr)
   }
   else if (o.type === "privat" || o.type === "igel") kasse = 0;
   // Härtefall (§ 55 Abs. 2 SGB V): Die Kasse trägt die tatsächlichen Kosten der Regelversorgung, sonst den doppelten Festzuschuss.
-  else if (p.haertefall && o.type === "regel") kasse = total;
+  // Eine Goldlegierung an der Regel-Variante trägt die Kasse nie.
+  else if (p.haertefall && o.type === "regel") kasse = Math.max(0, total - (o.legierung ?? 0));
   else kasse = Math.min(festzuschussEuro(o, p, jahr) ?? (o.regel ?? 0) * festzuschussQuote(p, jahr), total);
   const eigen = total - kasse;
   const erstattet = eigen * pct;
@@ -745,9 +830,9 @@ export const ABGEWAEHLT = "-";
 export const LEER_ZAHN = "Bitte zuerst im Zahnschema einen Befund setzen.";
 export const LEER_MEDIZIN = "Bitte zuerst links einen Anlass ankreuzen.";
 
-/** Freiwillig ist ein Punkt, der nur aus einer einzigen Selbstzahlerleistung besteht: Der Patient kann ihn weglassen. */
+/** Freiwillig ist ein Punkt ohne Kassen- bzw. Basisleistung (oder eine Zusatz-Position): Der Patient kann ihn weglassen. */
 export const istFreiwillig = (item: ProposalItem) =>
-  !!item.zusatz || (item.options.length === 1 && item.options[0].type !== "kasse" && item.options[0].type !== "regel");
+  !!item.zusatz || (item.options.length > 0 && !item.options.some(istBasis));
 
 export function chosenOption(item: ProposalItem, choices: Record<string, string>): ProposalOption | null {
   if (!item.options.length) return null;
@@ -758,10 +843,12 @@ export function chosenOption(item: ProposalItem, choices: Record<string, string>
     const alt = c === undefined && item.hauptKey ? choices[item.hauptKey] : undefined;
     return item.options.find((o) => o.id === c || o.id === alt) ?? null;
   }
+  // Ohne ausdrückliche Wahl gilt die Kassen- bzw. Basisleistung; gibt es keine, ist nichts gewählt.
   return (
     item.options.find((o) => o.id === c) ??
     item.options.find((o) => o.id === item.recommended) ??
-    item.options[0]
+    item.options.find(istBasis) ??
+    null
   );
 }
 
@@ -923,6 +1010,18 @@ export function buildLetter(args: {
         : `${dental ? "Bei jedem Punkt steht zuerst die Leistung, die Ihre" : "Wo es eine Kassenleistung gibt, steht zuerst die Leistung, die Ihre"} Krankenkasse übernimmt${dental ? " oder bezuschusst" : ""}.`
     }`
   );
+  // Aufpreis-Zeile unter einer Option (eine Regel für alle Fächer, aufpreisGegenBasis)
+  const ctx = { zahn: dental, alle: items };
+  const aufpreisZeilen = (item: ProposalItem, o: ProposalOption) => {
+    const a = aufpreisGegenBasis(item, o, patient, ctx);
+    if (a) L.push(`      ${aufpreisText(a)}`);
+    if (o.einordnung) L.push(`      ${o.einordnung}`);
+  };
+  // Ausdrücklich gewählte Option eines Punktes (Wahl im Vorschlag), sonst null
+  const explizit = (item: ProposalItem) => item.options.find((o) => o.id === choices[item.key]) ?? null;
+  // Offen: Punkt mit Möglichkeiten, bei dem weder gewählt noch eine Kassen- bzw. Basisleistung von selbst gilt
+  const offen = (item: ProposalItem) =>
+    !item.zusatz && item.options.length > 0 && !explizit(item) && choices[item.key] !== ABGEWAEHLT && (item.options.length > 1 || !item.options.some(istBasis));
   let i = 0;
   for (const item of items) {
     const chosen = chosenOption(item, choices);
@@ -931,16 +1030,19 @@ export function buildLetter(args: {
       if (choices[item.key] === ABGEWAEHLT) continue;
       const o = item.options[0];
       L.push(`   Auf Wunsch zusätzlich: ${o.name} (${typeLabelOf(o, patient.insurance)}): ca. ${formatEuro(money(o, patient).eigen)}`);
+      aufpreisZeilen(item, o);
       if (o.hinweis) L.push(`      ${o.name}: ${o.hinweis}`);
       if (o.nutzen) L.push(nutzenZeile(o));
       continue;
     }
-    if (!chosen) continue;
+    // Ohne Wahl und ohne Kassenleistung bleibt der Punkt mit allen Möglichkeiten im Schreiben, zählt aber nicht in die Summe.
+    if (!chosen && (!item.options.length || choices[item.key] === ABGEWAEHLT)) continue;
     i++;
     L.push("");
     L.push(`${i}. ${item.where}: ${item.title}${item.zusatz ? " (zusätzlich gewählt)" : ""}`);
     // Nur was die Praxis ausdrücklich angeklickt hat, gilt als vorgemerkt; das Regelwerk selbst hebt nichts hervor.
-    const praxisWahl = item.options.length > 1 && item.options.some((o) => o.id === choices[item.key]) ? choices[item.key] : null;
+    const gewaehlt = explizit(item);
+    const praxisWahl = item.options.length > 1 && gewaehlt ? gewaehlt.id : null;
     item.options.forEach((o, j) => {
       const m = money(o, patient);
       const later =
@@ -950,6 +1052,7 @@ export function buildLetter(args: {
       L.push(
         `   ${String.fromCharCode(97 + j)}) ${o.name} (${typeLabelOf(o, patient.insurance)}): ${betragWort(patient)} ca. ${formatEuro(m.eigen)}${later}${praxisWahl && o.id === praxisWahl ? ft("  ← von Ihrer Praxis vorgemerkt") : ""}`
       );
+      aufpreisZeilen(item, o);
     });
     for (const o of item.options) {
       if (o.hinweis) L.push(`      ${o.name}: ${o.hinweis}`);
@@ -958,7 +1061,9 @@ export function buildLetter(args: {
     const why = item.notes.filter((n) => n.kind === "info").map((n) => n.text);
     if (why.length) L.push(`   Zur Einordnung: ${why.join(" ")}`);
     // Nur was wirklich ausgewählt wurde, heißt „besprochene Wahl“; sonst ist die Entscheidung offen.
-    if (item.options.length > 1) L.push(praxisWahl ? `   Besprochene Wahl: ${chosen.name}` : "   Noch nicht entschieden. Wir besprechen die Möglichkeiten mit Ihnen.");
+    if (item.options.length > 1 || !item.options.some(istBasis)) {
+      L.push(gewaehlt ? `   Besprochene Wahl: ${gewaehlt.name}` : "   Noch nicht entschieden. Wir besprechen die Möglichkeiten mit Ihnen.");
+    }
   }
   if (!i) {
     L.push("");
@@ -966,16 +1071,22 @@ export function buildLetter(args: {
   }
   const s = summarize(items, choices, patient);
   L.push("");
-  const alleGewaehlt = items.every((it) => it.options.length <= 1 || it.options.some((o) => o.id === choices[it.key]));
-  const wahlWort = alleGewaehlt ? "bei der besprochenen Wahl" : "bei der besprochenen Wahl; wo noch nichts entschieden ist, mit der zuerst genannten Leistung gerechnet";
+  const offenMitBasis = items.some((it) => offen(it) && it.options.some(istBasis));
+  const offenOhneBasis = items.some((it) => offen(it) && !it.options.some(istBasis));
+  const wahlWort = offenMitBasis ? "bei der besprochenen Wahl; wo noch nichts entschieden ist, mit der zuerst genannten Leistung gerechnet" : "bei der besprochenen Wahl";
   // Zuerst der Betrag, den die Praxis berechnet; eine Erstattung nur als „falls“ (F2).
   L.push(
     patient.insurance === "PKV"
       ? `Gesamtbetrag ${wahlWort}: ca. ${formatEuro(s.eigen)}. Diesen Betrag berechnen wir Ihnen.`
       : `Summe Ihres Eigenanteils ${wahlWort}: ca. ${formatEuro(s.eigen)}`
   );
-  if (!alleGewaehlt) {
-    const nurKasse = items.reduce((sum, it) => sum + (it.options.length && !it.zusatz ? money(it.options[0], patient).eigen : 0), 0);
+  if (offenOhneBasis) L.push("Freiwillige Leistungen, die noch nicht gewählt sind, zählen in dieser Summe nicht mit.");
+  if (offenMitBasis) {
+    // Nur mit der Kassen- bzw. Basisleistung je Punkt; Punkte ohne sie zählen nicht.
+    const nurKasse = items.reduce((sum, it) => {
+      const b = it.zusatz ? undefined : it.options.find(istBasis);
+      return sum + (b ? money(b, patient).eigen : 0);
+    }, 0);
     if (Math.abs(nurKasse - s.eigen) > 0.5) L.push(`Wenn Sie überall die zuerst genannte Leistung wählen: ca. ${formatEuro(nurKasse)}`);
   }
   const falls = erstattungFalls(patient, s.erstattet);

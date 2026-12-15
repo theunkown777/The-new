@@ -24,8 +24,9 @@ describe("computeProposal: gespeicherte Wahl", () => {
     const augen = computeProposal({ input: { teeth: {}, globals: {}, patient, fach: "augen", anlaesse: ["fuehrerschein"] }, choices: { a_fuehrerschein: "-" }, prices: DEFAULT_PRICES, patientName: "Herr Test", practiceName: "Praxis", date: new Date("2026-11-02") });
     expect(augen.choices).toEqual({ a_fuehrerschein: "-" });
     expect(augen.eigenanteilCent).toBe(0);
-    // Bei einer Position mit Kassenleistung oder mehreren Möglichkeiten gibt es kein „nicht gewünscht“
-    expect(rechne({ a_hautkrebs: "-", a_aesthetik: "-" }).choices).toEqual({});
+    // Bei einer Position mit Kassenleistung gibt es kein „nicht gewünscht“; ohne Kassenleistung ist jede Position freiwillig,
+    // auch mit mehreren Möglichkeiten (Ästhetik: Peeling oder Laser).
+    expect(rechne({ a_hautkrebs: "-", a_aesthetik: "-" }).choices).toEqual({ a_aesthetik: "-" });
   });
 });
 
