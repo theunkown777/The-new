@@ -13,6 +13,7 @@ export const PATTERNS = {
   bridgeUnitsStandard: /^Brücke \((\d+) Glieder\), Regelversorgung$/,
   bridgeUnitsCeramic: /^Vollkeramik-Brücke \((\d+) Glieder\)$/,
   bridgeUnitsMetalCeramic: /^Metallkeramik-Brücke \((\d+) Glieder, verblendet\)$/,
+  bridgeUnitsMetalCeramicFull: /^Vollverblendete Metallkeramik-Brücke \((\d+) Glieder\)$/,
   bridgeUnitsPrivate: /^Brücke \((\d+) Glieder\), Standardausführung$/,
   nImplants: /^(\d+) Implantate mit Kronen$/,
   /** Eingebettet: Ort der Brücke („Zahn 36“, „Zähne 35, 36“). */

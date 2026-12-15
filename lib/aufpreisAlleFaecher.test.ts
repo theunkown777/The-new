@@ -13,6 +13,7 @@ import {
   DEFAULT_PRICES,
   istBasis,
   money,
+  summarize,
   type PatientFactors,
   type ProposalInput,
   type ProposalItem,
@@ -73,7 +74,11 @@ function regeln(items: ProposalItem[], p: PatientFactors, zahn: boolean, wo: str
 }
 
 const PRUEF_ALTERSGRENZEN: { id: string; anlass: [string, string]; da: (a: number) => boolean; kasse: (a: number) => boolean }[] = [
-  { id: "gyn_pille", anlass: ["gyn", "verhuetung"], da: () => true, kasse: (a) => a <= 21 },
+  // § 24a SGB V: Beratung und Verordnung der Pille bleiben in jedem Alter Kassenleistung, nur das Mittel zahlt die Frau ab 22.
+  { id: "gyn_pille", anlass: ["gyn", "verhuetung"], da: () => true, kasse: () => true },
+  // Spirale und Stäbchen: bis 21 zahlt die Kasse das Mittel (Kassenleistung ohne Betrag), danach Selbstzahlerleistung.
+  { id: "gyn_spirale", anlass: ["gyn", "verhuetung"], da: () => true, kasse: (a) => a <= 21 },
+  { id: "gyn_staebchen", anlass: ["gyn", "verhuetung"], da: () => true, kasse: (a) => a <= 21 },
   { id: "gyn_hpv_kasse", anlass: ["gyn", "hpv"], da: (a) => a <= 17, kasse: () => true },
   { id: "gyn_hpv_privat", anlass: ["gyn", "hpv"], da: (a) => a >= 18, kasse: () => false },
   { id: "kfu_gyn", anlass: ["gyn", "krebsvorsorge"], da: (a) => a >= 20, kasse: () => true },
@@ -171,6 +176,21 @@ describe("Endprüfung je Fach: jede Option, Basis zuerst, Aufpreis-Zeile", () =>
       }
     }
     expect(fehler).toEqual([]);
+  });
+
+  it("Verhütung mit 19 (GKV): Spirale und Stäbchen ohne Betrag, feste Zeile passt, nichts in der Summe", () => {
+    const p = patient(19, "GKV");
+    const items = buildProposal({ teeth: {}, globals: {}, patient: p, fach: "gyn", anlaesse: ["verhuetung"] }, DEFAULT_PRICES);
+    for (const id of ["gyn_spirale", "gyn_staebchen"]) {
+      const it = items.find((i) => i.options.some((o) => o.id === id))!;
+      const o = it.options.find((x) => x.id === id)!;
+      expect(o, id).toMatchObject({ type: "kasse", total: 0 });
+      expect(money(o, p).eigen).toBe(0);
+      const a = aufpreisGegenBasis(it, o, p, { zahn: false, alle: items });
+      expect(a?.art).toBe("fest");
+      expect(a && a.art === "fest" ? a.text : "").not.toMatch(/€/);
+      expect(summarize(items, { [it.key]: id }, p).eigen).toBe(0);
+    }
   });
 
   it("Mammographie und Krebsfrüherkennung beim Frauenarzt sind nie Selbstzahlerleistung", () => {

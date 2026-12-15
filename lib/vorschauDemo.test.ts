@@ -222,6 +222,13 @@ describe("Vorschau: Muster-Blätter", () => {
     expect(k).toContain('role="switch"');
     expect(k).toContain('data-testid="vorschau-papier"');
     expect(k).toContain("aspect-[210/297]");
+    // Auf dem Handy kein festes A4-Format: Sonst schneidet das Blatt Möglichkeiten ab (jede Option sichtbar).
+    const blaetter = k.match(/<article className="[^"]*"[^>]*data-testid="vorschau-blatt-[a-z]+"/g) ?? [];
+    expect(blaetter).toHaveLength(2);
+    for (const b of blaetter) {
+      expect(b).toContain("sm:aspect-[210/297]");
+      expect(b).not.toMatch(/(^|[" ])(aspect-\[210\/297\]|overflow-hidden)/);
+    }
     expect(k).not.toMatch(/emerald|salbei|automatisch/);
     expect(k).not.toMatch(/localStorage|sessionStorage/);
   });

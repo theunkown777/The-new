@@ -38,7 +38,7 @@ export const PRICE_DEFS = [
   { key: "gold_inlay_klein", label: "Gold-Inlay, 1–2 Flächen", default: 760 },
   { key: "gold_inlay", label: "Gold-Inlay, ab 3 Flächen", default: 950 },
   { key: "krone_regel", label: "Krone, Standardausführung (nur Privatpatienten)", default: 680 },
-  { key: "krone_vmk", label: "Metallkeramik-Krone im Seitenzahn (verblendet)", default: 850 },
+  { key: "krone_vmk", label: "Metallkeramik-Krone (im Frontzahnbereich vollverblendet)", default: 850 },
   { key: "krone_vk", label: "Vollkeramik-Krone", default: 1050 },
   { key: "legierung_gold_krone", label: "Goldlegierung statt Nichtedelmetall, Zuschlag je Krone", default: 350 },
   { key: "legierung_gold_teilkrone", label: "Goldlegierung statt Nichtedelmetall, Zuschlag je Teilkrone", default: 280 },
@@ -46,7 +46,7 @@ export const PRICE_DEFS = [
   { key: "teilkrone_regel", label: "Teilkrone aus Metall, Standardausführung (nur Privatpatienten)", default: 620 },
   { key: "teilkrone_keramik", label: "Keramik-Teilkrone", default: 950 },
   { key: "bruecke_regel", label: "Brücke 3-gliedrig, Standardausführung (nur Privatpatienten)", default: 1750 },
-  { key: "bruecke_vmk", label: "Metallkeramik-Brücke 3-gliedrig im Seitenzahn (verblendet)", default: 2100 },
+  { key: "bruecke_vmk", label: "Metallkeramik-Brücke 3-gliedrig (im Frontzahnbereich vollverblendet)", default: 2100 },
   { key: "bruecke_vk", label: "Vollkeramik-Brücke 3-gliedrig", default: 2450 },
   { key: "teilprothese", label: "Teilprothese Modellguss (nur Privatpatienten)", default: 1300 },
   { key: "totalprothese", label: "Totalprothese je Kiefer (nur Privatpatienten)", default: 1200 },
@@ -237,6 +237,7 @@ export const ZAHN_TEXTE = {
   fissurErwachsene: "Bei Erwachsenen eher unüblich. Ob es in Frage kommt, entscheidet Ihre Praxis.",
   wurzelPrivat: "Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis.",
   fissurKasse: "Bei Kindern und Jugendlichen bis 17 Jahre an den großen Backenzähnen.",
+  parZusatz: "Zusätzliche Verfahren wie Laser sind als Privatleistung möglich. Ob sie in Frage kommen, bespricht Ihre Praxis mit Ihnen.",
 } as const;
 
 function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, anker?: { where: string; bruecke: boolean }): ProposalItem {
@@ -335,8 +336,13 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
         ? gkv ? `Verblendete Krone auf Goldlegierung${st}, Regelversorgung` : `Verblendete Goldkrone${st}`
         : gkv ? `Goldkrone${st}, Regelversorgung` : `Goldkrone${st}`;
       r.options.push({ id: "krgold", type: gkv ? "regel" : "gleichartig", name: goldName, total: regelKr + legKr, legierung: legKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Goldlegierung mit Keramikverblendung" : "Goldlegierung, unverblendet", "gleicher Festzuschuss"] });
-      // Außerhalb des Verblendbereichs ist die Verblendung eine gleichartige Versorgung (Metallkeramik).
-      if (!sichtbar) r.options.push({ id: "krvmk", type: "gleichartig", name: `Metallkeramik-Krone (verblendet)${st}`, total: P.krone_vmk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["Metall mit Keramikverblendung", "gleicher Festzuschuss"] });
+      // Metallkeramik ist gleichartig: außerhalb des Verblendbereichs jede Verblendung, im Verblendbereich die Vollverblendung
+      // (die Regelversorgung ist dort nur auf der sichtbaren Seite verblendet, BEMA 20b).
+      r.options.push(
+        sichtbar
+          ? { id: "krvmk", type: "gleichartig", name: `Vollverblendete Metallkeramik-Krone${st}`, total: P.krone_vmk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["Metall, rundum mit Keramik verblendet", "gleicher Festzuschuss"] }
+          : { id: "krvmk", type: "gleichartig", name: `Metallkeramik-Krone (verblendet)${st}`, total: P.krone_vmk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["Metall mit Keramikverblendung", "gleicher Festzuschuss"] }
+      );
       r.options.push({ id: "krvk", type: "gleichartig", name: mitStift ? "Vollkeramik-Krone mit Stiftaufbau" : "Vollkeramik-Krone", total: P.krone_vk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["zahnfarben, metallfrei", "gleicher Festzuschuss"] });
       // Welche Krone es wird, besprechen Praxis und Patient. Die Software vergleicht die Kronen nicht (kein „gleichwertig“).
       r.recommended = "kr";
@@ -393,8 +399,10 @@ function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): Proposal
       return r;
     case "psi":
       r.options.push({ id: "par", type: "kasse", name: "Parodontitis-Behandlung mit Nachsorge", total: P.par, benefits: ["Kassenleistung inklusive Nachsorge (UPT)", "Reinigung der Zahnfleischtaschen"] });
-      // Kein Laser-Zusatz: Die S3-Leitlinie (AWMF 083-043) war beim Bau nicht im Wortlaut abrufbar; ohne gelesene Quelle
-      // keine bezahlte Option und keine Nutzenaussage (Plan „jede Option“, 2.5).
+      // Kein Laser-Zusatz als Option mit Preis: Die S3-Leitlinie (AWMF 083-043) war beim Bau nicht im Wortlaut abrufbar; ohne
+      // gelesene Quelle keine bezahlte Option und keine Nutzenaussage (Plan „jede Option“, 2.5). Zeigen statt verschweigen:
+      // ein neutraler Satz ohne Betrag und ohne Aussage zum Nutzen.
+      r.notes.push({ kind: "info", text: ZAHN_TEXTE.parZusatz });
       r.recommended = "par";
       return r;
     case "bruxismus":
@@ -515,9 +523,20 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
     const faktor = glieder / 3;
     const brName = glieder === 3 ? "Brücke, Regelversorgung" : `Brücke (${glieder} Glieder), Regelversorgung`;
     r.options.push({ id: "br", type: "regel", name: brName, total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : Math.round(P.bruecke_regel * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Nachbarzähne werden beschliffen"] });
-    // Liegt ein Zahn der Brücke (Glied oder Anker) außerhalb des Verblendbereichs, ist die Verblendung dort gleichartig.
-    if ([...g.zaehne, ...g.anker].some((z) => !VERBLENDBEREICH.has(z)))
-      r.options.push({ id: "brvmk", type: "gleichartig", name: glieder === 3 ? "Metallkeramik-Brücke (verblendet)" : `Metallkeramik-Brücke (${glieder} Glieder, verblendet)`, total: Math.round(P.bruecke_vmk * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Metall mit Keramikverblendung", "gleicher Festzuschuss"] });
+    // Metallkeramik ist gleichartig: Liegt ein Zahn der Brücke (Glied oder Anker) außerhalb des Verblendbereichs, ist die
+    // Verblendung dort gleichartig; liegt die ganze Brücke im Verblendbereich, die Vollverblendung (Regel: nur sichtbare Seite).
+    const vollVerblendet = [...g.zaehne, ...g.anker].every((z) => VERBLENDBEREICH.has(z));
+    r.options.push({
+      id: "brvmk",
+      type: "gleichartig",
+      name: vollVerblendet
+        ? glieder === 3 ? "Vollverblendete Metallkeramik-Brücke" : `Vollverblendete Metallkeramik-Brücke (${glieder} Glieder)`
+        : glieder === 3 ? "Metallkeramik-Brücke (verblendet)" : `Metallkeramik-Brücke (${glieder} Glieder, verblendet)`,
+      total: Math.round(P.bruecke_vmk * faktor),
+      regel: P.bruecke_regel,
+      befunde: g.befunde,
+      benefits: ["festsitzend", vollVerblendet ? "Metall, rundum mit Keramik verblendet" : "Metall mit Keramikverblendung", "gleicher Festzuschuss"],
+    });
     r.options.push({ id: "brvk", type: "gleichartig", name: glieder === 3 ? "Vollkeramik-Brücke" : `Vollkeramik-Brücke (${glieder} Glieder)`, total: Math.round(P.bruecke_vk * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["zahnfarben, metallfrei", "gleicher Festzuschuss"] });
     r.options.push({ id: "impl", type: "andersartig", name: implantate, total: P.implantat * n, regel: P.bruecke_regel, befunde: g.befunde, benefits: ["Nachbarzähne bleiben unberührt", "wird im Kieferknochen verankert", "gleicher Festzuschuss"] });
     const nf = g.anker.map((x) => input.teeth[String(x)]);
@@ -638,18 +657,19 @@ export function aufpreisGegenBasis(
   ctx: { zahn: boolean; alle?: ProposalItem[] }
 ): Aufpreis | null {
   const basis = item.options.find(istBasis);
-  // 1. Die Basis selbst (Identität, nicht Typ): keine Zeile
-  if (o === basis) return null;
-  // 2. Fester Satz ohne Betrag
+  // 1. Fester Satz ohne Betrag, auch an der Basis (z. B. Pille ab 22: Kassenleistung, das Mittel zahlt die Frau selbst)
   if (o.aufpreisFest) return { art: "fest", text: o.aufpreisFest };
+  // 2. Die Basis selbst (Identität, nicht Typ): keine Zeile
+  if (o === basis) return null;
   const eigen = (x: ProposalOption) => money(x, p).eigen;
   const betrag = eigen(o);
   // 3. Nichts zu zahlen
   if (betrag < 0.5) return null;
   const mehrTyp = istMehrTyp(o, basis);
   if (p.insurance === "PKV") {
-    // 4. Zahn: Wahlleistung gegen die Basisleistung bzw. Basisversorgung
-    if (ctx.zahn && mehrTyp && basis) {
+    // 4. Wahlleistung gegen die Basisleistung bzw. Basisversorgung: Zahn immer, Medizin und Therapie, wenn die Basis
+    //    einen Preis hat (z. B. Grauer Star: Standardlinse 1.500 €, torische Linse 2.200 €)
+    if (mehrTyp && basis && (ctx.zahn || eigen(basis) >= 0.5)) {
       const d = cent(betrag - eigen(basis));
       if (d >= 0.5) return { art: "mehr", betrag: d, bezug: basis.type === "regel" ? "basisversorgung" : "basisleistung" };
     }
@@ -1203,8 +1223,12 @@ export function buildLetter(args: {
     return L.join("\n");
   }
   if (!dental) {
+    // Der IGeL-Satz (schriftliche Vereinbarung, § 18 Abs. 8 BMV-Ä) nur, wenn eine Selbstzahlerleistung im Schreiben steht.
+    const mitIgel = items.some((it) => choices[it.key] !== ABGEWAEHLT && it.options.some((o) => o.type === "igel" || o.type === "privat"));
     L.push(
-      "Wichtig: Selbstzahlerleistungen (IGeL) sind freiwillig und nicht Teil der Kassenleistung. Nehmen Sie sich Zeit für Ihre Entscheidung. Vor der Leistung schließen wir mit Ihnen eine schriftliche Vereinbarung mit den voraussichtlichen Kosten nach der Gebührenordnung für Ärzte (GOÄ). Alle Beträge sind Schätzungen. Diese Information erhalten Sie nach § 630c Abs. 3 BGB in Textform."
+      mitIgel
+        ? "Wichtig: Selbstzahlerleistungen (IGeL) sind freiwillig und nicht Teil der Kassenleistung. Nehmen Sie sich Zeit für Ihre Entscheidung. Vor der Leistung schließen wir mit Ihnen eine schriftliche Vereinbarung mit den voraussichtlichen Kosten nach der Gebührenordnung für Ärzte (GOÄ). Alle Beträge sind Schätzungen. Diese Information erhalten Sie nach § 630c Abs. 3 BGB in Textform."
+        : "Alle Beträge sind Schätzungen. Diese Information erhalten Sie nach § 630c Abs. 3 BGB in Textform."
     );
     L.push("");
     L.push("Bei Fragen rufen Sie uns gern an.");

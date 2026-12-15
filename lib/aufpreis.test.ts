@@ -149,12 +149,19 @@ describe("aufpreisGegenBasis: Medizin und Therapie", () => {
     expect(aufpreise(fach("hoerakustik", "hoertest_hk"), gkv).hk_test).toBeNull();
   });
 
-  it("PKV Medizin: Betrag mit Hinweis auf den Tarif, Zusatz mit Präfix", () => {
+  it("PKV Medizin: IGeL mit Hinweis auf den Tarif, Zusatz mit Präfix; Wahlleistung gegen eine Basis mit Preis wie beim Zahn", () => {
     const a = aufpreise(fach("augen", "glaukom"), pkv);
     expect(a.glaukom_kasse).toBeNull();
     expect(a.glaukom_igel).toEqual({ art: "tarif", betrag: 40, zusatz: false, ohneErstattung: false });
     expect(a.glaukom_oct).toEqual({ art: "tarif", betrag: 60, zusatz: true, ohneErstattung: false });
-    expect(aufpreise(fach("hoerakustik", "hoergeraet"), pkv).hg_plus).toEqual({ art: "tarif", betrag: 1650, zusatz: false, ohneErstattung: false });
+    // Vorher Tarif-Satz mit 1.650 €; jetzt der Unterschied zur Basisleistung (eine Regel für Zahn und Medizin)
+    expect(aufpreise(fach("hoerakustik", "hoergeraet"), pkv).hg_plus).toEqual({ art: "mehr", betrag: 900, bezug: "basisleistung" });
+    const k = aufpreise(fach("augen", "katarakt"), pkv);
+    expect(k.kat_standard).toBeNull();
+    expect(k.kat_torisch).toEqual({ art: "mehr", betrag: 700, bezug: "basisleistung" });
+    expect(k.kat_multifokal).toEqual({ art: "mehr", betrag: 1400, bezug: "basisleistung" });
+    // Basis ohne Preis (Standardrollator auf Rezept): kein Vergleich, Tarif-Satz
+    expect(aufpreise(fach("sanitaetshaus", "mobilitaet"), pkv).sh_rollator_leicht?.art).toBe("tarif");
   });
 
   it("keine IGeL- oder Privatoption hat je „mehr“ (alle Fächer, GKV und PKV)", async () => {

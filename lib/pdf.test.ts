@@ -322,6 +322,21 @@ describe("PDF: Schriften eingebettet", () => {
   });
 });
 
+describe("PDF: Nachweis mit Aufpreis-Zeile und Einordnung", () => {
+  it("druckt unter der Option die Aufpreis-Zeile und den Satz zur Einordnung", async () => {
+    const pdf = await buildKosteninfoPdf({
+      ...KOSTENINFO,
+      punkte: [{ wo: "Zahn 26", titel: "Wurzelbehandlung", optionen: [
+        { name: "Wurzelbehandlung", art: "Kassenleistung", eigen: "0 €", markierung: "" },
+        { name: "Wurzelbehandlung als Privatleistung", art: "Privatleistung", eigen: "650 €", markierung: "", aufpreis: "Ohne Kassenanteil: Sie zahlen ca. 650 € ganz selbst.", einordnung: "Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis." },
+      ] }],
+    });
+    const text = textAus(pdf).replace(/\s+/g, " ");
+    expect(text).toContain("Ohne Kassenanteil: Sie zahlen ca. 650 € ganz selbst.");
+    expect(text).toContain("Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis.");
+  });
+});
+
 describe("PDF: die vorhandenen Dokumente", () => {
   const istPdf = (pdf: Buffer) => {
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");

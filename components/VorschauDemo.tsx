@@ -230,13 +230,13 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
         <p className="font-mono text-xs uppercase tracking-wider text-brand-700">4 · Auf Papier</p>
         <h2 id="v4" className="mt-1 font-semibold text-tinte">Kosteninformation und Vereinbarung zum Unterschreiben</h2>
         <p className="mt-1 text-sm text-slate-600">So sehen die Blätter aus, die die Praxis druckt. Muster mit erfundenen Daten.</p>
-        <div className="mt-5 grid gap-6 rounded-xl bg-papier-2 p-4 sm:p-6 lg:grid-cols-2">
-          {/* Blatt A: Kosteninformation */}
-          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
+        <div className="mt-5 grid gap-6 rounded-xl bg-papier-2 p-4 sm:p-6 xl:grid-cols-2">
+          {/* Blatt A: Kosteninformation. Auf dem Handy ohne festes Seitenformat, damit jede Möglichkeit sichtbar bleibt. */}
+          <article className="flex flex-col border sm:aspect-[210/297] sm:overflow-hidden border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
             <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.kosteninfo.praxis}</p>
             <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.kosteninfo.titel}</h3>
             <p className="mt-1 text-slate-600">{blaetter.kosteninfo.kopf}</p>
-            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
+            <div className="mt-3 flex-1 space-y-2 border-t border-linie pt-3 sm:overflow-hidden">
               {blaetter.kosteninfo.befunde.map((b, n) => (
                 <div key={n}>
                   <p className="font-semibold">
@@ -258,12 +258,12 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
             <p className="mt-2 text-[10px] text-slate-600">{blaetter.kosteninfo.fuss}</p>
           </article>
 
-          {/* Blatt B: Vereinbarung zum Unterschreiben */}
-          <article className="flex aspect-[210/297] flex-col overflow-hidden border border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
+          {/* Blatt B: Vereinbarung zum Unterschreiben (auf dem Handy ebenfalls ohne festes Seitenformat) */}
+          <article className="flex flex-col border sm:aspect-[210/297] sm:overflow-hidden border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Vereinbarung zum Unterschreiben" data-testid="vorschau-blatt-vereinbarung">
             <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.vereinbarung.praxis}</p>
             <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.vereinbarung.titel}</h3>
             <p className="mt-1 text-slate-600">{blaetter.vereinbarung.kopf}</p>
-            <div className="mt-3 flex-1 space-y-2 overflow-hidden border-t border-linie pt-3">
+            <div className="mt-3 flex-1 space-y-2 border-t border-linie pt-3 sm:overflow-hidden">
               {blaetter.vereinbarung.ohneAuswahl ? (
                 <p className="border border-dashed border-linie p-2 text-slate-600" data-testid="vorschau-ohne-auswahl">{blaetter.vereinbarung.ohneAuswahl}</p>
               ) : (

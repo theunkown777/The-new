@@ -319,7 +319,7 @@ export interface KosteninfoPdfInput {
   proposalDate: string;
   status: string;
   /** Befunde mit allen gezeigten Optionen und dem Betrag, den die Praxis berechnet (wort: „Eigenanteil“ bzw. „Gesamtbetrag“). */
-  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string; aufpreis?: string }[] }[];
+  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string; aufpreis?: string; einordnung?: string }[] }[];
   /** „Berechnet am … nach den heutigen Regeln und Preisen der Praxis. …“: Die Beträge entstehen beim Erstellen neu. */
   berechnetHinweis?: string;
   summe: string;
@@ -356,6 +356,8 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
     doc.font(SCHRIFT.text);
     for (const o of p.optionen) {
       doc.text(`   ${o.name} (${o.art}): ${o.wort ?? "Eigenanteil"} ca. ${o.eigen}${o.aufpreis ? ` · ${o.aufpreis}` : ""}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
+      // Neutraler Satz zur Einordnung, wie in Kostenübersicht, Schreiben und Patientenansicht
+      if (o.einordnung) doc.text(`      ${o.einordnung}`, { width: breite });
     }
     doc.moveDown(0.4);
   }

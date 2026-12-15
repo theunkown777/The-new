@@ -8,8 +8,11 @@
 import type { Anlass } from "@/lib/specialties";
 import { NUTZEN_FRAGEN, igelMonitor } from "@/lib/nutzenQuelle";
 
-/** Fester Satz bei Spirale und Stäbchen unter 22: Die Kasse zahlt das Mittel, was übrig bleibt, nennt die Praxis. */
-const VERHUETUNG_UNTER_22 = "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Was Sie selbst zahlen, nennt Ihre Praxis.";
+/**
+ * Fester Satz bei Spirale und Stäbchen unter 22 (GKV): Die Kasse zahlt das Mittel (§ 24a Abs. 2 SGB V). Ob für das
+ * Einsetzen etwas dazukommt, klärt die Praxis; deshalb steht dort kein Betrag (lib/medicalProposals.ts toOption).
+ */
+const VERHUETUNG_UNTER_22 = "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Ob für das Einsetzen etwas dazukommt, sagt Ihnen Ihre Praxis.";
 
 export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
   kardio: [
@@ -118,18 +121,22 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
     {
       id: "verhuetung", geschlecht: "W", abAlter: 12, bisAlter: 55, label: "Verhütung", bereich: "Verhütung",
       options: [
-        // § 24a Abs. 2 SGB V: verschreibungspflichtige Verhütungsmittel bis zum vollendeten 22. Lebensjahr auf Kassenrezept.
+        // § 24a SGB V: Beratung, Untersuchung und Verordnung sind in jedem Alter Kassenleistung (Abs. 1). Das
+        // verschreibungspflichtige Mittel zahlt die Kasse bis zum vollendeten 22. Lebensjahr (Abs. 2); danach zahlt die Frau
+        // die Pille in der Apotheke selbst (Privatrezept). Die Praxis rechnet dafür keine IGeL ab.
         {
-          id: "gyn_pille", name: "Pille auf Kassenrezept", type: "kasse", price: 0, kasseBisAlter: 21, benefits: ["bis zum 22. Geburtstag Kassenleistung, ab 18 mit Zuzahlung"],
+          id: "gyn_pille", name: "Pille auf Kassenrezept", type: "kasse", price: 0, mittelKasseBisAlter: 21,
+          nameOhneKassenrezept: "Beratung und Verordnung der Pille (Privatrezept)",
+          benefits: ["Beratung, Untersuchung und Verordnung"], kasseWenn: "Bis zum 22. Geburtstag gibt es das Mittel auf Kassenrezept, ab 18 mit Zuzahlung.",
           aufpreisFest: "Das Mittel zahlen Sie in der Apotheke selbst.", aufpreisFestAbAlter: 22,
         },
         {
-          id: "gyn_spirale", name: "Hormon- oder Kupferspirale inklusive Einlage", type: "igel", price: 350, benefits: ["Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
+          id: "gyn_spirale", name: "Hormon- oder Kupferspirale inklusive Einlage", type: "igel", price: 350, mittelKasseBisAlter: 21, benefits: ["Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
           aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
         },
         // Leistungskatalog: gynaekologie-geburtshilfe-verhuetungsstaebchen (Selbstzahler)
         {
-          id: "gyn_staebchen", name: "Verhütungsstäbchen inklusive Einlage", type: "igel", price: 300, benefits: ["Hormonstäbchen im Oberarm, Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
+          id: "gyn_staebchen", name: "Verhütungsstäbchen inklusive Einlage", type: "igel", price: 300, mittelKasseBisAlter: 21, benefits: ["Hormonstäbchen im Oberarm, Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
           aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
         },
       ],
@@ -155,8 +162,9 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "impfen", label: "Impfungen nach STIKO", bereich: "Impfung",
       options: [
         { id: "ha_impf_stiko", name: "Standard- und Auffrischimpfungen (z. B. Tetanus, Grippe ab 60)", type: "kasse", price: 0, benefits: ["Kassenleistung nach Schutzimpfungs-Richtlinie"] },
-        // STIKO: Standardimpfung ab 60, bei erhöhtem Risiko ab 50 (Totimpfstoff, zugelassen ab 50). Zusatz zu den übrigen
-        // Impfungen; zwischen 50 und 59 ohne erhöhtes Risiko Selbstzahlerleistung. Preis: Beispiel für zwei Impfdosen.
+        // STIKO: Standardimpfung ab 60, Indikationsimpfung bei erhöhtem Risiko ab 50 (daher sichtbar ab 50). Eigener Punkt
+        // zusätzlich zu den übrigen Impfungen, auch als Kassenleistung (lib/medicalProposals.ts); zwischen 50 und 59 ohne
+        // erhöhtes Risiko Selbstzahlerleistung. Preis: Beispiel für zwei Impfdosen (Privatversicherte, Selbstzahler).
         { id: "ha_impf_gs", zusatz: true, name: "Gürtelrose-Impfung (zwei Impfdosen)", type: "kasse", price: 460, kasseAbAlter: 60, zeigenAbAlter: 50, kasseWenn: "Bei erhöhtem Risiko ab 50 Kassenleistung.", benefits: ["Kassenleistung ab 60, bei erhöhtem Risiko ab 50"] },
       ],
     },

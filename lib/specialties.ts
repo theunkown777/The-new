@@ -19,6 +19,9 @@ import { NUTZEN_FRAGEN, igelMonitor, type NutzenQuellen } from "@/lib/nutzenQuel
 
 export type MedOptionType = "kasse" | "igel";
 
+/** Reiseimpfungen: Der Preis gilt je Impfung, der Impfstoff kommt dazu. Kein Endpreis in der Aufpreis-Zeile. */
+const REISEIMPFUNG_SATZ = "Sie zahlen {preis} je Impfung selbst, dazu den Impfstoff. Den Preis des Impfstoffs nennt Ihre Praxis.";
+
 export interface MedOption {
   id: string;
   name: string;
@@ -48,11 +51,21 @@ export interface MedOption {
   ausserhalbSatzPkv?: string;
   /**
    * Fester Satz statt der berechneten Aufpreis-Zeile, wo es keinen belegbaren Betrag gibt (z. B. Pille ab 22). Mit
-   * `aufpreisFestAbAlter`/`aufpreisFestBisAlter` nur in diesem Alter (Alter unbekannt: berechnete Zeile).
+   * `aufpreisFestAbAlter`/`aufpreisFestBisAlter` nur in diesem Alter (Alter unbekannt: berechnete Zeile). `{preis}`
+   * steht für den Preis der Praxis („ca. 15 €“). Privatversicherte bekommen ihn nur ohne Altersgrenze und ohne Kassenwort.
    */
   aufpreisFest?: string;
   aufpreisFestAbAlter?: number;
   aufpreisFestBisAlter?: number;
+  /**
+   * Verhütungsmittel (§ 24a SGB V): Bis zu diesem Alter zahlt die Kasse das verschreibungspflichtige Mittel (Abs. 2).
+   * Beratung, Untersuchung und Verordnung bleiben in jedem Alter Kassenleistung (Abs. 1), deshalb wird daraus nie eine
+   * IGeL. Typ "kasse" (Pille): bleibt Kassenleistung, heißt außerhalb der Grenze und bei PKV `nameOhneKassenrezept`.
+   * Typ "igel" (Spirale, Stäbchen inklusive Einlage): bei GKV bis zur Grenze Kassenleistung ohne Betrag (der feste
+   * Satz nennt, was die Praxis klärt); sonst Selbstzahlerleistung.
+   */
+  mittelKasseBisAlter?: number;
+  nameOhneKassenrezept?: string;
   /** Kasten „Zum Nutzen“: mit Quelle das, was die Quelle sagt; ohne Quelle nur neutral (siehe Kopf der Datei). */
   nutzen?: string;
   /** Quelle der Aussage in `nutzen`; Pflicht, sobald dort eine Aussage zu Nutzen, Studienlage oder Recht steht. */
@@ -174,7 +187,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Reisemedizin",
         options: [
           { id: "reiseberatung", name: "Reisemedizinische Beratung", type: "igel", price: 30, benefits: ["Impfplan und Malariaschutz für Ihr Reiseziel"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
-          { id: "reiseimpfung", name: "Reiseimpfungen nach Plan (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, benefits: ["Impfschutz passend zum Reiseziel"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
+          { id: "reiseimpfung", name: "Reiseimpfungen nach Plan (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, aufpreisFest: REISEIMPFUNG_SATZ, benefits: ["Impfschutz passend zum Reiseziel"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
         ],
       },
       {
@@ -450,7 +463,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Bescheinigung",
         options: [
           { id: "sporttaugl", name: "Sporttauglichkeits-Bescheinigung", type: "igel", price: 30, benefits: ["für Verein oder Wettkampf"] },
-          { id: "reiseimpf_kind", name: "Reiseimpfungen (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, benefits: ["Schutz für das Reiseland"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
+          { id: "reiseimpf_kind", name: "Reiseimpfungen (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, aufpreisFest: REISEIMPFUNG_SATZ, benefits: ["Schutz für das Reiseland"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
         ],
       },
     ],

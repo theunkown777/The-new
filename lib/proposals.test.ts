@@ -154,9 +154,12 @@ describe("Zahn fehlt", () => {
     expect(it.excluded).toEqual([]);
     expect(it.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.implantatgetragen });
   });
-  it("Schneidezahn-Lücke: Satz zur Klebebrücke; Metallkeramik-Brücke nur mit einem Zahn außerhalb des Verblendbereichs", () => {
+  it("Schneidezahn-Lücke: Satz zur Klebebrücke; im Verblendbereich vollverblendete Metallkeramik-Brücke (gleichartig)", () => {
     const i11 = item(input({ teeth: { "11": "fehlt" } }), "t11");
-    expect(i11.options.map((o) => o.id)).toEqual(["br", "brvk", "impl"]);
+    // Vorher ohne Metallkeramik-Brücke im Verblendbereich; die Vollverblendung ist dort eine gleichartige Versorgung.
+    expect(i11.options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl"]);
+    expect(opt(i11, "brvmk")).toMatchObject({ type: "gleichartig", name: "Vollverblendete Metallkeramik-Brücke", total: DEFAULT_PRICES.bruecke_vmk });
+    expect(opt(item(input({ teeth: { "36": "fehlt" } }), "t36"), "brvmk").name).toBe("Metallkeramik-Brücke (verblendet)");
     expect(i11.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.klebebruecke });
     expect(item(input({ teeth: { "36": "fehlt" } }), "t36").notes.some((n) => n.text === ZAHN_TEXTE.klebebruecke)).toBe(false);
     // 25 fehlt: Anker 24 und 26, 26 liegt außerhalb
@@ -601,9 +604,12 @@ describe("Krone mit Stiftaufbau und Teilkrone", () => {
     expect(money(gold, hf).eigen).toBeCloseTo(350, 2);
     expect(money(kr, hf).eigen).toBeCloseTo(0, 2);
     expect(opt(it46, "krvmk")).toMatchObject({ type: "gleichartig", total: 850, befunde: ["1.1"] });
-    // Verblendbereich: keine Metallkeramik-Krone (die Regelversorgung ist dort schon verblendet)
+    // Verblendbereich: die Regelversorgung ist nur auf der sichtbaren Seite verblendet (BEMA 20b); die vollverblendete
+    // Metallkeramik-Krone ist gleichartig (vorher fehlte sie hier).
     const it25 = item(input({ teeth: { "25": "zerstoert" } }), "t25");
-    expect(it25.options.map((o) => o.id)).toEqual(["kr", "krgold", "krvk"]);
+    expect(it25.options.map((o) => o.id)).toEqual(["kr", "krgold", "krvmk", "krvk"]);
+    expect(opt(it25, "krvmk")).toMatchObject({ type: "gleichartig", name: "Vollverblendete Metallkeramik-Krone", total: 850 });
+    expect(opt(item(input({ teeth: { "11": "stift" } }), "t11"), "krvmk").name).toBe("Vollverblendete Metallkeramik-Krone mit Stiftaufbau");
     expect(opt(it25, "krgold").name).toBe("Verblendete Krone auf Goldlegierung, Regelversorgung");
     // 35 und 45 liegen außerhalb des Verblendbereichs
     for (const z of ["35", "45"]) expect(item(input({ teeth: { [z]: "zerstoert" } }), `t${z}`).options.map((o) => o.id)).toContain("krvmk");

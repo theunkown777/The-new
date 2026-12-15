@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DENTAL_SHOWCASE, DENTAL_SHOWCASE_AUFPREIS, dentalShowcase } from "./dentalShowcase";
+import { DENTAL_SHOWCASE, DENTAL_SHOWCASE_AUFPREIS, DENTAL_SHOWCASE_EINORDNUNG, dentalShowcase } from "./dentalShowcase";
 
 // Die Beispielkarte auf /fachgebiete/zahn rechnet mit dem echten Regelwerk (buildProposal) für einen festen
 // Beispielpatienten. Der Kassenanteil beim Zahnersatz folgt dem Bewilligungsjahr: bis 31.12.2026 die Sätze 2026,
@@ -69,5 +69,15 @@ describe("Fachseite: Aufpreis-Zeile je Option", () => {
     const seite = readFileSync("app/fachgebiete/[id]/page.tsx", "utf8");
     expect(seite).toContain("dental ? DENTAL_SHOWCASE_AUFPREIS[a.id] ?? {} : websiteAufpreise(s.id, a.id)");
     expect(seite).toContain('data-testid="aufpreis"');
+  });
+
+  it("die Einordnung aus dem Vorschlag steht auch auf der Fachseite (Wurzelbehandlung als Privatleistung)", async () => {
+    const { ZAHN_TEXTE } = await import("@/lib/proposals");
+    expect(DENTAL_SHOWCASE_EINORDNUNG.endo.wkprivat).toBe(ZAHN_TEXTE.wurzelPrivat);
+    expect(DENTAL_SHOWCASE_EINORDNUNG.endo.wk).toBeUndefined();
+    const { readFileSync } = await import("node:fs");
+    const seite = readFileSync("app/fachgebiete/[id]/page.tsx", "utf8");
+    expect(seite).toContain("DENTAL_SHOWCASE_EINORDNUNG[a.id]");
+    expect(seite).toContain('data-testid="einordnung"');
   });
 });

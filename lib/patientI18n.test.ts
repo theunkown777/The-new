@@ -212,6 +212,7 @@ const MUSTER_BEISPIELE: Record<PatternId, string[]> = {
   bridgeUnitsStandard: ["Brücke (4 Glieder), Regelversorgung", "Brücke (5 Glieder), Regelversorgung"],
   bridgeUnitsCeramic: ["Vollkeramik-Brücke (4 Glieder)", "Vollkeramik-Brücke (6 Glieder)"],
   bridgeUnitsMetalCeramic: ["Metallkeramik-Brücke (4 Glieder, verblendet)", "Metallkeramik-Brücke (5 Glieder, verblendet)"],
+  bridgeUnitsMetalCeramicFull: ["Vollverblendete Metallkeramik-Brücke (4 Glieder)"],
   bridgeUnitsPrivate: ["Brücke (4 Glieder), Standardausführung"],
   nImplants: ["2 Implantate mit Kronen", "3 Implantate mit Kronen", "5 Implantate mit Kronen"],
   notNeededWithBridge: ["Entfällt bei einer Brücke (Zahn 36)", "Entfällt bei einer Brücke (Zähne 35, 36)"],
@@ -254,7 +255,7 @@ describe("Patientenansicht: Aufbau der Sprachen", () => {
     const alle = new Set(REGELTEXTE);
     for (const t of ["Zähne 35, 36", "Oberkiefer", "Unterkiefer", "Zahnloser Kiefer", "Totalprothese", "Teilprothese (Modellguss)", "In der Brücke enthalten", "Krone mit Stiftaufbau, Regelversorgung", "Keramik-Teilkrone"])
       expect(alle.has(t), t).toBe(true);
-    for (const id of ["nMissing", "bridgeUnitsStandard", "bridgeUnitsCeramic", "bridgeUnitsMetalCeramic", "bridgeUnitsPrivate", "nImplants", "notNeededWithBridge", "abutmentNote", "neighboursHealthy"] as const)
+    for (const id of ["nMissing", "bridgeUnitsStandard", "bridgeUnitsCeramic", "bridgeUnitsMetalCeramic", "bridgeUnitsMetalCeramicFull", "bridgeUnitsPrivate", "nImplants", "notNeededWithBridge", "abutmentNote", "neighboursHealthy"] as const)
       expect(REGELTEXTE.some((t) => PATTERNS[id].test(t)), id).toBe(true);
     // „Die Nachbarzähne 33, 35 und 37 …“: drei Pfeiler bei zwei Lücken. Der Satz geht nur an die Praxis.
     expect([...WARNTEXTE].some((t) => /^Die Nachbarzähne \d\d, \d\d und \d\d /.test(t))).toBe(true);

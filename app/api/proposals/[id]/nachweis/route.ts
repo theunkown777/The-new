@@ -62,6 +62,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
           eigen: formatEuro(money(o, pat).eigen),
           wort,
           aufpreis: aufpreis(it, o),
+          einordnung: o.einordnung,
           markierung: [
             // „vorgemerkt“ heißt nur, was die Praxis ausdrücklich angeklickt hat; das Regelwerk selbst hebt nichts hervor.
             o.id === praxis?.id && (entschieden || choices.data[it.key]) ? (entschieden ? "vereinbart" : "geplant") : "",

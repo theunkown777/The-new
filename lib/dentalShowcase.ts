@@ -59,6 +59,8 @@ function kasseWenn(o: ProposalOption): string | undefined {
 interface Showcase {
   anlaesse: Anlass[];
   aufpreis: Record<string, Record<string, string>>;
+  /** Neutraler Satz zur Einordnung je Option (ProposalOption.einordnung), z. B. bei der Wurzelbehandlung als Privatleistung. */
+  einordnung: Record<string, Record<string, string>>;
 }
 
 const cache = new Map<ZuschussJahr, Showcase>();
@@ -70,10 +72,12 @@ export function dentalShowcase(jahr: ZuschussJahr = defaultZuschussJahr()): Show
   const patient: PatientFactors = { ...DENTAL_SHOWCASE_PATIENT, zuschussJahr: jahr };
   const anlaesse: Anlass[] = [];
   const aufpreis: Record<string, Record<string, string>> = {};
+  const einordnung: Record<string, Record<string, string>> = {};
   for (const b of BEISPIELE) {
     const items = buildProposal({ teeth: b.teeth, globals: b.globals, patient }, DEFAULT_PRICES).map(kasseZuerst);
     const options: MedOption[] = [];
     const zeilen: Record<string, string> = {};
+    const saetze: Record<string, string> = {};
     const notes = [...(b.notes ?? [])];
     for (const it of items) {
       for (const n of it.notes) if (n.kind === "info" && !notes.includes(n.text)) notes.push(n.text);
@@ -94,12 +98,14 @@ export function dentalShowcase(jahr: ZuschussJahr = defaultZuschussJahr()): Show
         });
         const a = aufpreisGegenBasis(it, o, patient, { zahn: true, alle: items });
         if (a) zeilen[o.id] = aufpreisText(a);
+        if (o.einordnung) saetze[o.id] = o.einordnung;
       }
     }
     anlaesse.push({ id: b.id, bereich: b.bereich, label: b.label, options, ...(notes.length ? { notes } : {}) });
     aufpreis[b.id] = zeilen;
+    einordnung[b.id] = saetze;
   }
-  const s = { anlaesse, aufpreis };
+  const s = { anlaesse, aufpreis, einordnung };
   cache.set(jahr, s);
   return s;
 }
@@ -129,4 +135,13 @@ export const DENTAL_SHOWCASE: Specialty = {
 export const DENTAL_SHOWCASE_AUFPREIS: Readonly<Record<string, Record<string, string>>> = Object.defineProperties(
   {},
   Object.fromEntries(BEISPIELE.map((b) => [b.id, { enumerable: true, get: () => dentalShowcase().aufpreis[b.id] }]))
+);
+
+/**
+ * Einordnung je Option der Zahn-Fachseite (Anlass-ID → Options-ID → Satz), wie im Vorschlag unter der Aufpreis-Zeile,
+ * z. B. DENTAL_SHOWCASE_EINORDNUNG.endo.wkprivat = „Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. …“
+ */
+export const DENTAL_SHOWCASE_EINORDNUNG: Readonly<Record<string, Record<string, string>>> = Object.defineProperties(
+  {},
+  Object.fromEntries(BEISPIELE.map((b) => [b.id, { enumerable: true, get: () => dentalShowcase().einordnung[b.id] }]))
 );

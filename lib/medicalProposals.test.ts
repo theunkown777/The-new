@@ -269,22 +269,43 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
     const [it] = vorschlag("augen", "katarakt");
     expect(it.recommended).toBe("kat_standard");
     expect(it.options[1]).toMatchObject({ type: "mehrkosten", base: 1500, typeLabel: "Kassenanteil + Aufzahlung" });
-    // Privatversicherte: Tarif-Satz, Hinweis ohne Kassenwort
-    const pkv = vorschlag("augen", "katarakt", { ...p46, insurance: "PKV" });
+    // Privatversicherte: Unterschied zur Basisleistung (dieselbe Regel wie beim Zahn), Hinweis ohne Kassenwort
+    const pkvP = { ...p46, insurance: "PKV" as const };
+    const pkv = vorschlag("augen", "katarakt", pkvP);
     expect(pkv[0].notes.map((n) => n.text).join(" ")).not.toMatch(/Kass/);
+    expect(zeilen("augen", "katarakt", pkvP)).toEqual({
+      kat_standard: null,
+      kat_torisch: "Aufpreis: ca. 700 € mehr als die Basisleistung.",
+      kat_multifokal: "Aufpreis: ca. 1.400 € mehr als die Basisleistung.",
+    });
   });
 
-  it("Verhütung: Pille bis 21 auf Kasse, danach fester Satz; Spirale und Stäbchen unter 22 mit festem Satz", () => {
-    expect(vorschlag("gyn", "verhuetung", patient(21))[0].options[0].type).toBe("kasse");
+  it("Verhütung: Pille in jedem Alter Kassenleistung (§ 24a SGB V), ab 22 Privatrezept mit festem Satz; Spirale und Stäbchen unter 22 ohne Betrag", () => {
+    expect(vorschlag("gyn", "verhuetung", patient(21))[0].options[0]).toMatchObject({ type: "kasse", name: "Pille auf Kassenrezept" });
     const mit22 = zeilen("gyn", "verhuetung", patient(22));
     expect(mit22.gyn_pille).toBe("Das Mittel zahlen Sie in der Apotheke selbst.");
     expect(mit22.gyn_spirale).toBe("Ohne Kassenanteil: Sie zahlen ca. 350 € ganz selbst.");
     expect(mit22.gyn_staebchen).toBe("Ohne Kassenanteil: Sie zahlen ca. 300 € ganz selbst.");
     const mit19 = zeilen("gyn", "verhuetung", patient(19));
-    expect(mit19.gyn_spirale).toBe("Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Was Sie selbst zahlen, nennt Ihre Praxis.");
+    expect(mit19.gyn_spirale).toBe("Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Ob für das Einsetzen etwas dazukommt, sagt Ihnen Ihre Praxis.");
     expect(mit19.gyn_staebchen).toBe(mit19.gyn_spirale);
-    // Ab 22 gibt es keine Kassenleistung im Punkt: nichts vorgewählt
-    expect(chosenOption(vorschlag("gyn", "verhuetung", patient(22))[0], {})).toBeNull();
+    // Ab 22 bleibt die Pille Kassenleistung und vorgewählt
+    expect(chosenOption(vorschlag("gyn", "verhuetung", patient(22))[0], {})?.id).toBe("gyn_pille");
+  });
+
+  it("Pille mit 30 (GKV): Kassenleistung mit Privatrezept, kein IGeL-Typ und kein IGeL-Vereinbarungssatz", () => {
+    const [it] = vorschlag("gyn", "verhuetung", patient(30));
+    const pille = it.options.find((o) => o.id === "gyn_pille")!;
+    expect(pille).toMatchObject({ type: "kasse", total: 0, name: "Beratung und Verordnung der Pille (Privatrezept)", aufpreisFest: "Das Mittel zahlen Sie in der Apotheke selbst." });
+    expect(it.recommended).toBe("gyn_pille");
+    // Praxis bietet nur die Pille an: Das Schreiben nennt keine IGeL und keine IGeL-Vereinbarung.
+    const nurPille = [{ ...it, options: [pille] }];
+    const brief = buildLetter({ items: nurPille, choices: {}, patient: patient(30), patientName: "Test", practiceName: "Praxis", date: new Date("2026-12-15"), fach: "gyn" });
+    expect(brief).toContain("Beratung und Verordnung der Pille (Privatrezept) (Kassenleistung)");
+    expect(brief).toContain("Das Mittel zahlen Sie in der Apotheke selbst.");
+    expect(brief).not.toMatch(/IGeL|schriftliche Vereinbarung|GOÄ/);
+    // Privatversicherte: kein Kassenwort im Namen
+    expect(vorschlag("gyn", "verhuetung", patient(30, "PKV"))[0].options[0].name).toBe("Beratung und Verordnung der Pille (Privatrezept)");
   });
 
   it("HPV: Kasse bis 17, als Erwachsene ab 18; Gürtelrose ab 50 sichtbar, ab 60 Kasse", () => {
@@ -296,6 +317,28 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
     expect(gs(50)).toMatchObject({ type: "igel", hinweis: "Kassenleistung erst ab 60 Jahren. Bei erhöhtem Risiko ab 50 Kassenleistung." });
     expect(zeilen("hausarzt", "impfen", patient(59)).ha_impf_gs).toBe("Zusätzlich zur Kassenleistung: Sie zahlen ca. 460 € selbst.");
     expect(gs(60)?.type).toBe("kasse");
+  });
+
+  it("Gürtelrose mit 60: eigener Punkt neben den Standardimpfungen, beide zusammen wählbar", () => {
+    const p = patient(60);
+    const items = vorschlag("hausarzt", "impfen", p);
+    expect(items.map((i) => i.key)).toEqual(["a_impfen", "a_impfen__ha_impf_gs"]);
+    const [haupt, gs] = items;
+    expect(haupt.options.map((o) => o.id)).toEqual(["ha_impf_stiko"]);
+    expect(gs).toMatchObject({ zusatz: true, hauptKey: "a_impfen" });
+    expect(gs.options).toHaveLength(1);
+    expect(gs.options[0]).toMatchObject({ id: "ha_impf_gs", type: "kasse" });
+    const choices = { a_impfen: "ha_impf_stiko", a_impfen__ha_impf_gs: "ha_impf_gs" };
+    expect(chosenOption(haupt, choices)?.id).toBe("ha_impf_stiko");
+    expect(chosenOption(gs, choices)?.id).toBe("ha_impf_gs");
+    expect(summarize(items, choices, p).eigen).toBe(0);
+  });
+
+  it("Reiseimpfungen: Preis je Impfung, der Impfstoff kommt dazu (kein Endpreis in der Zeile)", () => {
+    for (const ins of ["GKV", "PKV"] as const) {
+      expect(zeilen("hausarzt", "reise", patient(30, ins)).reiseimpfung).toBe("Sie zahlen ca. 15 € je Impfung selbst, dazu den Impfstoff. Den Preis des Impfstoffs nennt Ihre Praxis.");
+    }
+    expect(zeilen("kinder", "sport_kind", patient(8)).reiseimpf_kind).toBe("Sie zahlen ca. 15 € je Impfung selbst, dazu den Impfstoff. Den Preis des Impfstoffs nennt Ihre Praxis.");
   });
 
   it("Mammographie nur 50 bis 75 als Kassenleistung, sonst ein Satz statt Selbstzahler-Röntgen", () => {

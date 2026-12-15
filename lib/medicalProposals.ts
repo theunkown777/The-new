@@ -1,7 +1,7 @@
 import { isTherapie, specialty, type MedOption } from "@/lib/specialties";
 import type { MedInput, PatientFactors, ProposalInput, ProposalItem, ProposalOption } from "@/lib/proposals";
 // Laufzeit-Import aus lib/proposals.ts (das seinerseits buildMedicalProposal nutzt): nur innerhalb von Funktionen verwendet.
-import { aufpreisGegenBasis, aufpreisText, kasseZuerst } from "@/lib/proposals";
+import { aufpreisGegenBasis, aufpreisText, formatEuro, kasseZuerst } from "@/lib/proposals";
 
 // Vorschläge für Arztpraxen außerhalb der Zahnmedizin: je gewähltem Anlass
 // die Kassenleistung zuerst, dann Selbstzahlerleistungen (IGeL) mit Hinweis,
@@ -42,10 +42,14 @@ function altersHinweis(o: MedOption, age: number | null): string | undefined {
   return undefined;
 }
 
-/** Fester Satz statt Aufpreis-Zeile, wenn er für dieses Alter gilt (Alter unbekannt nur ohne Altersgrenze). */
-function festerSatz(o: MedOption, age: number | null): string | undefined {
+/**
+ * Fester Satz statt Aufpreis-Zeile, wenn er für dieses Alter gilt (Alter unbekannt nur ohne Altersgrenze). Bei
+ * Privatversicherten nur ein Satz ohne Altersgrenze und ohne Kassenwort (sonst der Tarif-Satz).
+ */
+function festerSatz(o: MedOption, age: number | null, pkv: boolean): string | undefined {
   if (!o.aufpreisFest) return undefined;
   const begrenzt = o.aufpreisFestAbAlter != null || o.aufpreisFestBisAlter != null;
+  if (pkv && (begrenzt || KASSEN_TEXT.test(o.aufpreisFest))) return undefined;
   if (!begrenzt) return o.aufpreisFest;
   if (age == null) return undefined;
   if (o.aufpreisFestAbAlter != null && age < o.aufpreisFestAbAlter) return undefined;
@@ -55,9 +59,19 @@ function festerSatz(o: MedOption, age: number | null): string | undefined {
 
 function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boolean, insurance: "GKV" | "PKV" = "GKV"): ProposalOption {
   const pkv = insurance === "PKV";
-  const price = med.prices?.[o.id] ?? o.price;
+  let price = med.prices?.[o.id] ?? o.price;
   let type: ProposalOption["type"] = o.type;
   let hinweis = o.kasseWenn;
+  let name = o.name;
+  // Verhütungsmittel (§ 24a SGB V): nie eine IGeL aus der Kassenleistung der Praxis.
+  const mittelAufKasse = o.mittelKasseBisAlter != null && !pkv && age != null && age <= o.mittelKasseBisAlter;
+  if (o.mittelKasseBisAlter != null && o.type === "kasse" && o.nameOhneKassenrezept && (pkv || (age != null && !mittelAufKasse))) name = o.nameOhneKassenrezept;
+  if (o.mittelKasseBisAlter != null && o.type === "igel" && mittelAufKasse) {
+    // Die Kasse zahlt das Mittel; ob für das Einsetzen etwas dazukommt, nennt der feste Satz. Kein Betrag, keine Summe.
+    type = "kasse";
+    price = 0;
+    hinweis = undefined;
+  }
   const alter = altersHinweis(o, age);
   if (alter) {
     // Außerhalb der Kassen-Altersgrenze wird die Kassenleistung zur Selbstzahlerleistung (nie bei nurKasse: die Option fehlt dann).
@@ -75,14 +89,14 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   const benefits = pkv && o.kostentraeger !== "bg" ? o.benefits.filter((b) => !KASSEN_TEXT.test(b)) : o.benefits;
   if (pkv && o.kostentraeger !== "bg" && hinweis && KASSEN_TEXT.test(hinweis)) hinweis = TARIF_HINWEIS;
   const erstattung = o.ohneErstattung || o.kostentraeger === "bg" ? { ohneErstattung: true } : {};
-  // Fester Satz nur bei GKV: Er spricht von der Kasse (Privatversicherte bekommen den Tarif-Satz).
-  const fest = !pkv ? festerSatz(o, age) : undefined;
+  // Fester Satz (Privatversicherte nur ohne Kassenwort und Altersgrenze, sonst der Tarif-Satz).
+  const fest = festerSatz(o, age, pkv)?.replace("{preis}", `ca. ${formatEuro(price)}`);
   const aufpreisFest = fest ? { aufpreisFest: fest } : {};
   // Festbetrag + Aufzahlung (z. B. höherwertiges Hörgerät): Kasse zahlt den Anteil, Patient die Differenz.
   if (o.kasseAnteil != null && type === "igel") {
-    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name: o.name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest };
+    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest };
   }
-  return { id: o.id, type, name: o.name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel, ...erstattung, ...aufpreisFest };
+  return { id: o.id, type, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel, ...erstattung, ...aufpreisFest };
 }
 
 /** Hinweise am Punkt: bei Privatversicherten ohne Kassenwörter (Satz mit Kassenwort wird zum Tarif-Hinweis, einmal). */
@@ -114,7 +128,8 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
     const alle = sichtbar.map((o) => ({ roh: o, opt: toOption(o, med, age, isTherapie(spec), input.patient.insurance) }));
     // Zusatzleistungen (z. B. Auflichtmikroskopie zum Hautkrebs-Screening) werden eigene Positionen zum Ankreuzen,
     // damit die Kassenleistung daneben gewählt bleibt. Voraussetzung: Es bleibt eine Hauptleistung übrig.
-    const istZusatz = (x: (typeof alle)[number]) => !!x.roh.zusatz && x.opt.type === "igel";
+    // Auch eine Kassenleistung kann Zusatz sein (z. B. Gürtelrose-Impfung neben den übrigen Impfungen): Beide sind wählbar.
+    const istZusatz = (x: (typeof alle)[number]) => !!x.roh.zusatz;
     const haupt = alle.filter((x) => !istZusatz(x));
     const zusaetze = haupt.length ? alle.filter(istZusatz) : [];
     const options = (zusaetze.length ? haupt : alle).map((x) => x.opt);
@@ -198,7 +213,8 @@ export function websiteAufpreise(fach: string, anlassId: string): Record<string,
     const grenzen: [number, string][] = [];
     if (o.kasseAbAlter != null)
       grenzen.push([o.kasseAbAlter - 1, o.zeigenAbAlter != null && o.zeigenAbAlter < o.kasseAbAlter ? `Mit ${o.zeigenAbAlter} bis ${o.kasseAbAlter - 1} Jahren?` : `Jünger als ${o.kasseAbAlter} Jahre?`]);
-    if (o.kasseBisAlter != null) grenzen.push([o.kasseBisAlter + 1, `Älter als ${o.kasseBisAlter} Jahre?`]);
+    const bis = o.kasseBisAlter ?? o.mittelKasseBisAlter;
+    if (bis != null) grenzen.push([bis + 1, `Älter als ${bis} Jahre?`]);
     const zeilen = grenzen.flatMap(([age, frage]) => {
       const z = aufpreiseFuer(fach, anlassId, { ...WEBSITE_PATIENT, age })[o.id];
       return z ? [`${frage} ${z}`] : [];
