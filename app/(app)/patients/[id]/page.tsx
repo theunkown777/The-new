@@ -26,6 +26,8 @@ import { KurzcheckKarte } from "@/components/kurzcheck/KurzcheckKarte";
 import { modulAn } from "@/lib/module";
 import { standortRechtVon, terminFilter } from "@/lib/standortRechte";
 import { fachWoerter } from "@/lib/fachprofile";
+import { vorschlagStand } from "@/lib/vorschlagStand";
+import { VorschlagStandZeile } from "@/components/VorschlagStandZeile";
 
 export default async function PatientDetailPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -65,6 +67,7 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
   // Fragen vor dem Termin (Portal) sind ein Zusatzmodul (lib/module.ts): ohne Modul keine Karte.
   const mitKurzcheck = modulAn(praxis, "kurzcheck");
   const kurzchecks = !mitKurzcheck ? [] : await prisma.kurzcheck.findMany({ where: { practiceId, patientId: patient.id }, orderBy: { createdAt: "desc" }, take: 5, select: { id: true, antworten: true, createdAt: true } });
+  const offenerVorschlag = patient.proposals.map((p) => ({ id: p.id, createdAt: p.createdAt, stand: vorschlagStand(p) })).find((p) => p.stand.offen) ?? null;
   const modellMarken = await prisma.modellMarkierung.findMany({ where: { practiceId, patientId: patient.id }, select: { modell: true, teil: true, notiz: true, befund: true }, orderBy: { createdAt: "asc" } });
 
   return (
@@ -98,6 +101,16 @@ export default async function PatientDetailPage(props: { params: Promise<{ id: s
           </Link>
         </div>
       </div>
+
+      {/* Jüngster offener Vorschlag als kompakte Stand-Zeile (lib/vorschlagStand.ts). */}
+      {offenerVorschlag && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5" data-testid="akte-vorschlag-stand">
+          <VorschlagStandZeile stand={offenerVorschlag.stand} basis={`/proposals/${offenerVorschlag.id}`} titel={`${w.vorschlag} vom ${de(offenerVorschlag.createdAt)}`} />
+          <Link href={offenerVorschlag.stand.naechster ? `/proposals/${offenerVorschlag.id}${offenerVorschlag.stand.naechster.ziel}` : `/proposals/${offenerVorschlag.id}`} className="text-sm font-medium text-brand-700 underline">
+            Vorschlag öffnen
+          </Link>
+        </div>
+      )}
 
       <div className="mb-8 grid gap-6 xl:grid-cols-2">
         {briefing && <TerminUeberblick patientId={patient.id} briefing={briefing} ki={kiVerfuegbar()} />}

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RUECKMELDUNG_TITEL } from "@/lib/patientLink";
 
 // Eingang: Alles, was Patienten von sich aus auslösen, landet hier gesammelt, damit in der Praxis
 // nichts untergeht. Jeder Eintrag sagt, was passiert ist, was zu tun ist und wohin der Klick führt.
@@ -11,8 +12,8 @@ export const EINGANG_ARTEN = {
   LASTSCHRIFT: { titel: "Lastschriftmandat erteilt", tun: "Unter Zahlungen in die nächste Lastschrift-Datei übernehmen.", gruppe: "Geld" },
   ANAMNESE: { titel: "Anamnesebogen abgeschickt", tun: "Vor dem Termin in der Akte ansehen.", gruppe: "Unterlagen" },
   KURZCHECK: { titel: "Kurz-Fragebogen ausgefüllt", tun: "Vor dem Termin in der Akte ansehen: wo, wie stark, seit wann.", gruppe: "Unterlagen" },
-  VORSCHLAG_INTERESSE: { titel: "Interesse am Vorschlag", tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Termin anbieten oder annehmen.", gruppe: "Vorschläge" },
-  VORSCHLAG_RUECKRUF: { titel: "Rückruf zum Vorschlag gewünscht", tun: "Patient anrufen.", gruppe: "Vorschläge" },
+  VORSCHLAG_INTERESSE: { titel: RUECKMELDUNG_TITEL.INTERESSE, tun: "Vorschlag öffnen: Wahl und Nachricht des Patienten stehen dort. Termin anbieten oder annehmen.", gruppe: "Vorschläge" },
+  VORSCHLAG_RUECKRUF: { titel: RUECKMELDUNG_TITEL.RUECKRUF, tun: "Patient anrufen.", gruppe: "Vorschläge" },
   VEREINBARUNG: { titel: "Kosteninformation digital bestätigt", tun: "Vorschlag öffnen. Falls eine Vereinbarung nötig ist: auf Papier unterschreiben lassen (Blatt drucken) und im Vorschlag vermerken. Danach als angenommen eintragen.", gruppe: "Vorschläge" },
   ZWEITMEINUNG: { titel: "Zweitmeinung geteilt", tun: "Im Vorschlag ansehen und im Gespräch darauf eingehen.", gruppe: "Vorschläge" },
   // Der Patient hat in seiner Ansicht „Erinnern Sie mich“ gewählt (lib/erinnerungWunsch.ts). Sorrida verschickt nichts von selbst.

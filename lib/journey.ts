@@ -5,6 +5,7 @@
 // nötig ist (lib/vereinbarung.ts). Die digitale Bestätigung des Patienten allein reicht dafür nicht.
 
 import { vereinbarungNoetig } from "@/lib/vereinbarung";
+import { RUECKMELDUNG_TITEL } from "@/lib/patientLink";
 
 export const STATIONEN = ["Gespräch", "Vorschlag", "Entscheidung", "Vereinbart", "Bezahlt"] as const;
 export type Station = (typeof STATIONEN)[number];
@@ -114,7 +115,7 @@ export function journey(input: JourneyInput, now = new Date()): Journey {
       erreicht: 3,
       aktuell: 3,
       praxis: {
-        text: p.patientResponse === "RUECKRUF" ? "Rückruf gewünscht: heute anrufen" : "Besprechung gewünscht: Termin vereinbaren",
+        text: p.patientResponse === "RUECKRUF" ? `${RUECKMELDUNG_TITEL.RUECKRUF}: heute anrufen` : `${RUECKMELDUNG_TITEL.INTERESSE}: Termin vereinbaren`,
         tone: wartet ? "achtung" : "aktiv",
       },
       patient: "Danke für Ihre Rückmeldung. Sie ist bei der Praxis angekommen.",

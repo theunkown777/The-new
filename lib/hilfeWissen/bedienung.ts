@@ -410,8 +410,8 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "patient-link-senden",
     frage: "Wie bekommt ein Patient den Link zum Behandlungsweg?",
-    antwort: "In der Liste unter {P} gibt es beim Patienten „Behandlungsweg senden“. Sorrida zeigt Link und QR-Code und bereitet einen SMS-Text vor, den Sie kopieren. Ein neuer Link ersetzt einen früheren Link dieses Patienten.",
-    pfad: "{P} → Behandlungsweg senden",
+    antwort: "In der Liste unter {P} gibt es beim Patienten „Link zum Portal“. Sorrida zeigt Link und QR-Code und bereitet einen SMS-Text vor, den Sie kopieren. Ein neuer Link ersetzt einen früheren Link dieses Patienten.",
+    pfad: "{P} → Link zum Portal",
     href: "/patients",
     stichwoerter: ["Behandlungsweg", "Portal", "Link senden", "QR-Code", "SMS", "Patientenportal"],
     seiten: ["/patients"],
@@ -549,7 +549,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-link",
     frage: "Wie bekommt der Patient den Vorschlag?",
-    antwort: "Im gespeicherten Vorschlag erzeugen Sie unter „Patienten-Link“ einen persönlichen Link mit QR-Code. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
+    antwort: "Nach dem Speichern springt Sorrida direkt dorthin, wo Sie unter „Patienten-Link“ einen persönlichen Link mit QR-Code erzeugen. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
     pfad: "Vorschläge → Vorschlag öffnen → Patienten-Link",
     href: "/proposals",
     stichwoerter: ["Link", "Patienten-Link", "schicken", "senden", "QR-Code", "weitergeben"],

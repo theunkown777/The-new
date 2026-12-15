@@ -7,10 +7,18 @@ import { z } from "zod";
 
 export const PATIENT_LINK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-export const PATIENT_RESPONSE_LABELS: Record<string, string> = {
-  INTERESSE: "möchte die gewählte Versorgung besprechen",
-  RUECKRUF: "bittet um Rückruf",
-};
+/**
+ * Ein Wortpaar für die Rückmeldung des Patienten, überall gleich (Vorschlag, Übersicht, Listen, Eingang, Verlauf):
+ * „möchte besprechen“ und „bittet um Rückruf“. Im Satz klein („Anna Meier möchte besprechen“), als Titel groß.
+ */
+export const RUECKMELDUNG_WORT = { INTERESSE: "möchte besprechen", RUECKRUF: "bittet um Rückruf" } as const;
+export const RUECKMELDUNG_TITEL = { INTERESSE: "Möchte besprechen", RUECKRUF: "Bittet um Rückruf" } as const;
+
+/** Wort zur Rückmeldung: RUECKRUF → „bittet um Rückruf“, alles andere (INTERESSE) → „möchte besprechen“. */
+export const rueckmeldungWort = (r: string | null | undefined): string => (r === "RUECKRUF" ? RUECKMELDUNG_WORT.RUECKRUF : RUECKMELDUNG_WORT.INTERESSE);
+export const rueckmeldungTitel = (r: string | null | undefined): string => (r === "RUECKRUF" ? RUECKMELDUNG_TITEL.RUECKRUF : RUECKMELDUNG_TITEL.INTERESSE);
+
+export const PATIENT_RESPONSE_LABELS: Record<string, string> = { ...RUECKMELDUNG_WORT };
 
 export const patientResponseSchema = z.object({
   response: z.enum(["INTERESSE", "RUECKRUF"]),

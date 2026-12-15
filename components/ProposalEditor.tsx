@@ -45,6 +45,7 @@ import {
 } from "@/lib/proposals";
 import { PatientAuswahl } from "@/components/PatientAuswahl";
 import { PatientSuche } from "@/components/PatientSuche";
+import { gespeichertZiel, zielHatLinkKasten } from "@/lib/vorschlagStand";
 import Link from "next/link";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 
@@ -151,6 +152,8 @@ export function ProposalEditor({
   const [tab, setTab] = useState<"praxis" | "patient">("praxis");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Fehler beim Speichern, zusätzlich direkt am Knopf (die obere Meldung ist bei langen Vorschlägen nicht im Blick). */
+  const [speicherFehler, setSpeicherFehler] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [kuerzel, setKuerzel] = useState(schnell?.vorschlag ?? "");
   // „Patient schaut mit“: ruhige Ansicht für das Gespräch, ohne Praxiszahlen und ohne Eingabefelder.
@@ -315,25 +318,43 @@ export function ProposalEditor({
     }
     setSaving(true);
     setError(null);
+    setSpeicherFehler(null);
     const wer = schnell && !existing ? { schnell: { kuerzel: kuerzel.trim() } } : { patientId };
     const body = locked ? { status: nextStatus } : { ...wer, input, choices: choicesOverride ?? choices, status: nextStatus ?? status };
+    // Netzfehler oder eine Antwort ohne JSON (z. B. 502): Der Knopf bleibt nie auf „Speichert…“ stehen.
     const res = await fetch(existing ? `/api/proposals/${existing.id}` : "/api/proposals", {
       method: existing ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    });
-    const data = await res.json();
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { error?: string; proposal?: { id: string } } | null;
     setSaving(false);
-    if (!res.ok) {
-      setError(data.error ?? "Speichern fehlgeschlagen.");
+    if (!res?.ok || (!existing && !data?.proposal?.id)) {
+      const grund = res && data?.error ? data.error : null;
+      // „Gesichert“ nur sagen, wenn der Entwurf jetzt wirklich im Speicher dieses Tabs liegt.
+      const gesichert = !grund && entwurfSichern();
+      const text = grund ?? `Speichern hat nicht geklappt.${gesichert ? " Ihr Entwurf ist in diesem Browser gesichert." : ""} Bitte noch einmal speichern.`;
+      setError(text);
+      setSpeicherFehler(text);
       return;
     }
     // Übernommene Wahl auch in der Ansicht zeigen, nicht erst nach dem Neuladen.
     if (choicesOverride) setChoices(choicesOverride);
     if (entwurfKey) try { window.sessionStorage.removeItem(entwurfKey); } catch { /* egal */ }
     if (existing) router.refresh();
-    // Schnellvorschlag: gleich den QR-Code zeigen, damit der Patient ihn am Stuhl scannen kann.
-    else router.push(`${savedHrefPrefix}${data.proposal.id}${schnell ? "?qr=1" : ""}`);
+    // Nach dem ersten Speichern gleich zum Link-Kasten; beim Schnellvorschlag mit QR-Code für den Patienten am Stuhl.
+    else router.push(gespeichertZiel({ prefix: savedHrefPrefix, id: data!.proposal!.id, schnell: !!schnell, mitLink: zielHatLinkKasten(savedHrefPrefix) }));
+  }
+
+  /** Entwurf sofort in den Speicher dieses Tabs schreiben; true, wenn er danach dort liegt. */
+  function entwurfSichern(): boolean {
+    if (!entwurfKey || !hatInhalt) return false;
+    try {
+      window.sessionStorage.setItem(entwurfKey, JSON.stringify({ zeit: Date.now(), daten: { patientId, kuerzel, factors, teeth, globals, anlaesse, choices } satisfies EntwurfDaten }));
+      return window.sessionStorage.getItem(entwurfKey) !== null;
+    } catch {
+      return false;
+    }
   }
 
   async function copyLetter() {
@@ -909,6 +930,9 @@ export function ProposalEditor({
                   ),
                 )}
           </div>}
+          {!compact && !gespraech && speicherFehler && (
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" data-testid="vorschlag-speichern-fehler">{speicherFehler}</p>
+          )}
         </div>
       </div>
     </div>

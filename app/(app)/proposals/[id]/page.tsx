@@ -16,6 +16,8 @@ import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
 import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { VereinbarungDruckenLink } from "@/components/VereinbarungDruckenLink";
 import { modulAn } from "@/lib/module";
+import { vorschlagStand } from "@/lib/vorschlagStand";
+import { VorschlagStandZeile } from "@/components/VorschlagStandZeile";
 
 import { praxisText } from "@/lib/praxisFach";
 export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
@@ -73,6 +75,13 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
           {PROPOSAL_STATUS_LABELS[proposal.status]}
         </span>
       </div>
+
+      {/* Stand auf einen Blick: was erledigt ist und wohin der nächste Schritt führt (nur Pilot-Kern, keine Zusatzmodule). */}
+      {proposal.status !== "ABGELEHNT" && (
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-4 py-2.5">
+          <VorschlagStandZeile stand={vorschlagStand(proposal)} />
+        </div>
+      )}
 
       {input.success && choices.success ? (
         <ProposalEditor

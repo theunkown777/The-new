@@ -26,6 +26,7 @@ import { eingangOffen } from "@/lib/eingang";
 import { ungeoeffnetTun } from "@/lib/nachfassen";
 import { RundgangHinweis } from "@/components/RundgangHinweis";
 import { PatientSuche } from "@/components/PatientSuche";
+import { rueckmeldungTitel } from "@/lib/patientLink";
 import { ZUSATZMODULE, istZusatzmodul, modulAn } from "@/lib/module";
 
 import { praxisText } from "@/lib/praxisFach";
@@ -354,7 +355,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ au
                   {r.patientNote && <p className="text-sm italic text-slate-600">„{r.patientNote}“</p>}
                 </div>
                 <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
-                  {r.patientResponse === "RUECKRUF" ? "Rückruf gewünscht" : "möchte besprechen"}
+                  {rueckmeldungTitel(r.patientResponse)}
                   {mitRechnungen && r.patientWantsInstallments && " · Ratenzahlung"}
                   {r.patientRespondedAt && ` · ${r.patientRespondedAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })}`}
                 </span>
