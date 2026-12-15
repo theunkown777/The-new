@@ -32,7 +32,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-kosten",
     frage: "Was kostet Sorrida?",
-    antwort: `Geplant sind ${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für bis zu fünf Behandelnde und ab ${eur(PLANS[2].preis)} für MVZ und Praxisgruppen. Es ist ein fester Monatspreis, Sie zahlen nicht nach Menge. Die Einrichtung kostet einmalig ${eur(SETUP_EUR)}, für Pilotpraxen nichts.`,
+    antwort: `Geplant sind ${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für zwei bis fünf Behandelnde und ab ${eur(PLANS[2].preis)} für MVZ und Praxisgruppen. Es ist ein fester Monatspreis, Sie zahlen nicht nach Menge. Die Einrichtung kostet einmalig ${eur(SETUP_EUR)}, für Pilotpraxen nichts.`,
     pfad: "Startseite → Preis",
     href: "/",
     stichwoerter: ["Kosten", "Preis", "Preise", "kostet", "Monat", "Abo", "Paket", "Einrichtung"],

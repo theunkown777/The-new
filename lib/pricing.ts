@@ -12,7 +12,7 @@ export const PLANS = [
     name: "Einzelpraxis",
     preis: 249,
     ab: false,
-    fuer: "1 Behandelnde/r",
+    fuer: "1 behandelnde Person",
     punkte: ["Vorschläge mit Kassenleistung zuerst", "Patienten-Link und Behandlungsweg für Patienten", "Rechnungen mit GiroCode, Zahlungsübersicht", "Digitale Anamnese, Befund-Diktat", "Analyse: Umsatz, Gründe, Risiken"],
   },
   {
@@ -20,7 +20,7 @@ export const PLANS = [
     name: "Praxis",
     preis: 449,
     ab: false,
-    fuer: "2 bis 5 Behandelnde",
+    fuer: "2 bis 5 behandelnde Personen",
     punkte: ["Alles aus Einzelpraxis", "Zugänge für das ganze Team", "Anbindung an Ihre Praxissoftware", "Analyse je Leistung, eigener Bereich je Behandler/in", "Persönliche Einrichtung inklusive"],
   },
   {
@@ -29,15 +29,16 @@ export const PLANS = [
     preis: 790,
     ab: true,
     // Die Standorte stehen in der Liste darunter: So bleibt die Zeile einzeilig und die drei Preise stehen auf einer Höhe.
-    fuer: "ab 6 Behandelnden",
+    fuer: "ab 6 behandelnden Personen",
     punkte: ["Alles aus Praxis", "Mehrere Standorte mit Terminen und Auslastung je Standort", "Schulung vor Ort", "Fester Ansprechpartner"],
   },
 ] as const;
 
-export const eur = (n: number) => `${n.toLocaleString("de-DE")} €`;
+// Geschütztes Leerzeichen vor €: Betrag und Zeichen brechen nicht auseinander.
+export const eur = (n: number) => `${n.toLocaleString("de-DE")}\u00a0€`;
 
 /** Kurzfassung für Fließtext und FAQ. */
-export const PRICE_SHORT = `${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für bis zu fünf Behandelnde, MVZ ab ${eur(PLANS[2].preis)}`;
+export const PRICE_SHORT = `${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für zwei bis fünf Behandelnde, MVZ ab ${eur(PLANS[2].preis)}`;
 // Gleiche Sprache wie Preis-Teil der Startseite und Grundsatz 5: fester Monatspreis, keine Abrechnung nach Menge.
 export const PRICE_TERMS = `Fester Monatspreis, keine Abrechnung nach Menge. Termine und Rechnungen sind Zusatzmodule, im Pilot sind sie aus. Geplante Preise ab dem allgemeinen Start; bis dahin nehmen wir nur Pilotpraxen auf. Einrichtung einmalig ${eur(SETUP_EUR)}, für Pilotpraxen kostenlos.`;
 /** Wie lange Sorrida für Pilotpraxen kostenlos ist. */

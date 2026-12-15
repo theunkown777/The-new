@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Haken } from "@/components/Haken";
-import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/proposals";
+import { chosenOption, formatEuro, money, summarize } from "@/lib/proposals";
 import { buildNextSteps } from "@/lib/nextSteps";
 import { pilotZiel } from "@/lib/pricing";
 import { DENTAL_ID, specialty } from "@/lib/specialties";
 import { Begriffnotiz } from "@/components/website/Randnotiz";
 import { Teil } from "@/components/website/Teil";
-import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, VORSCHAU_PATIENTIN, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
+import { HANDGRIFF_SCHRITTE } from "@/lib/handgriffe";
+import { VORSCHAU_HEUTE, VORSCHAU_PATIENT, VORSCHAU_PATIENTIN, artKurz, vorschauAuswahl, vorschauBlaetter, vorschauInput, vorschauItems, vorschauPraxis } from "@/lib/vorschauDemo";
 
 // Interaktive Vorschau ohne Anmeldung: rechnet mit dem echten Regelwerk, speichert nichts (auch nicht im Browser).
 // Fach umschalten, Option antippen, Ergebnis sehen. Am Ende stehen Kosteninformation und Vereinbarung als
@@ -121,7 +122,7 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                   <p className="d-k mt-1 text-tinte-2">
                     {g.items
                       .flatMap((it) => it.options)
-                      .map((o) => `${o.name} (${typeLabelOf(o, "GKV")})`)
+                      .map((o) => `${o.name} (${artKurz(o, "GKV")})`)
                       .join(" · ")}
                   </p>
                 </li>
@@ -210,8 +211,8 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
         </div>
       </section>
 
-      {/* 3. Praxis: Rückmeldung und To-dos */}
-      <Teil nr={3} titel="Die Praxis sieht die Antwort">
+      {/* 3. Praxis: Rückmeldung und die Aufgaben fürs Team (Schritte aus lib/nextSteps.ts, Rezeption zuerst) */}
+      <Teil nr={3} titel="Die Praxis sieht die Antwort und die Aufgaben fürs Team">
         <div className="d-text">
           <div className={`d-k border-l pl-4 ${sent ? "border-brand-700 text-tinte" : "border-linie text-tinte-2"}`} data-testid="vorschau-rueckmeldung">
             {sent ? (
@@ -229,18 +230,27 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               "Hier erscheint die Rückmeldung, sobald die Patientin auf „Diese Auswahl besprechen“ tippt."
             )}
           </div>
-          <h3 className="d-g mt-12 font-semibold">Was danach zu tun ist</h3>
-          <ul className="mt-2 border-t border-linie">
-            {steps.map((st) => (
-              <li key={st.id} className="border-b border-linie py-4">
-                <p className={`d-f ${st.urgent ? "font-semibold text-amber-800" : ""}`}>
-                  {st.owner}
-                  {st.urgent ? " · mit Frist" : ""}
-                </p>
-                <p className="d-k">{st.text}</p>
-              </li>
+          {[
+            { titel: "Für Ihr Team", liste: steps.filter((st) => st.owner === "Rezeption") },
+            { titel: "Für die Behandlung", liste: steps.filter((st) => st.owner !== "Rezeption") },
+          ]
+            .filter((g) => g.liste.length > 0)
+            .map((g) => (
+              <div key={g.titel}>
+                <h3 className="d-g mt-12 font-semibold">{g.titel}</h3>
+                <ul className="mt-2 border-t border-linie">
+                  {g.liste.map((st) => (
+                    <li key={st.id} className="border-b border-linie py-4">
+                      {st.urgent && <p className="d-f font-semibold text-amber-800">mit Frist</p>}
+                      <p className="d-k">{st.text}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          <p className="d-k mt-6">
+            {HANDGRIFF_SCHRITTE[3]}: Ihr Team druckt sie und vermerkt die Unterschrift. {HANDGRIFF_SCHRITTE[4]}: Die Prüfung zeigt, wo ein Vermerk fehlt.
+          </p>
         </div>
       </Teil>
 
@@ -262,12 +272,15 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               <h3 className="d-t2 mt-2">{blaetter.kosteninfo.titel}</h3>
               <p className="d-f mt-1">{blaetter.kosteninfo.kopf}</p>
               <div className="d-k mt-4 flex-1 space-y-3 border-t border-tinte pt-4">
-                {blaetter.kosteninfo.befunde.map((b, n) => (
+                {blaetter.kosteninfo.befunde.map((b, n, alle) => (
                   <div key={n}>
-                    <p className="font-semibold">
-                      {b.titel}
-                      {b.wo && b.wo !== b.titel ? <span className="font-normal text-tinte-2"> · {b.wo}</span> : null}
-                    </p>
+                    {/* Zusatzleistungen sind eigene Positionen mit demselben Anlass: der Kopf steht je Anlass nur einmal. */}
+                    {(n === 0 || alle[n - 1].titel !== b.titel || alle[n - 1].wo !== b.wo) && (
+                      <p className="font-semibold">
+                        {b.titel}
+                        {b.wo && b.wo !== b.titel ? <span className="font-normal text-tinte-2"> · {b.wo}</span> : null}
+                      </p>
+                    )}
                     <ul className="mt-1 space-y-1">
                       {b.moeglichkeiten.map((m, k) => (
                         <li key={k}>

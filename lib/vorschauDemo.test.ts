@@ -106,8 +106,17 @@ describe("Vorschau: Muster-Blätter", () => {
     expect(b.kosteninfo.praxis).toMatch(/ am Markt$/);
     expect(b.kosteninfo.kopf).toBe("Patientin: Martina Weber · Stand: 02.11.2026");
     expect(b.kosteninfo.summe).toMatch(/^Ihr Eigenanteil nach Ihrer Auswahl: ca\. /);
+    expect(blaetter("haut").b.kosteninfo.summe).toBe("Ihr Eigenanteil nach Ihrer Auswahl: 0\u00a0€");
     expect(b.kosteninfo.fuss).toBe("Alle Beträge sind Schätzungen. Das Blatt dokumentiert die Kosteninformation in Textform. Es ersetzt nicht das Gespräch in der Praxis.");
-    for (const befund of b.kosteninfo.befunde) for (const m of befund.moeglichkeiten) expect(m.text).toMatch(/^.+ \(.+\): Eigenanteil ca\. /);
+    // Kassenleistung ohne Eigenanteil als „Kassenleistung, 0 €“; keine doppelte Klammer, kein „ca. 0 €“.
+    for (const f of ["hausarzt", "haut", "physio", "zahn"]) {
+      for (const befund of blaetter(f).b.kosteninfo.befunde) {
+        for (const m of befund.moeglichkeiten) {
+          expect(m.text, f).toMatch(/^.+ \(.+\): Eigenanteil ca\. |^.+: Kassenleistung, 0\u00a0€$/);
+          expect(m.text, f).not.toMatch(/\(\(|\)\)|ca\.\s0\s€/);
+        }
+      }
+    }
   });
 
   it("„von der Patientin gewählt“ erst nach dem Senden, und nur bei der gewählten Möglichkeit", () => {

@@ -14,6 +14,7 @@ import { BEGRIFFE } from "@/lib/begriffe";
 import { DENTAL_SHOWCASE } from "@/lib/dentalShowcase";
 import { PILOT_BEDINGUNGEN, PILOT_KERNFRAGEN } from "@/lib/einstieg";
 import { pilotZiel } from "@/lib/pricing";
+import { pilotFaecher } from "@/lib/fachRegister";
 import { DENTAL_ID, SPECIALTIES, isTherapie } from "@/lib/specialties";
 import { ZWECK_TITEL } from "@/lib/zweckbestimmung";
 
@@ -139,7 +140,7 @@ function PilotAnsicht({ fach }: { fach: ReturnType<typeof fachAus> }) {
     <PublicShell>
       <Seitenkopf
         titel="Pilotplatz anfragen"
-        vorspann="Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach."
+        vorspann="Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen."
         link={{ href: "#anfrage", text: "Direkt zum Formular" }}
         inhalt={[
           ["#weiter", "So geht es weiter"],
@@ -165,7 +166,15 @@ function PilotAnsicht({ fach }: { fach: ReturnType<typeof fachAus> }) {
       {/* Der Anker #pilot liegt am Formular (components/PilotProgram.tsx); der Teil selbst heißt #anfrage. */}
       <Teil id="anfrage" nr={3} titel="Ihre Anfrage">
         <div className="d-text">
-          <PilotProgram fach={fach.id ?? "andere"} kurz={fach.kurz} name={fach.name} dental={fach.dental} therapie={fach.therapie} />
+          {/* Ohne Fach in der Adresse (oder mit „andere“) wählt die Praxis ihr Fach im Formular. */}
+          <PilotProgram
+            fach={fach.id ?? "andere"}
+            kurz={fach.kurz}
+            name={fach.name}
+            dental={fach.dental}
+            therapie={fach.therapie}
+            faecher={fach.id ? undefined : pilotFaecher()}
+          />
           <p className="d-k mt-12">
             Sie haben eine andere Frage?{" "}
             <Link href="/hilfe" className="j-link">

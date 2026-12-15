@@ -73,7 +73,8 @@ export function Beispielblatt({ fach, max = 2, notizen = true }: { fach: string;
                 {b.eigenanteil && (
                   <tr className="d-summe">
                     <td className="font-semibold" colSpan={2}>
-                      Ihr Eigenanteil mit „{b.eigenanteil.mit}“{hoch("eigen")}
+                      Ihr Eigenanteil mit „{b.eigenanteil.mit}“{b.eigenanteil.zuzahlung ? " und der Zuzahlung" : ""}
+                      {hoch("eigen")}
                     </td>
                     <td className="betrag font-semibold">{b.eigenanteil.betrag}</td>
                   </tr>

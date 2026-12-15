@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SPECIALTIES } from "@/lib/specialties";
-import { FachWahl, type FachKachel } from "@/components/FachWahl";
+import { FachWahl } from "@/components/FachWahl";
+import { fachRegister } from "@/lib/fachRegister";
 import { PricingPlans } from "@/components/PricingPlans";
 import { PILOT_KURZ, PILOT_ZIEL } from "@/lib/pricing";
 import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
@@ -32,22 +32,8 @@ export const metadata: Metadata = {
   },
 };
 
-const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: x.beruf === "therapie" ? "therapie" : "arzt" });
-
-// Reihenfolge wie im Verzeichnis der Fächer; Zahnmedizin steht als ein Fach unter vielen dazwischen.
-const AERZTLICH = SPECIALTIES.filter((x) => x.beruf !== "therapie").map(kachel);
-const ZAHN: FachKachel = { id: "zahn", name: "Zahnmedizin", href: "/fachgebiete/zahn", teaser: "Zahnschema, Festzuschuss, Mehrkostenvereinbarung", art: "zahn" };
-
-const GRUPPEN: { titel: string; kacheln: FachKachel[] }[] = [
-  {
-    titel: "Ärztliche und zahnärztliche Praxen",
-    kacheln: [...AERZTLICH.slice(0, 3), ZAHN, ...AERZTLICH.slice(3)],
-  },
-  {
-    titel: "Therapie und Gesundheitsberufe",
-    kacheln: SPECIALTIES.filter((x) => x.beruf === "therapie" && !x.gruppe).map(kachel),
-  },
-];
+// Register der Fächer: dieselbe Liste baut die Fachwahl der Pilot-Anfrage (lib/fachRegister.ts).
+const GRUPPEN = fachRegister();
 
 /** „Auf dieser Seite“ in der Randspalte des Auftakts, nummeriert wie die Teile. */
 const INHALT: [string, string][] = [

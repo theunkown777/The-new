@@ -13,6 +13,20 @@ export const LEAD_PVS_MEDICAL = ["Medistar", "TURBOMED", "CGM M1 PRO", "x.isynet
 export const LEAD_PVS_THERAPIE = ["THEORG"] as const;
 export const LEAD_PVS = [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE, "andere", "weiß nicht"] as const;
 
+/** Fachwahl der Pilot-Anfrage, auf dem Server gebaut (pilotFaecher in lib/fachRegister.ts). `art` schaltet Beschriftung und Liste der Praxissoftware. */
+export type PilotFachArt = "arzt" | "zahn" | "therapie" | "andere";
+export type PilotFachGruppe = { gruppe: string; eintraege: { id: string; name: string; art: PilotFachArt }[] };
+
+/** Beschriftung des Felds „Wie viele behandeln?“ je Art des Fachs. */
+export function behandlerWort(art: PilotFachArt): string {
+  return art === "zahn" ? "Behandler" : art === "therapie" ? "Therapeutinnen und Therapeuten" : art === "arzt" ? "Ärztinnen und Ärzte" : "Behandelnde Personen";
+}
+
+/** Liste der Praxissoftware je Art des Fachs; ohne Fach alle Programme. */
+export function pvsFuer(art: PilotFachArt): readonly string[] {
+  return art === "zahn" ? LEAD_PVS_DENTAL : art === "therapie" ? LEAD_PVS_THERAPIE : art === "arzt" ? LEAD_PVS_MEDICAL : [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE];
+}
+
 /** Wie viele Personen in der Praxis behandeln. */
 export const LEAD_BEHANDLER = ["1", "2–3", "4–5", "mehr als 5"] as const;
 

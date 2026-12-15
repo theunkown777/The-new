@@ -6,7 +6,7 @@ import { PILOT_SATZ, PLANS } from "@/lib/pricing";
 export const SO_BEGINNEN_SIE = [
   "Sie fragen einen Pilotplatz an. Das dauert etwa zwei Minuten.",
   "Wir melden uns in der Regel innerhalb von zwei Werktagen, per Telefon oder E-Mail.",
-  "Wir richten Sorrida mit Ihnen ein. Sie arbeiten zuerst mit erfundenen Testdaten.",
+  "Wir richten Sorrida mit Ihnen ein: Ihre Preise, Ihre Leistungen und die Zugänge für Ihr Team. Sie arbeiten zuerst mit erfundenen Testdaten.",
   "Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen.",
 ];
 
@@ -23,11 +23,12 @@ export const PILOT_BEDINGUNGEN = [
   "Was nach den drei Monaten gilt, regelt der Pilotvertrag. Wir besprechen es mit Ihnen vor dem Start.",
 ];
 
-/** Die drei Fragen, die neben dem Pilot-Formular offen beantwortet stehen. */
+/** Die vier Fragen, die neben dem Pilot-Formular offen beantwortet stehen. */
 export const PILOT_KERNFRAGEN: [string, string][] = [
   ["Muss ich meine Praxissoftware wechseln?", "Nein. Sorrida läuft im Browser neben Ihrer Praxissoftware."],
   ["Was kostet der Pilot?", `${PILOT_SATZ} Die Einrichtung ist für Pilotpraxen kostenlos.`],
   ["Arbeite ich sofort mit echten Daten?", "Nein. Sie beginnen mit erfundenen Testdaten. Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen."],
+  ["Was macht mein Team im Pilot?", "Es legt erfundene Testpatienten an, erstellt Kosteninformationen und druckt Vereinbarungen. Was stört, sagen Sie uns im monatlichen Gespräch."],
 ];
 
 /** Bestätigung nach der Pilot-Anfrage. */

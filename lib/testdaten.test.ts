@@ -146,7 +146,8 @@ describe("Texte", () => {
     const hilfe = lies("app/hilfe/page.tsx").replace(/\s+/g, " ");
     expect(einstieg).toContain("Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen.");
     expect(einstieg).toContain("Sie arbeiten mit erfundenen Testdaten, bis wir echte Daten schriftlich freigeben.");
-    expect(hilfe).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach.");
+    // Keine feste Zahl von Pilotpraxen, solange sie nicht entschieden ist.
+    expect(hilfe).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen.");
     expect(hilfe).toContain("PILOT_BEDINGUNGEN");
     for (const t of [pilot, einstieg, hilfe]) expect(t).not.toMatch(/\d+ ?% Nachlass/);
     expect(lies("app/(app)/settings/page.tsx")).toContain(`Pilot mit erfundenen Daten. ${SATZ}.`);

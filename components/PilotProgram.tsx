@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Haken } from "@/components/Haken";
 import { PILOT_DANKE } from "@/lib/einstieg";
-import { LEAD_BEHANDLER, LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE, pilotPflichtPruefen } from "@/lib/leadFelder";
+import { LEAD_BEHANDLER, behandlerWort, pilotPflichtPruefen, pvsFuer, type PilotFachArt, type PilotFachGruppe } from "@/lib/leadFelder";
 
-// Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, drei Kernfragen) steht
+// Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, vier Kernfragen) steht
 // auf der Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx, /hilfe?anliegen=pilot), dem einen Ort für die Anfrage.
 // Schickt an /api/leads (Honeypot, Rate-Limit, Benachrichtigung an LEAD_NOTIFY_EMAIL).
 // Für Einsteiger: Optionale Felder sind als „(optional)“ markiert. Vor dem Senden prüft das Formular alle Pflichtfelder mit
@@ -25,6 +25,7 @@ export function PilotProgram({
   name,
   dental = false,
   therapie = false,
+  faecher,
 }: {
   fach: string;
   kurz: string;
@@ -32,7 +33,10 @@ export function PilotProgram({
   name?: string;
   dental?: boolean;
   therapie?: boolean;
+  /** Ohne vorgegebenes Fach: Fachwahl als erstes Feld (vom Server gebaut, lib/fachRegister.ts). Ohne Wahl geht „andere“. */
+  faecher?: PilotFachGruppe[];
 }) {
+  const [wahl, setWahl] = useState("");
   const [form, setForm] = useState({ practiceName: "", contactName: "", dentists: "1", contact: "", pvs: "", callbackTime: "egal", website: "" });
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
@@ -44,7 +48,16 @@ export function PilotProgram({
     setForm({ ...form, [k]: e.target.value });
     if (k in fehler) setFehler({ ...fehler, [k]: undefined });
   };
-  const pvsList: readonly string[] = dental ? LEAD_PVS_DENTAL : therapie ? LEAD_PVS_THERAPIE : LEAD_PVS_MEDICAL;
+  // Art des Fachs: aus der Wahl im Formular oder aus dem Fach in der Adresse. Sie schaltet Beschriftung und Praxissoftware.
+  const gewaehlt = faecher?.flatMap((g) => g.eintraege).find((e) => e.id === wahl);
+  const art: PilotFachArt = faecher ? (gewaehlt?.art ?? "andere") : dental ? "zahn" : therapie ? "therapie" : "arzt";
+  const pvsList = pvsFuer(art);
+  const fachWaehlen = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const neu = faecher?.flatMap((g) => g.eintraege).find((x) => x.id === e.target.value);
+    setWahl(e.target.value);
+    // Passt die gewählte Praxissoftware nicht mehr zum Fach, wird sie zurückgesetzt.
+    if (form.pvs && !["andere", "weiß nicht", ...pvsFuer(neu?.art ?? "andere")].includes(form.pvs)) setForm({ ...form, pvs: "" });
+  };
 
   // Nach dem Senden: Fokus auf die Bestätigung bzw. die Fehlermeldung, damit er nicht im leeren Dokument landet.
   useEffect(() => {
@@ -85,7 +98,7 @@ export function PilotProgram({
     const res = await fetch("/api/leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, pvs: form.pvs || undefined, specialty: fach }),
+      body: JSON.stringify({ ...form, pvs: form.pvs || undefined, specialty: faecher ? wahl || "andere" : fach }),
     }).catch(() => null);
     if (res?.ok) return setState("done");
     const data = await res?.json().catch(() => null);
@@ -107,6 +120,25 @@ export function PilotProgram({
               Anfrage für: <span className="font-semibold text-tinte">{name}</span>
             </p>
           )}
+          {faecher && (
+            <div>
+              <label className="label" htmlFor="p-fach">
+                Ihr Fach <span className="font-normal text-tinte-2">(optional)</span>
+              </label>
+              <select id="p-fach" className="input" value={wahl} onChange={fachWaehlen} data-testid="pilot-fach-wahl">
+                <option value="">Bitte wählen</option>
+                {faecher.map((g) => (
+                  <optgroup key={g.gruppe} label={g.gruppe}>
+                    {g.eintraege.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="label" htmlFor="p-praxis">Praxis</label>
             <input id="p-praxis" className="input" required autoComplete="organization" value={form.practiceName} onChange={set("practiceName")} placeholder={`z. B. ${kurz} am Markt`} {...feld("practiceName")} />
@@ -119,7 +151,7 @@ export function PilotProgram({
               {fehlerText("contactName")}
             </div>
             <div>
-              <label className="label" htmlFor="p-beh">{dental ? "Behandler" : therapie ? "Therapeutinnen und Therapeuten" : "Ärztinnen und Ärzte"}</label>
+              <label className="label" htmlFor="p-beh">{behandlerWort(art)}</label>
               <select id="p-beh" className="input" value={form.dentists} onChange={set("dentists")}>
                 {LEAD_BEHANDLER.map((v) => <option key={v}>{v}</option>)}
               </select>
