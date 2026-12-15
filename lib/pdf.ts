@@ -319,7 +319,9 @@ export interface KosteninfoPdfInput {
   proposalDate: string;
   status: string;
   /** Befunde mit allen gezeigten Optionen und dem Betrag, den die Praxis berechnet (wort: „Eigenanteil“ bzw. „Gesamtbetrag“). */
-  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string }[] }[];
+  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string; aufpreis?: string }[] }[];
+  /** „Berechnet am … nach den heutigen Regeln und Preisen der Praxis. …“: Die Beträge entstehen beim Erstellen neu. */
+  berechnetHinweis?: string;
   summe: string;
   summeHinweis: string;
   /** „Falls Ihr Tarif … erstattet …“ bzw. Hinweis auf den Tarif; leer = nichts */
@@ -353,13 +355,14 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
     doc.font(SCHRIFT.fett).text(`${p.wo}: ${p.titel}`, { width: breite });
     doc.font(SCHRIFT.text);
     for (const o of p.optionen) {
-      doc.text(`   ${o.name} (${o.art}): ${o.wort ?? "Eigenanteil"} ca. ${o.eigen}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
+      doc.text(`   ${o.name} (${o.art}): ${o.wort ?? "Eigenanteil"} ca. ${o.eigen}${o.aufpreis ? ` · ${o.aufpreis}` : ""}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
     }
     doc.moveDown(0.4);
   }
   doc.font(SCHRIFT.fett).text(`${input.summeHinweis}: ca. ${input.summe}`);
   doc.font(SCHRIFT.text);
   if (input.erstattungHinweis) doc.text(input.erstattungHinweis, { width: breite });
+  if (input.berechnetHinweis) doc.fontSize(9).fillColor(PDF_FARBEN.tinte2).text(input.berechnetHinweis, { width: breite }).fillColor(PDF_FARBEN.tinte).fontSize(10);
 
   pdfAbschnitt(doc, "Verlauf");
   if (!input.verlauf.length) doc.text("Der Vorschlag wurde noch nicht an den Patienten gegeben.");
@@ -482,6 +485,9 @@ export async function buildKostenuebersichtPdf(k: import("@/lib/kostenuebersicht
       doc.font(SCHRIFT.text).fillColor(PDF_FARBEN.tinte2);
       const teile = [o.art, o.gesamt ? `Gesamt ${o.gesamt}` : "", o.kasse, `${k.eigenWort} ${o.eigen}`, o.zusatz].filter(Boolean);
       doc.text(teile.join("  ·  "), links + 12, doc.y, { width: breite - 12 });
+      // Aufpreis gegenüber der Kassen- bzw. Basisleistung und ein neutraler Satz zur Einordnung (lib/kostenuebersicht.ts)
+      if (o.aufpreis) doc.fillColor(PDF_FARBEN.tinte).text(o.aufpreis, links + 12, doc.y, { width: breite - 12 });
+      if (o.einordnung) doc.fillColor(PDF_FARBEN.tinte2).text(o.einordnung, links + 12, doc.y, { width: breite - 12 });
       doc.fillColor(PDF_FARBEN.tinte);
       doc.moveDown(0.25);
     }

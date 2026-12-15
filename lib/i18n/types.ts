@@ -4,6 +4,7 @@
 // für Texte mit Zahlen (patterns). Einstieg und Registrierung: lib/patientI18n.ts.
 
 import type { PatternId } from "./patterns";
+import type { AufpreisMitBetrag } from "../aufpreisSatz";
 
 /** Texte der Oberfläche. Funktionen bekommen die Werte, die im Satz stehen müssen. */
 export type Ui = {
@@ -127,6 +128,12 @@ export type Ui = {
   stepInsurerGkv: string;
   stepInsurerPkv: string;
   stepSelf: string;
+  /**
+   * Aufpreis-Zeile unter einer Option: was sie gegenüber der Kassen- bzw. Basisleistung kostet (lib/aufpreisSatz.ts),
+   * neutral, ohne Wertung. `betrag` formatiert den Betrag in der Sprache (z. B. „155 €“). Der feste Satz
+   * (art „fest“) ist ein Regeltext und wird über das Wörterbuch übersetzt (lib/patientI18n.ts aufpreisAnzeige).
+   */
+  aufpreis: (a: AufpreisMitBetrag, betrag: (n: number) => string) => string;
 };
 
 /** `t` übersetzt einen eingebetteten Regeltext (z. B. „Zahn 36“ in einem Hinweis). */

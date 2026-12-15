@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import { buildProposal, chosenOption, erstattungSatz, patientAnteile, resolvePrices } from "@/lib/proposals";
+import { aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, erstattungSatz, patientAnteile, resolvePrices } from "@/lib/proposals";
+import { istZahnVorschlag } from "@/lib/specialties";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { agreementText } from "@/lib/agreement";
 
@@ -22,12 +23,16 @@ export function agreementContext(p: {
   // Eine Erstattung durch Tarif oder Zusatzversicherung ist nicht Teil der Bestätigung (F2).
   const { kasse, eigen } = patientAnteile(items, choices, input.data.patient);
   const privat = input.data.patient.insurance === "PKV";
+  // Aufpreis gegenüber der Kassen- bzw. Basisleistung in Klammern hinter der Wahl (ohne Schlusspunkt in der Klammer).
+  const ctx = { zahn: istZahnVorschlag(input.data.fach), alle: items };
   const text = agreementText({
     practiceName: p.practice.name,
     date: p.createdAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" }),
     choices: items.flatMap((i) => {
       const o = chosenOption(i, choices);
-      return o ? [`${i.where}: ${o.name}`] : [];
+      if (!o) return [];
+      const a = aufpreisGegenBasis(i, o, input.data.patient, ctx);
+      return [`${i.where}: ${o.name}${a ? ` (${aufpreisText(a).replace(/\.$/, "")})` : ""}`];
     }),
     kasse,
     eigen,

@@ -17,12 +17,16 @@ import {
   PROPOSAL_STATUS_LABELS,
   UPPER_TEETH,
   ageFromBirthDate,
+  aufpreisGegenBasis,
+  aufpreisText,
+  auswahlHinweis,
   buildLetter,
   buildProposal,
   chosenOption,
   defaultZuschussJahr,
   FESTZUSCHUSS_SAETZE,
   isZahnersatz,
+  istFreiwillig,
   showsJahresvergleich,
   tageBisStichtag,
   vergleicheJahre,
@@ -164,6 +168,10 @@ export function ProposalEditor({
   const items = useMemo(() => buildProposal(input, prices), [teeth, globals, factors, prices, anlaesse]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = summarize(items, choices, factors);
   const privat = factors.insurance === "PKV";
+  // Hinweis unter der Befund- bzw. Anlass-Auswahl: danach erscheinen alle Möglichkeiten mit Preis, die Kassen- bzw. Basisleistung zuerst.
+  const hinweisAuswahl = auswahlHinweis({ pkv: privat, kasse: dental || bietetKasse(fach) });
+  // Aufpreis gegenüber der Kassen- bzw. Basisleistung: dieselbe Regel wie im Schreiben und in der Patientenansicht.
+  const aufpreisCtx = { zahn: dental, alle: items };
   const satz = erstattungSatz(factors);
   const erstattungLabel = `${privat ? "PKV-Tarif erstattet" : "Zusatzversicherung erstattet"}: ${satz ? `${satz} %` : "unbekannt"}`;
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
@@ -531,7 +539,7 @@ export function ProposalEditor({
           {!dental && <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={patient ? { geschlecht: patient.geschlecht ?? null, alter: ageFromBirthDate(patient.birthDate) } : undefined} />}
 
           {!dental && (
-            <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} person={patient ? { geschlecht: patient.geschlecht ?? null, alter: ageFromBirthDate(patient.birthDate) } : undefined} />
+            <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={patient ? { geschlecht: patient.geschlecht ?? null, alter: ageFromBirthDate(patient.birthDate) } : undefined} />
           )}
 
           {dental && <BefundDiktat onApply={applyDiktat} />}
@@ -561,11 +569,13 @@ export function ProposalEditor({
                   <option key={k} value={k}>{l}</option>
                 ))}
               </select>
+              <p className="mt-1 text-xs text-slate-500" data-testid="auswahl-hinweis">{hinweisAuswahl}</p>
             </div>
           </div>
 
           <div className="card space-y-2">
             <h2 className="mb-1 font-medium text-slate-900">Allgemeiner Befund</h2>
+            <p className="text-xs text-slate-500" data-testid="auswahl-hinweis">{hinweisAuswahl}</p>
             {!existing && initialGlobals && initialGlobals.length > 0 && (
               <p className="text-xs text-slate-500" data-testid="globals-from-anamnesis">Aus der Anamnese übernommen, bitte prüfen.</p>
             )}
@@ -733,6 +743,7 @@ export function ProposalEditor({
                         {item.options.map((o) => {
                           const m = money(o, factors);
                           const active = chosen?.id === o.id;
+                          const aufpreis = aufpreisGegenBasis(item, o, factors, aufpreisCtx);
                           return (
                             <button
                               key={o.id}
@@ -740,8 +751,8 @@ export function ProposalEditor({
                               disabled={locked}
                               aria-pressed={active}
                               onClick={() =>
-                                // Zusatzleistung: erneutes Anklicken nimmt sie wieder heraus.
-                                setChoices(item.zusatz && active ? { ...choices, [item.key]: ABGEWAEHLT } : { ...choices, [item.key]: o.id })
+                                // Freiwilliger Punkt (Zusatz oder ohne Kassen- bzw. Basisleistung): erneutes Anklicken nimmt ihn wieder heraus.
+                                setChoices(istFreiwillig(item) && active ? { ...choices, [item.key]: ABGEWAEHLT } : { ...choices, [item.key]: o.id })
                               }
                               className={`flex flex-col gap-2 rounded-lg border p-3 text-left text-sm transition-colors disabled:cursor-default ${active ? "border-brand-600 bg-brand-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
                             >
@@ -775,6 +786,10 @@ export function ProposalEditor({
                                 {privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : "Eigenanteil"}
                                 <b className="tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
                               </span>
+                              {aufpreis && (
+                                <span className={`text-slate-800 ${gespraech ? "text-sm" : "text-xs"}`} data-testid="aufpreis">{aufpreisText(aufpreis)}</span>
+                              )}
+                              {o.einordnung && <span className="text-xs text-slate-500" data-testid="einordnung">{o.einordnung}</span>}
                               {zeigeVergleich && isZahnersatz(o) && (
                                 <span className="flex justify-between text-xs text-red-700">
                                   {jahr === 2026 ? "Ab 2027" : "Bis 31.12.2026"}
@@ -802,7 +817,7 @@ export function ProposalEditor({
                           </li>
                         ))}
                         {item.excluded.map((x) => (
-                          <li key={x} className="text-slate-500">○ Nicht vorgeschlagen: {x}</li>
+                          <li key={x} className="text-slate-500">○ Ohne Möglichkeit mit Preis: {x}</li>
                         ))}
                       </ul>
                     )}

@@ -113,6 +113,25 @@ const ui: Ui = {
   stepInsurerGkv: "Это оплачивает Ваша больничная касса",
   stepInsurerPkv: "Если Ваш тариф это покрывает, возврат ок.",
   stepSelf: "Это Вы платите сами",
+  // Aufpreis-Zeile unter einer Option (deutsche Fassung lib/aufpreisSatz.ts), neutral, Betrag unverändert
+  aufpreis: (a, betrag) => {
+    const BEZUG = { kassenfuellung: "пломба за счёт кассы", kassenleistung: "услуга за счёт кассы", regelversorgung: "стандартное лечение", basisleistung: "базовая услуга", basisversorgung: "базовое лечение" };
+    const b = betrag(a.betrag);
+    switch (a.art) {
+      case "mehr":
+        return `Разница в цене: на ок. ${b} больше, чем ${BEZUG[a.bezug]}.`;
+      case "zusaetzlich": {
+        const kopf = a.mitKasse ? "Дополнительно к услуге за счёт кассы" : "Дополнительно";
+        return `${kopf}: Вы платите ок. ${b} сами.`;
+      }
+      case "ohneKasse":
+        return `Без доли кассы: Вы платите ок. ${b} полностью сами.` + (a.zuzahlungHinweis ? " По назначению врача Вы платите только установленную законом доплату, если условия выполнены." : "");
+      case "tarif": {
+        const satz = a.ohneErstattung ? `Вы платите ок. ${b} сами. Страховые компании это не возмещают.` : `Вы платите ок. ${b}. Возместит ли что-то Ваша страховка, зависит от Вашего тарифа.`;
+        return a.zusatz ? "Дополнительно: " + satz : satz;
+      }
+    }
+  },
 };
 
 const content: Record<string, string> = {

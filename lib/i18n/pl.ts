@@ -113,6 +113,25 @@ const ui: Ui = {
   stepInsurerGkv: "To pokrywa Pani/Pana kasa chorych",
   stepInsurerPkv: "Jeśli taryfa to pokryje, zwrot ok.",
   stepSelf: "To płaci Pani/Pan samodzielnie",
+  // Aufpreis-Zeile unter einer Option (deutsche Fassung lib/aufpreisSatz.ts), neutral, Betrag unverändert
+  aufpreis: (a, betrag) => {
+    const BEZUG = { kassenfuellung: "wypełnienie na koszt kasy", kassenleistung: "świadczenie na koszt kasy", regelversorgung: "leczenie standardowe", basisleistung: "świadczenie podstawowe", basisversorgung: "leczenie podstawowe" };
+    const b = betrag(a.betrag);
+    switch (a.art) {
+      case "mehr":
+        return `Różnica w cenie: ok. ${b} więcej niż ${BEZUG[a.bezug]}.`;
+      case "zusaetzlich": {
+        const kopf = a.mitKasse ? "Dodatkowo do świadczenia na koszt kasy" : "Dodatkowo";
+        return `${kopf}: płaci Pani/Pan ok. ${b} samodzielnie.`;
+      }
+      case "ohneKasse":
+        return `Bez udziału kasy: płaci Pani/Pan ok. ${b} w całości samodzielnie.` + (a.zuzahlungHinweis ? " Ze zleceniem lekarza płaci Pani/Pan tylko ustawową dopłatę, jeśli warunki są spełnione." : "");
+      case "tarif": {
+        const satz = a.ohneErstattung ? `Płaci Pani/Pan ok. ${b} samodzielnie. Ubezpieczyciele tego nie zwracają.` : `Płaci Pani/Pan ok. ${b}. Czy ubezpieczenie coś zwróci, zależy od taryfy.`;
+        return a.zusatz ? "Dodatkowo: " + satz : satz;
+      }
+    }
+  },
 };
 
 const content: Record<string, string> = {

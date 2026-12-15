@@ -27,6 +27,7 @@ import { uk } from "@/lib/i18n/uk";
 import { ru } from "@/lib/i18n/ru";
 import { pl } from "@/lib/i18n/pl";
 import { ar } from "@/lib/i18n/ar";
+import type { Aufpreis } from "@/lib/aufpreisSatz";
 
 export type { PatientLocale, Ui } from "@/lib/i18n/types";
 
@@ -146,6 +147,14 @@ export function hasTranslation(text: string, lang: PatientLang = "en"): boolean 
 
 /** Betrag in Euro, gerundet, in der Schreibweise der Sprache (immer lateinische Ziffern). */
 export const euro = (n: number, lang: PatientLang) => LOCALES[lang].euro(n);
+
+/**
+ * Aufpreis-Zeile einer Option in der Sprache der Ansicht (lib/proposals.ts aufpreisGegenBasis liefert den Fall).
+ * Der feste Satz ohne Betrag ist ein Regeltext: Er kommt aus dem Wörterbuch und bleibt sonst deutsch.
+ */
+export function aufpreisAnzeige(a: Aufpreis, lang: PatientLang, t: Pick<Ui, "aufpreis">, zusatz?: Record<string, string>): string {
+  return a.art === "fest" ? tr(a.text, lang, zusatz) : t.aufpreis(a, (n) => euro(n, lang));
+}
 
 /** Datum in deutscher Zeit: Server und Browser zeigen denselben Tag, auch kurz nach Mitternacht. */
 export const datum = (d: Date | string, lang: PatientLang) => new Date(d).toLocaleDateString(LOCALES[lang].dateLocale, { timeZone: "Europe/Berlin" });

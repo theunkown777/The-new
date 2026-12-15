@@ -19,8 +19,17 @@ import { SPECIALTIES } from "@/lib/specialties";
 
 // Beispielwerte für die Funktionen der Textpakete.
 const BEISPIEL: unknown[] = ["Zofia", true, "24.11.2026"];
+// Die Aufpreis-Zeile braucht einen Aufpreis und eine Betragsfunktion (lib/i18n/types.ts).
+const AUFPREIS_BEISPIELE: unknown[][] = [
+  [{ art: "mehr", betrag: 155, bezug: "kassenleistung" }, (n: number) => `${n} €`],
+  [{ art: "zusaetzlich", betrag: 35, mitKasse: true }, (n: number) => `${n} €`],
+  [{ art: "ohneKasse", betrag: 35, zuzahlungHinweis: true }, (n: number) => `${n} €`],
+  [{ art: "tarif", betrag: 110, zusatz: true, ohneErstattung: false }, (n: number) => `${n} €`],
+];
+const aufrufe = (key: string, v: unknown): string[] =>
+  (key === "aufpreis" ? AUFPREIS_BEISPIELE : [BEISPIEL]).map((a) => String((v as (...x: unknown[]) => unknown)(...a)));
 const alleTexte = (o: object): string[] =>
-  Object.values(o).flatMap((v) => (typeof v === "string" ? [v] : typeof v === "function" ? [String((v as (...a: unknown[]) => unknown)(...BEISPIEL))] : []));
+  Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [v] : typeof v === "function" ? aufrufe(k, v) : []));
 
 /** Fächer, die nicht in einer Praxis behandeln oder keine Patienten haben. */
 const ANDERE_WOERTER = ["apotheke", "optik", "hoerakustik", "sanitaetshaus", "pflege", "hebamme"];
@@ -86,7 +95,7 @@ describe("Patientenseiten in den Wörtern des Fachs", () => {
       const ui = uiFuer("de", true, fach) as unknown as Record<string, unknown>;
       for (const key of Object.keys(uiEinfach)) {
         const v = ui[key];
-        const text = typeof v === "string" ? v : String((v as (...a: unknown[]) => unknown)(...BEISPIEL));
+        const text = typeof v === "string" ? v : aufrufe(key, v).join(" ");
         for (const s of saetze(text)) expect(woerter(s), `${fach}/${key}: ${s}`).toBeLessThanOrEqual(15);
       }
       const hinweis = kostenHinweis(ui as unknown as Ui, { dental: false, therapie: true, fach, gkv: true, until: "24.11.2026", einfach: true });

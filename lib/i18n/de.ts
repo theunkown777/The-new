@@ -1,6 +1,7 @@
 import type { PatientLocale, Ui } from "./types";
 import { gruppiert } from "./format";
 import { PATTERN_IDS } from "./patterns";
+import { aufpreisSatz } from "../aufpreisSatz";
 
 // Deutsch ist die maßgebliche Fassung: Die Regeltexte bleiben, wie sie das
 // Regelwerk erzeugt (leeres Wörterbuch, Muster geben den Text unverändert zurück).
@@ -111,6 +112,8 @@ const ui: Ui = {
   stepInsurerGkv: "Das übernimmt Ihre Kasse",
   stepInsurerPkv: "Falls Ihr Tarif das erstattet, zurück ca.",
   stepSelf: "Das zahlen Sie selbst",
+  // Derselbe Satz wie im Schreiben und in der Praxisansicht (lib/aufpreisSatz.ts), Betrag mit „ca.“
+  aufpreis: (a, betrag) => aufpreisSatz(a, (n) => `ca. ${betrag(n)}`),
 };
 
 export const de: PatientLocale = {

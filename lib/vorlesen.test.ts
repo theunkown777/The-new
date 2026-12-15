@@ -57,6 +57,34 @@ describe("Vorlesen", () => {
   });
 });
 
+describe("Vorlesen mit Aufpreis-Zeile", () => {
+  const gkv = { age: 46, insurance: "GKV" as const, bonusYears: 10 as const, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 as const };
+  const zahn = buildProposal({ teeth: { "16": "karies_gross" }, globals: {}, patient: gkv } as ProposalInput, DEFAULT_PRICES).filter((i) => i.options.length > 0);
+  const podo = buildProposal({ teeth: {}, globals: {}, fach: "podo", anlaesse: ["fuss"], patient: gkv } as ProposalInput, DEFAULT_PRICES).filter((i) => i.options.length > 0);
+  const lies = (items: typeof zahn, lang: (typeof PATIENT_LANGS)[number] = "de", dental = true) =>
+    vorleseText({ ueberschrift: UI[lang].pageTitle, items, patient: gkv, choices: {}, summe: null, lang, t: UI[lang], dental });
+
+  it("liest nach dem Anteil, was eine Möglichkeit mehr kostet als die Kassenleistung", () => {
+    const text = lies(zahn);
+    expect(text).toContain("Ihr Anteil: 155 €. Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
+    // Die Kassenfüllung selbst hat keine Zeile.
+    expect(text.match(/Aufpreis:/g)?.length).toBe(zahn[0].options.length - 1);
+  });
+
+  it("liest bei einer Leistung ohne Kassenanteil den Hinweis auf die Zuzahlung mit Verordnung", () => {
+    const text = lies(podo, "de", false);
+    expect(text).toContain("Ohne Kassenanteil: Sie zahlen ca. 35 € ganz selbst. Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.");
+    expect(text).not.toContain("mehr als die Kassenleistung");
+  });
+
+  it("liest die Zeile in jeder Sprache mit dem Betrag", () => {
+    // Vorgelesen wird ohne geschützte Leerzeichen und Richtungszeichen (sauber in lib/vorlesen.ts).
+    const glatt = (x: string) => x.replace(/[⁦-⁩‎‏]/g, "").replace(/\s+/g, " ");
+    for (const lang of PATIENT_LANGS)
+      expect(lies(zahn, lang), lang).toContain(glatt(UI[lang].aufpreis({ art: "mehr", betrag: 155, bezug: "kassenfuellung" }, (n) => euro(n, lang))));
+  });
+});
+
 describe("Vorlesen nur mit Stimmen auf dem Gerät", () => {
   const stimmen = [
     { name: "Google Deutsch", lang: "de-DE", localService: false },

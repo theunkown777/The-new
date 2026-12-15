@@ -1,4 +1,4 @@
-import { ABGEWAEHLT, formatEuro, istFreiwillig, money, typeLabelOf, type PatientFactors, type ProposalItem, type ProposalOption } from "@/lib/proposals";
+import { ABGEWAEHLT, aufpreisGegenBasis, aufpreisText, formatEuro, istFreiwillig, money, typeLabelOf, type PatientFactors, type ProposalItem, type ProposalOption } from "@/lib/proposals";
 import { empfehlungJe, kostenHinweis, uiFuer } from "@/lib/patientI18n";
 import { fachText } from "@/lib/fachText";
 import type { Stammdaten } from "@/lib/praxisStammdaten";
@@ -31,6 +31,10 @@ export interface KostenOption {
   eigen: string;
   /** „Ihre Wahl“, „von Ihrer Praxis vorgemerkt“ oder leer. */
   markierung: string;
+  /** Was die Möglichkeit gegenüber der Kassen- bzw. Basisleistung kostet („Aufpreis: ca. 155 € mehr als die Kassenfüllung.“); leer bei der Basis. */
+  aufpreis: string;
+  /** Neutraler Satz zur Einordnung („Bei kleinem Defekt eher unüblich. …“); leer ohne. */
+  einordnung: string;
 }
 export interface KostenPosition {
   wo: string;
@@ -106,7 +110,12 @@ export function kostenuebersicht(a: {
     return istFreiwillig(i) ? null : i.options[0];
   };
 
+  const ctx = { zahn: a.dental, alle: items };
   let summe = 0, kasseSumme = 0, zusatzSumme = 0;
+  const aufpreisZeile = (i: ProposalItem, o: ProposalOption) => {
+    const x = aufpreisGegenBasis(i, o, a.patient, ctx);
+    return x ? ft(aufpreisText(x)) : "";
+  };
   const positionen = items.map((i) => {
     const g = gerechnet(i);
     if (g) {
@@ -130,6 +139,8 @@ export function kostenuebersicht(a: {
           zusatz: !ohnePreis && m.erstattet > 0 ? `${falls} ${formatEuro(m.erstattet)}` : "",
           eigen: ohnePreis ? "gesetzliche Zuzahlung" : `ca. ${formatEuro(m.eigen)}`,
           markierung: gesendet ? (gesendet[i.key] === o.id ? "Ihre Wahl" : "") : vorgemerkt[i.key] === o.id ? ft("von Ihrer Praxis vorgemerkt") : "",
+          aufpreis: aufpreisZeile(i, o),
+          einordnung: o.einordnung ? ft(o.einordnung) : "",
         };
       }),
     };

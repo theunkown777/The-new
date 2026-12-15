@@ -112,6 +112,25 @@ const ui: Ui = {
   stepInsurerGkv: "Sağlık sigortanız bunu karşılar",
   stepInsurerPkv: "Tarifeniz karşılarsa, geri yaklaşık",
   stepSelf: "Sizin ödeyeceğiniz",
+  // Aufpreis-Zeile unter einer Option (deutsche Fassung lib/aufpreisSatz.ts), neutral, Betrag unverändert
+  aufpreis: (a, betrag) => {
+    const BEZUG = { kassenfuellung: "sigortanın karşıladığı dolgudan", kassenleistung: "sigortanın karşıladığı hizmetten", regelversorgung: "standart tedaviden", basisleistung: "temel hizmetten", basisversorgung: "temel tedaviden" };
+    const b = betrag(a.betrag);
+    switch (a.art) {
+      case "mehr":
+        return `Fiyat farkı: ${BEZUG[a.bezug]} yaklaşık ${b} daha fazla.`;
+      case "zusaetzlich": {
+        const kopf = a.mitKasse ? "Sigortanın karşıladığı hizmete ek olarak" : "Ek olarak";
+        return `${kopf}: yaklaşık ${b} tutarını kendiniz ödersiniz.`;
+      }
+      case "ohneKasse":
+        return `Sigorta payı yok: yaklaşık ${b} tutarın tamamını kendiniz ödersiniz.` + (a.zuzahlungHinweis ? " Reçeteyle, koşullar sağlanıyorsa yalnızca yasal katkı payını ödersiniz." : "");
+      case "tarif": {
+        const satz = a.ohneErstattung ? `Yaklaşık ${b} tutarını kendiniz ödersiniz. Sigortalar bunu geri ödemez.` : `Yaklaşık ${b} ödersiniz. Sigortanızın bir geri ödeme yapıp yapmayacağı tarifenize bağlıdır.`;
+        return a.zusatz ? "Ek olarak: " + satz : satz;
+      }
+    }
+  },
 };
 
 const content: Record<string, string> = {

@@ -13,7 +13,10 @@ export function AnlassPicker({
   value,
   onChange,
   person,
+  hinweis,
 }: {
+  /** Kurzer Satz unter der Auswahl: danach erscheinen alle Möglichkeiten mit Preis (lib/proposals.ts auswahlHinweis). */
+  hinweis?: string;
   /** Geschlecht und Alter des Patienten: Angebote, die nicht passen, werden nicht gezeigt. */
   person?: { geschlecht?: string | null; alter?: number | null };
   spec: Specialty | null;
@@ -26,6 +29,7 @@ export function AnlassPicker({
   return (
     <div className="card space-y-2" data-testid="anlass-picker">
       <h2 className="mb-1 font-medium text-slate-900">Anlass des Gesprächs</h2>
+      {hinweis && <p className="text-xs text-slate-500" data-testid="auswahl-hinweis">{hinweis}</p>}
       {spec?.anlaesse.filter((a) => !person || passtZuPerson(a, person)).map((a) => (
         <label key={a.id} className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" className="mt-1" checked={value.includes(a.id)} onChange={(e) => toggle(a.id, e.target.checked)} />

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ABGEWAEHLT,
+  aufpreisGegenBasis,
   festzuschuss2027Amtlich,
   istFreiwillig,
   isZahnersatz,
@@ -15,7 +16,7 @@ import {
   type ProposalItem,
 } from "@/lib/proposals";
 import { installmentOffer, type Installments } from "@/lib/installments";
-import { PATIENT_LANGS, datum, euro, kostenHinweis, langDir, langName, tr, uebersetzung, uiFuer, type PatientLang } from "@/lib/patientI18n";
+import { PATIENT_LANGS, aufpreisAnzeige, datum, euro, kostenHinweis, langDir, langName, tr, uebersetzung, uiFuer, type PatientLang } from "@/lib/patientI18n";
 import { einrichtungWoerter } from "@/lib/fachWoerter";
 import { EINFACH_SCHALTER } from "@/lib/i18n/de-einfach";
 import { vorleseTeile } from "@/lib/vorlesen";
@@ -93,6 +94,8 @@ export function PatientProposalView(props: Props) {
   const vorlaeufig2027 = !festzuschuss2027Amtlich();
   const dir = langDir(lang);
   const fmt = (n: number) => euro(n, lang);
+  // Aufpreis gegenüber der Kassen- bzw. Basisleistung: dieselbe Regel wie im Schreiben und in der Praxisansicht.
+  const aufpreisCtx = { zahn: props.dental === true, alle: items };
   // Liegt ein gezeigter Regeltext nicht (ganz) in der gewählten Sprache vor, sagt die Ansicht das dazu.
   const teilsDeutsch = useMemo(
     () =>
@@ -102,7 +105,7 @@ export function PatientProposalView(props: Props) {
           i.title,
           i.where,
           ...i.notes.filter((n) => n.kind === "info").map((n) => n.text),
-          ...i.options.flatMap((o) => [o.name, typeLabelOf(o, patient.insurance), ...o.benefits, ...(o.hinweis ? [o.hinweis] : []), ...(o.nutzen ? [o.nutzen] : [])]),
+          ...i.options.flatMap((o) => [o.name, typeLabelOf(o, patient.insurance), ...o.benefits, ...(o.hinweis ? [o.hinweis] : []), ...(o.nutzen ? [o.nutzen] : []), ...(o.einordnung ? [o.einordnung] : []), ...(o.aufpreisFest ? [o.aufpreisFest] : [])]),
         ].some((x) => uebersetzung(x, lang, zusatz).stand !== "ganz"),
       ),
     [items, lang, patient.insurance, zusatz],
@@ -227,7 +230,7 @@ export function PatientProposalView(props: Props) {
           </nav>
         )}
         <div className="flex flex-wrap gap-1.5" data-testid="lesehilfen">
-          <VorlesenKnopf t={t} lang={lang} teile={() => vorleseTeile({ ueberschrift, items, patient, choices: readOnly ? {} : choices, summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen, lang, t, zusatz })} />
+          <VorlesenKnopf t={t} lang={lang} teile={() => vorleseTeile({ ueberschrift, items, patient, choices: readOnly ? {} : choices, summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen, lang, t, zusatz, dental: props.dental === true })} />
           {lang === "de" && (
             <button
               type="button"
@@ -322,6 +325,7 @@ export function PatientProposalView(props: Props) {
                 {item.options.map((o) => {
                   const m = money(o, patient);
                   const selected = current?.id === o.id;
+                  const aufpreis = aufpreisGegenBasis(item, o, patient, aufpreisCtx);
                   return (
                     <label
                       key={o.id}
@@ -365,6 +369,12 @@ export function PatientProposalView(props: Props) {
                           )}
                         </div>
                       </div>
+                      {aufpreis && (
+                        // Was diese Möglichkeit gegenüber der Kassen- bzw. Basisleistung kostet; neutrale Angabe, keine Wertung.
+                        <p className="mt-1 text-sm text-slate-800" data-testid="aufpreis">
+                          {aufpreis.art === "fest" ? <Rt text={aufpreis.text} lang={lang} z={zusatz} /> : aufpreisAnzeige(aufpreis, lang, t, zusatz)}
+                        </p>
+                      )}
                       {o.benefits.length > 0 && (
                         <ul className="mt-2 list-disc space-y-0.5 ps-5 text-sm text-slate-700">
                           {o.benefits.map((b) => (
@@ -373,6 +383,11 @@ export function PatientProposalView(props: Props) {
                             </li>
                           ))}
                         </ul>
+                      )}
+                      {o.einordnung && (
+                        <p className="mt-1 text-sm text-slate-600" data-testid="einordnung">
+                          <Rt text={o.einordnung} lang={lang} z={zusatz} />
+                        </p>
                       )}
                       {o.hinweis && (
                         <p className="mt-2 text-xs text-salbei-800">

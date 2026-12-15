@@ -4,13 +4,18 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildKosteninfoPdf } from "@/lib/pdf";
 import { pdfDateiname } from "@/lib/pdfDatei";
-import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, buildProposal, chosenOption, erstattungFalls, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
+import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, erstattungFalls, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
+import { istZahnVorschlag } from "@/lib/specialties";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { pruefVermerk } from "@/lib/portalPruefung";
 import { istOhneAkte } from "@/lib/ohneAkte";
 
 const TZ = "Europe/Berlin";
 const zeit = (d: Date) => d.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: TZ });
+
+/** Die Beträge des Nachweises entstehen beim Erstellen neu, aus den Regeln und Preisen von heute. */
+const berechnetHinweis = (d: Date) =>
+  `Berechnet am ${d.toLocaleDateString("de-DE", { timeZone: TZ })} nach den heutigen Regeln und Preisen der Praxis. Was beim Speichern galt, steht im gespeicherten Schreiben.`;
 
 // Nachweis „Kosteninformation“ als PDF für die Karteikarte (auch ohne digitale Bestätigung des Patienten).
 export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
@@ -38,6 +43,12 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   const entschieden = p.status === "ANGENOMMEN";
   const privat = pat.insurance === "PKV";
   const wort = privat ? "Gesamtbetrag" : "Eigenanteil";
+  // Aufpreis gegenüber der Kassen- bzw. Basisleistung, dieselbe Regel wie in Ansicht und Schreiben
+  const ctx = { zahn: istZahnVorschlag(input.data.fach), alle: items };
+  const aufpreis = (it: (typeof items)[number], o: (typeof items)[number]["options"][number]) => {
+    const a = aufpreisGegenBasis(it, o, pat, ctx);
+    return a ? aufpreisText(a) : undefined;
+  };
   const punkte = items
     .filter((it) => it.options.length)
     .map((it) => {
@@ -50,6 +61,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
           art: typeLabelOf(o, pat.insurance),
           eigen: formatEuro(money(o, pat).eigen),
           wort,
+          aufpreis: aufpreis(it, o),
           markierung: [
             // „vorgemerkt“ heißt nur, was die Praxis ausdrücklich angeklickt hat; das Regelwerk selbst hebt nichts hervor.
             o.id === praxis?.id && (entschieden || choices.data[it.key]) ? (entschieden ? "vereinbart" : "geplant") : "",
@@ -78,6 +90,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     summe: formatEuro(summe.eigen),
     summeHinweis: entschieden ? `${wort} der vereinbarten Versorgung` : `${wort} nach Planung der Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet`,
     erstattungHinweis: erstattungFalls(pat, summe.erstattet) ?? (privat ? "Wie viel die Versicherung erstattet, hängt vom Tarif ab." : null),
+    berechnetHinweis: berechnetHinweis(new Date()),
     verlauf,
     patientWahl: wahlPatient ? Object.entries(wahlPatient).map(([k, v]) => name(k, v)).filter(Boolean).join(" · ") || null : null,
     patientNotiz: p.patientNote,

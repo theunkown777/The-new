@@ -17,7 +17,11 @@ export type Aufpreis =
   /** Fester Satz ohne Betrag (kein belegbarer Betrag). */
   | { art: "fest"; text: string };
 
-const BEZUG: Record<AufpreisBezug, string> = {
+/** Aufpreis mit Betrag (alles außer dem festen Satz); die Übersetzungen der Patientenansicht bauen daraus ihren Satz. */
+export type AufpreisMitBetrag = Exclude<Aufpreis, { art: "fest" }>;
+
+/** Womit verglichen wird, auf Deutsch (auch für die Einfache Sprache, lib/i18n/de-einfach.ts). */
+export const AUFPREIS_BEZUG: Record<AufpreisBezug, string> = {
   kassenfuellung: "die Kassenfüllung",
   kassenleistung: "die Kassenleistung",
   regelversorgung: "die Regelversorgung",
@@ -32,7 +36,7 @@ export const ZUZAHLUNG_HINWEIS = "Mit Verordnung zahlen Sie nur die gesetzliche 
 export function aufpreisSatz(a: Aufpreis, betragText: (n: number) => string): string {
   switch (a.art) {
     case "mehr":
-      return `Aufpreis: ${betragText(a.betrag)} mehr als ${BEZUG[a.bezug]}.`;
+      return `Aufpreis: ${betragText(a.betrag)} mehr als ${AUFPREIS_BEZUG[a.bezug]}.`;
     case "zusaetzlich":
       return `${a.mitKasse ? "Zusätzlich zur Kassenleistung" : "Zusätzlich"}: Sie zahlen ${betragText(a.betrag)} selbst.`;
     case "ohneKasse":

@@ -109,6 +109,25 @@ const ui: Ui = {
   stepInsurerGkv: "Your health insurer covers this",
   stepInsurerPkv: "If your tariff covers it, back approx.",
   stepSelf: "You pay this yourself",
+  // Aufpreis-Zeile unter einer Option (deutsche Fassung lib/aufpreisSatz.ts), neutral, Betrag unverändert
+  aufpreis: (a, betrag) => {
+    const BEZUG = { kassenfuellung: "the standard filling covered by your health insurer", kassenleistung: "the service covered by your health insurer", regelversorgung: "the standard care", basisleistung: "the basic treatment", basisversorgung: "the basic care" };
+    const b = betrag(a.betrag);
+    switch (a.art) {
+      case "mehr":
+        return `Price difference: approx. ${b} more than ${BEZUG[a.bezug]}.`;
+      case "zusaetzlich": {
+        const kopf = a.mitKasse ? "In addition to the service covered by your health insurer" : "In addition";
+        return `${kopf}: you pay approx. ${b} yourself.`;
+      }
+      case "ohneKasse":
+        return `No share from your health insurer: you pay approx. ${b} in full yourself.` + (a.zuzahlungHinweis ? " With a prescription you only pay the statutory co-payment, if the requirements are met." : "");
+      case "tarif": {
+        const satz = a.ohneErstattung ? `You pay approx. ${b} yourself. Insurers do not reimburse this.` : `You pay approx. ${b}. Whether your insurer reimburses anything depends on your tariff.`;
+        return a.zusatz ? "In addition: " + satz : satz;
+      }
+    }
+  },
 };
 
 /** Übersetzungen der deutschen Regeltexte (Titel, Optionen, Vorteile, Hinweise, Leistungsarten). */

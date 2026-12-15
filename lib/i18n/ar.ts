@@ -123,6 +123,25 @@ const ui: Ui = {
   stepInsurerGkv: "هذا ما يتحمّله تأمينكم الصحي",
   stepInsurerPkv: "إذا غطّت خطتكم التأمينية ذلك، يُسترد تقريبًا",
   stepSelf: "هذا ما تدفعونه بأنفسكم",
+  // Aufpreis-Zeile unter einer Option (deutsche Fassung lib/aufpreisSatz.ts), neutral, Betrag unverändert
+  aufpreis: (a, betrag) => {
+    const BEZUG = { kassenfuellung: "الحشوة على نفقة التأمين الصحي", kassenleistung: "الخدمة على نفقة التأمين الصحي", regelversorgung: "العلاج القياسي", basisleistung: "الخدمة الأساسية", basisversorgung: "العلاج الأساسي" };
+    const b = betrag(a.betrag);
+    switch (a.art) {
+      case "mehr":
+        return `فرق السعر: ${b} تقريبًا أكثر من ${BEZUG[a.bezug]}.`;
+      case "zusaetzlich": {
+        const kopf = a.mitKasse ? "بالإضافة إلى الخدمة على نفقة التأمين الصحي" : "بالإضافة إلى ذلك";
+        return `${kopf}: تدفعون ${b} تقريبًا بأنفسكم.`;
+      }
+      case "ohneKasse":
+        return `دون حصة من التأمين الصحي: تدفعون ${b} تقريبًا كاملًا بأنفسكم.` + (a.zuzahlungHinweis ? " بوصفة طبية تدفعون المساهمة القانونية فقط، إذا توفرت الشروط." : "");
+      case "tarif": {
+        const satz = a.ohneErstattung ? `تدفعون ${b} تقريبًا بأنفسكم. شركات التأمين لا تسترد هذا.` : `تدفعون ${b} تقريبًا. يتوقف استرداد أي مبلغ على خطتكم التأمينية.`;
+        return a.zusatz ? "بالإضافة إلى ذلك: " + satz : satz;
+      }
+    }
+  },
 };
 
 const content: Record<string, string> = {

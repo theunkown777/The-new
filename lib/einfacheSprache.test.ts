@@ -12,6 +12,15 @@ const ARGS: Record<string, unknown[][]> = {
   fineTherapie: [["24.11.2026"]],
   fine: [[true, "24.11.2026"], [false, "24.11.2026"]],
   remindSet: [["24.11.2026"]],
+  aufpreis: [
+    ...(["kassenfuellung", "kassenleistung", "regelversorgung", "basisleistung", "basisversorgung"] as const).map((bezug) => [{ art: "mehr", betrag: 155, bezug }, (n: number) => `${n} €`]),
+    [{ art: "zusaetzlich", betrag: 35, mitKasse: true }, (n: number) => `${n} €`],
+    [{ art: "zusaetzlich", betrag: 35, mitKasse: false }, (n: number) => `${n} €`],
+    [{ art: "ohneKasse", betrag: 35, zuzahlungHinweis: true }, (n: number) => `${n} €`],
+    [{ art: "ohneKasse", betrag: 390, zuzahlungHinweis: false }, (n: number) => `${n} €`],
+    [{ art: "tarif", betrag: 110, zusatz: true, ohneErstattung: false }, (n: number) => `${n} €`],
+    [{ art: "tarif", betrag: 390, zusatz: false, ohneErstattung: true }, (n: number) => `${n} €`],
+  ],
 };
 
 const texte = (): { key: string; text: string }[] =>

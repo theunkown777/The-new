@@ -113,3 +113,37 @@ describe("Kostenübersicht für Patienten", () => {
     expect(pdf.length).toBeGreaterThan(1500);
   });
 });
+
+describe("Kostenübersicht: Aufpreis gegenüber der Kassen- bzw. Basisleistung", () => {
+  const gkv = { age: 46, insurance: "GKV" as const, bonusYears: 10 as const, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 as const };
+  const mit = (input: Omit<ProposalInput, "patient">, p = gkv, dental = true) =>
+    kostenuebersicht({ praxis: "Praxis", items: buildProposal({ ...input, patient: p } as ProposalInput, DEFAULT_PRICES), patient: p, praxisWahl: {}, patientWahl: null, dental, therapie: !dental, now: new Date("2026-12-15T10:00:00Z") });
+
+  it("nennt je Möglichkeit den Aufpreis, bei der Kassenfüllung keinen", () => {
+    const k = mit({ teeth: { "16": "karies_gross" }, globals: {} });
+    const o = k.positionen[0].optionen;
+    expect(o[0].aufpreis).toBe("");
+    expect(o.find((x) => x.name.startsWith("Mehrschicht-Komposit"))?.aufpreis).toBe("Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
+    for (const x of o.slice(1)) expect(x.aufpreis, x.name).toMatch(/^Aufpreis: ca\. [\d.]+ € mehr als die Kassenfüllung\.$/);
+  });
+
+  it("gibt die Einordnung mit, wo eine Möglichkeit nur selten passt", () => {
+    const k = mit({ teeth: { "25": "karies_klein" }, globals: {} });
+    const inlay = k.positionen[0].optionen.find((x) => x.name.startsWith("Keramik-Inlay"));
+    expect(inlay?.einordnung).toMatch(/Ihre Praxis/);
+    expect(k.positionen[0].optionen[0].einordnung).toBe("");
+  });
+
+  it("Fußpflege neben der Podologie auf Verordnung: ganz selbst, mit Hinweis auf die Zuzahlung", () => {
+    const k = mit({ teeth: {}, globals: {}, fach: "podo", anlaesse: ["fuss"] }, gkv, false);
+    expect(k.positionen[0].optionen.map((x) => x.aufpreis)).toEqual([
+      "",
+      "Ohne Kassenanteil: Sie zahlen ca. 35 € ganz selbst. Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.",
+    ]);
+  });
+
+  it("schreibt die Zeile ins PDF, ohne dass das Blatt bricht", async () => {
+    const pdf = await buildKostenuebersichtPdf(mit({ teeth: { "16": "karies_gross" }, globals: {} }));
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+});

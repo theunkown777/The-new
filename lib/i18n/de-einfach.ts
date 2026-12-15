@@ -1,4 +1,5 @@
 import type { Ui } from "./types";
+import { AUFPREIS_BEZUG } from "../aufpreisSatz";
 
 // Einfache Sprache für die deutsche Patientenansicht: kurze Sätze, einfache Wörter, ein Gedanke je Satz.
 // Bewusst „Einfache Sprache“ und NICHT „Leichte Sprache“: Leichte Sprache ist ein festes Regelwerk mit Prüfung
@@ -54,4 +55,22 @@ export const uiEinfach: Partial<Ui> = {
   prelim2027: "Die Beträge für 2027 stehen noch nicht fest.",
   stepInsurerGkv: "Das zahlt Ihre Kasse",
   stepInsurerPkv: "Das bekommen Sie vielleicht von Ihrer Versicherung zurück",
+  // Aufpreis-Zeile: dieselben Angaben wie lib/aufpreisSatz.ts, in kurzen Sätzen
+  aufpreis: (a, betrag) => {
+    const b = `ca. ${betrag(a.betrag)}`;
+    switch (a.art) {
+      case "mehr":
+        return `Das kostet ${b} mehr als ${AUFPREIS_BEZUG[a.bezug]}.`;
+      case "zusaetzlich":
+        return `${a.mitKasse ? "Das kommt zur Kassenleistung dazu." : "Das kommt dazu."} Sie zahlen ${b} selbst.`;
+      case "ohneKasse":
+        return `Die Kasse zahlt dafür nichts. Sie zahlen ${b} selbst.${a.zuzahlungHinweis ? " Mit einer Verordnung zahlen Sie nur die gesetzliche Zuzahlung. Dafür gelten Voraussetzungen." : ""}`;
+      case "tarif": {
+        const satz = a.ohneErstattung
+          ? `Sie zahlen ${b} selbst. Die Versicherung zahlt nichts zurück.`
+          : `Sie zahlen ${b}. Ihr Tarif entscheidet, ob Sie etwas zurückbekommen.`;
+        return a.zusatz ? `Das kommt dazu. ${satz}` : satz;
+      }
+    }
+  },
 };

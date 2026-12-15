@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { buildProposal, DEFAULT_PRICES, FINDINGS, GLOBAL_FINDINGS, LOWER_TEETH, typeLabelOf, UPPER_TEETH, type FindingCode, type ProposalInput } from "@/lib/proposals";
 import { ALLE_SPECIALTIES } from "@/lib/specialties";
 import { PATTERNS, PATTERN_IDS, type PatternId } from "@/lib/i18n/patterns";
-import { CONTENT_EN, LOCALES, PATIENT_LANGS, UI, datum, euro, hasTranslation, langDir, langName, pickLang, tr, uebersetzung, uiFuer, type PatientLang } from "@/lib/patientI18n";
+import { aufpreisSatz, type AufpreisMitBetrag } from "@/lib/aufpreisSatz";
+import { CONTENT_EN, LOCALES, PATIENT_LANGS, UI, aufpreisAnzeige, datum, euro, hasTranslation, langDir, langName, pickLang, tr, uebersetzung, uiFuer, type PatientLang } from "@/lib/patientI18n";
 
 const FREMD = PATIENT_LANGS.filter((l) => l !== "de");
 
@@ -159,6 +160,19 @@ const LATEIN = /[A-Za-zÄÖÜäöüß]{2,}/g;
 const LATEIN_ERLAUBT = new Set(["PSI", "PDF"]);
 const zahlen = (s: string) => s.match(/\d+/g) ?? [];
 
+/** Jede Art der Aufpreis-Zeile mit Betrag (lib/aufpreisSatz.ts), mit jedem Bezug und jeder Spielart. */
+const AUFPREIS_BEISPIELE: AufpreisMitBetrag[] = [
+  ...(["kassenfuellung", "kassenleistung", "regelversorgung", "basisleistung", "basisversorgung"] as const).map((bezug) => ({ art: "mehr" as const, betrag: 155, bezug })),
+  { art: "zusaetzlich", betrag: 35, mitKasse: true },
+  { art: "zusaetzlich", betrag: 35, mitKasse: false },
+  { art: "ohneKasse", betrag: 390, zuzahlungHinweis: false },
+  { art: "ohneKasse", betrag: 35, zuzahlungHinweis: true },
+  { art: "tarif", betrag: 110, zusatz: false, ohneErstattung: false },
+  { art: "tarif", betrag: 110, zusatz: true, ohneErstattung: false },
+  { art: "tarif", betrag: 390, zusatz: false, ohneErstattung: true },
+  { art: "tarif", betrag: 390, zusatz: true, ohneErstattung: true },
+];
+
 // Beispielwerte für die Funktionen der Oberfläche; was hier steht, muss im Satz wieder vorkommen.
 const UI_ARGS: Record<string, unknown[][]> = {
   hello: [["Zofia"]],
@@ -175,6 +189,8 @@ const UI_ARGS: Record<string, unknown[][]> = {
   shareFrom: [["24.11.2026"]],
   remindSet: [["24.11.2026"]],
   stepItems: [[1], [3], [12]],
+  // Aufpreis-Zeile: je Art und Bezug ein Beispiel (der feste Satz ist ein Regeltext, siehe aufpreisAnzeige)
+  aufpreis: AUFPREIS_BEISPIELE.map((a) => [a, (n: number) => `${n} €`]),
 };
 const BEISPIELE = new Set(["Zofia", "Qwertz", "Asdf", "Medipay"]);
 
@@ -532,6 +548,34 @@ describe("Patientenansicht: keine Zusage, dass die Praxis sich meldet", () => {
     expect(UI.de.remindSet("24.11.2026")).toBe("Erinnerung gewünscht für den 24.11.2026. Ihre Praxis sieht den Wunsch an diesem Tag.");
     for (const u of [...PATIENT_LANGS.map((l) => UI[l]), uiFuer("de", true)]) {
       for (const t of [u.remindText, u.remindSet("24.11.2026"), u.thanks]) expect(t).not.toMatch(MELDET_SICH);
+    }
+  });
+});
+
+describe("Patientenansicht: Aufpreis-Zeile", () => {
+  it("sagt auf Deutsch genau den Satz des Regelwerks, mit „ca.“ vor dem Betrag", () => {
+    for (const a of AUFPREIS_BEISPIELE) expect(aufpreisAnzeige(a, "de", UI.de)).toBe(aufpreisSatz(a, (n) => `ca. ${euro(n, "de")}`));
+    expect(aufpreisAnzeige({ art: "mehr", betrag: 155, bezug: "kassenfuellung" }, "de", UI.de)).toBe("Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
+  });
+
+  it("nennt den Betrag in jeder Sprache und übersetzt den festen Satz über das Wörterbuch", () => {
+    for (const lang of PATIENT_LANGS)
+      for (const a of AUFPREIS_BEISPIELE) expect(aufpreisAnzeige(a, lang, UI[lang]), `${lang} ${a.art}`).toContain(euro(a.betrag, lang));
+    const fest = "Im Frontzahnbereich zahlt die Kasse die zahnfarbene Komposit-Füllung.";
+    expect(aufpreisAnzeige({ art: "fest", text: fest }, "de", UI.de)).toBe(fest);
+    expect(aufpreisAnzeige({ art: "fest", text: fest }, "en", UI.en)).toBe(tr(fest, "en"));
+    expect(aufpreisAnzeige({ art: "fest", text: "Unbekannter Satz" }, "en", UI.en)).toBe("Unbekannter Satz");
+  });
+
+  it("wertet in keiner Sprache und unterscheidet Zuzahlung und Tarif", () => {
+    const WERTEND = /besser|höherwertig|empfohlen|empfehl|better|recommend|premium|superior|daha iyi|лучш|кращ|lepsz|أفضل/i;
+    for (const lang of PATIENT_LANGS)
+      for (const a of AUFPREIS_BEISPIELE) expect(aufpreisAnzeige(a, lang, UI[lang]), lang).not.toMatch(WERTEND);
+    for (const lang of PATIENT_LANGS) {
+      const mit = aufpreisAnzeige({ art: "ohneKasse", betrag: 35, zuzahlungHinweis: true }, lang, UI[lang]);
+      const ohne = aufpreisAnzeige({ art: "ohneKasse", betrag: 35, zuzahlungHinweis: false }, lang, UI[lang]);
+      expect(mit.length, lang).toBeGreaterThan(ohne.length);
+      expect(mit.startsWith(ohne), lang).toBe(true);
     }
   });
 });
