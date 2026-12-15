@@ -51,8 +51,14 @@ export const PILOT_ALS_PRAXIS = `Als Pilotpraxis ${PILOT_DAUER} kostenlos`;
 export const PILOT_PREISZEILE = `${PILOT_KURZ}. Die Preise gelten ab dem allgemeinen Start.`;
 /** Der Einstiegspreis in einem Satz, für den Schluss der Startseite. */
 export const PREIS_AB_START = `Geplante Preise ab dem allgemeinen Start: ab ${eur(PLANS[0].preis)} im Monat.`;
-/** Wohin „Pilotplatz anfragen“ führt, wenn die Seite selbst kein Anfrageformular hat. */
-export const PILOT_ZIEL = "/hilfe#pilot";
+/** Wohin „Pilotplatz anfragen“ führt, wenn die Seite selbst kein Anfrageformular hat. Fach und Größe sind Vorauswahl. */
+export function pilotZiel(o: { fach?: string; gross?: boolean } = {}): string {
+  const q = new URLSearchParams({ anliegen: "pilot" });
+  if (o.fach) q.set("fach", o.fach);
+  if (o.gross) q.set("behandler", "6plus");
+  return `/hilfe?${q}#pilot`;
+}
+export const PILOT_ZIEL = pilotZiel(); // "/hilfe?anliegen=pilot#pilot"
 // Die frühere Zusage „die Preise bleiben auch danach Endpreise, ohne Aufschlag“ steht hier bewusst nicht mehr:
 // Sie wäre eine bindende Preisgarantie. Sie kommt erst wieder hinein, wenn sie mit der Steuerberatung
 // durchgerechnet und im Nutzungsvertrag geregelt ist.

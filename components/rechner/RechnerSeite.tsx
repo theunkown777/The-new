@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JournalRahmen } from "@/components/start/JournalKopf";
+import { PILOT_ZIEL } from "@/lib/pricing";
 
 export const RECHNER: { slug: string; titel: string; kurz: string; fuer: string }[] = [
   { slug: "zuzahlung-2027", titel: "Zuzahlung ab 2027", kurz: "Heilmittel, Hilfsmittel und Arzneimittel: Was Sie bis Ende 2026 zuzahlen und was ab dem 1. Januar 2027 gilt. Mit Belastungsgrenze.", fuer: "alle gesetzlich Versicherten" },
@@ -37,7 +38,7 @@ export function RechnerSeite({ slug, quellen, children }: { slug: string; quelle
           <p className="j-text mt-3">Sorrida stellt diese Beträge für jeden Patienten zusammen: Kassenleistung zuerst, daneben die weiteren Leistungen der Praxis mit Eigenanteil, zum Lesen zu Hause.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link prefetch={false} href="/vorschau" className="j-knopf j-knopf-voll">So sieht es aus</Link>
-            <Link prefetch={false} href="/hilfe" className="j-knopf j-knopf-linie">Pilotplatz anfragen</Link>
+            <Link prefetch={false} href={PILOT_ZIEL} className="j-knopf j-knopf-linie">Pilotplatz anfragen</Link>
           </div>
         </aside>
       </main>

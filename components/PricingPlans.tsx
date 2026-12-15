@@ -1,4 +1,4 @@
-import { PILOT_PREISZEILE, PILOT_ZIEL, PLANS, PRICE_TERMS, VAT_NOTE, eur } from "@/lib/pricing";
+import { PILOT_PREISZEILE, PILOT_ZIEL, PLANS, pilotZiel, PRICE_TERMS, VAT_NOTE, eur } from "@/lib/pricing";
 
 // Preistabelle der Website: drei Pakete, alles enthalten. Gesetzt wie eine Preisliste:
 // drei Blätter, das mittlere Paket in Bordeaux hervorgehoben. Das Schild nennt nur die Lage in der Liste:
@@ -61,8 +61,8 @@ export function PricingPlans({ cta = PILOT_ZIEL }: { cta?: string }) {
                 ))}
               </ul>
               <div className="mt-auto pt-10">
-                <a href={p.id === "mvz" ? "/hilfe?fach=MVZ" : cta} className={`j-knopf w-full ${hervor ? "j-knopf-hell" : "j-knopf-linie"}`}>
-                  {p.id === "mvz" ? "Gespräch vereinbaren" : "Pilotplatz anfragen"}
+                <a href={p.id === "mvz" ? pilotZiel({ gross: true }) : cta} className={`j-knopf w-full ${hervor ? "j-knopf-hell" : "j-knopf-linie"}`}>
+                  Pilotplatz anfragen
                 </a>
               </div>
             </div>

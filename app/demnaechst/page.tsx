@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PILOT_ZIEL } from "@/lib/pricing";
 import { VorschauLogin } from "@/components/VorschauLogin";
 import { oeffentlichStufe } from "@/lib/vorschau";
 import { sichererPfad } from "@/lib/safeRedirect";
@@ -40,7 +41,7 @@ export default async function Demnaechst(props: { searchParams: Promise<{ weiter
             <p className="mt-10 font-display text-3xl sm:text-4xl" data-testid="bereich-geschuetzt">Dieser Bereich ist für Pilotpraxen und Partner.</p>
             <p className="mx-auto mt-3 max-w-md text-sm text-brand-100">
               Anmeldung und Demo-Praxis öffnen wir zurzeit auf Anfrage.{" "}
-              <Link href="/hilfe#pilot" className="underline underline-offset-4 hover:text-white">Pilotplatz anfragen</Link>
+              <Link href={PILOT_ZIEL} className="underline underline-offset-4 hover:text-white">Pilotplatz anfragen</Link>
               {" · "}
               <Link href="/" className="underline underline-offset-4 hover:text-white">Zur Website</Link>
             </p>

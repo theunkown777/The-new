@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { PILOT_ZIEL } from "@/lib/pricing";
 import { usePathname } from "next/navigation";
 import { Haken } from "@/components/Haken";
 import { patientenansichtOeffnen } from "@/components/DemoPatientButton";
@@ -160,7 +161,7 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
             {fertig && (
               <li className="flex items-center">
                 <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>
-                <Link href="/hilfe#pilot" className="ziel rounded-md bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800" data-testid={tid("demo-fuehrung-pilot")}>Pilotplatz anfragen</Link>
+                <Link href={PILOT_ZIEL} className="ziel rounded-md bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800" data-testid={tid("demo-fuehrung-pilot")}>Pilotplatz anfragen</Link>
               </li>
             )}
           </ol>
