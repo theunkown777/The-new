@@ -10,6 +10,10 @@ import Link from "next/link";
 // Solange eine Karte offen ist, bekommt die Seite unten so viel Platz, wie die Karte hoch ist (app/globals.css,
 // html[data-rundgang]); so verdeckt sie am Ende der Seite nichts. Die Website-Karte steht am Desktop immer rechts unten
 // (keine Station setzt `seite`, Spezifikation 4.4).
+// Ab 1280 px wird die Website-Karte schmaler: so breit wie die freie Fläche rechts neben dem Satz (50vw − 26,5rem ergibt
+// sich aus .d-rahmen mit 78rem und dem Satz mit 61rem, dazu etwas Luft und die Bildlaufleiste), höchstens 27rem, mindestens 18rem. Ab etwa 1408 px verdeckt
+// sie so keine Tabelle und keine Randnotiz mehr; darunter nur noch einen schmalen Rand. Weil sie dort neben dem Satz steht,
+// darf sie höher sein (bis 62 % der Fensterhöhe), damit der Text trotz schmaler Karte ohne Rollen hineinpasst.
 // Website am Handy (unter 640 px): Die Karte bleibt niedrig (höchstens 30 % der Höhe). Sie zeigt Titel, ersten Absatz,
 // Links und Knöpfe; weitere Absätze und Punkte erst ab 640 px. Der Stand („1 von 6“) steht dann zwischen den Knöpfen,
 // das Schließen-Kreuz neben dem Titel. Tab nach dem letzten Knopf führt in den markierten Abschnitt der Seite.
@@ -22,11 +26,12 @@ const STIL: Record<RundgangVariante, { karte: string; stand: string; titel: stri
   // deshalb darf sie als eines von drei Elementen der Website einen Schatten tragen (docs/GESTALTUNG.md, Website).
   website: {
     karte:
-      "fixed inset-x-3 bottom-3 z-40 flex max-h-[max(30dvh,13rem)] flex-col border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem]",
+      "fixed inset-x-3 bottom-3 z-40 flex max-h-[max(30dvh,13rem)] flex-col border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem] xl:max-h-[min(36rem,62dvh)] xl:w-[max(18rem,min(27rem,calc(50vw-26.5rem)))]",
     stand: "d-f tabular-nums",
     titel: "d-t2 text-tinte focus:outline-none",
     text: "d-k text-tinte-2",
-    link: "j-link font-semibold text-brand-700",
+    // Eigene Zeile: 44 px hoch wie alle Links in eigener Zeile auf der Website (docs/GESTALTUNG.md).
+    link: "j-link font-semibold text-brand-700 min-h-[44px]",
     zu: "grid h-11 w-11 shrink-0 place-items-center rounded-[6px] text-tinte-2 hover:bg-papier-2 hover:text-brand-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700",
     // Gesperrt (Station 1) mit eigenen Farben statt blasser: Text bleibt bei mindestens 4,5:1 (docs/GESTALTUNG.md).
     zurueck: "j-knopf j-knopf-linie !min-h-[44px] !px-4 aria-disabled:cursor-default aria-disabled:border-linie aria-disabled:bg-papier-2 aria-disabled:text-tinte-2 aria-disabled:hover:border-linie aria-disabled:hover:text-tinte-2",
@@ -189,7 +194,8 @@ export function RundgangKarte({
   titel: string;
   text: string[];
   punkte?: string[];
-  links?: { href: string; name: string }[];
+  /** `handy`: Website unter 640 px nur diese Links zeigen (lib/rundgang.ts). */
+  links?: { href: string; name: string; handy?: boolean }[];
   /** Nur Website, ab 640 px Breite: Seite der Karte. */
   seite?: RundgangSeite;
   fokusBeimStart?: boolean;
@@ -321,9 +327,9 @@ export function RundgangKarte({
           </ul>
         )}
         {links && links.length > 0 && (
-          <ul className="space-y-1.5 text-[15px]" aria-label="Weiterführende Seiten" data-testid="rundgang-links">
+          <ul className={`${web ? "" : "space-y-1.5"} text-[15px]`} aria-label="Weiterführende Seiten" data-testid="rundgang-links">
             {links.map((l) => (
-              <li key={l.href}>
+              <li key={l.href} className={web && links.some((x) => x.handy) && !l.handy ? "max-sm:hidden" : undefined}>
                 <Link prefetch={false} href={l.href} className={`ziel ${s.link}`}>
                   {l.name}
                 </Link>

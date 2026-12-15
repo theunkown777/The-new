@@ -8,6 +8,7 @@ import { DIENSTE } from "@/lib/dienstleister";
 import { LOESCHFRISTEN, NICHT_AUTOMATISCH } from "@/lib/loeschfristen";
 import { KI_ERSETZT, KI_GEHT, KI_HINWEISE, KURZ_GESAGT, NOCH_NICHT, ORT, SCHUTZ, VERTRAUEN_STAND } from "@/lib/vertrauen";
 import { OffeneFragen } from "@/components/website/OffeneFragen";
+import { Begriffnotiz } from "@/components/website/Randnotiz";
 
 export const metadata: Metadata = {
   title: "So geht Sorrida mit Daten um – Sorrida",
@@ -43,7 +44,12 @@ export default function VertrauenPage() {
         {/* Dieselben fünf Punkte wie auf der Startseite im Teil „Daten, Recht, Praxissoftware“ (lib/vertrauen.ts). */}
         <Teil id="kurz" nr={nr("kurz")} titel="Kurz gesagt" testid="vertrauen-kurz">
           <div className="d-breit">
-            <OffeneFragen fragen={KURZ_GESAGT.map((p) => [p.titel, p.text])} spalten={2} />
+            {/* Die Notiz zu § 393 füllt ab 1024 px die freie Zelle; „Kein Zertifikat“ unten nimmt sie wieder auf. */}
+            <OffeneFragen
+              fragen={KURZ_GESAGT.map((p) => [p.titel, p.text])}
+              spalten={2}
+              zusatz={{ titel: "Begriff zu Punkt 1", inhalt: <Begriffnotiz wort="393-sgb-v" /> }}
+            />
           </div>
         </Teil>
 

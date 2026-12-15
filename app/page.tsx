@@ -90,7 +90,7 @@ export default function Start() {
               </h1>
               <p className="d-t3 mt-6">{KERNSATZ_TEXT}</p>
               <p className="d-g mt-4 text-tinte">
-                Ihr Team schreibt die Kosteninformation nicht mehr selbst. Es prüft sie und gibt sie mit. Sorrida läuft im Browser, für Arzt-, Zahnarzt-, Psychotherapie- und Therapiepraxen.
+                Für die typischen Fälle Ihres Fachs schreibt Ihr Team die Kosteninformation nicht mehr selbst. Es prüft sie und gibt sie mit. Sorrida läuft im Browser, für Arzt-, Zahnarzt-, Psychotherapie- und Therapiepraxen.
               </p>
               <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
                 <Link href="/vorschau" className="j-knopf j-knopf-voll">
@@ -173,14 +173,15 @@ export default function Start() {
               <p className="d-g">Was Sie vor der Entscheidung wissen sollten, in fünf Punkten.</p>
             </div>
             <div className="d-breit mt-6">
-              {/* Die Begriffe gehören zu Punkt 5 und füllen ab 1024 px die freie Zelle daneben. */}
+              {/* Die Begriffe gehören zu Punkt 1 und 5 und füllen ab 1024 px die freie Zelle daneben. */}
               <OffeneFragen
                 fragen={KURZ_GESAGT.map((p) => [p.titel, p.text])}
                 spalten={2}
                 zusatz={{
-                  titel: "Begriffe zu Punkt 5",
+                  titel: "Begriffe zu Punkt 1 und 5",
                   inhalt: (
                     <>
+                      <Begriffnotiz wort="393-sgb-v" />
                       <Begriffnotiz wort="gdt" />
                       <Begriffnotiz wort="vdds" />
                     </>
@@ -205,7 +206,8 @@ export default function Start() {
           {/* Teil 6: So beginnen Sie. Anker „ausprobieren“ für alte Links auf den früheren Schlussaufruf. */}
           <Teil id="start" nr={6} titel="So beginnen Sie">
             <div id="ausprobieren" className="d-breit scroll-mt-24" aria-hidden="true" />
-            <SoBeginnenSie />
+            {/* Ohne den Satz zur Anmeldung: Er steht schon in Teil 4, Punkt „Vertrag und Zugang“. */}
+            <SoBeginnenSie zugang={false} />
           </Teil>
         </div>
       </main>

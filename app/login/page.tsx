@@ -12,6 +12,22 @@ import { Begriffnotiz } from "@/components/website/Randnotiz";
 /** Was Besucher sehen, wenn die Anmeldung technisch nicht geht. Die Ursache steht im Fehlerprotokoll. */
 const GESTOERT = "Die Anmeldung ist gerade gestört. Bitte versuchen Sie es später noch einmal.";
 
+// Meldungen am Feld bei leerem Absenden, im Wortlaut wie Pilot- und Hilfe-Formular (lib/leadFelder.ts): ohne Punkt.
+type LoginFeld = "email" | "password" | "token";
+const LOGIN_REIHENFOLGE: LoginFeld[] = ["email", "password", "token"];
+function loginPruefen(werte: Record<LoginFeld, string>, mitCode: boolean): Partial<Record<LoginFeld, string>> {
+  const f: Partial<Record<LoginFeld, string>> = {};
+  if (mitCode) {
+    if (!werte.token.trim()) f.token = "Bitte den Code aus der App angeben";
+    return f;
+  }
+  const mail = werte.email.trim();
+  if (!mail) f.email = "Bitte E-Mail angeben";
+  else if (!/^[^\s@]+@[^\s@]+$/.test(mail)) f.email = "Bitte eine gültige E-Mail angeben";
+  if (!werte.password) f.password = "Bitte Passwort angeben";
+  return f;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -20,6 +36,7 @@ export default function LoginPage() {
   const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [feldFehler, setFeldFehler] = useState<Partial<Record<LoginFeld, string>>>({});
   // Wohin der Fokus nach einer Meldung geht: falsches Passwort ins Passwortfeld, falscher Code ins Codefeld, sonst auf die
   // Meldung selbst. Zählt mit, damit derselbe Fehler zweimal hintereinander den Fokus wieder setzt.
   const [fokus, setFokus] = useState<{ ziel: "password" | "token" | "meldung"; n: number } | null>(null);
@@ -40,6 +57,7 @@ export default function LoginPage() {
   /** Zurück zum ersten Schritt, z. B. wenn jemand am geteilten Rechner mit einem anderen Konto anmelden will. */
   const anderesKonto = () => {
     setNeedsTotp(false);
+    setFeldFehler({});
     setEmail("");
     setPassword("");
     setToken("");
@@ -65,6 +83,15 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Leere Felder: Meldung am Feld und Fokus auf das erste, wie im Pilot- und Hilfe-Formular (noValidate am Formular).
+    const neu = loginPruefen({ email, password, token }, needsTotp);
+    setFeldFehler(neu);
+    const erstes = LOGIN_REIHENFOLGE.find((k) => neu[k]);
+    if (erstes) {
+      setError(null);
+      document.getElementById(erstes)?.focus();
+      return;
+    }
     setLoading(true);
     setError(null);
 
@@ -148,7 +175,7 @@ export default function LoginPage() {
           <div className="d-text">
             <h1 className="d-t1">Anmelden</h1>
             <p className="d-t3 mt-6">Anmeldung für Ihre Praxis.</p>
-            <form onSubmit={handleSubmit} className="mt-12 max-w-[28rem] space-y-6">
+            <form onSubmit={handleSubmit} className="mt-12 max-w-[28rem] space-y-6" noValidate>
               {error && (
                 <p ref={meldung} tabIndex={-1} role="alert" id="anmelden-meldung" className="d-k border-l-2 border-red-700 pl-4 text-red-700 focus:outline-none">
                   {error}
@@ -165,8 +192,14 @@ export default function LoginPage() {
                   disabled={needsTotp}
                   className="input disabled:opacity-60"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (feldFehler.email) setFeldFehler({ ...feldFehler, email: undefined });
+                  }}
+                  aria-invalid={feldFehler.email ? true : undefined}
+                  aria-describedby={feldFehler.email ? "email-fehler" : undefined}
                 />
+                {feldFehler.email && <p id="email-fehler" className="d-k mt-1 text-red-700" data-testid="anmelden-fehler-email">{feldFehler.email}</p>}
               </div>
               <div>
                 <label className="label" htmlFor="password">Passwort</label>
@@ -179,9 +212,14 @@ export default function LoginPage() {
                   disabled={needsTotp}
                   className="input disabled:opacity-60"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-describedby={error && !needsTotp ? "anmelden-meldung" : undefined}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (feldFehler.password) setFeldFehler({ ...feldFehler, password: undefined });
+                  }}
+                  aria-invalid={feldFehler.password ? true : undefined}
+                  aria-describedby={[feldFehler.password && "password-fehler", error && !needsTotp && "anmelden-meldung"].filter(Boolean).join(" ") || undefined}
                 />
+                {feldFehler.password && <p id="password-fehler" className="d-k mt-1 text-red-700" data-testid="anmelden-fehler-password">{feldFehler.password}</p>}
                 {/* Unter dem Feld, wo man nach einem Fehler hinsieht; in der Tab-Reihenfolge nach dem Passwort. */}
                 {!needsTotp && (
                   <Link href="/forgot-password" className="j-link d-k mt-1 inline-flex min-h-[44px] items-center text-tinte-2">
@@ -200,12 +238,17 @@ export default function LoginPage() {
                     autoFocus
                     required
                     ref={codeFeld}
-                    aria-describedby={error ? "anmelden-meldung" : undefined}
+                    aria-invalid={feldFehler.token ? true : undefined}
+                    aria-describedby={[feldFehler.token && "token-fehler", error && "anmelden-meldung"].filter(Boolean).join(" ") || undefined}
                     placeholder="6-stelliger Code oder Backup-Code (XXXX-XXXX)"
                     className="input"
                     value={token}
-                    onChange={(e) => setToken(e.target.value)}
+                    onChange={(e) => {
+                      setToken(e.target.value);
+                      if (feldFehler.token) setFeldFehler({ ...feldFehler, token: undefined });
+                    }}
                   />
+                  {feldFehler.token && <p id="token-fehler" className="d-k mt-1 text-red-700" data-testid="anmelden-fehler-token">{feldFehler.token}</p>}
                 </div>
               )}
               <button type="submit" disabled={loading} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">

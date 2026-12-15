@@ -4,11 +4,13 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { fachTrifft, suchtextVorbereiten } from "@/lib/fachSuche";
 
-export type FachArt = "arzt" | "zahn" | "therapie";
+/** psych: psychotherapeutische Praxis. Sie erscheint unter den Filtern „Ärztlich“ und „Therapie“ (lib/fachRegister.ts). */
+export type FachArt = "arzt" | "zahn" | "therapie" | "psych";
+type FilterId = "alle" | "arzt" | "zahn" | "therapie";
 /** `suche`: weitere Wörter für die Suche (offizielle Bezeichnung, Anlässe, Synonyme), auf dem Server gebaut (lib/fachRegister.ts). */
 export type FachKachel = { id: string; name: string; href: string; teaser: string; art?: FachArt; suche?: string };
 
-const FILTER: { id: "alle" | FachArt; name: string }[] = [
+const FILTER: { id: FilterId; name: string }[] = [
   { id: "alle", name: "Alle" },
   { id: "arzt", name: "Ärztlich" },
   { id: "zahn", name: "Zahnärztlich" },
@@ -27,13 +29,13 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
   );
   const kacheln = useMemo(() => mitArt.flatMap((g) => g.kacheln), [mitArt]);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<"alle" | FachArt>("alle");
+  const [filter, setFilter] = useState<FilterId>("alle");
   // Ob schon jemand gesucht oder gefiltert hat: Erst dann sagt die Ansage etwas.
   const [benutzt, setBenutzt] = useState(false);
   const feld = useRef<HTMLInputElement>(null);
 
   const such = q.trim();
-  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter) && fachTrifft(k.text, such));
+  const sichtbar = kacheln.filter((k) => (filter === "alle" || k.art === filter || (k.art === "psych" && (filter === "arzt" || filter === "therapie"))) && fachTrifft(k.text, such));
   const gruppiert = filter === "alle" && !such;
   const bloecke: { titel?: string; eintraege: typeof kacheln }[] = gruppiert ? mitArt.map((g) => ({ titel: g.titel, eintraege: g.kacheln })) : [{ eintraege: sichtbar }];
   // Für Vorleseprogramme: nur die Zahl der Treffer, nicht die ganze Liste. Vor der ersten Eingabe bleibt die Ansage leer.

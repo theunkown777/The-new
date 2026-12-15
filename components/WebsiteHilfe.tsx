@@ -13,8 +13,8 @@ import { websiteChatErlaubt } from "@/lib/chatOrt";
 // Beim Laden steht hier nur ein kleiner Zuhörer. Der Chat (FragSorrida) und „Zeig mir wo“ (HilfeZeiger) kommen erst
 // beim ersten Klick auf einen Link mit data-frag-oeffnen (der Link „Fragen“ im Kopf). Gleiche Regeln wie im Chat: nur die
 // Hauptmaustaste, ohne Strg, Umschalt, Alt oder Meta; sonst bleibt es ein normaler Link zur Hilfe. Ohne JavaScript
-// führt derselbe Link zu /hilfe. Vorgeladen wird, sobald der Zeiger oder der Fokus auf „Fragen“ kommt, und einmal im
-// Leerlauf nach dem Laden der Seite. Ist der Chat da, übernimmt sein eigener Zuhörer; dieser meldet sich ab.
+// führt derselbe Link zu /hilfe. Vorgeladen wird, sobald der Zeiger oder der Fokus auf „Fragen“ kommt (Chat und Wissen),
+// und einmal im Leerlauf nach dem Laden der Seite (nur der Chat, nicht bei „Daten sparen“ oder 2G). Ist der Chat da, übernimmt sein eigener Zuhörer; dieser meldet sich ab.
 
 type Teile = {
   FragSorrida: typeof import("@/components/FragSorrida").FragSorrida;
@@ -22,17 +22,12 @@ type Teile = {
 };
 
 let unterwegs: Promise<Teile> | null = null;
+let wissen: Promise<unknown> | null = null;
 
 /** Chat-Code einmal holen; Vorladen und erster Klick teilen sich die Anfrage. Schlägt es fehl, versucht der nächste Aufruf neu. */
 function chatLaden(): Promise<Teile> {
   unterwegs ??= Promise.all([import("@/components/FragSorrida"), import("@/components/HilfeZeiger")]).then(
-    ([f, z]) => {
-      // Suche und Website-Wissen gleich danach zusammen anstoßen (nicht abwarten): Der Chat holt sie sonst nacheinander,
-      // die Vorschläge warten dann zwei Runden. Erst danach, damit das Fenster die Leitung für sich hat.
-      // Fehler hier stören nicht; der Chat lädt dieselben Module selbst.
-      void Promise.all([import("@/lib/hilfeSuche"), import("@/lib/hilfeWissen/website"), import("@/lib/hilfeWissen/typ")]).catch(() => {});
-      return { FragSorrida: f.FragSorrida, HilfeZeiger: z.HilfeZeiger };
-    },
+    ([f, z]) => ({ FragSorrida: f.FragSorrida, HilfeZeiger: z.HilfeZeiger }),
     (fehler) => {
       unterwegs = null;
       throw fehler;
@@ -40,7 +35,30 @@ function chatLaden(): Promise<Teile> {
   );
   return unterwegs;
 }
-const vorladen = () => void chatLaden().catch(() => {});
+
+/** Suche und Website-Wissen zusammen anstoßen (nicht abwarten). Der Chat holt sie sonst nacheinander, die Vorschläge
+ * warten dann zwei Runden. Nur bei Absicht oder beim Öffnen, nicht im Leerlauf. Fehler stören nicht; der Chat lädt
+ * dieselben Module selbst. */
+function wissenLaden() {
+  wissen ??= Promise.all([import("@/lib/hilfeSuche"), import("@/lib/hilfeWissen/website"), import("@/lib/hilfeWissen/typ")]).catch(() => {
+    wissen = null;
+  });
+}
+
+/** Erst den Chat, dann das Wissen: So hat das Fenster die Leitung zuerst für sich. */
+const vorladen = (mitWissen: boolean) =>
+  void chatLaden().then(
+    () => {
+      if (mitWissen) wissenLaden();
+    },
+    () => {},
+  );
+
+/** Daten sparen oder langsame Leitung: dann nicht im Leerlauf vorladen. */
+function sparsam(): boolean {
+  const verbindung = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!verbindung && (verbindung.saveData === true || verbindung.effectiveType === "2g" || verbindung.effectiveType === "slow-2g");
+}
 
 export function WebsiteHilfe() {
   const pfad = usePathname() ?? "/";
@@ -58,6 +76,7 @@ export function WebsiteHilfe() {
       if (!el) return;
       e.preventDefault();
       letzter.current = el;
+      wissenLaden();
       chatLaden().then(
         (t) => {
           if (!aktiv) return;
@@ -71,18 +90,21 @@ export function WebsiteHilfe() {
       );
     };
     const absicht = (e: Event) => {
-      if (e.target instanceof Element && e.target.closest("[data-frag-oeffnen]")) vorladen();
+      if (e.target instanceof Element && e.target.closest("[data-frag-oeffnen]")) vorladen(true);
     };
     document.addEventListener("click", klick);
     document.addEventListener("pointerover", absicht, { passive: true });
     document.addEventListener("focusin", absicht);
 
-    // Leerlauf: erst nach dem Laden der Seite, damit Schriften, Bilder und das Blatt zuerst kommen.
+    // Leerlauf: erst nach dem Laden der Seite, damit Schriften, Bilder und das Blatt zuerst kommen. Nur der Chat-Code,
+    // einmal pro Besuch; nicht bei „Daten sparen“ oder 2G.
     let ruhe: number | undefined;
     let zeit: number | undefined;
     const imLeerlauf = () => {
-      if (typeof window.requestIdleCallback === "function") ruhe = window.requestIdleCallback(vorladen);
-      else zeit = window.setTimeout(vorladen, 3000);
+      if (sparsam()) return;
+      const nurChat = () => vorladen(false);
+      if (typeof window.requestIdleCallback === "function") ruhe = window.requestIdleCallback(nurChat);
+      else zeit = window.setTimeout(nurChat, 3000);
     };
     if (document.readyState === "complete") imLeerlauf();
     else window.addEventListener("load", imLeerlauf, { once: true });

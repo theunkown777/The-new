@@ -7,7 +7,16 @@ import type { PilotFachGruppe } from "@/lib/leadFelder";
 import { DENTAL_ID, SPECIALTIES } from "@/lib/specialties";
 import { FACH_SYNONYME } from "@/lib/fachSuche";
 
-const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: x.beruf === "therapie" ? "therapie" : "arzt" });
+/** Id der psychotherapeutischen Praxis. Sie hat eine eigene Art: Die meisten dieser Praxen führen Psychologische
+ * Psychotherapeutinnen und Psychotherapeuten, nicht Ärzte. Im Register steht sie unter „Ärztlich“ und „Therapie“. */
+export const PSYCH_ID = "psych";
+
+/** Art eines Fachs für Register und Pilot-Anfrage: ärztlich, Therapie oder Psychotherapie. */
+export function fachArt(x: Pick<(typeof SPECIALTIES)[number], "id" | "beruf">): "arzt" | "therapie" | "psych" {
+  return x.id === PSYCH_ID ? "psych" : x.beruf === "therapie" ? "therapie" : "arzt";
+}
+
+const kachel = (x: (typeof SPECIALTIES)[number]): FachKachel => ({ id: x.id, name: x.kurz, href: `/fachgebiete/${x.id}`, teaser: x.teaser ?? x.name, art: fachArt(x) });
 
 /** Die Gruppen des Registers der Startseite, in seiner Reihenfolge. */
 export function fachRegister(): { titel: string; kacheln: FachKachel[] }[] {
@@ -15,7 +24,7 @@ export function fachRegister(): { titel: string; kacheln: FachKachel[] }[] {
   const aerztlich = SPECIALTIES.filter((x) => x.beruf !== "therapie").map(kachel);
   const zahn: FachKachel = { id: "zahn", name: "Zahnmedizin", href: "/fachgebiete/zahn", teaser: "Zahnschema, Festzuschuss, Mehrkostenvereinbarung", art: "zahn" };
   return [
-    { titel: "Ärztliche und zahnärztliche Praxen", kacheln: [...aerztlich.slice(0, 3), zahn, ...aerztlich.slice(3)] },
+    { titel: "Ärztliche, zahnärztliche und psychotherapeutische Praxen", kacheln: [...aerztlich.slice(0, 3), zahn, ...aerztlich.slice(3)] },
     { titel: "Therapie und Gesundheitsberufe", kacheln: SPECIALTIES.filter((x) => x.beruf === "therapie" && !x.gruppe).map(kachel) },
   ];
 }

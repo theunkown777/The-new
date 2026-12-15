@@ -5,9 +5,9 @@ const saetze = (s: string) => s.split(/(?<=[.!?])\s+/).filter(Boolean);
 const woerter = (s: string) => s.trim().split(/\s+/).length;
 
 describe("Begriffe (Randnotizen und /hilfe#begriffe)", () => {
-  it("enthält die elf Begriffe der Website", () => {
-    expect(Object.keys(BEGRIFFE)).toEqual(["gdt", "vdds", "avv", "zwei-faktor", "igel-monitor", "girocode", "selbstzahler", "patienten-link", "testdaten", "630c", "eingang"]);
-    expect(BEGRIFF_LISTE).toHaveLength(11);
+  it("enthält die zwölf Begriffe der Website", () => {
+    expect(Object.keys(BEGRIFFE)).toEqual(["gdt", "vdds", "avv", "zwei-faktor", "igel-monitor", "girocode", "selbstzahler", "patienten-link", "testdaten", "393-sgb-v", "630c", "eingang"]);
+    expect(BEGRIFF_LISTE).toHaveLength(12);
   });
 
   it.each(Object.entries(BEGRIFFE))("%s: ein bis zwei Sätze, Punkt am Ende, höchstens 25 Wörter", (_, b) => {

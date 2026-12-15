@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RueckgaengigHinweis } from "@/components/RueckgaengigHinweis";
 import { vermerkZeit } from "@/lib/vereinbarung";
 import { endgueltigFrage } from "@/lib/vorschlagStand";
 
@@ -91,12 +92,7 @@ export function VorschlagVermerk({ proposalId, vermerk, am, von, kompakt = false
             ✓ {t.gesetzt} am {vermerkZeit(am)}{von ? ` von ${von}` : ""}
           </span>
           {zurueck ? (
-            <span className="inline-flex items-center gap-3 rounded-full bg-slate-900 px-3 py-1 text-xs text-white" role="status" data-testid={`vermerk-${vermerk}-rueckgaengig`}>
-              Vermerkt
-              <button type="button" className="font-semibold underline" disabled={busy} onClick={() => senden(false)}>
-                {busy ? "Speichert …" : "Rückgängig"}
-              </button>
-            </span>
+            <RueckgaengigHinweis text="Vermerkt" busy={busy} onRueckgaengig={() => senden(false)} testid={`vermerk-${vermerk}-rueckgaengig`} />
           ) : (
             <button type="button" className="btn-secondary !py-1 text-xs" disabled={busy} onClick={() => senden(false)} data-testid={`vermerk-${vermerk}-zuruecknehmen`}>
               {busy ? "Speichert …" : "Vermerk zurücknehmen"}

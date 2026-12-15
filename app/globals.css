@@ -922,10 +922,17 @@ html[data-rundgang] .praxis-inhalt { padding-bottom: calc(var(--leiste-unten) + 
 /* Abschnitte über die ganze Breite: Umriss nach innen, sonst läge er außerhalb des Bildschirms. */
 .rundgang-ziel-voll { outline-offset: -4px; }
 .rundgang-ziel:is(.bg-tinte, .bg-brand-700) { outline-color: #F5F2EE; }
+/* Website: Radius 0 wie alles außer Knöpfen und Feldern (docs/GESTALTUNG.md, Website). */
+.website .rundgang-ziel { border-radius: 0; }
 /* Website am Handy: nur eine Bordeaux-Linie links neben dem Abschnitt, kein Rahmen ringsum (der läge am Rand und lenkt ab).
-   Als Schatten, damit sich nichts verschiebt; bei Abschnitten über die ganze Breite innen. */
+   Als eigenes Element (::before, absolut), damit sich nichts verschiebt und 10 px Luft zum Text bleiben (ein Schatten
+   liegt immer direkt an der Kante). Bei Abschnitten über die ganze Breite innen als Schatten. */
 @media (max-width: 639.98px) {
-  .website .rundgang-ziel { outline: none; box-shadow: -0.75rem 0 0 -0.625rem #5A1D1D; }
+  .website .rundgang-ziel { outline: none; position: relative; }
+  .website .rundgang-ziel:not(.rundgang-ziel-voll)::before {
+    content: ""; position: absolute; left: -0.75rem; top: 0.625rem; bottom: 0.625rem; width: 2px;
+    background: #5A1D1D; pointer-events: none;
+  }
   .website .rundgang-ziel-voll { box-shadow: inset 2px 0 0 #5A1D1D; }
 }
 /* App: Menüpunkt der aktuellen Station. */

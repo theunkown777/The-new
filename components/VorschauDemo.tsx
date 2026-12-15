@@ -59,8 +59,13 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
   return (
     <>
       {/* Fach und Ablauf wählen, darunter Praxis (1) und Patient (2) nebeneinander, am Handy untereinander. */}
-      <section id="vorschau-fach" className="scroll-mt-6 pb-16" aria-label="Beispiel einstellen">
-        <div className="max-w-[40rem]">
+      {/* Im Druck fallen Fachwahl und Schalter weg (docs/GESTALTUNG.md, Druck); dafür steht dort ein Satz zum Beispiel. */}
+      <section id="vorschau-fach" className="scroll-mt-6 pb-16 print:pb-6" aria-label="Beispiel einstellen">
+        <p className="d-k hidden print:block">
+          Beispiel: {fach === DENTAL_ID ? "Zahnmedizin" : specialty(fach)?.kurz}
+          {patientFragt ? ", Patient fragt danach" : ""}
+        </p>
+        <div className="druck-weg max-w-[40rem]">
           <p className="d-k font-semibold" id="vorschau-fach-titel">
             Fach
           </p>

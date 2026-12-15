@@ -56,6 +56,7 @@ Ziel: Jede neue Seite sieht aus wie die vorhandenen, ohne dass jemand Farben ode
 
 - Felder und Knöpfe: 6 px Rundung. Karten und Kästen: 10 px. Das ergibt sich aus `rounded-lg`, `rounded-xl` und `rounded-2xl`.
 - Runde Formen (`rounded-full`) nur für Zähler, Statuspunkte und Schalter.
+- Rückmeldung mit „Rückgängig“ (Eingang, Prüfung, Vermerk) immer über `components/RueckgaengigHinweis.tsx`: eine Größe (14 px, Knopf mit Klasse `ziel`), Kastenform `rounded-lg`.
 - Karten haben eine Haarlinie, keinen Schatten. Schatten nur für das, was schwebt: Dialog, Menü, Suchfeld.
 - Klassen: `card`, `btn btn-primary`, `btn btn-secondary`, `input`, `label`.
 - Höchstens ein `btn-primary` je Ansicht. Alles Weitere ist `btn-secondary` oder ein Link.
@@ -380,7 +381,7 @@ Auftakt und sechs Teile, in dieser Reihenfolge (Anker in Klammern; `lib/startsei
 - Ziele am Handy (390 px, CPU 4× langsamer, langsames 4G, Produktions-Build): LCP `/` höchstens 1.700 ms, sonst 1.600 ms; TBT `/` höchstens 150 ms, `/vorschau` höchstens 200 ms; JS `/` höchstens 170 KB, `/hilfe` höchstens 195 KB (komprimiert); Schrift `/` höchstens 125 KB, sonst 90 KB; jede Handlung höchstens 100 ms; CLS 0; keine Fehler in der Konsole.
 - Code, den nicht jeder Besuch braucht, lädt erst bei Bedarf: das Fenster „Frag Sorrida“ und zod in den Formularen.
 - Links auf selten besuchte Seiten (Anmelden, Demo, Rechtliches, Status, Neu, Ratgeber, Vertrauen) mit `prefetch={false}`. Vorschau und Pilot-Anfrage behalten das Vorabladen.
-- Das Logo im Kopf ist klein (`/brand/sorrida-mark-108.webp`, mit `width` und `height`). Logo, Schriften und Papier-Korn haben 7 Tage Zwischenspeicher (`next.config.js`). Ändert sich eine Datei, bekommt sie einen neuen Namen.
+- Das Logo im Kopf ist klein (`/brand/sorrida-mark-108.webp`, mit `width` und `height`). Nur dieses Logo und das Papier-Korn haben 7 Tage Zwischenspeicher (`next.config.js`, einzeln genannt, nicht ganze Ordner). Ändert sich eine davon, bekommt sie einen neuen Namen und kommt neu in die Liste. Lizenztexte, App-Symbole und die übrigen Logos haben keinen langen Zwischenspeicher.
 
 ## Kopf und Fuß
 
@@ -414,7 +415,8 @@ Auftakt und sechs Teile, in dieser Reihenfolge (Anker in Klammern; `lib/startsei
 - Sechs Stationen auf der Startseite (`lib/rundgang.ts`): „So sieht es Ihr Patient“, „So läuft es, und was Ihr Team abgibt“, „Ihr Fach“, „Daten, Recht, Praxissoftware“, „Preis“, „So beginnen Sie“.
 - Start nur über die Links „Rundgang“ in Kopf, Menü und Fuß (`/#rundgang`). Keine Einladung, nichts schwebt vorher.
 - Die Karte steht am Desktop rechts unten, am Handy unten über die ganze Breite. Sie schwebt, deshalb mit Schatten. Titel in T2, Text in K, Stand in F, keine Rundung.
-- Am Handy (unter 640 px) zeigt die Karte Titel, ersten Absatz, Links und Knöpfe. Das Kernelement jeder Station steht über der Karte. Markiert wird am Handy nur mit einer Linie links. Tab nach dem letzten Knopf führt in den markierten Abschnitt.
+- Ab 1280 px ist die Karte nur so breit wie die freie Fläche rechts neben dem Satz (18 bis 27 rem). So verdeckt sie die Station nicht, die sie erklärt.
+- Am Handy (unter 640 px) zeigt die Karte Titel, ersten Absatz, Links und Knöpfe. Das Kernelement jeder Station steht über der Karte. Markiert wird am Handy nur mit einer Linie links, mit 10 px Luft zum Text; am Desktop ein Rahmen ohne Rundung. Links in der Karte sind 44 px hoch. Hat eine Station mehrere Links, zeigt sie am Handy nur den wichtigsten (`handy` in `lib/rundgang.ts`, in Station 6 „Pilotplatz anfragen“). Tab nach dem letzten Knopf führt in den markierten Abschnitt.
 - Immer nur eine Führung zur Zeit (Website-Rundgang, Demo-Führung oder Einrichtung).
 
 ## So nicht (Nelly-Liste)
@@ -459,7 +461,7 @@ Hier gilt der Code:
 5. **Glossar:** Die Sätze in `lib/begriffe.ts` bitte fachlich gegenlesen.
 6. **Sperrseite `/demnaechst`:** bleibt im alten Stil (Karte, Anmeldefeld für die Vorschau). Soll sie auch in den Satz „Das Blatt“?
 7. **Fenster „Frag Sorrida“:** Die Antworten stehen noch in hellen Kästen, weil der Code mit der App geteilt ist. Ein eigener Website-Satz wäre ein eigener kleiner Umbau.
-8. **Zahlen auf der Fachseite:** Die Randnotizen „Warum das zählt.“ im Teil „Was Ihr Team abgibt“ nennen Anteile aus Umfragen (z. B. „76 %“) im Satz, mit Quelle. Das ist erlaubt, wirkt aber werblicher als der Rest. Bitte prüfen, ob es so bleiben soll.
+8. **Zahlen auf der Fachseite:** Erledigt im Dezember 2026. Die Randnotizen „Warum das zählt.“ nennen keine Prozentzahlen mehr. Die Zeile „76 %“ war durch die verlinkte Seite nicht gedeckt (dort eine Umfrage im Auftrag eines Wettbewerbers unter der Bevölkerung). Der KBV-Satz stand so nicht auf der KBV-Seite. Neue Fakten nur mit einer Quelle, die den Satz wörtlich trägt, und nie mit Werbung eines Anbieters als Beleg.
 9. **Telefon:** Es gibt bewusst keine Telefonnummer. Kontakt läuft nur über das Formular auf `/hilfe`.
 
 ### Aus der Verbesserung im Dezember 2026
@@ -473,7 +475,7 @@ Hier gilt der Code:
 16. **E-Mail-Adresse im Impressum** ist eine Gmail-Adresse. Sie steht jetzt auch in den Fehlermeldungen der Formulare. Eine eigene Domain wirkt vertrauenswürdiger.
 17. **Fachlich gegenlesen:** den Teil „Daten, Recht, Praxissoftware“ (§ 630c BGB, § 393 SGB V), den GOP-Satz für Psychotherapie, die Zeilen „Ohne Sorrida“ je Fach, den Glossar-Eintrag „Eingang“ und den Satz unter „Abhaken“ in der Prüfung: „Nur abhaken, wenn die Vereinbarung anders vorliegt oder keine nötig war, zum Beispiel weil die Leistung doch über die Kasse lief.“
 18. **Hauptknopf im Auftakt** bleibt „Vorschau ansehen“ (offen seit 07.12.2026, siehe Punkt 3).
-19. **Zwischenspeicher für Logo und Schriften:** 7 Tage. Länger nur mit Dateinamen, die sich bei einer Änderung ändern.
+19. **Zwischenspeicher für Logo und Papier-Korn:** 7 Tage, nur für einzeln genannte Dateien mit Namen, der sich bei einer Änderung ändert. Nie für ganze Ordner wie `/brand` oder `/fonts`.
 20. **Zusagen eines Ein-Personen-Betriebs:** „Wir antworten in der Regel innerhalb von zwei Werktagen“ (Hilfe, Formular „Nachricht an uns“) und „Wir melden uns … per Telefon oder E-Mail“ (`SO_BEGINNEN_SIE[1]`, `app/hilfe/page.tsx`), ohne eigene Telefonnummer. Bestätigen oder vorsichtiger fassen.
 
 Dazu aus der Endmessung:

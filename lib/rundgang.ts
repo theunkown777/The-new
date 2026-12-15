@@ -33,6 +33,9 @@ export interface RundgangLink {
   name: string;
   /** Nur zeigen, wenn der Gastzugang (/demo) für Besucher offen ist (lib/vorschau.ts, gastzugangOffen). */
   nurMitGastzugang?: boolean;
+  /** Website am Handy (unter 640 px): nur die so markierten Links der Station zeigen. Die Karte ist dort niedrig, ein
+   * dritter Link läge sonst verborgen unter den Knöpfen. */
+  handy?: boolean;
 }
 
 export interface WebsiteStation {
@@ -105,7 +108,7 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
     links: [
       { href: "/vorschau", name: "Vorschau ohne Anmeldung" },
       { href: "/demo", name: "Demo-Praxis öffnen", nurMitGastzugang: true },
-      { href: PILOT_ZIEL, name: "Pilotplatz anfragen" },
+      { href: PILOT_ZIEL, name: "Pilotplatz anfragen", handy: true },
     ],
   },
 ];

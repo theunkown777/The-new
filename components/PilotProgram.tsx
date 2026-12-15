@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Haken } from "@/components/Haken";
 import { Sendefehler } from "@/components/website/Sendefehler";
 import { PILOT_DANKE } from "@/lib/einstieg";
-import { LEAD_BEHANDLER, behandlerWort, pilotPflichtPruefen, pvsFuer, type PilotFachArt, type PilotFachGruppe } from "@/lib/leadFelder";
+import { LEAD_BEHANDLER, behandlerWort, pilotPflichtPruefen, pvsAuswahl, type PilotFachArt, type PilotFachGruppe } from "@/lib/leadFelder";
 
 // Anfrage für einen Pilotplatz: nur das Formular. Die Erklärung (So geht es weiter, Bedingungen, vier Kernfragen) steht
 // auf der Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx, /hilfe?anliegen=pilot), dem einen Ort für die Anfrage.
@@ -24,16 +24,15 @@ export function PilotProgram({
   fach,
   kurz,
   name,
-  dental = false,
-  therapie = false,
+  art: festeArt = "arzt",
   faecher,
 }: {
   fach: string;
   kurz: string;
   /** Name des vorausgewählten Fachs, sichtbar über dem Formular. Ohne Namen keine Zeile. */
   name?: string;
-  dental?: boolean;
-  therapie?: boolean;
+  /** Art des Fachs aus der Adresse (arzt, zahn, therapie, psych). Gilt nur ohne Fachwahl im Formular. */
+  art?: PilotFachArt;
   /** Ohne vorgegebenes Fach: Fachwahl als erstes Feld (vom Server gebaut, lib/fachRegister.ts). Ohne Wahl geht „andere“. */
   faecher?: PilotFachGruppe[];
 }) {
@@ -52,13 +51,13 @@ export function PilotProgram({
   };
   // Art des Fachs: aus der Wahl im Formular oder aus dem Fach in der Adresse. Sie schaltet Beschriftung und Praxissoftware.
   const gewaehlt = faecher?.flatMap((g) => g.eintraege).find((e) => e.id === wahl);
-  const art: PilotFachArt = faecher ? (gewaehlt?.art ?? "andere") : dental ? "zahn" : therapie ? "therapie" : "arzt";
-  const pvsList = pvsFuer(art);
+  const art: PilotFachArt = faecher ? (gewaehlt?.art ?? "andere") : festeArt;
+  const pvsList = pvsAuswahl(art);
   const fachWaehlen = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const neu = faecher?.flatMap((g) => g.eintraege).find((x) => x.id === e.target.value);
     setWahl(e.target.value);
     // Passt die gewählte Praxissoftware nicht mehr zum Fach, wird sie zurückgesetzt.
-    if (form.pvs && !["andere", "weiß nicht", ...pvsFuer(neu?.art ?? "andere")].includes(form.pvs)) setForm({ ...form, pvs: "" });
+    if (form.pvs && !pvsAuswahl(neu?.art ?? "andere").includes(form.pvs)) setForm({ ...form, pvs: "" });
   };
 
   // Nach dem Senden: Fokus auf die Bestätigung bzw. die Fehlermeldung, damit er nicht im leeren Dokument landet.
@@ -72,7 +71,7 @@ export function PilotProgram({
   /** Fehler je Feld; leer, wenn alles passt. */
   const pruefen = (): Partial<Record<Feld, string>> => {
     const neu: Partial<Record<Feld, string>> = pilotPflichtPruefen(form);
-    if (!consent) neu.consent = "Bitte der Speicherung Ihrer Angaben zustimmen.";
+    if (!consent) neu.consent = "Bitte der Speicherung Ihrer Angaben zustimmen";
     return neu;
   };
   const feld = (k: Feld) => ({
@@ -170,8 +169,8 @@ export function PilotProgram({
                 Praxissoftware <span className="font-normal text-tinte-2">(optional)</span>
               </label>
               <select id="p-pvs" className="input" value={form.pvs} onChange={set("pvs")}>
-                <option value="">bitte wählen</option>
-                {[...pvsList, "andere", "weiß nicht"].map((v) => <option key={v}>{v}</option>)}
+                <option value="">Bitte wählen</option>
+                {pvsList.map((v) => <option key={v}>{v}</option>)}
               </select>
             </div>
             <div>

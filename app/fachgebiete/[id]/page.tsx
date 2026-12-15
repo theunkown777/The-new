@@ -171,7 +171,8 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             </p>
           )}
           {bereicheFuerFach(s.id).length > 0 && (
-            <p className="d-k mt-4" data-testid="katalog-link">
+            // Am Handy mehr Zeilenabstand: viele kurze Links im Satz, so trifft der Finger nicht den Nachbarn.
+            <p className="d-k mt-4 max-sm:leading-8" data-testid="katalog-link">
               Für Ihre Patientinnen und Patienten erklärt:{" "}
               {bereicheFuerFach(s.id).map((b, i) => (
                 <span key={b}>
@@ -188,16 +189,17 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             <div key={a.id} className="mt-12">
               <h3 className="d-g font-semibold">
                 {a.label}
+                {/* Eigene Zeile unter dem Titel: So rückt sie nach einem Umbruch nicht ein. */}
                 {a.nurAufWunsch && (
                   <>
                     {" "}
-                    <span className="d-f ml-1 font-normal">nur auf Wunsch des Patienten</span>
+                    <span className="d-f block font-normal">nur auf Wunsch des Patienten</span>
                   </>
                 )}
               </h3>
               <p className="d-f mt-1">{a.bereich}</p>
               {katalogFuerAnlass(s.id, a.id).length > 0 && (
-                <p className="d-f mt-1">
+                <p className="d-f mt-1 max-sm:leading-8">
                   Erklärt im Katalog:{" "}
                   {katalogFuerAnlass(s.id, a.id).map((l, i) => (
                     <span key={l.id}>
@@ -293,7 +295,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
 
       <Teil id="start" nr={6} titel="So beginnen Sie">
         <p className="d-k d-text mb-6">
-          Preis: {PRICE_SHORT}. {PILOT_KURZ}.{" "}
+          Geplanter Preis ab dem allgemeinen Start: {PRICE_SHORT}. {PILOT_KURZ}.{" "}
           <Link prefetch={false} href="/#preise" className="j-link">
             Preise im Überblick
           </Link>
@@ -302,9 +304,10 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
         {ratgeberLinks.length > 0 && (
           <div className="d-k d-text mt-12" data-testid="fach-ratgeber">
             <p>Mehr im Ratgeber:</p>
-            <ul className="mt-2">
+            {/* Haarlinie je Eintrag: Brechen die Titel am Handy um, sieht man, wo ein Link endet. */}
+            <ul className="mt-2 border-t border-linie">
               {ratgeberLinks.map((r) => (
-                <li key={r.slug}>
+                <li key={r.slug} className="border-b border-linie py-1">
                   <Link prefetch={false} href={`/ratgeber/${r.slug}`} className="j-link inline-flex min-h-[44px] items-center">
                     {r.title}
                   </Link>

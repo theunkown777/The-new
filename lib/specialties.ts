@@ -206,7 +206,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
     kurz: "Hautarztpraxis",
     arztDativ: "Ihrer Hautärztin oder Ihrem Hautarzt",
     marketing: {
-      headline: "Hautkrebs-Screening ab 35 auf Kasse, alles andere transparent mit Preis",
+      headline: "Hautkrebs-Screening ab 35 auf Kasse, Leistungen auf Wunsch mit Preis",
       problem: "Unter 35, Auflichtmikroskopie, Videodermatoskopie: Patienten verstehen nicht, warum dieselbe Untersuchung mal kostet und mal nicht.",
       beispiel: "Screening nach Alter automatisch als Kasse oder Selbstzahler, Auflicht und Video mit Preis.",
     },

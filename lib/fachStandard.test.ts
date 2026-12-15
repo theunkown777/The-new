@@ -297,11 +297,12 @@ describe("Website: Karten je Fachgruppe", () => {
   it("IGeL nur bei Ärzten, keine Schnittstellen in den Handgriffen, Umfragen unter Ärzten nur bei Ärzten", () => {
     expect(text("zahn")).not.toContain("IGeL");
     expect(text("arzt")).toContain("IGeL");
-    expect(text("arzt")).toContain("KBV");
+    expect(text("arzt")).toContain("Zi-Praxis-Panel");
+    expect(text("arzt")).not.toMatch(/\d+\s?%|monitor-versorgungsforschung/); // keine Prozentzahlen, keine Quelle mit Anbieter-Werbung
     for (const g of ["zahn", "arzt", "therapie", "andere"] as const) expect(text(g), g).not.toMatch(/VDDS|GDT/);
     expect(JSON.stringify(handgriffe())).not.toMatch(/VDDS|GDT/);
-    expect(text("therapie")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|KBV/);
-    expect(text("andere")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|KBV/);
+    expect(text("therapie")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|Zi-Praxis-Panel/);
+    expect(text("andere")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|Zi-Praxis-Panel/);
   });
 
   it("Zahn: Heil- und Kostenplan und Mehrkosten aus der Praxissoftware, Therapie mit Zuzahlung", () => {

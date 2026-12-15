@@ -6,20 +6,20 @@ import { Teil } from "@/components/website/Teil";
 import type { HandgriffGruppe } from "@/lib/handgriffe";
 
 // Teil 4 der Fachseite „Was Ihr Team abgibt“: dieselbe Tabelle wie auf der Startseite (lib/handgriffe.ts), in den
-// Wörtern der Fachgruppe. Daneben „Warum das zählt.“: Fakten aus der Recherche (Vault: Recherche Bedürfnisse von
-// Praxen). Zahlen nur mit Quelle.
+// Wörtern der Fachgruppe. Daneben „Warum das zählt.“: kurze Fakten ohne Prozentzahlen, wie bei den anderen Gruppen.
+// Eine Quelle nur, wenn die verlinkte Seite den Satz wirklich trägt (geprüft am 15.12.2026). Keine Quellen, die
+// Werbung eines Anbieters wiedergeben.
 const QUELLEN = {
-  buerokratie: "https://www.monitor-versorgungsforschung.de/news/umfrage-fuer-deutsche-ist-der-buerokratieaufwand-in-arztpraxen-unzumutbar/",
-  personal: "https://biermann-medizin.de/zi-umfrage-buerokratie-und-it-chaos-bewegen-viele-aerzte-zum-praxis-ausstieg/",
+  // Zi-Praxis-Panel unter niedergelassenen Ärzten und Psychotherapeuten: Gründe für den vorzeitigen Ausstieg.
+  ausstieg: "https://biermann-medizin.de/zi-umfrage-buerokratie-und-it-chaos-bewegen-viele-aerzte-zum-praxis-ausstieg/",
   igel: "https://patientenbeauftragter.de/2025/08/19/umfassendere-aufklaerung-bei-igel-gefordert/",
-  kbv: "https://www.kbv.de/infothek/zahlen-und-fakten/studien-und-berichte/praxisbarometer-digitalisierung",
 };
 
 type Fakt = { fakt: string; quelle?: string };
 
 /**
  * Wer die Seite liest: zahn, arzt, therapie oder andere (Apotheke, Versorgung, Pflege, Hebamme, Heilpraktiker).
- * Zahlen aus Umfragen unter Ärztinnen und Ärzten (Zi, KBV) und die IGeL-Aufklärung stehen nur bei Ärzten.
+ * Die Zi-Umfrage unter Niedergelassenen und die IGeL-Aufklärung stehen nur bei Ärzten.
  */
 export type EntlastungGruppe = HandgriffGruppe;
 
@@ -27,13 +27,12 @@ export type EntlastungGruppe = HandgriffGruppe;
 export function entlastungFakten(gruppe: EntlastungGruppe): Fakt[] {
   if (gruppe === "arzt") {
     return [
-      { fakt: "76 % der Ärztinnen und Ärzte sagen, dass Verwaltung ihre medizinische Arbeit einschränkt.", quelle: QUELLEN.buerokratie },
-      { fakt: "Fehlendes Personal ist neben der Bürokratie das größte Problem der Praxen und ein häufiger Grund für den vorzeitigen Ausstieg.", quelle: QUELLEN.personal },
-      { fakt: "Über mögliche Schäden von IGeL werden Patienten kaum aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.", quelle: QUELLEN.igel },
+      { fakt: "Fragen zu Kosten und Terminen kommen oft am Telefon und am Empfang an." },
       {
-        fakt: "Mehr als die Hälfte der Praxen spricht mit Patienten schon überwiegend digital. Was bremst, sind Störungen und Programme, die nicht zusammenpassen (KBV PraxisBarometer 2025).",
-        quelle: QUELLEN.kbv,
+        fakt: "Viele Niedergelassene denken über einen vorzeitigen Ausstieg nach. Sie nennen dafür Bürokratie, hohe Arbeitsbelastung und fehlendes Praxispersonal (Zi-Praxis-Panel).",
+        quelle: QUELLEN.ausstieg,
       },
+      { fakt: "Über mögliche Schäden von IGeL werden Patienten oft nicht aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.", quelle: QUELLEN.igel },
     ];
   }
   return [

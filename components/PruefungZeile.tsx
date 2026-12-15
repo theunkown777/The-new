@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { RueckgaengigHinweis } from "@/components/RueckgaengigHinweis";
 import type { BefundArt } from "@/lib/billingCheck";
 import { RUECKGAENGIG_MS, VorschlagVermerk, vermerkSenden } from "@/components/VorschlagVermerk";
 import { PruefungAbhaken, pruefungSenden } from "@/components/PruefungAbhaken";
@@ -84,13 +85,7 @@ export function PruefungZeile({ schluessel, art, proposalId, text, schwere, href
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4 text-sm" data-testid="pruefung-zeile-erledigt">
         <p className="min-w-0 flex-1 basis-full text-slate-500 line-through decoration-slate-300 sm:basis-0">{text}</p>
-        <span className="inline-flex items-center gap-3 rounded-full bg-slate-900 px-3 py-1 text-xs text-white" role="status" data-testid="pruefung-rueckgaengig">
-          Erledigt
-          <span aria-hidden="true">·</span>
-          <button type="button" className="font-semibold underline" disabled={busy} onClick={rueckgaengig}>
-            {busy ? "Speichert …" : "Rückgängig"}
-          </button>
-        </span>
+        <RueckgaengigHinweis text="Erledigt" busy={busy} onRueckgaengig={rueckgaengig} testid="pruefung-rueckgaengig" />
         {fehler && <p role="alert" className="basis-full text-sm text-red-700">Das hat nicht geklappt. Bitte versuchen Sie es noch einmal.</p>}
       </div>
     );

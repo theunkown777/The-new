@@ -9,13 +9,15 @@ import { OffeneFragen } from "@/components/website/OffeneFragen";
 import { Rand } from "@/components/website/Randnotiz";
 import { Seitenkopf } from "@/components/website/Seitenkopf";
 import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
+import { OhneUmbruch } from "@/components/website/OhneUmbruch";
 import { Teil } from "@/components/website/Teil";
 import { BEGRIFFE } from "@/lib/begriffe";
 import { DENTAL_SHOWCASE } from "@/lib/dentalShowcase";
 import { PILOT_BEDINGUNGEN, PILOT_KERNFRAGEN } from "@/lib/einstieg";
 import { pilotZiel } from "@/lib/pricing";
-import { pilotFaecher } from "@/lib/fachRegister";
-import { DENTAL_ID, SPECIALTIES, isTherapie } from "@/lib/specialties";
+import { fachArt, pilotFaecher } from "@/lib/fachRegister";
+import type { PilotFachArt } from "@/lib/leadFelder";
+import { DENTAL_ID, SPECIALTIES } from "@/lib/specialties";
 import { ZWECK_TITEL } from "@/lib/zweckbestimmung";
 
 // /hilfe hat zwei Ansichten (Spezifikation 8.2):
@@ -47,8 +49,7 @@ function fachAus(roh: string | undefined) {
     id: dental ? DENTAL_ID : s?.id,
     name: dental ? DENTAL_SHOWCASE.name : s?.name,
     kurz: dental ? "Zahnarztpraxis" : s?.kurz ?? "Ihre Praxis",
-    dental,
-    therapie: s ? isTherapie(s) : false,
+    art: (dental ? "zahn" : s ? fachArt(s) : "arzt") as PilotFachArt,
   };
 }
 
@@ -86,7 +87,7 @@ function HilfeAnsicht({ fach, roh }: { fach: ReturnType<typeof fachAus>; roh?: s
               <li key={t} className="flex items-baseline">
                 <span className="d-nr shrink-0">{i + 1}</span>
                 <span>
-                  <span className="font-semibold">{t}.</span> <span className="text-tinte-2">{d}</span>
+                  <span className="font-semibold">{t}.</span> <span className="text-tinte-2"><OhneUmbruch text={d} /></span>
                 </span>
               </li>
             ))}
@@ -171,8 +172,7 @@ function PilotAnsicht({ fach }: { fach: ReturnType<typeof fachAus> }) {
             fach={fach.id ?? "andere"}
             kurz={fach.kurz}
             name={fach.name}
-            dental={fach.dental}
-            therapie={fach.therapie}
+            art={fach.art}
             faecher={fach.id ? undefined : pilotFaecher()}
           />
           <p className="d-k mt-12">

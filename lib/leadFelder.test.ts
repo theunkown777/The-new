@@ -105,3 +105,22 @@ describe("lib/leads.ts: E-Mail zur Hilfe-Anfrage", () => {
     expect(html).toContain("<li><b>Fachrichtung:</b> Nephrologie &lt;b&gt;</li>");
   });
 });
+
+describe("lib/leadFelder.ts: Psychotherapie als eigene Art", () => {
+  it("Feld heißt nach Psychotherapeuten, „andere“ steht in der Software-Liste vorn", async () => {
+    const { behandlerWort, pvsAuswahl } = await import("@/lib/leadFelder");
+    expect(behandlerWort("psych")).toBe("Psychotherapeutinnen und Psychotherapeuten");
+    expect(pvsAuswahl("psych")[0]).toBe("andere");
+    expect(pvsAuswahl("psych").at(-1)).toBe("weiß nicht");
+    expect(pvsAuswahl("arzt").slice(-2)).toEqual(["andere", "weiß nicht"]);
+    for (const art of ["arzt", "zahn", "therapie", "psych", "andere"] as const) for (const v of pvsAuswahl(art)) expect(LEAD_PVS as readonly string[]).toContain(v);
+  });
+
+  it("Register und Pilot-Anfrage führen die psychotherapeutische Praxis als „psych“", async () => {
+    const { fachRegister, pilotFaecher } = await import("@/lib/fachRegister");
+    const psych = fachRegister().flatMap((g) => g.kacheln).find((k) => k.id === "psych");
+    expect(psych?.art).toBe("psych");
+    expect(fachRegister()[0].titel).toContain("psychotherapeutische");
+    expect(pilotFaecher().flatMap((g) => g.eintraege).find((e) => e.id === "psych")?.art).toBe("psych");
+  });
+});

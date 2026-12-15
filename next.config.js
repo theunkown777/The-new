@@ -54,9 +54,11 @@ const nextConfig = {
       { source: "/t/:path+", headers: [...einbettbar, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // Portal- und Freigabe-Links enthalten das Zugangstoken im Pfad. „Meine Praxen auf diesem Gerät“ verlinkt auf solche Links.
       { source: "/(portal|p|a|meine-praxen)/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-      // Feste Dateien aus public/ (Logo, Schriften, Papier-Korn): sieben Tage im Browser behalten. Ändert sich eine Datei,
-      // bekommt sie einen neuen Namen (z. B. sorrida-mark-108.webp); so sieht niemand eine veraltete Fassung.
-      ...["/brand/:pfad*", "/fonts/:pfad*", "/papier-korn.png"].map((source) => ({ source, headers: zwischenspeicher })),
+      // Nur einzeln genannte Dateien aus public/ (kleines Logo im Kopf, Papier-Korn): sieben Tage im Browser behalten.
+      // Ändert sich eine davon, bekommt sie einen neuen Namen (z. B. sorrida-mark-109.webp) und kommt hier neu in die
+      // Liste. Nicht ganze Ordner: Lizenztexte (/fonts/LIZENZEN.txt), App-Symbole und die übrigen Logos behalten bei
+      // einer Änderung ihren Namen und sollen sofort frisch sein.
+      ...["/brand/sorrida-mark-108.webp", "/papier-korn.png"].map((source) => ({ source, headers: zwischenspeicher })),
     ];
   },
   serverExternalPackages: ["pdfkit"],

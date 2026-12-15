@@ -14,17 +14,38 @@ export const LEAD_PVS_THERAPIE = ["THEORG"] as const;
 export const LEAD_PVS = [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE, "andere", "weiß nicht"] as const;
 
 /** Fachwahl der Pilot-Anfrage, auf dem Server gebaut (pilotFaecher in lib/fachRegister.ts). `art` schaltet Beschriftung und Liste der Praxissoftware. */
-export type PilotFachArt = "arzt" | "zahn" | "therapie" | "andere";
+export type PilotFachArt = "arzt" | "zahn" | "therapie" | "psych" | "andere";
 export type PilotFachGruppe = { gruppe: string; eintraege: { id: string; name: string; art: PilotFachArt }[] };
 
 /** Beschriftung des Felds „Wie viele behandeln?“ je Art des Fachs. */
 export function behandlerWort(art: PilotFachArt): string {
-  return art === "zahn" ? "Behandler" : art === "therapie" ? "Therapeutinnen und Therapeuten" : art === "arzt" ? "Ärztinnen und Ärzte" : "Behandelnde Personen";
+  return art === "zahn"
+    ? "Behandler"
+    : art === "therapie"
+      ? "Therapeutinnen und Therapeuten"
+      : art === "psych"
+        ? "Psychotherapeutinnen und Psychotherapeuten"
+        : art === "arzt"
+          ? "Ärztinnen und Ärzte"
+          : "Behandelnde Personen";
 }
 
-/** Liste der Praxissoftware je Art des Fachs; ohne Fach alle Programme. */
+/** Liste der Praxissoftware je Art des Fachs; ohne Fach alle Programme. Psychotherapie: die ärztlichen Programme
+ * (Praxen von Psychiaterinnen und Psychiatern); die meisten Psychotherapie-Praxen nutzen andere, darum steht dort
+ * „andere“ in der Auswahl vorn (pvsAuswahl). */
 export function pvsFuer(art: PilotFachArt): readonly string[] {
-  return art === "zahn" ? LEAD_PVS_DENTAL : art === "therapie" ? LEAD_PVS_THERAPIE : art === "arzt" ? LEAD_PVS_MEDICAL : [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE];
+  return art === "zahn"
+    ? LEAD_PVS_DENTAL
+    : art === "therapie"
+      ? LEAD_PVS_THERAPIE
+      : art === "arzt" || art === "psych"
+        ? LEAD_PVS_MEDICAL
+        : [...LEAD_PVS_DENTAL, ...LEAD_PVS_MEDICAL, ...LEAD_PVS_THERAPIE];
+}
+
+/** Einträge der Auswahl „Praxissoftware“ in ihrer Reihenfolge, mit „andere“ und „weiß nicht“. */
+export function pvsAuswahl(art: PilotFachArt): string[] {
+  return art === "psych" ? ["andere", ...pvsFuer(art), "weiß nicht"] : [...pvsFuer(art), "andere", "weiß nicht"];
 }
 
 /** Wie viele Personen in der Praxis behandeln. */
