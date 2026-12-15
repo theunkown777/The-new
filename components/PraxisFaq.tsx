@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { OffeneFragen } from "@/components/website/OffeneFragen";
+import { EINFUEHRUNG_SATZ, SCHNITTSTELLE_SATZ } from "@/lib/einstieg";
 import { PRICE_SHORT, PRICE_TERMS } from "@/lib/pricing";
 
-// Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (Prüfbericht A19).
-const SCHNITTSTELLE_SATZ =
-  "Programme, die diese Schnittstellen anbieten, können Sorrida mit dem aktuellen Patienten öffnen. Mit welchen Programmen die Anbindung schon erprobt ist, sagen wir Ihnen auf Anfrage.";
 
 type FaqGruppe = { therapie?: boolean; dental?: boolean; alle?: boolean };
 
@@ -16,8 +14,8 @@ export function faqVerkaufen({
   return therapie
     ? "Nein. Sorrida zeigt zuerst, was auf Verordnung möglich ist, und rechnet die gesetzliche Zuzahlung nach § 32 und § 61 SGB V. Selbstzahler-Einheiten stehen daneben, mit Preis und Hinweis auf Kassenzuschüsse. Empfohlen wird nichts von sich aus."
     : dental
-      ? "Nein. Die Kassenleistung (Regelversorgung) steht immer zuerst und ist vorausgewählt. Gleich- und andersartige Versorgungen stehen mit Eigenanteil daneben. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus."
-      : "Nein. Die Kassenleistung steht immer zuerst und ist immer vorausgewählt. Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus. Das entspricht dem, was Patientenvertreter fordern: Information, Bedenkzeit und Kosten vorab.";
+      ? "Nein. Gibt es eine Kassenleistung (Regelversorgung), steht sie zuerst und ist vorausgewählt. Gleich- und andersartige Versorgungen stehen mit Eigenanteil daneben. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus."
+      : "Nein. Gibt es eine Kassenleistung, steht sie zuerst und ist vorausgewählt. Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Was hervorgehoben wird, klickt die Praxis an; Sorrida empfiehlt nichts von sich aus. Das entspricht dem, was Patientenvertreter fordern: Information, Bedenkzeit und Kosten vorab.";
 }
 
 /** Antwort auf „Wobei hilft Sorrida rechtlich?“ je Fachgruppe. */
@@ -39,7 +37,7 @@ export function faqRechtlich({
 
 // Häufige Fragen von Praxen vor dem Start (aus Recherche und Pilotgesprächen abgeleitet), offen gesetzt: Frage und Antwort
 // stehen untereinander, nichts klappt auf (components/website/OffeneFragen.tsx). Den Teil mit Überschrift und Anker setzt die Seite.
-// `alle`: Fassung für /hilfe, die kein Fach voraussetzt. `max`: Fachseite, höchstens fünf Fragen, darunter der Link zu allen.
+// `alle`: Fassung für /hilfe, die kein Fach voraussetzt. `max`: Fachseite, höchstens fünf Fragen (dort drei), darunter der Link zu allen.
 export function PraxisFaq({ therapie = false, dental = false, alle = false, max }: { therapie?: boolean; dental?: boolean; alle?: boolean; max?: number }) {
   const fragen: [string, React.ReactNode][] = [
     [
@@ -76,10 +74,13 @@ export function PraxisFaq({ therapie = false, dental = false, alle = false, max 
           ? `Nein. Sorrida nutzt die Standardschnittstellen GDT (Arztpraxen) und VDDS-media (Zahnarztpraxen). ${SCHNITTSTELLE_SATZ} Therapiepraxen und alle ohne Anbindung nutzen Sorrida im Browser neben ihrer Software.`
           : `Nein. Sorrida nutzt die Standardschnittstelle ${dental ? "VDDS-media" : "GDT"}. ${SCHNITTSTELLE_SATZ} Ohne Anbindung geht es im Browser.`,
     ],
-    ["Wie viel Arbeit macht die Einführung?", "Erfahrungswert aus der Entwicklung: etwa eine Stunde für Preise prüfen, eigene Leistungen ergänzen und eine kurze Einweisung fürs Team. Im Pilot messen wir es. Im Pilotprogramm übernehmen wir die Einrichtung mit Ihnen."],
+    ["Wie viel Arbeit macht die Einführung?", EINFUEHRUNG_SATZ],
     ["Was kostet es?", `${PRICE_SHORT}. ${PRICE_TERMS}`],
   ];
-  const gezeigt = max ? fragen.slice(0, Math.min(max, 5)) : fragen;
+  // Fachseite (`max`): zuerst die Fragen, deren Antwort vom Fach abhängt (Verkaufen, Recht, Praxissoftware). Daten und
+  // Testdaten stehen ausführlich auf der Startseite und auf /vertrauen.
+  const fachZuerst = [0, 1, 4, 2, 3, 5, 6].map((i) => fragen[i]);
+  const gezeigt = max ? fachZuerst.slice(0, Math.min(max, 5)) : fragen;
   return (
     <>
       <OffeneFragen fragen={gezeigt} spalten={1} />

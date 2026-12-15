@@ -1,3 +1,4 @@
+import { EINFUEHRUNG_SATZ } from "@/lib/einstieg";
 import { PILOT_SATZ, PILOT_ZIEL, PLANS, SETUP_EUR, eur } from "@/lib/pricing";
 import type { HilfeEintrag } from "./typ";
 
@@ -81,7 +82,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-kasse",
     frage: "Ist das nicht Verkaufen am Patienten?",
-    antwort: "Die Kassenleistung steht immer zuerst und ist immer vorausgewählt. Was hervorgehoben wird, klickt die Praxis selbst an, Sorrida empfiehlt nichts von sich aus. Die Grundsätze dazu stehen auf der Seite Vertrauen.",
+    antwort: "Gibt es eine Kassenleistung, steht sie zuerst und ist vorausgewählt. Was hervorgehoben wird, klickt die Praxis selbst an, Sorrida empfiehlt nichts von sich aus. Die Grundsätze dazu stehen auf der Seite Vertrauen.",
     pfad: "Vertrauen → Fünf Grundsätze",
     href: "/vertrauen#grundsaetze",
     stichwoerter: ["Verkaufen", "Kassenleistung", "zuerst", "IGeL", "Empfehlung", "Grundsätze", "verkaufen"],
@@ -139,7 +140,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-praxissoftware",
     frage: "Muss ich meine Praxissoftware wechseln?",
-    antwort: "Nein. Sorrida nutzt die Standardschnittstellen GDT für Arztpraxen und VDDS-media für Zahnarztpraxen. Therapiepraxen und alle ohne Anbindung nutzen Sorrida im Browser neben ihrer Software.",
+    antwort: `Nein. Ab dem Paket „${PLANS[1].name}“ kann Ihre Praxissoftware Sorrida mit dem aktuellen Patienten öffnen: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media. Mit einer echten Praxissoftware getestet ist das noch nicht, den Test planen wir mit Pilotpraxen und nur mit Testpatienten. Ohne Anbindung läuft Sorrida im Browser neben Ihrer Software.`,
     pfad: "Hilfe → Häufige Fragen",
     href: "/hilfe#faq",
     stichwoerter: ["Praxissoftware", "wechseln", "Schnittstelle", "GDT", "VDDS", "Anbindung", "PVS", "Medistar", "CGM", "Dampsoft", "Charly", "Evident", "theorg", "funktioniert"],
@@ -149,7 +150,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-einfuehrung",
     frage: "Wie viel Arbeit macht die Einführung?",
-    antwort: "Erfahrungswert aus der Entwicklung: etwa eine Stunde für Preise prüfen, eigene Leistungen ergänzen und eine kurze Einweisung fürs Team. Im Pilot messen wir es. Im Pilotprogramm übernehmen wir die Einrichtung mit Ihnen.",
+    antwort: EINFUEHRUNG_SATZ,
     pfad: "Hilfe → Häufige Fragen",
     href: "/hilfe#faq",
     stichwoerter: ["Einführung", "Aufwand", "Arbeit", "Einrichtung", "Einweisung", "Start", "dauert", "lange", "Dauer"],

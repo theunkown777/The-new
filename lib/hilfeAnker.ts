@@ -154,7 +154,7 @@ export const WEBSITE_ANKER = {
   start: { seite: "/", name: "So beginnen Sie" },
   grundsaetze: { seite: "/vertrauen", name: "Grundsätze" },
   zeitrechner: { seite: "/rechner", name: "Zeitrechner" },
-  entlastung: { seite: "/fachgebiete/[id]", name: "Abschnitt „Was Praxen belastet“" },
+  entlastung: { seite: "/fachgebiete/[id]", name: "Abschnitt „Was Ihr Team abgibt“" },
   faq: { seite: "/hilfe", name: "Häufige Fragen" },
   // Der eine Ort für die Pilot-Anfrage: die Pilot-Ansicht der Hilfe-Seite, #pilot ist das Formular.
   pilot: { seite: PILOT_ZIEL, name: "Anfrage für einen Pilotplatz" },

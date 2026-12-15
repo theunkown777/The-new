@@ -18,7 +18,8 @@ import { demoRechnungen } from "@/lib/demoPatient";
 import { appStationen } from "@/lib/rundgang";
 import { mitGespeichertemFach, mitPraxisFach } from "@/lib/proposalSchema";
 import type { ProposalInput } from "@/lib/proposals";
-import { entlastungKarten } from "@/components/Entlastung";
+import { entlastungFakten } from "@/components/Entlastung";
+import { handgriffe } from "@/lib/handgriffe";
 import { faqRechtlich, faqVerkaufen } from "@/components/PraxisFaq";
 
 // Zahn ist kein stiller Standard: Ohne Fach ist alles neutral, Zahninhalte nur bei fach === "zahn".
@@ -289,22 +290,25 @@ describe("Vorschläge: das Fach kommt vom Server", () => {
 });
 
 describe("Website: Karten je Fachgruppe", () => {
-  const text = (g?: Parameters<typeof entlastungKarten>[0]) => JSON.stringify(entlastungKarten(g));
+  // Teil 4 der Fachseite: die Tabelle „Was Ihr Team abgibt“ (lib/handgriffe.ts) und die Randnotizen „Warum das zählt.“
+  // (components/Entlastung.tsx). Die Schnittstellen stehen dort bewusst nicht mehr (Teil „Daten, Recht, Praxissoftware“).
+  const text = (g: Parameters<typeof entlastungFakten>[0]) => JSON.stringify([handgriffe(g), entlastungFakten(g)]);
 
-  it("IGeL nur bei Ärzten, VDDS-media nur bei Zahnärzten, GDT bei Ärzten", () => {
+  it("IGeL nur bei Ärzten, keine Schnittstellen in den Handgriffen, Umfragen unter Ärzten nur bei Ärzten", () => {
     expect(text("zahn")).not.toContain("IGeL");
-    expect(text("zahn")).toContain("VDDS-media");
-    expect(text("zahn")).not.toContain("GDT");
     expect(text("arzt")).toContain("IGeL");
-    expect(text("arzt")).toContain("GDT");
-    expect(text("arzt")).not.toContain("VDDS");
+    expect(text("arzt")).toContain("KBV");
+    for (const g of ["zahn", "arzt", "therapie", "andere"] as const) expect(text(g), g).not.toMatch(/VDDS|GDT/);
+    expect(JSON.stringify(handgriffe())).not.toMatch(/VDDS|GDT/);
     expect(text("therapie")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|KBV/);
     expect(text("andere")).not.toMatch(/IGeL|VDDS|GDT|Ärztinnen und Ärzte|KBV/);
   });
 
-  it("Startseite ohne IGeL-Karte, aber mit beiden Schnittstellen", () => {
-    expect(text()).not.toContain("IGeL");
-    expect(text()).toContain("GDT oder VDDS-media");
+  it("Zahn: Heil- und Kostenplan und Mehrkosten aus der Praxissoftware, Therapie mit Zuzahlung", () => {
+    expect(text("zahn")).toContain("Heil- und Kostenplan und Mehrkostenvereinbarung kommen aus Ihrer Praxissoftware.");
+    expect(text("zahn")).toContain("Festzuschuss, Eigenanteil und Mehrkosten am Tresen erklären.");
+    expect(text("therapie")).toContain("Zuzahlung und Selbstzahler-Einheiten am Tresen erklären.");
+    expect(text("therapie")).toContain("Privatvereinbarung");
   });
 
   it("Häufige Fragen: Zahnmedizin bekommt die Regelversorgung statt des IGeL-Monitors", () => {

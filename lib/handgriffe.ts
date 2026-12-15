@@ -1,5 +1,6 @@
 // Was das Praxisteam mit Sorrida abgibt, Schritt für Schritt: „Mit Sorrida“ und „Ohne Sorrida“ nebeneinander.
-// Steht auf der Startseite im Teil „So läuft es, und was Ihr Team abgibt“ (components/website/Handgriffe.tsx).
+// Steht auf der Startseite im Teil „So läuft es, und was Ihr Team abgibt“ und auf jeder Fachseite im Teil
+// „Was Ihr Team abgibt“ (components/website/Handgriffe.tsx, components/Entlastung.tsx).
 // Regeln: keine Zahlen zur Zeitersparnis, keine Automatik, keine absoluten Wörter ohne Beleg.
 // „Mit Sorrida“ höchstens zwei kurze Sätze, „Ohne Sorrida“ höchstens zehn Wörter.
 //
@@ -22,7 +23,7 @@ export interface Handgriff {
   ohne: string;
 }
 
-/** Schrittnamen, auch für die Vorschau (Paket 3). */
+/** Schrittnamen, auch für die Vorschau (components/VorschauDemo.tsx). */
 export const HANDGRIFF_SCHRITTE = ["Gespräch", "Kosteninformation", "Antwort", "Vereinbarung", "Vor der Abrechnung"] as const;
 
 /** Fassung der Startseite, für alle Fächer. */
@@ -54,11 +55,50 @@ const STARTSEITE: Handgriff[] = [
   },
 ];
 
+/** Auf den Fachseiten: der Anlass ohne Beispiel, das nur auf der Startseite passt. */
+const GESPRAECH: Handgriff = { ...STARTSEITE[0], mit: "Sie wählen im Gespräch den Anlass. Sorrida setzt die Leistungen mit Ihren Preisen ein." };
+
+/**
+ * Was je Fachgruppe anders ist als auf der Startseite. Belege:
+ * - zahn: Befund je Zahn am Zahnschema (Fachseite, ProposalEditor). Kassenleistung (Regelversorgung) zuerst, die
+ *   Alternativen mit Eigenanteil (kasseZuerst, money in lib/proposals.ts). Heil- und Kostenplan und
+ *   Mehrkostenvereinbarung erstellt die Praxis in ihrer Praxissoftware (Hinweis im ProposalEditor, Schritt „hkp“ in
+ *   lib/nextSteps.ts); in Sorrida vermerkt das Team die Unterschrift (app/api/proposals/[id]/vermerk).
+ * - therapie: Leistung auf Rezept zuerst mit der gesetzlichen Zuzahlung (heilmittelPauschale, § 32 und § 61 SGB V).
+ *   Das Dokument heißt Privatvereinbarung (vereinbarungFuer in lib/fachprofile.ts, Schritt „igel“ in lib/nextSteps.ts).
+ * - arzt: Das Dokument heißt IGeL-Vereinbarung (vereinbarungFuer in lib/fachprofile.ts).
+ */
+const JE_GRUPPE: Record<HandgriffGruppe, Partial<Record<(typeof HANDGRIFF_SCHRITTE)[number], Partial<Handgriff>>>> = {
+  zahn: {
+    Gespräch: { mit: "Sie wählen im Gespräch den Befund am Zahnschema. Sorrida setzt die Leistungen mit Ihren Preisen ein." },
+    Kosteninformation: {
+      mit: "Ihr Team prüft die Beträge und gibt sie mit, gedruckt oder als Link mit QR-Code. Die Kassenleistung (Regelversorgung) steht zuerst, die Alternativen mit Eigenanteil daneben.",
+      ohne: "Festzuschuss, Eigenanteil und Mehrkosten am Tresen erklären.",
+    },
+    Vereinbarung: {
+      mit: "Heil- und Kostenplan und Mehrkostenvereinbarung kommen aus Ihrer Praxissoftware. In Sorrida vermerkt Ihr Team die Unterschrift.",
+      ohne: "Unterschriften auf Papier einzeln nachhalten.",
+    },
+  },
+  therapie: {
+    Kosteninformation: {
+      mit: "Ihr Team prüft die Beträge und gibt sie mit, gedruckt oder als Link mit QR-Code. Die Leistung auf Rezept steht zuerst, mit der gesetzlichen Zuzahlung.",
+      ohne: "Zuzahlung und Selbstzahler-Einheiten am Tresen erklären.",
+    },
+    Vereinbarung: { mit: "Ihr Team druckt die Privatvereinbarung mit Leistung und Betrag. Nach der Unterschrift vermerkt es das in Sorrida." },
+  },
+  arzt: {
+    Kosteninformation: { ohne: "Kassenleistung und IGeL am Tresen und am Telefon erklären." },
+    Vereinbarung: { mit: "Ihr Team druckt die IGeL-Vereinbarung mit Leistung und Betrag. Nach der Unterschrift vermerkt es das in Sorrida." },
+  },
+  andere: {},
+};
+
 /**
  * Die fünf Schritte mit „Mit Sorrida“ und „Ohne Sorrida“. Ohne Gruppe: Fassung der Startseite für alle Fächer.
- * Paket 3 ergänzt die Fassungen je Fachgruppe; bis dahin gilt für jede Gruppe die Fassung der Startseite.
+ * Mit Gruppe: Fassung der Fachseite (Teil „Was Ihr Team abgibt“), in den Wörtern der Fachgruppe.
  */
 export function handgriffe(gruppe?: HandgriffGruppe): Handgriff[] {
-  void gruppe;
-  return STARTSEITE.map((h) => ({ ...h }));
+  if (!gruppe) return STARTSEITE.map((h) => ({ ...h }));
+  return [GESPRAECH, ...STARTSEITE.slice(1)].map((h) => ({ ...h, ...JE_GRUPPE[gruppe][h.schritt as (typeof HANDGRIFF_SCHRITTE)[number]] }));
 }

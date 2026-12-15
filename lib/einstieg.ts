@@ -1,6 +1,6 @@
 // Feste Texte für den Einstieg neuer Praxen auf der Website: „So beginnen Sie“ (components/website/SoBeginnenSie.tsx),
 // die Pilot-Ansicht der Hilfe und die Bestätigung nach der Anfrage. Kurze Sätze, keine Prozent-Versprechen.
-import { PILOT_SATZ } from "@/lib/pricing";
+import { PILOT_SATZ, PLANS } from "@/lib/pricing";
 
 /** Die vier Schritte von der Anfrage bis zum ersten Tag mit echten Patientendaten. */
 export const SO_BEGINNEN_SIE = [
@@ -33,3 +33,12 @@ export const PILOT_KERNFRAGEN: [string, string][] = [
 /** Bestätigung nach der Pilot-Anfrage. */
 export const PILOT_DANKE =
   "Danke, Ihre Anfrage ist angekommen. Wir melden uns in der Regel innerhalb von zwei Werktagen, wenn möglich zu Ihrer Wunschzeit. Im ersten Gespräch klären wir Fach, Leistungen und den Pilotvertrag.";
+
+// Keine Namen einzelner Praxisprogramme, solange es je Programm kein Testprotokoll aus einer Praxis gibt (Prüfbericht A19).
+// Ehrlich zum Stand: Mit einer echten Praxissoftware ist die Anbindung noch nicht getestet (docs/PVS-ANBINDUNG.md).
+// Steht in den Fragen (components/PraxisFaq.tsx); Frag Sorrida sagt dasselbe kürzer (lib/hilfeWissen/website.ts, web-praxissoftware).
+export const SCHNITTSTELLE_SATZ = `Ab dem Paket „${PLANS[1].name}“ können Programme mit diesen Schnittstellen Sorrida mit dem aktuellen Patienten öffnen. Mit einer echten Praxissoftware getestet ist das noch nicht. Den Test planen wir mit Pilotpraxen, auch dann nur mit Testpatienten.`;
+
+/** Antwort auf „Wie viel Arbeit macht die Einführung?“. Ohne Zeitangabe: Wie lange es dauert, zeigt erst der Pilot. */
+export const EINFUEHRUNG_SATZ =
+  "Dazu gehören: Preise prüfen, eigene Leistungen ergänzen und Ihr Team kurz einweisen. Im Pilot übernehmen wir die Einrichtung mit Ihnen. Wie lange das in Ihrer Praxis dauert, sehen wir im Pilot.";

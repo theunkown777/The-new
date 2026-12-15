@@ -8,6 +8,7 @@ import { Entlastung } from "@/components/Entlastung";
 import { systemGruppe } from "@/lib/fachprofile";
 import { PraxisFaq } from "@/components/PraxisFaq";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
+import { quellenListe } from "@/lib/nutzenQuelle";
 import { DENTAL_SHOWCASE } from "@/lib/dentalShowcase";
 import { festzuschussRegelText, heilmittelPauschale, hilfsmittelZuzahlungText } from "@/lib/proposals";
 import { bereicheFuerFach, katalogFuerAnlass, slugBereich } from "@/lib/leistungskatalog";
@@ -35,7 +36,8 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const params = await props.params;
   const s = fach(params.id);
   if (!s) return {};
-  return { title: `Sorrida für die ${s.kurz} – ${s.marketing.headline}`, description: `${s.marketing.problem} ${s.marketing.beispiel}`, alternates: { canonical: `/fachgebiete/${params.id}` } };
+  // Titel höchstens 70 Zeichen, damit er in Suchergebnissen nicht abbricht (längstes Kurzwort: 27 Zeichen).
+  return { title: `${s.kurz}: Kosteninformation, Kasse zuerst | Sorrida`, description: `${s.marketing.problem} ${s.marketing.beispiel}`, alternates: { canonical: `/fachgebiete/${params.id}` } };
 }
 
 // Geschütztes Leerzeichen vor €: Der Betrag bricht nicht vom Zeichen ab.
@@ -64,6 +66,15 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
       ? `10 % plus ${heilmittelPauschale()} € je Verordnung`
       : null;
   const anzahl = s.anlaesse.reduce((n, a) => n + a.options.length, 0);
+  // Höchstens drei Anlässe mit voller Tabelle; die übrigen nur mit Namen. So bleibt die Seite kurz.
+  const anlaesseVoll = s.anlaesse.slice(0, 3);
+  const anlaesseWeitere = s.anlaesse.slice(3);
+  // Die Regel „Nutzen nur mit Quelle“ steht nur, wenn im Fach wirklich eine Bewertung mit Quelle hinterlegt ist.
+  const mitKasseWenn = s.anlaesse.some((a) => a.options.some((o) => !!o.kasseWenn));
+  const mitQuelle = s.anlaesse.some((a) => a.options.some((o) => quellenListe(o.nutzenQuelle).length > 0));
+  // Vorspann ohne doppelten Punkt: Manche Leitsätze enden schon mit einem Satzzeichen.
+  const h = s.marketing.headline;
+  const vorspann = /[.!?]$/.test(h) ? h : `${h}.`;
   // Ratgeber-Artikel, die zum Fach passen (lib/ratgeber.ts); Versorger gehören zu keiner Ratgeber-Gruppe. Höchstens zwei.
   const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 2);
   // Demo-Praxis nur, solange der Gastzugang offen ist; sonst die Vorschau mit demselben Fach (Spezifikation 8.1).
@@ -72,13 +83,14 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
     ["#beispiel", "So sieht es Ihr Patient"],
     ["#anlaesse", "Anlässe"],
     ["#regeln", "Regeln"],
-    ["#entlastung", "Was Praxen belastet"],
+    ["#entlastung", "Was Ihr Team abgibt"],
     ["#faq", "Fragen"],
     ["#start", "So beginnen Sie"],
   ];
   // Regeln in Ihrem Fach: Leitwort, Satz, Paragraf in Klammern. Höchstens fünf; „Kein Druck“ fällt als Erstes weg.
   const regeln: { id: string; inhalt: React.ReactNode; paragraf?: string }[] = [
-    { id: "kasse", inhalt: <><b>Kasse zuerst:</b> Wann die Kasse zahlt, steht bei jeder Leistung.</> },
+    // Nur ein Teil der Leistungen hat den Hinweis, wann die Kasse doch zahlt (Feld kasseWenn): darum „wo bekannt“.
+    { id: "kasse", inhalt: <><b>Kasse zuerst:</b> Gibt es eine Kassenleistung, steht sie oben.{mitKasseWenn ? " Wo bekannt, steht bei der Leistung, wann die Kasse doch zahlt." : ""}</> },
     ...(zuzahlungText
       ? [{ id: "zuzahlung", inhalt: <><b>Zuzahlung:</b> gesetzliche Zuzahlung für Erwachsene ({zuzahlungText}), Kinder sind befreit.</>, paragraf: "§ 61 SGB V" }]
       : []),
@@ -89,12 +101,18 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
         ]
       : therapie
         ? [{ id: "vereinbarung", inhalt: <><b>Schriftlich vereinbart:</b> Selbstzahlerleistungen nach Ihrer Preisliste, vor der Leistung vereinbart.</> }]
-        : [{ id: "vereinbarung", inhalt: <><b>Schriftliche Vereinbarung:</b> vor jeder Selbstzahlerleistung, Kosten nach GOÄ.</>, paragraf: "§ 18 Abs. 8 BMV-Ä" }]),
-    {
-      id: "nutzen",
-      inhalt: <><b>Nutzen nur mit Quelle:</b> Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot.</>,
-    },
-    { id: "druck", inhalt: <><b>Kein Druck:</b> Vorausgewählt ist immer die Kassenleistung. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.</> },
+        : s.id === "psych"
+          ? [{ id: "vereinbarung", inhalt: <><b>Schriftliche Vereinbarung:</b> vor jeder Selbstzahlerleistung, Kosten nach GOÄ, in der psychologischen Psychotherapie nach GOP.</>, paragraf: "§ 18 Abs. 8 BMV-Ä" }]
+          : [{ id: "vereinbarung", inhalt: <><b>Schriftliche Vereinbarung:</b> vor jeder Selbstzahlerleistung, Kosten nach GOÄ.</>, paragraf: "§ 18 Abs. 8 BMV-Ä" }]),
+    ...(mitQuelle
+      ? [
+          {
+            id: "nutzen",
+            inhalt: <><b>Nutzen nur mit Quelle:</b> Bei den Angeboten im Katalog, zu denen eine Bewertung des IGeL-Monitors des Medizinischen Dienstes hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot.</>,
+          },
+        ]
+      : []),
+    { id: "druck", inhalt: <><b>Kein Druck:</b> Gibt es eine Kassenleistung, ist sie vorausgewählt. Was hervorgehoben wird, klickt die Praxis an. Sorrida lädt zur Bedenkzeit ein.</> },
   ].slice(0, 5);
 
   return (
@@ -102,7 +120,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Seitenkopf
         titel={s.name}
-        vorspann={`${s.marketing.headline}.`}
+        vorspann={vorspann}
         satz={s.marketing.problem}
         inhalt={nav}
         inhaltTestid="fach-aside"
@@ -166,11 +184,16 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               im Leistungskatalog A–Z.
             </p>
           )}
-          {s.anlaesse.map((a) => (
+          {anlaesseVoll.map((a) => (
             <div key={a.id} className="mt-12">
               <h3 className="d-g font-semibold">
                 {a.label}
-                {a.nurAufWunsch && <span className="d-f ml-2 font-normal">nur auf Wunsch des Patienten</span>}
+                {a.nurAufWunsch && (
+                  <>
+                    {" "}
+                    <span className="d-f ml-1 font-normal">nur auf Wunsch des Patienten</span>
+                  </>
+                )}
               </h3>
               <p className="d-f mt-1">{a.bereich}</p>
               {katalogFuerAnlass(s.id, a.id).length > 0 && (
@@ -233,6 +256,15 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               ))}
             </div>
           ))}
+          {anlaesseWeitere.length > 0 && (
+            // Die Vorschau zeigt je Fach nur zwei Anlässe (lib/vorschauDemo.ts); darum führt der Link zum Leistungskatalog.
+            <p className="d-k mt-12" data-testid="fach-weitere-anlaesse">
+              Weitere Anlässe: {anlaesseWeitere.map((a) => a.label).join(", ")}.{" "}
+              <Link prefetch={false} href="/leistungen" className="j-link inline-flex min-h-[44px] items-center">
+                Leistungen von A bis Z
+              </Link>
+            </p>
+          )}
         </div>
       </Teil>
 
@@ -252,7 +284,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
 
       <Teil id="faq" nr={5} titel="Fragen">
         <div className="d-text">
-          <PraxisFaq therapie={therapie} dental={dental} max={5} />
+          <PraxisFaq therapie={therapie} dental={dental} max={3} />
         </div>
         <Rand>
           <Begriffnotiz wort="630c" />

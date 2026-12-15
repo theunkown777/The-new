@@ -1,8 +1,13 @@
-import { Hochzahl, Rand, Randnotiz } from "@/components/website/Randnotiz";
+import Link from "next/link";
+import { Handgriffe } from "@/components/website/Handgriffe";
+import { Pfeil } from "@/components/website/Pfeil";
+import { Rand, Randnotiz } from "@/components/website/Randnotiz";
 import { Teil } from "@/components/website/Teil";
+import type { HandgriffGruppe } from "@/lib/handgriffe";
 
-// "Was Praxen heute belastet – und was Sorrida abnimmt": aus der Recherche
-// (Vault: Recherche Bedürfnisse von Praxen). Zahlen nur mit Quelle.
+// Teil 4 der Fachseite „Was Ihr Team abgibt“: dieselbe Tabelle wie auf der Startseite (lib/handgriffe.ts), in den
+// Wörtern der Fachgruppe. Daneben „Warum das zählt.“: Fakten aus der Recherche (Vault: Recherche Bedürfnisse von
+// Praxen). Zahlen nur mit Quelle.
 const QUELLEN = {
   buerokratie: "https://www.monitor-versorgungsforschung.de/news/umfrage-fuer-deutsche-ist-der-buerokratieaufwand-in-arztpraxen-unzumutbar/",
   personal: "https://biermann-medizin.de/zi-umfrage-buerokratie-und-it-chaos-bewegen-viele-aerzte-zum-praxis-ausstieg/",
@@ -10,139 +15,97 @@ const QUELLEN = {
   kbv: "https://www.kbv.de/infothek/zahlen-und-fakten/studien-und-berichte/praxisbarometer-digitalisierung",
 };
 
-type Karte = { titel: string; zahl?: string; fakt: string; quelle?: string; sorrida: string };
+type Fakt = { fakt: string; quelle?: string };
 
 /**
- * Wer die Karten liest: zahn, arzt, therapie oder andere (Apotheke, Versorgung, Pflege, Hebamme, Heilpraktiker).
- * Ohne Angabe die Startseite für alle Fächer. Zahlen aus Umfragen unter Ärztinnen und Ärzten (Zi, KBV) stehen nur
- * dort, wo sie passen; IGeL nur bei Ärzten, VDDS-media nur bei Zahnärzten, GDT bei Ärzten.
+ * Wer die Seite liest: zahn, arzt, therapie oder andere (Apotheke, Versorgung, Pflege, Hebamme, Heilpraktiker).
+ * Zahlen aus Umfragen unter Ärztinnen und Ärzten (Zi, KBV) und die IGeL-Aufklärung stehen nur bei Ärzten.
  */
-export type EntlastungGruppe = "zahn" | "arzt" | "therapie" | "andere";
+export type EntlastungGruppe = HandgriffGruppe;
 
-export function entlastungKarten(gruppe?: EntlastungGruppe): Karte[] {
-  const alle = !gruppe;
-  const aerztlich = alle || gruppe === "arzt";
+/** Fakten für die Randspalte „Warum das zählt.“, je Fachgruppe. Wortlaut wie in der Recherche. */
+export function entlastungFakten(gruppe: EntlastungGruppe): Fakt[] {
+  if (gruppe === "arzt") {
+    return [
+      { fakt: "76 % der Ärztinnen und Ärzte sagen, dass Verwaltung ihre medizinische Arbeit einschränkt.", quelle: QUELLEN.buerokratie },
+      { fakt: "Fehlendes Personal ist neben der Bürokratie das größte Problem der Praxen und ein häufiger Grund für den vorzeitigen Ausstieg.", quelle: QUELLEN.personal },
+      { fakt: "Über mögliche Schäden von IGeL werden Patienten kaum aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.", quelle: QUELLEN.igel },
+      {
+        fakt: "Mehr als die Hälfte der Praxen spricht mit Patienten schon überwiegend digital. Was bremst, sind Störungen und Programme, die nicht zusammenpassen (KBV PraxisBarometer 2025).",
+        quelle: QUELLEN.kbv,
+      },
+    ];
+  }
   return [
-    aerztlich
-      ? {
-          titel: "Weniger Bürokratie",
-          zahl: "76 %",
-          fakt: "76 % der Ärztinnen und Ärzte sagen, dass Verwaltung ihre medizinische Arbeit einschränkt.",
-          quelle: QUELLEN.buerokratie,
-          sorrida: "Nach dem Gespräch in einem Ablauf: Kosteninformation, Hinweis zur Vereinbarung und To-dos.",
-        }
-      : {
-          titel: "Weniger Bürokratie",
-          fakt: "Nach jedem Termin fallen Notizen, Informationen und Aufgaben an.",
-          sorrida: "Nach dem Gespräch in einem Ablauf: Information zum Mitnehmen, Hinweis zur Vereinbarung und To-dos.",
-        },
-    aerztlich
-      ? {
-          titel: "Entlastung für das Team",
-          fakt: "Fehlendes Personal ist neben der Bürokratie das größte Problem der Praxen und ein häufiger Grund für den vorzeitigen Ausstieg.",
-          quelle: QUELLEN.personal,
-          sorrida: "Patienten lesen Optionen und Kosten zu Hause auf dem Handy. Rückrufwünsche kommen gesammelt an.",
-        }
-      : {
-          titel: "Entlastung für das Team",
-          fakt: "Fragen zu Kosten und Terminen kommen oft am Telefon und am Empfang an.",
-          sorrida: "Optionen und Kosten stehen zum Nachlesen auf dem Handy. Rückrufwünsche kommen gesammelt an.",
-        },
-    gruppe === "zahn"
-      ? {
-          titel: "Mehrkosten verständlich vor dem Heil- und Kostenplan",
-          fakt: "Festzuschuss, Eigenanteil und Mehrkosten werfen bei Patienten Fragen auf.",
-          sorrida: "Kassenleistung (Regelversorgung) zuerst, jede Alternative mit Eigenanteil, 2026 und 2027 im Vergleich.",
-        }
-      : gruppe === "therapie"
-        ? {
-            titel: "Klare Preise statt Missverständnisse",
-            fakt: "Zuzahlung, Selbstzahler-Einheiten und Kassenzuschüsse werfen bei Patienten Fragen auf.",
-            sorrida: "Die gesetzliche Zuzahlung wird nach § 32 und § 61 SGB V berechnet, Selbstzahler-Einheiten stehen mit Preis und Hinweis auf Kassenzuschüsse daneben.",
-          }
-        : gruppe === "arzt"
-          ? {
-              titel: "Selbstzahlerleistungen mit Quelle und Bedenkzeit",
-              fakt: "Über mögliche Schäden von IGeL werden Patienten kaum aufgeklärt. Gefordert sind Bedenkzeit und unabhängige Information.",
-              quelle: QUELLEN.igel,
-              sorrida: "Kassenleistung zuerst, Angaben zum Nutzen nur mit Quelle, Bedenkzeit und Kostenschätzung in Textform.",
-            }
-          : {
-              titel: "Selbstzahler- und Privatleistungen mit Preis und Bedenkzeit",
-              fakt: "Wo die Kasse nicht oder nur teilweise zahlt, entstehen Fragen zu Kosten und Nutzen.",
-              sorrida: "Kassenleistung zuerst, Angaben zum Nutzen nur mit Quelle, Bedenkzeit und Kostenschätzung in Textform.",
-            },
+    { fakt: "Nach jedem Termin fallen Notizen, Informationen und Aufgaben an." },
+    { fakt: "Fragen zu Kosten und Terminen kommen oft am Telefon und am Empfang an." },
     {
-      titel: "Kein weiteres Insel-System",
-      ...(aerztlich
-        ? {
-            zahl: "über 50 %",
-            fakt: "Mehr als die Hälfte der Praxen spricht mit Patienten schon überwiegend digital. Was bremst, sind Störungen und Programme, die nicht zusammenpassen (KBV PraxisBarometer 2025).",
-            quelle: QUELLEN.kbv,
-          }
-        : { fakt: "Programme, die nicht zusammenpassen, kosten im Alltag Zeit." }),
-      sorrida: alle
-        ? "Öffnet sich aus Ihrer Praxissoftware (GDT oder VDDS-media) mit der aktuellen Akte. Ihre Abrechnung bleibt, wo sie ist."
-        : gruppe === "zahn"
-          ? "Öffnet sich aus Ihrer Praxissoftware (VDDS-media) mit dem aktuellen Patienten. Ihre Abrechnung bleibt, wo sie ist."
-          : gruppe === "arzt"
-            ? "Öffnet sich aus Ihrer Praxissoftware (GDT) mit dem aktuellen Patienten. Ihre Abrechnung bleibt, wo sie ist."
-            : "Läuft im Browser, ohne Installation und ohne Umstellung Ihrer Abrechnung.",
+      fakt:
+        gruppe === "zahn"
+          ? "Festzuschuss, Eigenanteil und Mehrkosten werfen bei Patienten Fragen auf."
+          : gruppe === "therapie"
+            ? "Zuzahlung, Selbstzahler-Einheiten und Kassenzuschüsse werfen bei Patienten Fragen auf."
+            : "Wo die Kasse nicht oder nur teilweise zahlt, entstehen Fragen zu Kosten und Nutzen.",
     },
   ];
 }
 
-/** Kurzname einer Quelle für die Randnotiz: die Adresse ohne „www.“, so wie sie im Browser steht. Nichts dazuerfunden. */
+/** Kurzname einer Quelle: die Adresse ohne „www.“, so wie sie im Browser steht. Nichts dazuerfunden. */
 const quellName = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 /**
- * „Was Praxen belastet“ auf der Fachseite (Teil 4): je Karte eine Tabellenzeile „Heute“ | „Mit Sorrida“. Zahlen stehen nur im
- * Satz, in Grundschrift; die Quelle steht als Randnotiz mit Link daneben. Der Anker #entlastung liegt hier im Baustein.
- * `nr`: Teilnummer auf der Fachseite (dort der vierte Teil).
+ * „Was Ihr Team abgibt“ auf der Fachseite (Teil 4): Schritt, „Mit Sorrida“, „Ohne Sorrida“ in den Wörtern des Fachs.
+ * Der Anker #entlastung liegt hier im Baustein. `nr`: Teilnummer auf der Fachseite (dort der vierte Teil).
  */
-export function Entlastung({ gruppe, nr = 4 }: { gruppe?: EntlastungGruppe; nr?: number }) {
-  const karten = entlastungKarten(gruppe);
-  const quellen = karten.flatMap((k) => (k.quelle ? [k.quelle] : []));
-  const quelleNr = (url?: string) => (url ? quellen.indexOf(url) + 1 : 0);
+export function Entlastung({ gruppe, nr = 4 }: { gruppe: EntlastungGruppe; nr?: number }) {
+  const fakten = entlastungFakten(gruppe);
   return (
-    <Teil id="entlastung" nr={nr} titel="Was Praxen belastet" testid="entlastung">
+    <Teil id="entlastung" nr={nr} titel="Was Ihr Team abgibt" testid="entlastung">
       <div className="d-text">
-        <p className="d-g">Was Praxen heute Zeit und Nerven kostet, und was Sorrida dabei abnimmt.</p>
-        <table className="d-tabelle mt-6">
-          <caption className="sr-only">Was Praxen heute belastet, und was Sorrida abnimmt</caption>
-          <thead>
-            <tr>
-              <th scope="col">Heute</th>
-              <th scope="col">Mit Sorrida</th>
-            </tr>
-          </thead>
-          <tbody>
-            {karten.map((k) => (
-              <tr key={k.titel}>
-                <td className="w-1/2">
-                  <span className="block font-semibold">{k.titel}</span>
-                  <span className="mt-1 block text-tinte-2">
-                    {k.fakt}
-                    {k.quelle && <Hochzahl nr={quelleNr(k.quelle)} ziel={`quelle-${quelleNr(k.quelle)}`} />}
-                  </span>
-                </td>
-                <td data-kopf="Mit Sorrida">{k.sorrida}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className="d-g">Je Schritt steht daneben, was Ihr Team ohne Sorrida von Hand erledigt.</p>
       </div>
-      {quellen.length > 0 && (
-        <Rand>
-          {quellen.map((q, i) => (
-            <Randnotiz key={q} nr={i + 1} id={`quelle-${i + 1}`} leitwort="Quelle.">
-              <a href={q} className="j-link break-words" rel="noopener" target="_blank">
-                {quellName(q)}
-              </a>
+      <div className="d-breit mt-6">
+        <Handgriffe gruppe={gruppe} />
+      </div>
+      <div className="d-text">
+        <p className="d-k mt-6">
+          Bei Ihnen bleiben das Gespräch, die Unterschrift auf Papier und die Abrechnung in Ihrer Praxissoftware. Von selbst schickt Sorrida nichts an Patienten.
+        </p>
+        <p className="d-k mt-4">
+          Wie viel Zeit Rückfragen am Tresen und das Schreiben von Hand bei Ihnen kosten, schätzen Sie mit Ihren eigenen Zahlen:{" "}
+          <Link href="/rechner#zeit" prefetch={false} className="j-link font-semibold text-brand-700">
+            Zeit-Rechner
+            <Pfeil />
+          </Link>
+        </p>
+      </div>
+      <Rand className="lg:mt-6">
+        {fakten.map((f, i) => {
+          const inhalt = (
+            <>
+              {f.fakt}
+              {f.quelle && (
+                <>
+                  {" "}
+                  Quelle:{" "}
+                  <a href={f.quelle} className="j-link break-words" rel="noopener" target="_blank">
+                    {quellName(f.quelle)}
+                  </a>
+                </>
+              )}
+            </>
+          );
+          return i === 0 ? (
+            <Randnotiz key={f.fakt} leitwort="Warum das zählt.">
+              {inhalt}
             </Randnotiz>
-          ))}
-        </Rand>
-      )}
+          ) : (
+            <p key={f.fakt} className="d-notiz">
+              {inhalt}
+            </p>
+          );
+        })}
+      </Rand>
     </Teil>
   );
 }
