@@ -12,6 +12,7 @@ export const PATTERNS = {
   nMissing: /^(\d+) Zähne fehlen$/,
   bridgeUnitsStandard: /^Brücke \((\d+) Glieder\), Regelversorgung$/,
   bridgeUnitsCeramic: /^Vollkeramik-Brücke \((\d+) Glieder\)$/,
+  bridgeUnitsMetalCeramic: /^Metallkeramik-Brücke \((\d+) Glieder, verblendet\)$/,
   bridgeUnitsPrivate: /^Brücke \((\d+) Glieder\), Standardausführung$/,
   nImplants: /^(\d+) Implantate mit Kronen$/,
   /** Eingebettet: Ort der Brücke („Zahn 36“, „Zähne 35, 36“). */

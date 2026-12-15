@@ -221,7 +221,7 @@ describe("Vorauswahl ist immer die Kassen- oder Regelleistung", () => {
       ];
       for (const input of eingaben) {
         for (const item of buildProposal(input, DEFAULT_PRICES)) {
-          const texte = [item.where, item.title, ...item.excluded, ...item.notes.map((n) => n.text), ...item.options.flatMap((o) => [o.name, o.typeLabel ?? "", o.hinweis ?? "", o.nutzen ?? "", ...o.benefits])];
+          const texte = [item.where, item.title, ...item.excluded, ...item.notes.map((n) => n.text), ...item.options.flatMap((o) => [o.name, o.typeLabel ?? "", o.hinweis ?? "", o.nutzen ?? "", o.einordnung ?? "", o.aufpreisFest ?? "", ...o.benefits])];
           for (const t of texte) {
             if (!VERBOTEN.test(t)) continue;
             if (istAusnahme(t)) gefundeneAusnahmen.add(t);

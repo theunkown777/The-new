@@ -7,9 +7,10 @@ import { quellenText, type NutzenQuellen } from "@/lib/nutzenQuelle";
 import festzuschuss2027Datei from "@/data/festzuschuss-2027.json";
 // Behandlungsvorschläge: aus Zahnbefunden und allgemeinen
 // Befunden entstehen je Befund Behandlungsoptionen - immer zuerst die
-// Kassen-/Regelleistung, danach nur Alternativen, die der Befund fachlich
-// rechtfertigt. Unterdrückte Optionen werden mit Begründung ausgewiesen,
-// damit nachvollziehbar bleibt, warum etwas NICHT vorgeschlagen wird.
+// Kassen-/Regelleistung, danach jede fachlich mögliche Alternative mit ihrem
+// Aufpreis. Passt eine Option nur selten, steht ein neutraler Satz dabei
+// (`einordnung`, Hinweise der Art „info“), statt sie auszublenden. Ausgeschlossen
+// bleibt nur, wofür es keine Möglichkeit gibt (fehlender Weisheitszahn).
 //
 // Die Empfehlung ist ein Vorschlag; die fachliche Entscheidung trifft die
 // behandelnde Person, die Wahl der Patient. Alle Beträge sind Schätzungen
@@ -32,19 +33,27 @@ export const PRICE_DEFS = [
   { key: "fk_gross", label: "Kassenfüllung, ab 3 Flächen", default: 85 },
   { key: "komp_klein", label: "Mehrschicht-Komposit, 1–2 Flächen", default: 160 },
   { key: "komp_gross", label: "Mehrschicht-Komposit, ab 3 Flächen", default: 240 },
-  { key: "inlay", label: "Keramik-Inlay", default: 890 },
+  { key: "inlay_klein", label: "Keramik-Inlay, 1–2 Flächen", default: 690 },
+  { key: "inlay", label: "Keramik-Inlay, ab 3 Flächen", default: 890 },
+  { key: "gold_inlay_klein", label: "Gold-Inlay, 1–2 Flächen", default: 760 },
+  { key: "gold_inlay", label: "Gold-Inlay, ab 3 Flächen", default: 950 },
   { key: "krone_regel", label: "Krone, Standardausführung (nur Privatpatienten)", default: 680 },
+  { key: "krone_vmk", label: "Metallkeramik-Krone im Seitenzahn (verblendet)", default: 850 },
   { key: "krone_vk", label: "Vollkeramik-Krone", default: 1050 },
+  { key: "legierung_gold_krone", label: "Goldlegierung statt Nichtedelmetall, Zuschlag je Krone", default: 350 },
+  { key: "legierung_gold_teilkrone", label: "Goldlegierung statt Nichtedelmetall, Zuschlag je Teilkrone", default: 280 },
   { key: "stift", label: "Stiftaufbau unter einer Krone (nur Privatpatienten)", default: 140 },
   { key: "teilkrone_regel", label: "Teilkrone aus Metall, Standardausführung (nur Privatpatienten)", default: 620 },
   { key: "teilkrone_keramik", label: "Keramik-Teilkrone", default: 950 },
   { key: "bruecke_regel", label: "Brücke 3-gliedrig, Standardausführung (nur Privatpatienten)", default: 1750 },
+  { key: "bruecke_vmk", label: "Metallkeramik-Brücke 3-gliedrig im Seitenzahn (verblendet)", default: 2100 },
   { key: "bruecke_vk", label: "Vollkeramik-Brücke 3-gliedrig", default: 2450 },
   { key: "teilprothese", label: "Teilprothese Modellguss (nur Privatpatienten)", default: 1300 },
   { key: "totalprothese", label: "Totalprothese je Kiefer (nur Privatpatienten)", default: 1200 },
   { key: "implantat", label: "Implantat inkl. Krone", default: 3400 },
   { key: "wk_kasse", label: "Wurzelbehandlung, Kassenleistung", default: 240 },
   { key: "wk_plus", label: "Endo-Zusatz (maschinell, Mikroskop, Längenmessung)", default: 390 },
+  { key: "wk_privat", label: "Wurzelbehandlung Backenzahn als Privatleistung", default: 650 },
   { key: "zst", label: "Zahnsteinentfernung (Kasse)", default: 18 },
   { key: "pzr", label: "Professionelle Zahnreinigung", default: 110 },
   { key: "par", label: "PAR-Behandlung inkl. Nachsorge (Kasse)", default: 950 },
@@ -206,25 +215,60 @@ function emptyItem(key: string, where: string, title: string): ProposalItem {
   return { key, where, title, options: [], recommended: null, notes: [], excluded: [] };
 }
 
+/**
+ * Sätze für den Patienten statt eines stillen Ausschlusses (Plan „jede Option“, 2.6). Neutral: keine Wertung,
+ * kein „meist“ oder „nötig“ (lib/haltbarkeit.test.ts). Übersetzt im `content`-Wörterbuch jeder Sprache.
+ */
+export const ZAHN_TEXTE = {
+  frontKomposit: "Im Frontzahnbereich zahlt die Kasse die zahnfarbene Komposit-Füllung.",
+  frontKompositPkv: "Im Frontzahnbereich ist die Komposit-Füllung die Basisleistung.",
+  frontInlay: "Ein Inlay ist im Frontzahnbereich nicht üblich. Bei sehr großem Defekt prüft Ihre Praxis, ob eine Krone in Frage kommt.",
+  freiend: "Für eine Brücke fehlt am Ende der Zahnreihe der hintere Pfeilerzahn.",
+  implantateEinzeln: "Implantate sind auch möglich. Ihre Praxis plant sie einzeln, deshalb steht hier kein Betrag.",
+  festsitzendEinzeln: "Festsitzender Zahnersatz (Brücke oder Implantate) ist auch möglich. Ihre Praxis plant ihn einzeln, deshalb steht hier kein Betrag.",
+  implantatgetragen: "Implantatgetragener Zahnersatz ist auch möglich. Ihre Praxis plant ihn einzeln, deshalb steht hier kein Betrag.",
+  teleskop: "Eine Prothese mit Teleskopkronen ist auch möglich. Ihre Praxis plant sie einzeln, deshalb steht hier kein Betrag.",
+  klebebruecke: "Bei einer Lücke an einem Schneidezahn ist auch eine Klebebrücke möglich. Ihre Praxis prüft, ob sie in Frage kommt.",
+  wurzelBackenzahn: "Bei Backenzähnen zahlt die Kasse die Wurzelbehandlung nur unter bestimmten Bedingungen, zum Beispiel wenn damit eine geschlossene Zahnreihe erhalten bleibt. Das prüft Ihre Praxis.",
+  inlayKlein: "Bei kleinem Defekt eher unüblich. Ob es in Frage kommt, entscheidet Ihre Praxis.",
+  inlayDefekt: "Ob ein Inlay in Frage kommt, hängt von der Größe des Defekts ab. Das prüft Ihre Praxis.",
+  pzrVorPar: "Die Zahnsteinentfernung zahlt die Kasse. Die Reihenfolge vor einer Parodontitis-Behandlung legt Ihre Praxis fest.",
+  pzrVorParPkv: "Die Reihenfolge vor einer Parodontitis-Behandlung legt Ihre Praxis fest.",
+  fissurErwachsene: "Bei Erwachsenen eher unüblich. Ob es in Frage kommt, entscheidet Ihre Praxis.",
+  wurzelPrivat: "Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis.",
+  fissurKasse: "Bei Kindern und Jugendlichen bis 17 Jahre an den großen Backenzähnen.",
+} as const;
+
 function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, anker?: { where: string; bruecke: boolean }): ProposalItem {
   const k = toothKind(n);
   const g = input.globals;
+  const gkv = input.patient.insurance === "GKV";
   const r = emptyItem(`t${n}`, `Zahn ${n}`, FINDINGS[f]);
   const info = (text: string) => r.notes.push({ kind: "info", text });
   const warn = (text: string) => r.notes.push({ kind: "warn", text });
+  // Privatpatienten: Name ohne Kassenwort (der Filter in buildProposal ersetzt nur „, Regelversorgung“).
+  const fkName = gkv ? "Kassenfüllung (selbstadhäsiv)" : "Füllung (selbstadhäsiv)";
+  // Inlays aus Keramik und Gold: Mehrkosten zur Kassenfüllung (§ 28 Abs. 2 SGB V), auch bei kleinem Defekt sichtbar.
+  const inlays = (klein: boolean, einordnung?: string) => {
+    const base = klein ? P.fk_klein : P.fk_gross;
+    r.options.push({ id: "inlay", type: "mehrkosten", name: "Keramik-Inlay", total: klein ? P.inlay_klein : P.inlay, base, einordnung, benefits: ["Keramik, im Labor gefertigt", "wird eingeklebt", "Kasse zahlt Kassenfüllung anteilig"] });
+    r.options.push({ id: "goldinlay", type: "mehrkosten", name: "Gold-Inlay", total: klein ? P.gold_inlay_klein : P.gold_inlay, base, einordnung, benefits: ["Goldlegierung, im Labor gefertigt", "wird einzementiert", "Kasse zahlt Kassenfüllung anteilig"] });
+  };
 
   switch (f) {
     case "karies_klein":
     case "fuellung_defekt":
       if (k === "front") {
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_klein, benefits: ["zahnfarben", "im Frontzahnbereich Kassenleistung"] });
-        r.excluded.push("Mehrschicht-Komposit gegen Aufpreis: im Frontzahnbereich ist Komposit bereits Kassenleistung.");
+        // Im Frontzahnbereich ist Komposit schon die Kassen- bzw. Basisleistung: kein Aufpreis-Komposit, dafür ein Satz.
+        info(gkv ? ZAHN_TEXTE.frontKomposit : ZAHN_TEXTE.frontKompositPkv);
         r.recommended = "fk";
       } else {
-        r.options.push({ id: "fk", type: "kasse", name: "Kassenfüllung (selbstadhäsiv)", total: P.fk_klein, benefits: ["zahnfarben, schnell gelegt"] });
+        r.options.push({ id: "fk", type: "kasse", name: fkName, total: P.fk_klein, benefits: ["zahnfarben, schnell gelegt"] });
         r.options.push({ id: "komp", type: "mehrkosten", name: "Mehrschicht-Komposit, adhäsiv", total: P.komp_klein, base: P.fk_klein, benefits: ["Füllung in mehreren Schichten", "mit Haftvermittler am Zahn befestigt", "Kasse zahlt Kassenfüllung anteilig"] });
-        r.excluded.push("Keramik-Inlay: kein Vorschlag bei kleinem Defekt.");
-        r.recommended = "komp";
+        // Inlays auch bei kleinem Defekt zeigen, mit neutraler Einordnung statt Ausschluss
+        inlays(true, f === "karies_klein" ? ZAHN_TEXTE.inlayKlein : ZAHN_TEXTE.inlayDefekt);
+        r.recommended = "fk";
       }
       if (f === "fuellung_defekt") warn("Defekte Füllung angegeben: Die Praxis prüft, welche Füllungen ersetzt werden.");
       break;
@@ -232,22 +276,26 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "karies_gross":
       if (k === "front") {
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_gross, benefits: ["zahnfarben", "Kassenleistung"] });
-        r.excluded.push("Keramik-Inlay: im Frontzahnbereich nicht üblich.");
-        warn("Bei sehr großem Defekt am Frontzahn prüft die Praxis, ob eine Krone in Frage kommt.");
+        info(ZAHN_TEXTE.frontInlay);
         r.recommended = "fk";
       } else {
-        r.options.push({ id: "fk", type: "kasse", name: "Kassenfüllung (selbstadhäsiv)", total: P.fk_gross, benefits: ["zahnfarben, schnell gelegt"] });
+        r.options.push({ id: "fk", type: "kasse", name: fkName, total: P.fk_gross, benefits: ["zahnfarben, schnell gelegt"] });
         r.options.push({ id: "komp", type: "mehrkosten", name: "Mehrschicht-Komposit, adhäsiv", total: P.komp_gross, base: P.fk_gross, benefits: ["zahnfarben", "Füllung in mehreren Schichten", "Kasse zahlt Kassenfüllung anteilig"] });
-        r.options.push({ id: "inlay", type: "mehrkosten", name: "Keramik-Inlay", total: P.inlay, base: P.fk_gross, benefits: ["Keramik, im Labor gefertigt", "wird eingeklebt", "Kasse zahlt Kassenfüllung anteilig"] });
-        r.recommended = k === "molar" ? "inlay" : "komp";
+        inlays(false);
+        r.recommended = "fk";
         if (g.bruxismus) warn("Knirschen angegeben: Die Praxis prüft Material und Schiene.");
       }
       break;
 
     case "wurzel":
-      r.options.push({ id: "wk", type: "kasse", name: "Wurzelbehandlung, Kassenleistung", total: P.wk_kasse, benefits: ["Kassenleistung", "Standardinstrumente"] });
+      r.options.push({ id: "wk", type: "kasse", name: gkv ? "Wurzelbehandlung, Kassenleistung" : "Wurzelbehandlung", total: P.wk_kasse, benefits: ["Kassenleistung", "Standardinstrumente"] });
       r.options.push({ id: "wkplus", type: "privatzusatz", name: "Wurzelbehandlung mit Endo-Zusatz", total: P.wk_kasse + P.wk_plus, base: P.wk_kasse, benefits: ["maschinelle Aufbereitung", "Arbeit unter dem Mikroskop", "Kasse zahlt Grundleistung"] });
-      r.recommended = k === "molar" ? "wkplus" : "wk";
+      if (k === "molar" && gkv) {
+        // Backenzahn: Die Kasse zahlt nur unter Bedingungen (Behandlungsrichtlinie). Sonst ganz privat nach GOZ.
+        r.options.push({ id: "wkprivat", type: "privat", name: "Wurzelbehandlung als Privatleistung", total: P.wk_privat, einordnung: ZAHN_TEXTE.wurzelPrivat, benefits: ["ganze Behandlung privat berechnet"] });
+        info(ZAHN_TEXTE.wurzelBackenzahn);
+      }
+      r.recommended = "wk";
       // Ob danach eine Krone dazukommt, entscheidet die Praxis. Der Patient liest dazu keine Aussage der Software.
       if (k === "molar") warn("Seitenzahn mit Wurzelbehandlung: Die Praxis prüft, ob danach eine Krone dazukommt.");
       break;
@@ -255,10 +303,13 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "teilkrone": {
       // Befund 1.2: großer Substanzdefekt, aber erhaltene Zahnwand. Regelversorgung ist die metallische Teilkrone.
       const tb = ["1.2"];
-      const gkv = input.patient.insurance === "GKV";
-      r.options.push({ id: "tk", type: "regel", name: "Teilkrone aus Metall, Regelversorgung", total: gkv ? regelKosten(tb, regelJahr(input.patient)) : P.teilkrone_regel, regel: P.teilkrone_regel, befunde: tb, benefits: ["die gesunde Zahnwand bleibt stehen"] });
+      const regelTk = gkv ? regelKosten(tb, regelJahr(input.patient)) : P.teilkrone_regel;
+      r.options.push({ id: "tk", type: "regel", name: "Teilkrone aus Metall, Regelversorgung", total: regelTk, regel: P.teilkrone_regel, befunde: tb, benefits: ["die gesunde Zahnwand bleibt stehen"] });
+      // Goldlegierung: bei Kassenpatienten weiter Regelversorgung, nur die Legierung kostet mehr (gleicher Festzuschuss).
+      const legTk = P.legierung_gold_teilkrone;
+      r.options.push({ id: "tkgold", type: gkv ? "regel" : "gleichartig", name: gkv ? "Gold-Teilkrone, Regelversorgung" : "Gold-Teilkrone", total: regelTk + legTk, legierung: legTk, regel: P.teilkrone_regel, befunde: tb, benefits: ["Goldlegierung", "die gesunde Zahnwand bleibt stehen", "gleicher Festzuschuss"] });
       r.options.push({ id: "tkk", type: "gleichartig", name: "Keramik-Teilkrone", total: P.teilkrone_keramik, regel: P.teilkrone_regel, befunde: tb, benefits: ["zahnfarben, metallfrei", "die gesunde Zahnwand bleibt stehen", "gleicher Festzuschuss"] });
-      r.recommended = VERBLENDBEREICH.has(n) ? "tkk" : "tk";
+      r.recommended = "tk";
       info("Eine Teilkrone bedeckt nur einen Teil des Zahns.");
       if (g.bruxismus) warn("Knirschen angegeben: Die Praxis prüft Material und Schichtstärke der Keramik.");
       break;
@@ -272,13 +323,23 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
       const mitStift = f === "stift";
       const kb = mitStift ? [...kronenBefunde(n), "1.4"] : kronenBefunde(n);
       const sichtbar = VERBLENDBEREICH.has(n);
-      const gkv = input.patient.insurance === "GKV";
       const stiftPreis = mitStift ? P.stift : 0;
+      const st = mitStift ? " mit Stiftaufbau" : "";
       if (mitStift) info(gkv ? "Der Stiftaufbau gibt der Krone Halt, wenn vom Zahn zu wenig übrig ist. Die Kasse gibt dafür einen eigenen Festzuschuss." : "Der Stiftaufbau gibt der Krone Halt, wenn vom Zahn zu wenig übrig ist.");
-      r.options.push({ id: "kr", type: "regel", name: mitStift ? "Krone mit Stiftaufbau, Regelversorgung" : "Krone, Regelversorgung", total: gkv ? regelKosten(kb, regelJahr(input.patient)) : P.krone_regel + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Metall mit Keramikverblendung auf der sichtbaren Seite" : "Metall, im Seitenzahnbereich unverblendet"] });
+      const regelKr = gkv ? regelKosten(kb, regelJahr(input.patient)) : P.krone_regel + stiftPreis;
+      r.options.push({ id: "kr", type: "regel", name: mitStift ? "Krone mit Stiftaufbau, Regelversorgung" : "Krone, Regelversorgung", total: regelKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Metall mit Keramikverblendung auf der sichtbaren Seite" : "Metall, im Seitenzahnbereich unverblendet"] });
+      // Goldlegierung statt Nichtedelmetall: bei Kassenpatienten weiter Regelversorgung (BEMA 20a/20b) mit gleichem
+      // Festzuschuss; den Zuschlag für die Legierung zahlt der Patient. Privatpatienten: Wahlleistung.
+      const legKr = P.legierung_gold_krone;
+      const goldName = sichtbar
+        ? gkv ? `Verblendete Krone auf Goldlegierung${st}, Regelversorgung` : `Verblendete Goldkrone${st}`
+        : gkv ? `Goldkrone${st}, Regelversorgung` : `Goldkrone${st}`;
+      r.options.push({ id: "krgold", type: gkv ? "regel" : "gleichartig", name: goldName, total: regelKr + legKr, legierung: legKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Goldlegierung mit Keramikverblendung" : "Goldlegierung, unverblendet", "gleicher Festzuschuss"] });
+      // Außerhalb des Verblendbereichs ist die Verblendung eine gleichartige Versorgung (Metallkeramik).
+      if (!sichtbar) r.options.push({ id: "krvmk", type: "gleichartig", name: `Metallkeramik-Krone (verblendet)${st}`, total: P.krone_vmk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["Metall mit Keramikverblendung", "gleicher Festzuschuss"] });
       r.options.push({ id: "krvk", type: "gleichartig", name: mitStift ? "Vollkeramik-Krone mit Stiftaufbau" : "Vollkeramik-Krone", total: P.krone_vk + stiftPreis, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: ["zahnfarben, metallfrei", "gleicher Festzuschuss"] });
       // Welche Krone es wird, besprechen Praxis und Patient. Die Software vergleicht die Kronen nicht (kein „gleichwertig“).
-      r.recommended = sichtbar ? "krvk" : "kr";
+      r.recommended = "kr";
       if (anker) {
         // Nachbar einer Lücke: Bei einer Brücke ist die Krone des Pfeilerzahns in der Brücke enthalten.
         r.options.push({ id: "anker", type: "regel", typeLabel: "In der Brücke enthalten", name: `Entfällt bei einer Brücke (${anker.where})`, total: 0, benefits: ["als Brückenpfeiler in der Brücke enthalten"] });
@@ -297,14 +358,15 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "fissur": {
       const age = input.patient.age;
       const kid = age != null && age < 18;
-      if (kid && (pos(n) === 6 || pos(n) === 7) && input.patient.insurance === "GKV") {
+      if (kid && (pos(n) === 6 || pos(n) === 7) && gkv) {
         r.options.push({ id: "fv", type: "kasse", name: "Fissurenversiegelung", total: P.fv_kasse, benefits: ["Versiegelung der Rillen auf der Kaufläche", "Kassenleistung bis 17 Jahre"] });
         r.recommended = "fv";
-      } else if (kid || input.patient.insurance === "PKV") {
+      } else if (kid || !gkv) {
+        // Privatleistung ohne Kasse: keine Vorauswahl (kasseZuerst)
         r.options.push({ id: "fv", type: "privat", name: "Fissurenversiegelung", total: P.fv_privat, benefits: ["Versiegelung der Rillen auf der Kaufläche"] });
-        r.recommended = "fv";
       } else {
-        r.excluded.push("Fissurenversiegelung bei Erwachsenen: kein Vorschlag, weil im Befund kein erhöhtes Kariesrisiko angegeben ist.");
+        // Kassenpatienten ab 18 oder ohne bekanntes Alter: als Privatleistung sichtbar, mit dem Satz, wann die Kasse zahlt.
+        r.options.push({ id: "fv", type: "privat", name: "Fissurenversiegelung", total: P.fv_privat, hinweis: ZAHN_TEXTE.fissurKasse, einordnung: age != null ? ZAHN_TEXTE.fissurErwachsene : undefined, benefits: ["Versiegelung der Rillen auf der Kaufläche"] });
       }
       break;
     }
@@ -318,17 +380,21 @@ function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): Proposal
   switch (code) {
     case "zahnstein":
       r.options.push({ id: "zst", type: "kasse", name: "Zahnsteinentfernung", total: P.zst, benefits: ["einmal im Kalenderjahr Kassenleistung", "entfernt harte Beläge"] });
-      if (g.psi) {
-        r.recommended = "zst";
-        r.excluded.push("PZR vor der PAR-Behandlung: kein Vorschlag, weil die Kasse die Vorbehandlung übernimmt.");
-      } else {
-        r.options.push({ id: "pzr", type: "privat", name: "Professionelle Zahnreinigung", total: P.pzr, benefits: ["auch weiche Beläge und Verfärbungen", "Zahnzwischenräume, Politur, Fluorid", "manche Zusatzversicherungen erstatten einen Teil"] });
-        r.recommended = "pzr";
-      }
+      // PZR immer sichtbar; bei Parodontitis mit dem Satz, dass die Praxis die Reihenfolge festlegt.
+      r.options.push({
+        id: "pzr",
+        type: "privat",
+        name: "Professionelle Zahnreinigung",
+        total: P.pzr,
+        einordnung: g.psi ? (input.patient.insurance === "GKV" ? ZAHN_TEXTE.pzrVorPar : ZAHN_TEXTE.pzrVorParPkv) : undefined,
+        benefits: ["auch weiche Beläge und Verfärbungen", "Zahnzwischenräume, Politur, Fluorid", "manche Zusatzversicherungen erstatten einen Teil"],
+      });
+      r.recommended = "zst";
       return r;
     case "psi":
       r.options.push({ id: "par", type: "kasse", name: "Parodontitis-Behandlung mit Nachsorge", total: P.par, benefits: ["Kassenleistung inklusive Nachsorge (UPT)", "Reinigung der Zahnfleischtaschen"] });
-      r.excluded.push("Laser-Zusatzbehandlung: kein belegter Zusatznutzen gegenüber der Kassen-PAR, daher kein Vorschlag.");
+      // Kein Laser-Zusatz: Die S3-Leitlinie (AWMF 083-043) war beim Bau nicht im Wortlaut abrufbar; ohne gelesene Quelle
+      // keine bezahlte Option und keine Nutzenaussage (Plan „jede Option“, 2.5).
       r.recommended = "par";
       return r;
     case "bruxismus":
@@ -372,6 +438,8 @@ export interface LueckenGruppe {
   /** Pfeilerzähne neben den Lücken (nur Klasse 2). */
   anker: number[];
   befunde: string[];
+  /** Nur Klasse 3: warum keine Brücke (Lücke am Ende der Zahnreihe, mehr als vier Zähne, eine Lücke zu lang). */
+  grund?: "freiend" | "zuViele" | "zuLang";
 }
 
 /**
@@ -404,7 +472,10 @@ export function planKiefer(arch: readonly number[], teeth: ProposalInput["teeth"
   const bruecke =
     alle.length <= 4 &&
     luecken.every((l) => !l.freiend && (l.zaehne.length <= 3 || (l.zaehne.length === 4 && l.zaehne.every((z) => SCHNEIDEZAEHNE.has(z)))));
-  if (!bruecke) return [{ kiefer, klasse: 3, zaehne: alle, anker: [], befunde: ["3.1"] }];
+  if (!bruecke) {
+    const grund = luecken.some((l) => l.freiend) ? "freiend" : alle.length > 4 ? "zuViele" : "zuLang";
+    return [{ kiefer, klasse: 3, zaehne: alle, anker: [], befunde: ["3.1"], grund }];
+  }
 
   // Lücken mit gemeinsamem Pfeiler gehören zu einer Brücke: die größte bekommt 2.1 bis 2.4, eine angrenzende Einzellücke 2.5.
   const gruppen: (typeof luecken)[] = [];
@@ -444,6 +515,9 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
     const faktor = glieder / 3;
     const brName = glieder === 3 ? "Brücke, Regelversorgung" : `Brücke (${glieder} Glieder), Regelversorgung`;
     r.options.push({ id: "br", type: "regel", name: brName, total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : Math.round(P.bruecke_regel * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Nachbarzähne werden beschliffen"] });
+    // Liegt ein Zahn der Brücke (Glied oder Anker) außerhalb des Verblendbereichs, ist die Verblendung dort gleichartig.
+    if ([...g.zaehne, ...g.anker].some((z) => !VERBLENDBEREICH.has(z)))
+      r.options.push({ id: "brvmk", type: "gleichartig", name: glieder === 3 ? "Metallkeramik-Brücke (verblendet)" : `Metallkeramik-Brücke (${glieder} Glieder, verblendet)`, total: Math.round(P.bruecke_vmk * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Metall mit Keramikverblendung", "gleicher Festzuschuss"] });
     r.options.push({ id: "brvk", type: "gleichartig", name: glieder === 3 ? "Vollkeramik-Brücke" : `Vollkeramik-Brücke (${glieder} Glieder)`, total: Math.round(P.bruecke_vk * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["zahnfarben, metallfrei", "gleicher Festzuschuss"] });
     r.options.push({ id: "impl", type: "andersartig", name: implantate, total: P.implantat * n, regel: P.bruecke_regel, befunde: g.befunde, benefits: ["Nachbarzähne bleiben unberührt", "wird im Kieferknochen verankert", "gleicher Festzuschuss"] });
     const nf = g.anker.map((x) => input.teeth[String(x)]);
@@ -461,16 +535,23 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
       // Reine Regel der Kasse, ohne Vergleich der Möglichkeiten. Privatpatienten lesen den Satz nicht.
       if (n > 1 && gkv) info("Bei mehreren fehlenden Zähnen ist die Brücke die Regelversorgung der Kasse.");
     }
+    if (n === 1 && SCHNEIDEZAEHNE.has(g.zaehne[0])) info(ZAHN_TEXTE.klebebruecke);
   } else if (g.klasse === 3) {
     r.options.push({ id: "tp", type: "regel", name: "Teilprothese (Modellguss)", total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : P.teilprothese, regel: P.teilprothese, befunde: g.befunde, benefits: ["herausnehmbar", n === 1 ? "ersetzt den fehlenden Zahn" : "ersetzt alle fehlenden Zähne des Kiefers"] });
     if (n <= 3) r.options.push({ id: "impl", type: "andersartig", name: implantate, total: P.implantat * n, regel: P.teilprothese, befunde: g.befunde, benefits: ["festsitzend", "wird im Kieferknochen verankert", "Festzuschuss wie Regelversorgung"] });
-    else r.excluded.push("Implantate: bei so vielen fehlenden Zähnen wird individuell geplant, deshalb hier keine Schätzung.");
-    r.excluded.push(n > 4 ? "Brücke: mehr als vier fehlende Zähne im Kiefer." : "Brücke: am Ende der Zahnreihe fehlt der hintere Pfeilerzahn.");
+    // Statt Ausschluss: was es sonst gibt, ohne Betrag (die Praxis plant es einzeln).
+    if (g.grund === "freiend") {
+      info(ZAHN_TEXTE.freiend);
+      if (n > 3) info(ZAHN_TEXTE.implantateEinzeln);
+    } else {
+      info(ZAHN_TEXTE.festsitzendEinzeln);
+    }
+    info(ZAHN_TEXTE.teleskop);
     r.recommended = "tp";
     if (n === 1) warn("Nur der letzte Backenzahn fehlt: Die Praxis klärt im Gespräch, ob er ersetzt wird (verkürzte Zahnreihe).");
   } else {
     r.options.push({ id: "tot", type: "regel", name: zahnlos ? "Totalprothese" : "Deckprothese über den verbliebenen Zähnen", total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : P.totalprothese, regel: P.totalprothese, befunde: g.befunde, benefits: ["herausnehmbar", "ersetzt alle Zähne des Kiefers"] });
-    r.excluded.push("Implantatgetragener Zahnersatz: wird individuell geplant, deshalb hier keine Schätzung.");
+    info(ZAHN_TEXTE.implantatgetragen);
     r.recommended = "tot";
   }
   if (gl.raucher && r.options.some((o) => o.id === "impl")) {

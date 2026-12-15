@@ -82,8 +82,45 @@ describe("aufpreisGegenBasis: Zahn", () => {
     expect(aufpreise(zahn({}, { bleaching: true }), pkv).bl).toEqual({ art: "tarif", betrag: 390, zusatz: false, ohneErstattung: true });
   });
 
-  it("PZR neben der Zahnsteinentfernung: Privatleistung, nie „mehr“", () => {
+  it("PZR neben der Zahnsteinentfernung: Privatleistung, nie „mehr“, auch bei Parodontitis", () => {
     expect(aufpreise(zahn({}, { zahnstein: true }), gkv).pzr).toEqual({ art: "ohneKasse", betrag: 110, zuzahlungHinweis: false });
+    expect(aufpreise(zahn({}, { zahnstein: true, psi: true }), gkv).pzr).toEqual({ art: "ohneKasse", betrag: 110, zuzahlungHinweis: false });
+    expect(aufpreise(zahn({}, { zahnstein: true, psi: true }), pkv).pzr).toEqual({ art: "tarif", betrag: 110, zusatz: false, ohneErstattung: false });
+  });
+
+  // Paket 2: jede Option statt Ausschlüsse (Plan 2.2 bis 2.5)
+  it("Inlays aus Keramik und Gold, auch bei kleinem Defekt (16 karies_gross, 25 karies_klein)", () => {
+    const g = aufpreise(zahn({ "16": "karies_gross" }), gkv);
+    expect(g.goldinlay).toEqual({ art: "mehr", betrag: 865, bezug: "kassenfuellung" });
+    const k = aufpreise(zahn({ "25": "karies_klein" }), gkv);
+    expect(k.inlay).toEqual({ art: "mehr", betrag: 635, bezug: "kassenfuellung" });
+    expect(k.goldinlay).toEqual({ art: "mehr", betrag: 705, bezug: "kassenfuellung" });
+    expect(aufpreise(zahn({ "25": "karies_klein" }), pkv).goldinlay).toEqual({ art: "mehr", betrag: 705, bezug: "basisleistung" });
+  });
+
+  it("Krone an 46: Gold als Regel-Variante (Aufpreis = Legierung), Metallkeramik und Vollkeramik gegen die Regelversorgung", () => {
+    const a = aufpreise(zahn({ "46": "zerstoert" }), gkv);
+    expect(a.krgold).toEqual({ art: "mehr", betrag: 350, bezug: "regelversorgung" });
+    expect(a.krvmk).toEqual({ art: "mehr", betrag: 451.61, bezug: "regelversorgung" });
+    expect(a.krvk).toEqual({ art: "mehr", betrag: 651.61, bezug: "regelversorgung" });
+    expect(aufpreisText(a.krgold!)).toBe("Aufpreis: ca. 350 € mehr als die Regelversorgung.");
+    // Härtefall: Die Kasse trägt die Regelversorgung, nie die Legierung
+    expect(aufpreise(zahn({ "46": "zerstoert" }), { ...gkv, haertefall: true }).krgold).toEqual({ art: "mehr", betrag: 350, bezug: "regelversorgung" });
+    const p = aufpreise(zahn({ "46": "zerstoert" }), pkv);
+    expect(p.krgold).toEqual({ art: "mehr", betrag: 350, bezug: "basisversorgung" });
+    expect(p.krvmk).toEqual({ art: "mehr", betrag: 170, bezug: "basisversorgung" });
+    expect(aufpreise(zahn({ "47": "teilkrone" }), gkv).tkgold).toEqual({ art: "mehr", betrag: 280, bezug: "regelversorgung" });
+  });
+
+  it("Wurzelbehandlung privat am Backenzahn und Fissurenversiegelung für Erwachsene: ganz selbst gezahlt", () => {
+    expect(aufpreise(zahn({ "36": "wurzel" }), gkv).wkprivat).toEqual({ art: "ohneKasse", betrag: 650, zuzahlungHinweis: false });
+    expect(aufpreise(zahn({ "36": "fissur" }), gkv).fv).toEqual({ art: "ohneKasse", betrag: 32, zuzahlungHinweis: false });
+    expect(aufpreise(zahn({ "36": "fissur" }), pkv).fv).toEqual({ art: "tarif", betrag: 32, zusatz: false, ohneErstattung: false });
+  });
+
+  it("Metallkeramik-Brücke: Aufpreis gegen die Regelversorgung", () => {
+    const a = aufpreise(zahn({ "36": "fehlt" }), gkv);
+    expect(a.brvmk).toEqual({ art: "mehr", betrag: Math.round((2100 - 921.6) * 100) / 100, bezug: "regelversorgung" });
   });
 });
 

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { priceOverridesSchema } from "./proposalSchema";
 import {
   buildProposal,
   money,
@@ -23,6 +24,7 @@ import {
   patientAnteile,
   UPPER_TEETH,
   LOWER_TEETH,
+  ZAHN_TEXTE,
   type ProposalInput,
   type PatientFactors,
 } from "./proposals";
@@ -33,6 +35,8 @@ function input(partial: Partial<ProposalInput>): ProposalInput {
   return { teeth: {}, globals: {}, patient: GKV10, ...partial };
 }
 const item = (inp: ProposalInput, key: string) => buildProposal(inp, DEFAULT_PRICES).find((i) => i.key === key)!;
+/** Option nach ID statt nach Position: Seit „jede Option“ stehen weitere Möglichkeiten zwischen Basis und Vollkeramik. */
+const opt = (it: { options: { id: string }[] }, id: string) => it.options.find((o) => o.id === id)! as ReturnType<typeof item>["options"][number];
 
 describe("neighbors", () => {
   it("crosses the midline between quadrants", () => {
@@ -45,20 +49,46 @@ describe("neighbors", () => {
 });
 
 describe("Füllungen", () => {
-  it("offers no paid composite in the front, because composite is a GKV benefit there", () => {
+  it("offers no paid composite in the front, because composite is a GKV benefit there, and says so instead of a silent exclusion", () => {
     const i = item(input({ teeth: { "12": "karies_klein" } }), "t12");
     expect(i.options.map((o) => o.id)).toEqual(["fk"]);
-    expect(i.excluded.join(" ")).toMatch(/Frontzahnbereich/);
+    expect(i.excluded).toEqual([]);
+    expect(i.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.frontKomposit });
+    const pkv = item(input({ teeth: { "12": "karies_klein" }, patient: { ...GKV10, insurance: "PKV" } }), "t12");
+    expect(pkv.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.frontKompositPkv });
   });
-  it("never suggests an inlay for small defects", () => {
+  it("zeigt Keramik- und Gold-Inlay auch bei kleinem Defekt, mit neutraler Einordnung statt Ausschluss", () => {
     const i = item(input({ teeth: { "25": "karies_klein" } }), "t25");
-    expect(i.options.map((o) => o.id)).toEqual(["fk", "komp"]);
-    expect(i.excluded.join(" ")).toMatch(/Inlay/);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "komp", "inlay", "goldinlay"]);
+    expect(i.excluded).toEqual([]);
+    expect(i.recommended).toBe("fk");
+    expect(opt(i, "inlay")).toMatchObject({ total: 690, base: 55, einordnung: ZAHN_TEXTE.inlayKlein });
+    expect(opt(i, "goldinlay")).toMatchObject({ type: "mehrkosten", total: 760, base: 55, einordnung: ZAHN_TEXTE.inlayKlein });
+    const defekt = item(input({ teeth: { "25": "fuellung_defekt" } }), "t25");
+    expect(defekt.options.map((o) => o.id)).toEqual(["fk", "komp", "inlay", "goldinlay"]);
+    expect(opt(defekt, "inlay").einordnung).toBe(ZAHN_TEXTE.inlayDefekt);
+    expect(defekt.recommended).toBe("fk");
   });
   it("wählt auch bei großem Defekt am Backenzahn die Kassenfüllung vor (keine Empfehlung einer Zuzahlungsleistung)", () => {
     const i = item(input({ teeth: { "16": "karies_gross" } }), "t16");
-    expect(i.options.map((o) => o.id)).toEqual(["fk", "komp", "inlay"]);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "komp", "inlay", "goldinlay"]);
+    expect(opt(i, "goldinlay")).toMatchObject({ total: 950, base: 85 });
+    expect(opt(i, "goldinlay").einordnung).toBeUndefined();
     expect(i.recommended).toBe("fk");
+  });
+  it("Frontzahn mit großem Defekt: Satz zu Inlay und Krone für den Patienten statt Ausschluss", () => {
+    const i = item(input({ teeth: { "11": "karies_gross" } }), "t11");
+    expect(i.options.map((o) => o.id)).toEqual(["fk"]);
+    expect(i.excluded).toEqual([]);
+    expect(i.notes).toEqual([{ kind: "info", text: ZAHN_TEXTE.frontInlay }]);
+  });
+  it("Privatpatienten: Namen ohne Kassenwort", () => {
+    const pkv = { ...GKV10, insurance: "PKV" as const };
+    expect(item(input({ teeth: { "16": "karies_gross" }, patient: pkv }), "t16").options[0].name).toBe("Füllung (selbstadhäsiv)");
+    expect(item(input({ teeth: { "46": "wurzel" }, patient: pkv }), "t46").options[0].name).toBe("Wurzelbehandlung");
+    expect(item(input({ teeth: { "46": "zerstoert" }, patient: pkv }), "t46").options.map((o) => o.name)).toEqual(["Krone, Standardausführung", "Goldkrone", "Metallkeramik-Krone (verblendet)", "Vollkeramik-Krone"]);
+    expect(opt(item(input({ teeth: { "21": "stift" }, patient: pkv }), "t21"), "krgold").name).toBe("Verblendete Goldkrone mit Stiftaufbau");
+    expect(opt(item(input({ teeth: { "46": "teilkrone" }, patient: pkv }), "t46"), "tkgold")).toMatchObject({ name: "Gold-Teilkrone", type: "gleichartig", total: 900 });
   });
 });
 
@@ -80,7 +110,8 @@ describe("Zahn fehlt", () => {
   it("plans two adjacent missing teeth as one bridge (finding 2.2), not as two entries", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "35": "fehlt" } }), DEFAULT_PRICES);
     expect(items.map((i) => i.key)).toEqual(["l35-36"]);
-    expect(items[0].options.map((o) => o.id)).toEqual(["br", "brvk", "impl"]);
+    expect(items[0].options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl"]);
+    expect(opt(items[0], "brvmk").name).toBe("Metallkeramik-Brücke (4 Glieder, verblendet)");
     expect(items[0].options[0].befunde).toEqual(["2.2", "2.7"]);
     expect(items[0].recommended).toBe("br");
   });
@@ -88,26 +119,67 @@ describe("Zahn fehlt", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "37": "fehlt" } }), DEFAULT_PRICES);
     expect(items.map((i) => i.key)).toEqual(["kUK"]);
     expect(items[0].options.map((o) => o.id)).toEqual(["tp", "impl"]);
-    expect(items[0].excluded.join(" ")).toMatch(/Brücke/);
+    // Statt Ausschluss: Sätze für den Patienten
+    expect(items[0].excluded).toEqual([]);
+    expect(items[0].notes.filter((n) => n.kind === "info").map((n) => n.text)).toEqual([ZAHN_TEXTE.freiend, ZAHN_TEXTE.teleskop]);
   });
   it("lets the crown of an abutment tooth drop out when the gap gets a bridge", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "37": "zerstoert" } }), DEFAULT_PRICES);
     const krone = items.find((i) => i.key === "t37")!;
-    expect(krone.options.map((o) => o.id)).toEqual(["kr", "krvk", "anker"]);
+    expect(krone.options.map((o) => o.id)).toEqual(["kr", "krgold", "krvmk", "krvk", "anker"]);
     expect(krone.recommended).toBe("anker");
-    expect(money(krone.options[2], GKV10)).toMatchObject({ total: 0, eigen: 0 });
+    expect(money(opt(krone, "anker"), GKV10)).toMatchObject({ total: 0, eigen: 0 });
     // Empfehlung zusammen: Brücke mit Festzuschuss 2.1, keine zweite Krone
     expect(summarize(items, {}, GKV10).netto).toBeCloseTo(921.6 - 691.2);
   });
   it("offers nothing for a missing wisdom tooth", () => {
     expect(item(input({ teeth: { "38": "fehlt" } }), "t38").options).toHaveLength(0);
+    expect(item(input({ teeth: { "38": "fehlt" } }), "t38").excluded).toHaveLength(1);
+  });
+  it("zahnbegrenzte Lücke mit vier Seitenzähnen: Satz zu festsitzendem Zahnersatz, nicht der Freiend-Satz", () => {
+    const g = planKiefer(UPPER_TEETH, { "13": "fehlt", "14": "fehlt", "15": "fehlt", "16": "fehlt" });
+    expect(g).toMatchObject([{ klasse: 3, grund: "zuLang" }]);
+    const it = item(input({ teeth: { "13": "fehlt", "14": "fehlt", "15": "fehlt", "16": "fehlt" } }), "kOK");
+    expect(it.options.map((o) => o.id)).toEqual(["tp"]);
+    expect(it.excluded).toEqual([]);
+    expect(it.notes.map((n) => n.text)).toEqual([ZAHN_TEXTE.festsitzendEinzeln, ZAHN_TEXTE.teleskop]);
+    expect(planKiefer(LOWER_TEETH, { "34": "fehlt", "35": "fehlt", "36": "fehlt", "37": "fehlt" })[0].grund).toBe("freiend");
+    const freiend4 = item(input({ teeth: { "34": "fehlt", "35": "fehlt", "36": "fehlt", "37": "fehlt" } }), "kUK");
+    expect(freiend4.notes.filter((n) => n.kind === "info").map((n) => n.text)).toEqual([ZAHN_TEXTE.freiend, ZAHN_TEXTE.implantateEinzeln, ZAHN_TEXTE.teleskop]);
+    expect(planKiefer(UPPER_TEETH, { "11": "fehlt", "14": "fehlt", "15": "fehlt", "24": "fehlt", "25": "fehlt" })[0].grund).toBe("zuViele");
+  });
+  it("zahnloser Kiefer: Satz zu implantatgetragenem Zahnersatz statt Ausschluss", () => {
+    const oben = Object.fromEntries(UPPER_TEETH.map((z) => [String(z), "fehlt" as const]));
+    const it = item(input({ teeth: oben }), "kOK");
+    expect(it.excluded).toEqual([]);
+    expect(it.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.implantatgetragen });
+  });
+  it("Schneidezahn-Lücke: Satz zur Klebebrücke; Metallkeramik-Brücke nur mit einem Zahn außerhalb des Verblendbereichs", () => {
+    const i11 = item(input({ teeth: { "11": "fehlt" } }), "t11");
+    expect(i11.options.map((o) => o.id)).toEqual(["br", "brvk", "impl"]);
+    expect(i11.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.klebebruecke });
+    expect(item(input({ teeth: { "36": "fehlt" } }), "t36").notes.some((n) => n.text === ZAHN_TEXTE.klebebruecke)).toBe(false);
+    // 25 fehlt: Anker 24 und 26, 26 liegt außerhalb
+    const i25 = item(input({ teeth: { "25": "fehlt" } }), "t25");
+    expect(i25.options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl"]);
+    expect(opt(i25, "brvmk")).toMatchObject({ type: "gleichartig", total: 2100, name: "Metallkeramik-Brücke (verblendet)" });
   });
 });
 
 describe("Prophylaxe und Wunschleistungen", () => {
-  it("holds back PZR while periodontitis is untreated", () => {
+  it("zeigt die PZR auch bei Parodontitis, mit dem Satz zur Reihenfolge statt Ausschluss", () => {
     const i = item(input({ globals: { zahnstein: true, psi: true } }), "gzahnstein");
-    expect(i.options.map((o) => o.id)).toEqual(["zst"]);
+    expect(i.options.map((o) => o.id)).toEqual(["zst", "pzr"]);
+    expect(i.recommended).toBe("zst");
+    expect(i.excluded).toEqual([]);
+    expect(opt(i, "pzr").einordnung).toBe(ZAHN_TEXTE.pzrVorPar);
+    const pkv = item(input({ globals: { zahnstein: true, psi: true }, patient: { ...GKV10, insurance: "PKV" } }), "gzahnstein");
+    expect(opt(pkv, "pzr").einordnung).toBe(ZAHN_TEXTE.pzrVorParPkv);
+    expect(item(input({ globals: { zahnstein: true } }), "gzahnstein").options[1].einordnung).toBeUndefined();
+    // Kein Laser-Zusatz ohne gelesene Leitlinie, und kein Satz mit Nutzenaussage ohne Quelle
+    const par = item(input({ globals: { psi: true } }), "gpsi");
+    expect(par.options.map((o) => o.id)).toEqual(["par"]);
+    expect(par.excluded).toEqual([]);
   });
   it("only offers bleaching when the patient asked for it", () => {
     const items = buildProposal(input({ teeth: { "11": "karies_klein" } }), DEFAULT_PRICES);
@@ -132,8 +204,18 @@ describe("Prophylaxe und Wunschleistungen", () => {
     const brief = buildLetter({ items: [jung], choices: { gbleaching: "bl" }, patient: { ...GKV10, age: 17 }, patientName: "", practiceName: "Praxis Test", date: new Date(2026, 10, 17) });
     expect(brief).not.toContain("1223/2009");
   });
-  it("does not offer sealing to adults without risk", () => {
-    expect(item(input({ teeth: { "36": "fissur" } }), "t36").options).toHaveLength(0);
+  it("zeigt Erwachsenen die Fissurenversiegelung als Privatleistung, mit Kassen-Hinweis und Einordnung, ohne Vorauswahl", () => {
+    const i = item(input({ teeth: { "36": "fissur" } }), "t36");
+    expect(i.options.map((o) => [o.id, o.type, o.total])).toEqual([["fv", "privat", 32]]);
+    expect(i.options[0]).toMatchObject({ hinweis: ZAHN_TEXTE.fissurKasse, einordnung: ZAHN_TEXTE.fissurErwachsene });
+    expect(i.recommended).toBeNull();
+    expect(i.excluded).toEqual([]);
+    // Alter unbekannt: Hinweis, wann die Kasse zahlt, aber keine Einordnung „bei Erwachsenen“
+    const unbekannt = item(input({ teeth: { "36": "fissur" }, patient: { ...GKV10, age: null } }), "t36");
+    expect(unbekannt.options[0].hinweis).toBe(ZAHN_TEXTE.fissurKasse);
+    expect(unbekannt.options[0].einordnung).toBeUndefined();
+    // Kind, anderer Zahn: privat ohne Vorauswahl
+    expect(item(input({ teeth: { "35": "fissur" }, patient: { ...GKV10, age: 12 } }), "t35").recommended).toBeNull();
   });
   it("seals children's molars as a GKV benefit", () => {
     const kid = { ...GKV10, age: 12 };
@@ -146,7 +228,7 @@ describe("money", () => {
   const bridge = item(input({ teeth: { "36": "fehlt" } }), "t36");
   it("applies the fixed Festzuschuss of the finding (2.1, 75 %) with 10 years of Bonusheft", () => {
     expect(money(bridge.options[0], GKV10).kasse).toBeCloseTo(691.2);
-    expect(money(bridge.options[2], GKV10).eigen).toBeCloseTo(2708.8);
+    expect(money(opt(bridge, "impl"), GKV10).eigen).toBeCloseTo(2708.8);
   });
   it("estimates the Regelversorgung for GKV patients with the average costs of the finding, not the practice price", () => {
     expect(bridge.options[0].total).toBeCloseTo(921.6);
@@ -158,8 +240,8 @@ describe("money", () => {
   it("covers the whole Regelversorgung for Härtefälle and pays the double Festzuschuss otherwise", () => {
     const h = { ...GKV10, haertefall: true };
     expect(money(bridge.options[0], h).eigen).toBe(0);
-    expect(money(bridge.options[1], h).kasse).toBeCloseTo(921.6);
-    expect(money(bridge.options[1], h).eigen).toBeCloseTo(2450 - 921.6);
+    expect(money(opt(bridge, "brvk"), h).kasse).toBeCloseTo(921.6);
+    expect(money(opt(bridge, "brvk"), h).eigen).toBeCloseTo(2450 - 921.6);
   });
   it("treats a ceramic inlay as Mehrkosten with the GKV share of the filling", () => {
     const inlay = item(input({ teeth: { "16": "karies_gross" } }), "t16").options.find((o) => o.id === "inlay")!;
@@ -168,7 +250,7 @@ describe("money", () => {
   it("never lets the patient share go negative or NaN", () => {
     const billig = buildProposal(input({ teeth: { "25": "karies_klein" } }), { ...DEFAULT_PRICES, komp_klein: 40 })[0].options[1];
     expect(money(billig, GKV10).eigen).toBe(0);
-    expect(money(bridge.options[1], { ...GKV10, erstattungProzent: NaN }).netto).toBeCloseTo(2450 - 691.2);
+    expect(money(opt(bridge, "brvk"), { ...GKV10, erstattungProzent: NaN }).netto).toBeCloseTo(2450 - 691.2);
   });
   it("does not reimburse cosmetic bleaching", () => {
     const bl = item(input({ globals: { bleaching: true }, patient: { ...GKV10, erstattungProzent: 50 } }), "gbleaching").options[0];
@@ -191,7 +273,7 @@ describe("money", () => {
   });
   it("never pays more than the costs", () => {
     const cheap = buildProposal(input({ teeth: { "36": "zerstoert" } }), { ...DEFAULT_PRICES, krone_vk: 200 })[0];
-    expect(money(cheap.options[1], GKV10)).toMatchObject({ kasse: 200, eigen: 0 });
+    expect(money(opt(cheap, "krvk"), GKV10)).toMatchObject({ kasse: 200, eigen: 0 });
   });
   it("describes the crown by the visible area, not by tooth type", () => {
     expect(item(input({ teeth: { "35": "zerstoert" } }), "t35").options[0].benefits[0]).toMatch(/unverblendet/);
@@ -202,7 +284,7 @@ describe("money", () => {
     expect(money(f, GKV10)).toMatchObject({ kasse: 55, eigen: 105 });
   });
   it("PKV: Die Praxis berechnet den Gesamtbetrag, der Tarif erstattet (falls bekannt) seinen Satz davon", () => {
-    const o = bridge.options[2];
+    const o = opt(bridge, "impl");
     const m = money(o, { ...GKV10, insurance: "PKV", erstattungProzent: 80 });
     expect(m.kasse).toBe(0);
     expect(m.eigen).toBe(o.total);
@@ -212,7 +294,7 @@ describe("money", () => {
     expect(money(o, { ...GKV10, insurance: "PKV", erstattungProzent: 0 })).toMatchObject({ kasse: 0, eigen: o.total, erstattet: 0, netto: o.total });
   });
   it("GKV bleibt: Kasse, Eigenanteil, Erstattung der Zusatzversicherung auf den Eigenanteil", () => {
-    const m = money(bridge.options[2], { ...GKV10, erstattungProzent: 50 });
+    const m = money(opt(bridge, "impl"), { ...GKV10, erstattungProzent: 50 });
     expect(m.kasse).toBeCloseTo(691.2);
     expect(m.eigen).toBeCloseTo(2708.8);
     expect(m.erstattet).toBeCloseTo(1354.4);
@@ -304,6 +386,18 @@ describe("resolvePrices", () => {
     expect(p.inlay).toBe(950);
     expect(p.pzr).toBe(DEFAULT_PRICES.pzr);
     expect(p.krone_vk).toBe(DEFAULT_PRICES.krone_vk);
+  });
+  it("neue Beispielpreise ohne Migration: gespeicherte Preise ohne die neuen Schlüssel bekommen den Beispielwert und bestehen die Prüfung", () => {
+    // So liegt eine Preisliste in Practice.proposalPrices (JSON), die vor den neuen Schlüsseln gespeichert wurde
+    const alt = { fk_klein: 60, inlay: 900 };
+    const p = resolvePrices(alt);
+    expect(p).toMatchObject({ fk_klein: 60, inlay: 900, inlay_klein: 690, gold_inlay: 950, gold_inlay_klein: 760, krone_vmk: 850, legierung_gold_krone: 350, legierung_gold_teilkrone: 280, bruecke_vmk: 2100, wk_privat: 650 });
+    expect(priceOverridesSchema.parse(p)).toEqual(p);
+    // Ohne einen der neuen Schlüssel lehnt die Prüfung ab; beide Absender schicken resolvePrices(...), also alle.
+    const { gold_inlay: _weg, ...ohne } = p;
+    expect(priceOverridesSchema.safeParse(ohne).success).toBe(false);
+    expect(resolvePrices({ gold_inlay: 1000 }).gold_inlay).toBe(1000);
+    expect(buildProposal(input({ teeth: { "16": "karies_gross" } }), resolvePrices({ gold_inlay: 1000 }))[0].options.find((o) => o.id === "goldinlay")!.total).toBe(1000);
   });
 });
 
@@ -494,6 +588,45 @@ describe("Krone mit Stiftaufbau und Teilkrone", () => {
     expect(it47.recommended).toBe("tk");
     // Auch im sichtbaren Bereich bleibt die Regelversorgung die Vorauswahl.
     expect(item(input({ teeth: { "14": "teilkrone" } }), "t14").recommended).toBe("tk");
+  });
+
+  it("Goldlegierung: bei Kassenpatienten Regel-Variante mit gleichem Festzuschuss, Aufpreis genau der Zuschlag, auch im Härtefall", () => {
+    const it46 = item(input({ teeth: { "46": "zerstoert" } }), "t46");
+    expect(it46.options.map((o) => o.id)).toEqual(["kr", "krgold", "krvmk", "krvk"]);
+    const kr = opt(it46, "kr"), gold = opt(it46, "krgold");
+    expect(gold).toMatchObject({ type: "regel", name: "Goldkrone, Regelversorgung", legierung: 350, befunde: ["1.1"] });
+    expect(money(gold, GKV10).kasse).toBeCloseTo(money(kr, GKV10).kasse, 2);
+    expect(money(gold, GKV10).eigen - money(kr, GKV10).eigen).toBeCloseTo(350, 2);
+    const hf = { ...GKV10, haertefall: true };
+    expect(money(gold, hf).eigen).toBeCloseTo(350, 2);
+    expect(money(kr, hf).eigen).toBeCloseTo(0, 2);
+    expect(opt(it46, "krvmk")).toMatchObject({ type: "gleichartig", total: 850, befunde: ["1.1"] });
+    // Verblendbereich: keine Metallkeramik-Krone (die Regelversorgung ist dort schon verblendet)
+    const it25 = item(input({ teeth: { "25": "zerstoert" } }), "t25");
+    expect(it25.options.map((o) => o.id)).toEqual(["kr", "krgold", "krvk"]);
+    expect(opt(it25, "krgold").name).toBe("Verblendete Krone auf Goldlegierung, Regelversorgung");
+    // 35 und 45 liegen außerhalb des Verblendbereichs
+    for (const z of ["35", "45"]) expect(item(input({ teeth: { [z]: "zerstoert" } }), `t${z}`).options.map((o) => o.id)).toContain("krvmk");
+    // Stiftaufbau: Namen mit „mit Stiftaufbau“, Preis mit Stift
+    const st = item(input({ teeth: { "46": "stift" } }), "t46");
+    expect(st.options.map((o) => o.name)).toEqual(["Krone mit Stiftaufbau, Regelversorgung", "Goldkrone mit Stiftaufbau, Regelversorgung", "Metallkeramik-Krone (verblendet) mit Stiftaufbau", "Vollkeramik-Krone mit Stiftaufbau"]);
+    expect(opt(st, "krvmk").total).toBe(850 + DEFAULT_PRICES.stift);
+    // Teilkrone
+    const tk = item(input({ teeth: { "47": "teilkrone" } }), "t47");
+    expect(tk.options.map((o) => o.id)).toEqual(["tk", "tkgold", "tkk"]);
+    expect(money(opt(tk, "tkgold"), GKV10).eigen - money(opt(tk, "tk"), GKV10).eigen).toBeCloseTo(280, 2);
+    // Kein neues recommended: Vorauswahl bleibt die Regelversorgung
+    for (const i of [it46, it25, st, tk]) expect(i.recommended).toBe(i.options[0].id);
+  });
+
+  it("Wurzelbehandlung am Backenzahn: zusätzlich ganz privat, mit Einordnung und Satz zur Kassenregel; vorn und bei Privatpatienten nicht", () => {
+    const m = item(input({ teeth: { "36": "wurzel" } }), "t36");
+    expect(m.options.map((o) => o.id)).toEqual(["wk", "wkplus", "wkprivat"]);
+    expect(opt(m, "wkprivat")).toMatchObject({ type: "privat", total: 650, einordnung: ZAHN_TEXTE.wurzelPrivat });
+    expect(m.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.wurzelBackenzahn });
+    expect(m.recommended).toBe("wk");
+    expect(item(input({ teeth: { "35": "wurzel" } }), "t35").options.map((o) => o.id)).toEqual(["wk", "wkplus"]);
+    expect(item(input({ teeth: { "36": "wurzel" }, patient: { ...GKV10, insurance: "PKV" } }), "t36").options.map((o) => o.id)).toEqual(["wk", "wkplus"]);
   });
 
   it("Härtefall: Krone mit Stiftaufbau in der Regelversorgung ohne Eigenanteil", () => {

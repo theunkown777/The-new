@@ -33,7 +33,8 @@ const pruefe = (t: string, wo: string) => {
 const TITEL = "\u0000Titel:";
 const BEFUNDE = Object.keys(FINDINGS) as FindingCode[];
 const ALLGEMEIN = Object.keys(GLOBAL_FINDINGS) as GlobalCode[];
-const ZAEHNE = [11, 13, 14, 25, 16, 36, 47, 18];
+// 15/35 am Rand des Verblendbereichs, 46 mit Metallkeramik, Gold und Wurzelbehandlung privat
+const ZAEHNE = [11, 13, 14, 15, 25, 16, 35, 36, 46, 47, 18];
 const basis: PatientFactors = { age: 45, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0 };
 const PATIENTEN: PatientFactors[] = [basis, { ...basis, age: 9 }, { ...basis, age: 16 }, { ...basis, insurance: "PKV", erstattungProzent: 80 }];
 
@@ -41,7 +42,7 @@ const PATIENTEN: PatientFactors[] = [basis, { ...basis, age: 9 }, { ...basis, ag
 function patiententexte(input: ProposalInput): string[] {
   return buildProposal(input, DEFAULT_PRICES).flatMap((i) => [
     TITEL + i.title,
-    ...i.options.flatMap((o) => [o.name, ...(o.benefits ?? [])]),
+    ...i.options.flatMap((o) => [o.name, ...(o.benefits ?? []), o.einordnung ?? "", o.hinweis ?? "", o.aufpreisFest ?? ""]),
     ...i.notes.filter((n) => n.kind === "info").map((n) => n.text),
   ]);
 }

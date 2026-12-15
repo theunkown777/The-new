@@ -168,10 +168,16 @@ dass es Aufklärung strukturiert statt Umsatz zu steuern:
   aufgeklärt werden muss: Mehrkostenfüllungen (§ 28 Abs. 2 SGB V),
   gleich-/andersartiger Zahnersatz mit identischem Festzuschuss
   (§§ 55, 56 SGB V).
-- **Unterdrückte Optionen werden begründet** („Nicht vorgeschlagen: …“),
-  z. B. kein Mehrkosten-Komposit im Frontzahnbereich, kein Inlay bei
-  kleinen Defekten, kein Laser-Zusatz zur PAR, kein Implantat-Vorschlag bei
-  Rauchern, Bleaching nur auf dokumentierten Wunsch (§ 2 Abs. 3 GOZ).
+- **Jede fachlich mögliche Option ist sichtbar**, mit ihrem Aufpreis
+  gegenüber der Kassen- bzw. Basisleistung: z. B. Keramik- und Gold-Inlay
+  auch bei kleinem Defekt, Goldkrone als Regelversorgung mit
+  Legierungs-Zuschlag, Metallkeramik-Krone und -Brücke, PZR auch bei
+  Parodontitis. Passt eine Option nur selten, steht ein neutraler Satz dabei
+  („Bei kleinem Defekt eher unüblich. Ob es in Frage kommt, entscheidet Ihre
+  Praxis.“), statt sie auszublenden. Ausgeschlossen bleibt nur, wofür es
+  keine Möglichkeit gibt (fehlender Weisheitszahn). Kein Laser-Zusatz zur
+  PAR ohne gelesene Leitlinie; Bleaching nur auf dokumentierten Wunsch
+  (§ 2 Abs. 3 GOZ).
 - **Die Empfehlung ist änderbar** und wird von der behandelnden Person
   bestätigt; die Wahl trifft der Patient.
 - **Festzuschuss 2026 vs. 2027:** Zum 1.1.2027 sinken die Festzuschüsse
