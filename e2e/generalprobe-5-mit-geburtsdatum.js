@@ -50,7 +50,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   ok('Hinweis: Zahn/Region fehlt bei Röntgen', (await p.getByTestId('region-fehlt').innerText()).includes('Röntgen Einzelzahnaufnahme'));
   await p.getByText('Befunde eintragen').click();
   await p.getByRole('radio', { name: '10 Jahre' }).check();
-  for (const [n, bef] of [[36, 'zerstoert'], [46, 'karies_klein'], [24, 'fehlt'], [26, 'fehlt']]) { await p.locator(`button[aria-label^="Zahn ${n}"]:visible`).first().click(); await p.locator('main select').last().selectOption(bef); await p.waitForTimeout(300); }
+  for (const [n, bef] of [[36, 'zerstoert'], [46, 'karies_klein'], [24, 'fehlt'], [26, 'fehlt']]) { await p.locator(`button[aria-label^="Zahn ${n}"]:visible`).first().click(); await p.locator(`label[data-befund="${bef}"]:visible`).first().click(); await p.waitForTimeout(300); }
   const karten = await p.locator('main').innerText();
   ok('Krone: Regelversorgung mit Durchschnittskosten 398 €, Eigenanteil 100 €', /Krone, Regelversorgung[\s\S]{0,200}Festzuschuss Befund 1\.1: 298,79\s€[\s\S]{0,60}Eigenanteil\s*100 €/.test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);
   ok('Zwei Lücken mit gemeinsamem Pfeiler: eine Brücke mit 2.1 + 2.5 + 3× 2.7', /Zähne 24, 26[\s\S]{0,400}Festzuschuss Befund 2\.1 \+ 2\.5 \+ 3× 2\.7: 1\.372,70\s€/.test(karten), karten.match(/Zähne 24, 26[\s\S]{0,420}/)?.[0]);
@@ -109,9 +109,9 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   // Privatpatient: Gesamtbetrag in Portal und bei „Wahl bestätigen“ (keine Zeichenfläche, Erstattung nur als „falls“)
   const pid2 = await neu('Greta', 'Privat', 'PKV', 'Allianz Private');
   await p.goto(L + '/proposals/new?patientId=' + pid2); await p.waitForTimeout(1500);
-  await p.locator(`button[aria-label^="Zahn 36"]:visible`).first().click(); await p.locator('main select').last().selectOption('zerstoert'); await p.waitForTimeout(500);
+  await p.locator(`button[aria-label^="Zahn 36"]:visible`).first().click(); await p.locator('label[data-befund="zerstoert"]:visible').first().click(); await p.waitForTimeout(500);
   const pk = await p.locator('main').innerText();
-  const pkTeil = pk.slice(pk.lastIndexOf('Stark zerstört (Krone)'), pk.indexOf('Beträge sind Schätzungen'));
+  const pkTeil = pk.slice(pk.lastIndexOf('Befund an Zahn 36'), pk.indexOf('Beträge sind Schätzungen'));
   ok('Privat: keine Kassenwörter in den Optionen', /Vollkeramik-Krone/.test(pkTeil) && !/Festzuschuss|Kassenfüllung|Regelversorgung|Kassenkrone/.test(pkTeil), pkTeil);
   await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().split('/').pop();
   await p.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click(); await p.waitForTimeout(2000);

@@ -139,3 +139,21 @@ export function describeDiktat(r: DiktatResult): string[] {
   for (const g of r.globals) out.push(GLOBAL_FINDINGS[g]);
   return out;
 }
+
+/**
+ * Was nach „Ins Zahnschema übernehmen“ im Textfeld stehen bleibt: je Zahn ohne erkannten Befund das Stück ab seiner
+ * Nummer bis zur nächsten Zahnnummer oder zum Satzzeichen, z. B. „11 blabla“. Die Erkennung selbst bleibt unverändert.
+ */
+export function nichtErkannt(text: string, r: DiktatResult): string[] {
+  if (!r.unassigned.length) return [];
+  const s = normalizeNumbers(text);
+  const stuecke: string[] = [];
+  for (const n of r.unassigned) {
+    const m = new RegExp(`\\b${n}\\b`).exec(s);
+    if (!m) { stuecke.push(String(n)); continue; }
+    const rest = s.slice(m.index);
+    const ende = rest.slice(String(n).length).search(/[,.;]|\b[1-4][1-8]\b/);
+    stuecke.push(rest.slice(0, ende < 0 ? undefined : ende + String(n).length).trim());
+  }
+  return stuecke;
+}

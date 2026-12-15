@@ -12,10 +12,7 @@ import type { DiktatResult } from "@/lib/befundDiktat";
 import {
   ABGEWAEHLT,
   FINDINGS,
-  GLOBAL_FINDINGS,
-  LOWER_TEETH,
   PROPOSAL_STATUS_LABELS,
-  UPPER_TEETH,
   ageFromBirthDate,
   aufpreisGegenBasis,
   aufpreisText,
@@ -51,6 +48,10 @@ import { faktorenNachWechsel } from "@/lib/patientAuswahl";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { SchrittKarte } from "@/components/vorschlag/SchrittKarte";
 import { SummenLeiste } from "@/components/vorschlag/SummenLeiste";
+import { Zahnschema } from "@/components/vorschlag/Zahnschema";
+import { BefundWahl, Eingetragen, GanzerMund } from "@/components/vorschlag/BefundWahl";
+import { AusModell } from "@/components/vorschlag/AusModell";
+import { Favoriten } from "@/components/vorschlag/Favoriten";
 import {
   entwurfInhalt,
   fokusVersatz,
@@ -66,6 +67,9 @@ import {
 
 import { useAppText } from "@/components/FachKontext";
 type EntwurfDaten = { patientId: string; kuerzel: string; factors: PatientFactors; teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; choices: Record<string, string> };
+
+/** Eingaben von Schritt 2 und die Wahl: Stand vor und nach Diktat oder Favorit (für [Rückgängig]). */
+type Stand = { teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; choices: Record<string, string> };
 
 type PatientOption = {
   id: string;
@@ -181,7 +185,14 @@ export function ProposalEditor({
   const [gespraech, setGespraech] = useState(false);
   const [favoriten, setFavoriten] = useState<Favorit[]>(favoritenStart);
   const [favName, setFavName] = useState<string | null>(null);
+  // Meldung beim Speichern eines Favoriten (am Ende von Schritt 3).
   const [favMeldung, setFavMeldung] = useState<string | null>(null);
+  // Gelöschter Favorit: [Rückgängig] legt ihn wieder an.
+  const [favGeloescht, setFavGeloescht] = useState<Favorit | null>(null);
+  // „Diktieren oder tippen“ in Schritt 2: zugeklappt nimmt der Kasten keinen Platz weg.
+  const [diktatOffen, setDiktatOffen] = useState(false);
+  // Aus den Stichworten erkannte, noch nicht angekreuzte Anlässe: in den Kacheln gestrichelt markiert.
+  const [erkannteAnlaesse, setErkannteAnlaesse] = useState<string[]>([]);
   const [entwurf, setEntwurf] = useState<{ zeit: number; daten: EntwurfDaten } | null>(null);
 
   const status = existing?.status ?? "ENTWURF";
@@ -281,12 +292,14 @@ export function ProposalEditor({
   const favoritFach = dental ? DENTAL_ID : fach || "andere";
   const meineFavoriten = favoritenFuerFach(favoriten, favoritFach);
   function favoritAnwenden(f: Favorit) {
-    if (dental) {
-      setTeeth(f.teeth as Partial<Record<string, FindingCode>>);
-      setGlobals(Object.fromEntries(f.globals.map((k) => [k, true])));
-    } else setAnlaesse(f.anlaesse);
-    setChoices(f.choices);
-    setFavMeldung(`„${f.name}“ übernommen. Bitte prüfen und anpassen.`);
+    const nachher: Stand = dental
+      ? { teeth: f.teeth as Partial<Record<string, FindingCode>>, globals: Object.fromEntries(f.globals.map((k) => [k, true])), anlaesse, choices: f.choices }
+      : { teeth, globals, anlaesse: f.anlaesse, choices: f.choices };
+    const ersetzt = hatInhalt;
+    standSetzen(nachher);
+    setFavMeldung(null);
+    setFavGeloescht(null);
+    merkeRueck("favorit", ersetzt ? `„${f.name}“ übernommen. Ihre Einträge davor sind ersetzt.` : `„${f.name}“ übernommen. Bitte prüfen und anpassen.`, nachher, ersetzt);
   }
   async function favoritSpeichern() {
     const name = (favName ?? "").trim();
@@ -299,11 +312,24 @@ export function ProposalEditor({
     const d = await res?.json().catch(() => null);
     if (!res?.ok) return setFavMeldung(d?.error ?? "Der Favorit konnte nicht gespeichert werden.");
     setFavoriten(d.favoriten); setFavName(null); setFavMeldung(`„${name}“ gespeichert.`);
+    setRueck((r) => (r?.art === "favorit" ? null : r));
   }
-  async function favoritLoeschen(id: string) {
-    const res = await fetch("/api/praxis/vorschlag-favoriten", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) }).catch(() => null);
+  async function favoritLoeschen(f: Favorit) {
+    const res = await fetch("/api/praxis/vorschlag-favoriten", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: f.id }) }).catch(() => null);
     const d = await res?.json().catch(() => null);
-    if (res?.ok) { setFavoriten(d.favoriten); setFavMeldung(null); }
+    if (res?.ok) { setFavoriten(d.favoriten); setFavMeldung(null); setFavGeloescht(f); setRueck((r) => (r?.art === "favorit" ? null : r)); }
+  }
+  /** Gelöschten Favoriten wieder anlegen (gleiche Auswahl, gleicher Name). */
+  async function favoritZurueck() {
+    const f = favGeloescht;
+    if (!f) return;
+    const res = await fetch("/api/praxis/vorschlag-favoriten", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: f.name, fach: f.fach, teeth: f.teeth, globals: f.globals, anlaesse: f.anlaesse, choices: f.choices }),
+    }).catch(() => null);
+    const d = await res?.json().catch(() => null);
+    if (res?.ok) { setFavoriten(d.favoriten); setFavGeloescht(null); }
   }
 
   // Wechsel der Person: Alter und Versicherung aus der Akte, der Rest bleibt bei gleicher Versicherung.
@@ -338,7 +364,7 @@ export function ProposalEditor({
   /** Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf den ersten Zahn bzw. die erste Kachel. */
   function fokusSchritt2() {
     requestAnimationFrame(() => {
-      const el = document.getElementById("schritt-2")?.querySelector<HTMLElement>('[data-testid="zahnschema-oben"] button, [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])');
+      const el = document.getElementById("schritt-2")?.querySelector<HTMLElement>('[data-zahn-fokus], [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])');
       el?.focus();
     });
   }
@@ -359,17 +385,41 @@ export function ProposalEditor({
   }
 
   function applyDiktat(r: DiktatResult) {
-    setTeeth((t) => {
-      const next = { ...t };
-      for (const [n, c] of Object.entries(r.teeth)) {
-        if (c === "ok") delete next[n];
-        else if (c) next[n] = c;
-      }
-      return next;
-    });
-    if (r.globals.length) setGlobals((g) => ({ ...g, ...Object.fromEntries(r.globals.map((k) => [k, true])) }));
+    const naechste = { ...teeth };
+    for (const [n, c] of Object.entries(r.teeth)) {
+      if (c === "ok") delete naechste[n];
+      else if (c) naechste[n] = c;
+    }
+    const nachher: Stand = { teeth: naechste, globals: r.globals.length ? { ...globals, ...Object.fromEntries(r.globals.map((k) => [k, true])) } : globals, anlaesse, choices };
+    standSetzen(nachher);
     const first = Object.keys(r.teeth).map(Number)[0];
     if (first) setSelected(first);
+    const zahl = Object.keys(r.teeth).length + r.globals.length;
+    merkeRueck("diktat", zahl === 1 ? "1 Befund übernommen." : `${zahl} Befunde übernommen.`, nachher, true);
+  }
+
+  // [Rückgängig] nach Diktat oder Favorit: bleibt stehen, bis sich danach etwas ändert (keine Zeitgrenze).
+  const [rueck, setRueck] = useState<{ art: "diktat" | "favorit"; text: string; vorher: Stand | null; nach: string } | null>(null);
+  const standText = (x: Stand) => JSON.stringify([x.teeth, x.globals, x.anlaesse, x.choices]);
+  const standJetzt = standText({ teeth, globals, anlaesse, choices });
+  function standSetzen(x: Stand) {
+    setTeeth(x.teeth); setGlobals(x.globals); setAnlaesse(x.anlaesse); setChoices(x.choices);
+  }
+  function merkeRueck(art: "diktat" | "favorit", text: string, nachher: Stand, mitRueckgaengig: boolean) {
+    setRueck({ art, text, vorher: mitRueckgaengig ? { teeth, globals, anlaesse, choices } : null, nach: standText(nachher) });
+  }
+  function rueckgaengig() {
+    if (!rueck?.vorher) return;
+    standSetzen(rueck.vorher);
+    setRueck(null);
+  }
+  useEffect(() => {
+    setRueck((r) => (r && r.nach !== standJetzt ? null : r));
+  }, [standJetzt]);
+  /** Zahn wählen und den Fokus auf ihn setzen (aus „Eingetragen“, „Im Modell markiert“). */
+  function zahnWaehlen(n: number, fokus = true) {
+    setSelected(n);
+    if (fokus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`#schritt-2 [data-zahn="${n}"]`)?.focus());
   }
 
   // Wahl des Patienten (unterschrieben geht vor Rückmeldung), nur für Positionen, die es im Vorschlag gibt.
@@ -432,7 +482,7 @@ export function ProposalEditor({
       const el = karte.querySelector<HTMLElement>(
         ziel === "schritt-1"
           ? '#proposal-kuerzel, [data-testid="proposal-patient-suche"], #proposal-patient'
-          : '[data-testid="zahnschema-oben"] button, [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])',
+          : '[data-zahn-fokus], [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])',
       );
       karte.scrollIntoView({ block: "start" });
       el?.focus({ preventScroll: true });
@@ -491,163 +541,105 @@ export function ProposalEditor({
     }
   }
 
-  const tooth = (n: number, lower: boolean) => {
-    const f = teeth[String(n)];
-    const base = "aspect-[4/5] w-full border text-xs font-medium tabular-nums transition-colors disabled:cursor-default sm:aspect-[3/4] sm:text-[11px]";
-    const shape = lower ? "rounded-b-lg rounded-t" : "rounded-t-lg rounded-b";
-    const color =
-      f === "fehlt"
-        ? "border-dashed border-slate-400 bg-slate-100 text-slate-500"
-        : f === "fissur"
-          ? "border-brand-500 bg-brand-50 text-brand-700"
-          : f
-            ? "border-amber-500 bg-amber-50 text-amber-800"
-            : "border-slate-200 bg-white text-slate-500 hover:border-slate-400";
-    return (
-      <button
-        key={n}
-        type="button"
-        onClick={() => setSelected(n)}
-        aria-pressed={selected === n}
-        aria-label={`Zahn ${n}${f ? `, ${FINDINGS[f]}` : ""}`}
-        data-aus-modell={modellZaehne.some((m) => m.zahn === n) || undefined}
-        className={`${base} ${shape} ${color} ${selected === n ? "ring-2 ring-slate-900 ring-offset-1" : !f && modellZaehne.some((m) => m.zahn === n) ? "ring-2 ring-brand-500" : ""} ${n === 21 || n === 31 ? "ml-1" : ""}`}
-      >
-        {n}
-      </button>
-    );
-  };
-
-  // Karten im Schritt, die heute noch eigene Karten sind (Diktat, Stichworte, Anlässe): ohne zweiten Rahmen.
-  const ruhigerKasten = "[&>.card]:rounded-xl [&>.card]:border-0 [&>.card]:bg-slate-50 [&>.card]:p-4";
-  const ohneRahmen = "[&>.card]:border-0 [&>.card]:p-0";
-
   const entwurfName = (() => {
     if (!entwurf) return null;
     const p = patients.find((x) => x.id === entwurf.daten.patientId);
     return p ? `${p.firstName} ${p.lastName}` : null;
   })();
 
-  const ausModellKasten = !existing && ausModell.length > 0 && (
-    <div className="rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-800" data-testid="aus-modell">
-      <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Im Modell markiert</p>
-      <ul className="mt-2 space-y-1.5">
-        {ausModell.map((m) => (
-          <li key={m.name} className="flex flex-wrap items-baseline gap-x-2">
-            {dental && m.zahn != null ? (
-              <button type="button" className="text-left font-medium underline" onClick={() => setSelected(m.zahn!)} data-testid="aus-modell-zahn">{m.name}</button>
-            ) : (
-              <span className="font-medium">{m.name}</span>
-            )}
-            {dental && m.zahn != null && (
-              <span className="text-xs">{teeth[String(m.zahn)] ? `Befund: ${FINDINGS[teeth[String(m.zahn)]!]}` : "noch kein Befund gewählt"}</span>
-            )}
-            {m.notiz && <span className="text-brand-800/80">„{m.notiz}“</span>}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-xs text-brand-800/80">
-        {dental
-          ? "Zähne mit Befund sind schon im Zahnschema eingetragen. Zähne ohne Befund sind dunkelrot umrandet: antippen und den Befund wählen."
-          : ft(`Diese Stellen hat die Praxis im Modell ${w.fuerPerson} markiert. Wählen Sie unten den passenden Anlass.`)}
-      </p>
-    </div>
+  const ausModellKasten = !existing && (
+    <AusModell
+      stellen={ausModell}
+      dental={dental}
+      teeth={teeth}
+      onZahn={(n) => zahnWaehlen(n)}
+      fachSatz={ft(`Diese Stellen hat die Praxis im Modell ${w.fuerPerson} markiert. Bitte den passenden Anlass ankreuzen.`)}
+    />
   );
 
-  const favoritenKasten = !existing && !compact && (
-    <div className="space-y-3 border-t border-slate-200 pt-4" data-testid="favoriten">
-      <h3 className="font-medium text-slate-900">Favoriten</h3>
-      {meineFavoriten.length === 0 ? (
-        <p className="text-xs text-slate-600">Speichern Sie häufige Kombinationen. Beim nächsten Mal genügt ein Klick.</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {meineFavoriten.map((f) => (
-            <li key={f.id} className="flex items-center overflow-hidden rounded-full border border-slate-200 bg-white text-sm">
-              <button type="button" className="px-3 py-1 hover:bg-slate-50" onClick={() => favoritAnwenden(f)} data-testid="favorit-anwenden">{f.name}</button>
-              <button type="button" className="border-l border-slate-200 px-2 py-1 text-slate-500 hover:bg-slate-50 hover:text-red-700" aria-label={`Favorit ${f.name} löschen`} onClick={() => favoritLoeschen(f.id)}>×</button>
-            </li>
-          ))}
-        </ul>
-      )}
+  // Fach ohne Leistungen (z. B. „andere“ ohne eigene): Leer-Zustand mit Link, ohne Favoriten und ohne Diktat.
+  const anlassAnzahl = (spec?.anlaesse.length ?? 0) + (medData.custom?.length ?? 0);
+  const mitFavoriten = !existing && !compact && (dental || anlassAnzahl > 0);
+  const favoritenZeile = mitFavoriten && (
+    <Favoriten
+      favoriten={meineFavoriten}
+      dental={dental}
+      onAnwenden={favoritAnwenden}
+      onLoeschen={(f) => void favoritLoeschen(f)}
+      meldung={
+        favGeloescht
+          ? { text: `„${favGeloescht.name}“ gelöscht.`, rueckgaengig: () => void favoritZurueck() }
+          : rueck?.art === "favorit"
+            ? { text: rueck.text, rueckgaengig: rueck.vorher ? rueckgaengig : undefined }
+            : null
+      }
+    />
+  );
+
+  // „Aktuelle Auswahl als Favorit speichern“: am Ende von Schritt 3.
+  const favoritSpeichernKasten = mitFavoriten && (
+    <div className="space-y-2 border-t border-slate-200 pt-4">
       {favName === null ? (
-        <button type="button" className="btn-secondary !py-1 text-xs" disabled={!hatInhalt} onClick={() => { setFavName(""); setFavMeldung(null); }} data-testid="favorit-neu">Aktuelle Auswahl als Favorit speichern</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={!hatInhalt} onClick={() => { setFavName(""); setFavMeldung(null); }} data-testid="favorit-neu">Aktuelle Auswahl als Favorit speichern</button>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[10rem] flex-1">
             <label className="label" htmlFor="favorit-name">Name des Favoriten</label>
-            <input id="favorit-name" className="input" maxLength={60} value={favName} onChange={(e) => setFavName(e.target.value)} placeholder="z. B. Check-up mit Labor" data-testid="favorit-name" />
+            <input id="favorit-name" className="input min-h-[44px] text-base sm:text-sm" maxLength={60} value={favName} onChange={(e) => setFavName(e.target.value)} placeholder="z. B. Check-up mit Labor" data-testid="favorit-name" />
           </div>
           {/* Auf der Seite gibt es genau einen Hauptknopf: das Speichern des Vorschlags in der Leiste. */}
-          <button type="button" className="btn-secondary" onClick={favoritSpeichern} data-testid="favorit-speichern">Speichern</button>
-          <button type="button" className="btn-secondary" onClick={() => setFavName(null)}>Abbrechen</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={favoritSpeichern} data-testid="favorit-speichern">Speichern</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFavName(null)}>Abbrechen</button>
         </div>
       )}
-      {favMeldung && <p className="text-xs text-slate-600" role="status" data-testid="favorit-meldung">{favMeldung}</p>}
+      {favMeldung && <p className="text-[12.5px] text-slate-700" role="status" data-testid="favorit-meldung">{favMeldung}</p>}
     </div>
   );
+
+  // Kopf von Schritt 2: [Diktieren oder tippen] klappt den Kasten über dem Schema bzw. den Kacheln auf.
+  // Die Hilfe („Zeig mir wo“) zeigt auf diesen Knopf.
+  const diktatKnopfKlasse = "btn-secondary min-h-[44px]";
+  const diktatKnopf = dental ? (
+    <button type="button" className={diktatKnopfKlasse} aria-expanded={diktatOffen} aria-controls="diktat-kasten" onClick={() => setDiktatOffen((o) => !o)} data-hilfe="vorschlag-befund-diktat">
+      {diktatOffen ? "Diktat schließen" : "Diktieren oder tippen"}
+    </button>
+  ) : anlassAnzahl > 0 ? (
+    <button type="button" className={diktatKnopfKlasse} aria-expanded={diktatOffen} aria-controls="diktat-kasten" onClick={() => setDiktatOffen((o) => !o)} data-hilfe="vorschlag-stichworte">
+      {diktatOffen ? "Diktat schließen" : "Diktieren oder tippen"}
+    </button>
+  ) : null;
 
   // Schritt 2: Zähne und Befunde bzw. Anlässe.
   const schritt2 = dental ? (
     <>
       {ausModellKasten}
-      <div className={ruhigerKasten}><BefundDiktat onApply={applyDiktat} /></div>
+      <div id="diktat-kasten" hidden={!diktatOffen}>
+        <BefundDiktat onApply={applyDiktat} meldung={rueck?.art === "diktat" ? rueck.text : null} onRueckgaengig={rueckgaengig} />
+      </div>
       {Object.keys(teeth).length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Zahn antippen, dann darunter den Befund wählen.</p>}
-      <div className="space-y-3">
-        <h3 className="font-medium text-slate-900">Zahnschema (FDI)</h3>
-        {/* Handy: je Kiefer zwei Reihen (erst die rechte, dann die linke Seite), damit jeder Zahn groß genug zum Antippen ist */}
-        <div className="hidden justify-between text-[11px] text-slate-500 sm:flex"><span>rechts</span><span>Oberkiefer</span><span>links</span></div>
-        <p className="text-xs text-slate-500 sm:hidden">Oberkiefer: erste Reihe rechte Seite (18–11), zweite Reihe linke Seite (21–28)</p>
-        <div className="grid grid-cols-8 gap-1 sm:grid-cols-[repeat(16,minmax(0,1fr))] sm:gap-0.5" data-testid="zahnschema-oben">{UPPER_TEETH.map((n) => tooth(n, false))}</div>
-        <p className="pt-1 text-xs text-slate-500 sm:hidden">Unterkiefer: erste Reihe rechte Seite (48–41), zweite Reihe linke Seite (31–38)</p>
-        <div className="grid grid-cols-8 gap-1 sm:grid-cols-[repeat(16,minmax(0,1fr))] sm:gap-0.5" data-testid="zahnschema-unten">{LOWER_TEETH.map((n) => tooth(n, true))}</div>
-        <div className="hidden justify-between text-[11px] text-slate-500 sm:flex"><span>rechts</span><span>Unterkiefer</span><span>links</span></div>
-        <div className="rounded-lg bg-slate-50 p-3">
-          <label className="label" htmlFor="proposal-finding">Befund an Zahn {selected}</label>
-          <select
-            id="proposal-finding"
-            className="input"
-            value={teeth[String(selected)] ?? ""}
-            onChange={(e) => setFinding(selected, e.target.value)}
-          >
-            <option value="">Kein Befund</option>
-            {Object.entries(FINDINGS).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-slate-500" data-testid="auswahl-hinweis">{hinweisAuswahl}</p>
-        </div>
-      </div>
-
-      <div className="space-y-2 border-t border-slate-200 pt-4">
-        <h3 className="mb-1 font-medium text-slate-900">Allgemeiner Befund</h3>
-        <p className="text-xs text-slate-500" data-testid="auswahl-hinweis">{hinweisAuswahl}</p>
-        {!existing && initialGlobals && initialGlobals.length > 0 && (
-          <p className="text-xs text-slate-500" data-testid="globals-from-anamnesis">Aus der Anamnese übernommen, bitte prüfen.</p>
-        )}
-        {(Object.entries(GLOBAL_FINDINGS) as [GlobalCode, string][]).map(([k, l]) => (
-          <label key={k} className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={!!globals[k]}
-              onChange={(e) => setGlobals({ ...globals, [k]: e.target.checked })}
-            />
-            {l}
-          </label>
-        ))}
-      </div>
-      {favoritenKasten}
+      <Zahnschema teeth={teeth} selected={selected} onSelect={(n) => setSelected(n)} ausModell={modellZaehne.map((m) => m.zahn!)} />
+      <BefundWahl zahn={selected} befund={teeth[String(selected)]} onBefund={(c) => setFinding(selected, c)} onZahn={(n) => setSelected(n)} />
+      <Eingetragen teeth={teeth} onZahn={(n) => zahnWaehlen(n)} />
+      {favoritenZeile}
+      <GanzerMund
+        globals={globals}
+        onChange={setGlobals}
+        ausAnamnese={!existing ? (initialGlobals ?? []) : []}
+        wunschTitel={`Wunsch ${w.desPerson}`}
+        hinweis={hinweisAuswahl}
+      />
     </>
   ) : (
     <>
       {ausModellKasten}
-      <div className={ruhigerKasten}>
-        <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={anlassPerson} />
+      {favoritenZeile}
+      <div id="diktat-kasten" hidden={!diktatOffen}>
+        {anlassAnzahl > 0 && (
+          <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={anlassPerson} onErkannt={setErkannteAnlaesse} />
+        )}
       </div>
-      {anlaesse.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Noch nichts angekreuzt. Mehrere Anlässe sind möglich.</p>}
-      <div className={ohneRahmen}>
-        <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={anlassPerson} />
-      </div>
-      {favoritenKasten}
+      {anlaesse.length === 0 && anlassAnzahl > 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Noch nichts angekreuzt. Mehrere Anlässe sind möglich.</p>}
+      <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={anlassPerson} erkannt={diktatOffen ? erkannteAnlaesse : []} />
     </>
   );
 
@@ -889,6 +881,8 @@ export function ProposalEditor({
         </div>
       )}
 
+      {!gespraech && favoritSpeichernKasten}
+
       {compact && (
         // Im Abschluss: keine Leiste, die Summe steht als einfache Zeile am Ende.
         <p className="border-t border-slate-200 pt-3 text-sm text-slate-700" data-testid="compact-summe">
@@ -993,6 +987,7 @@ export function ProposalEditor({
             titel="Worum geht es?"
             unter={schrittUnter(2, unterArgs)}
             fertig={!compact && fertig[2]}
+            aktionen={diktatKnopf}
           >
             {schritt2}
           </SchrittKarte>

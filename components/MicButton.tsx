@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DIKTAT_SPRACHE, diktatModus, lokalLaden, lokalStatus, type DiktatModus, type LokalStatus } from "@/lib/diktat";
 
 import { useAppText } from "@/components/FachKontext";
 interface MicButtonProps {
   onTranscript: (text: string) => void;
+  /** Knapp (Vorschlags-Editor): Ist das Mikrofon aus, steht nur „Warum ist das Mikrofon aus?“; der Grund klappt auf. */
+  knapp?: boolean;
 }
 
 // Die Einstellung der Praxis wird je Seitenaufruf einmal geholt und von allen Diktierknöpfen geteilt.
@@ -26,7 +28,7 @@ const erkennung = () => (typeof window === "undefined" ? null : ((window as any)
  * Sprachdienst des Browsers (Aufnahme geht an Google bzw. Apple) ist nur offen, wenn die
  * Praxisleitung ihn unter Einstellungen → Sicherheit erlaubt hat.
  */
-export function MicButton({ onTranscript }: MicButtonProps) {
+export function MicButton({ onTranscript, knapp = false }: MicButtonProps) {
   const ft = useAppText();
   const [modus, setModus] = useState<DiktatModus | "pruefe">("pruefe");
   const [listening, setListening] = useState(false);
@@ -104,8 +106,29 @@ export function MicButton({ onTranscript }: MicButtonProps) {
 
   if (modus === "pruefe") return <span className="text-xs text-slate-400" aria-hidden="true">Diktat …</span>;
 
-  if (modus === "ohne")
-    return <span className="text-xs text-slate-500" data-testid="diktat-ohne">Diktieren wird von diesem Browser nicht unterstützt (Chrome empfohlen).</span>;
+  const warum = (inhalt: ReactNode, testid: string) => (
+    <details className="max-w-md text-[12.5px] text-slate-600" data-testid={testid}>
+      <summary className="inline-flex min-h-[44px] cursor-pointer items-center underline">Warum ist das Mikrofon aus?</summary>
+      <p className="pb-1">{inhalt}</p>
+    </details>
+  );
+
+  if (modus === "ohne") {
+    const text = "Diktieren wird von diesem Browser nicht unterstützt (Chrome empfohlen).";
+    return knapp ? warum(text, "diktat-ohne") : <span className="text-xs text-slate-500" data-testid="diktat-ohne">{text}</span>;
+  }
+
+  if (modus === "aus" && knapp)
+    return warum(
+      <>
+        {ft("Diktat ist ausgeschaltet: Dieses Gerät erkennt Sprache nur über den Dienst des Browser-Herstellers. Die Praxisleitung kann das unter")}{" "}
+        <Link href="/settings/security#diktat" className="underline">
+          Einstellungen → Sicherheit
+        </Link>{" "}
+        erlauben.
+      </>,
+      "diktat-aus",
+    );
 
   if (modus === "aus")
     return (

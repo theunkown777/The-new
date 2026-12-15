@@ -470,8 +470,8 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-stichworte",
     frage: "Wie nutze ich die Stichworte aus dem Gespräch im Vorschlag?",
-    antwort: "Im neuen Vorschlag steht über der Anlass-Auswahl das Feld „Stichworte aus dem Gespräch“. Tippen oder diktieren Sie, worum es ging. Sorrida zeigt die erkannten Anlässe als Liste. Angekreuzt wird erst, was Sie mit „Übernehmen“ bestätigen.",
-    pfad: "Vorschläge → Neuer Vorschlag → Stichworte aus dem Gespräch",
+    antwort: "Im neuen Vorschlag steht in Schritt 2 „Worum geht es?“ der Knopf „Diktieren oder tippen“. Tippen oder diktieren Sie dort, worum es im Gespräch ging. Sorrida markiert die erkannten Anlässe in der Liste gestrichelt mit „erkannt“. Angekreuzt wird erst, was Sie mit „… erkannte ankreuzen“ bestätigen oder selbst ankreuzen.",
+    pfad: "Vorschläge → Neuer Vorschlag → Worum geht es? → Diktieren oder tippen",
     href: "/proposals/new",
     stichwoerter: ["Stichworte", "Gespräch", "Anlass", "erkannt", "übernehmen", "diktieren", "tippen"],
     nur: "andere",
@@ -481,8 +481,8 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-befund-diktat",
     frage: "Wie diktiere ich Befunde ins Zahnschema?",
-    antwort: "Im neuen Vorschlag gibt es die Karte „Befund diktieren“. Sprechen oder tippen Sie Zahn und Befund, zum Beispiel „36 fehlt“. Sorrida zeigt, was erkannt wurde. Mit „Ins Zahnschema übernehmen“ tragen Sie es ein.",
-    pfad: "Vorschläge → Neuer Vorschlag → Befund diktieren",
+    antwort: "Befund diktieren geht im neuen Vorschlag über den Knopf „Diktieren oder tippen“ über dem Zahnschema. Sprechen oder tippen Sie Zahn und Befund, zum Beispiel „36 fehlt“. Mit „Ins Zahnschema übernehmen“ tragen Sie ein, was Sorrida erkannt hat. Was nicht erkannt wurde, bleibt im Textfeld stehen, „Rückgängig“ stellt den Stand davor her.",
+    pfad: "Vorschläge → Neuer Vorschlag → Worum geht es? → Diktieren oder tippen",
     href: "/proposals/new",
     stichwoerter: ["Befund", "diktieren", "Zahnschema", "Diktat", "Zahn"],
     nur: "zahn",

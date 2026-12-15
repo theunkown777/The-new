@@ -75,10 +75,14 @@ describe("Hinweis unter der Auswahl", () => {
     expect(renderToStaticMarkup(createElement(AnlassPicker, { spec: specialty("podo"), custom: [], value: [], onChange: () => {} }))).not.toContain("auswahl-hinweis");
   });
 
-  it("Editor: Hinweis unter der Befund-Auswahl und unter „Allgemeiner Befund“, Aufpreis unter dem Betrag", () => {
+  it("Editor: Hinweis einmal je Weg (Zahn unter „Für den ganzen Mund“, Fächer unter den Kacheln), Aufpreis unter dem Betrag", () => {
     const t = readFileSync(join(__dirname, "../components/ProposalEditor.tsx"), "utf8");
-    expect(t.match(/data-testid="auswahl-hinweis"/g)?.length).toBe(2);
-    expect(t).toContain("hinweis={hinweisAuswahl}");
+    // Der Satz steht nicht mehr doppelt im Editor, sondern je Weg einmal im Baustein.
+    expect(t).not.toContain('data-testid="auswahl-hinweis"');
+    expect(t.match(/hinweis=\{hinweisAuswahl\}/g)?.length).toBe(2);
+    const zahn = readFileSync(join(__dirname, "../components/vorschlag/BefundWahl.tsx"), "utf8");
+    expect(zahn.match(/data-testid="auswahl-hinweis"/g)?.length).toBe(1);
+    expect(zahn).toContain("Für den ganzen Mund");
     expect(t).toContain('data-testid="aufpreis"');
     expect(t).toContain('data-testid="einordnung"');
     expect(t).toContain("○ Ohne Möglichkeit mit Preis:");

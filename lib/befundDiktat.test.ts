@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeNumbers, parseBefundDiktat } from "@/lib/befundDiktat";
+import { nichtErkannt, normalizeNumbers, parseBefundDiktat } from "@/lib/befundDiktat";
 
 describe("Befund-Diktat", () => {
   it("liest Zahn-dann-Befund mit Kommas", () => {
@@ -53,5 +53,22 @@ describe("Befund-Diktat", () => {
 describe("Stiftaufbau und Teilkrone im Diktat", () => {
   it("erkennt beide Befunde", () => {
     expect(parseBefundDiktat("36 Stiftaufbau, 47 Teilkrone").teeth).toMatchObject({ "36": "stift", "47": "teilkrone" });
+  });
+});
+
+describe("Nicht erkannt bleibt im Textfeld", () => {
+  it("„36 fehlt 46 Karies klein 11 blabla“: zwei Befunde, „11 blabla“ bleibt", () => {
+    const text = "36 fehlt 46 Karies klein 11 blabla";
+    const r = parseBefundDiktat(text);
+    expect(r.teeth).toEqual({ "36": "fehlt", "46": "karies_klein" });
+    expect(nichtErkannt(text, r)).toEqual(["11 blabla"]);
+  });
+  it("bis zum Satzzeichen oder zur nächsten Zahnnummer", () => {
+    const text = "36 fehlt, 14 komisch. 46 karies klein";
+    expect(nichtErkannt(text, parseBefundDiktat(text))).toEqual(["14 komisch"]);
+  });
+  it("alles erkannt: nichts bleibt", () => {
+    const text = "36 fehlt";
+    expect(nichtErkannt(text, parseBefundDiktat(text))).toEqual([]);
   });
 });
