@@ -52,7 +52,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.getByRole('radio', { name: '10 Jahre' }).check();
   for (const [n, bef] of [[36, 'zerstoert'], [46, 'karies_klein'], [24, 'fehlt'], [26, 'fehlt']]) { await p.locator(`button[aria-label^="Zahn ${n}"]:visible`).first().click(); await p.locator(`label[data-befund="${bef}"]:visible`).first().click(); await p.waitForTimeout(300); }
   const karten = await p.locator('main').innerText();
-  ok('Krone: Regelversorgung mit Durchschnittskosten 398 €, Eigenanteil 100 €', /Krone, Regelversorgung[\s\S]{0,200}Festzuschuss Befund 1\.1: 298,79\s€[\s\S]{0,60}Eigenanteil\s*100 €/.test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);
+  ok('Krone: Regelversorgung mit Durchschnittskosten 398 €, Eigenanteil 100 €', /Krone, Regelversorgung[\s\S]{0,300}zahlt selbst\s*100 €[\s\S]{0,300}Festzuschuss Befund 1\.1: 298,79\s€/.test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);
   ok('Zwei Lücken mit gemeinsamem Pfeiler: eine Brücke mit 2.1 + 2.5 + 3× 2.7', /Zähne 24, 26[\s\S]{0,400}Festzuschuss Befund 2\.1 \+ 2\.5 \+ 3× 2\.7: 1\.372,70\s€/.test(karten), karten.match(/Zähne 24, 26[\s\S]{0,420}/)?.[0]);
   await p.getByText('Zähne 24, 26').last().scrollIntoViewIfNeeded(); await shot('01-lueckenlogik');
   await p.locator('main input[type=checkbox]').last().check(); await p.getByRole('button', { name: 'Behandlung abschließen' }).last().click();

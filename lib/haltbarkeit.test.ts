@@ -326,8 +326,9 @@ describe("der Kasten „Zum Nutzen“: Aussagen zu Nutzen und Studienlage nur mi
     const link = readFileSync("components/NutzenQuelleLink.tsx", "utf8");
     expect(link).toContain('target="_blank"');
     expect(link).toContain('rel="noopener noreferrer"');
-    // Website (Fachseiten) und Patientenansicht als Link; im Editor steht der Kasten in einem Knopf, dort als Text mit Tooltip.
-    for (const datei of ["app/fachgebiete/[id]/page.tsx", "components/PatientProposalView.tsx", "components/ProposalEditor.tsx"]) {
+    // Website (Fachseiten) und Patientenansicht als Link; im Editor steht der Kasten in der Optionskarte (einem label),
+    // dort als Text mit Tooltip.
+    for (const datei of ["app/fachgebiete/[id]/page.tsx", "components/PatientProposalView.tsx", "components/vorschlag/OptionKarte.tsx"]) {
       const text = readFileSync(datei, "utf8");
       expect(text, datei).toMatch(/\{o\.nutzen\}|text=\{o\.nutzen\}/);
       expect(text, datei).toMatch(/<NutzenQuelleLink quelle=\{o\.nutzenQuelle\}/);

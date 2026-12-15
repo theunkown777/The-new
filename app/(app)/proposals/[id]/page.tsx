@@ -7,6 +7,7 @@ import { PROPOSAL_STATUS_LABELS, buildProposal, resolvePrices } from "@/lib/prop
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { PROPOSAL_STATUS_BADGE } from "@/lib/proposalLabels";
 import { ProposalEditor } from "@/components/ProposalEditor";
+import { schreibenMitOffenenPunkten } from "@/lib/vorschlagLeiste";
 import { PatientLinkPanel } from "@/components/PatientLinkPanel";
 import { leseLinkVermerk } from "@/lib/leseLink";
 import { patientLinkState } from "@/lib/patientLink";
@@ -88,6 +89,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
             patientChoices: choicesSchema.safeParse(proposal.patientChoices).data,
             agreedChoices: choicesSchema.safeParse(proposal.agreedChoices).data,
             patientFirstName: p.firstName,
+            offenGespeichert: schreibenMitOffenenPunkten(proposal.letterText),
           }}
         />
       ) : (

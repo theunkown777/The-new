@@ -1,0 +1,64 @@
+import { FESTZUSCHUSS_SAETZE, festzuschuss2027Amtlich, formatEuro, showsJahresvergleich, wort2027, type JahresVergleich, type ZuschussJahr } from "@/lib/proposals";
+
+/**
+ * Zahn, nur wenn die Kürzung greift: eine Zeile oben in Schritt 3 mit der Frist. [Mehr dazu] zeigt die drei Beträge und den
+ * Rechtstext wörtlich. Die Grundlage der Kürzung steht immer sichtbar darunter.
+ */
+export function FristZeile({
+  jv,
+  jahr,
+  bonusYears,
+  tage,
+  derPerson,
+  fuerPerson,
+}: {
+  jv: JahresVergleich;
+  jahr: ZuschussJahr;
+  bonusYears: 0 | 5 | 10;
+  /** Tage bis zum Stichtag (0 am letzten Tag). */
+  tage: number;
+  /** „Der Patient“ (fachWoerter). */
+  derPerson: string;
+  /** „für den Patienten“ (fachWoerter). */
+  fuerPerson: string;
+}) {
+  const pct = (y: ZuschussJahr) => `${Math.round(FESTZUSCHUSS_SAETZE[y][bonusYears] * 100)} %`;
+  const wer = `${derPerson.charAt(0).toLowerCase()}${derPerson.slice(1)}`;
+  const frist = showsJahresvergleich()
+    ? tage === 0
+      ? " Heute ist der letzte Tag für die Bewilligung zu den alten Sätzen."
+      : ` Noch ${tage} ${tage === 1 ? "Tag" : "Tage"} für die Bewilligung zu den alten Sätzen.`
+    : "";
+  const betrag = (titel: string, wert: string, unter: string, an: boolean) => (
+    <div className={`rounded-lg bg-white p-3 ${an ? "ring-2 ring-brand-600" : "ring-1 ring-slate-200"}`}>
+      <p className="text-[12.5px] font-medium text-slate-600">{titel}</p>
+      <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{wert}</p>
+      <p className="text-[12.5px] text-slate-600">{unter}</p>
+    </div>
+  );
+  return (
+    <div className="space-y-1.5" data-testid="frist-zeile">
+      <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-slate-900">
+        <p>
+          <b>Festzuschuss sinkt am 1.1.2027.</b> Bei dieser Wahl zahlt {wer} dann {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.{frist}
+        </p>
+        <details className="mt-1">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-brand-700 underline underline-offset-2">Mehr dazu</summary>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            {betrag("Bewilligt bis 31.12.2026", formatEuro(jv.netto2026), `Festzuschuss nach Befund, ${pct(2026)}`, jahr === 2026)}
+            {betrag("Bewilligt ab 1.1.2027", formatEuro(jv.netto2027), `Festzuschuss nach Befund, ${pct(2027)}${festzuschuss2027Amtlich() ? "" : "; Beträge 2027 voraussichtlich"}`, jahr === 2027)}
+            {betrag(`Mehrkosten ${fuerPerson}`, `${wort2027("dahinter")}ca. ${formatEuro(jv.mehrkosten)}`, "bei der gewählten Versorgung", false)}
+          </div>
+          <p className="mt-3 text-[12.5px] text-slate-700">
+            Maßgeblich ist das Bewilligungsdatum der Krankenkasse, nicht der Behandlungstermin. Härtefälle
+            erhalten weiter den doppelten Festzuschuss.{" "}
+            {festzuschuss2027Amtlich()
+              ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (GKV-Spitzenverband)."
+              : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband); die Beträge für 2027 sind noch nicht veröffentlicht, die Werte für 2027 deshalb voraussichtlich."}
+          </p>
+        </details>
+      </div>
+      <p className="px-1 text-[12.5px] text-slate-600">Grundlage der Kürzung: GKV-Beitragssatzstabilisierungsgesetz.</p>
+    </div>
+  );
+}

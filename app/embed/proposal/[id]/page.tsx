@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { buildProposal, resolvePrices } from "@/lib/proposals";
 import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
 import { ProposalEditor } from "@/components/ProposalEditor";
+import { schreibenMitOffenenPunkten } from "@/lib/vorschlagLeiste";
 import { PatientLinkPanel } from "@/components/PatientLinkPanel";
 import { patientLinkState } from "@/lib/patientLink";
 
@@ -39,7 +40,7 @@ export default async function EmbedProposalPage(props: { params: Promise<{ id: s
           patients={[{ ...p, birthDate: p.birthDate?.toISOString() ?? null }]}
           prices={resolvePrices(proposal.practice.proposalPrices)}
           practiceName={proposal.practice.name}
-          existing={{ id: proposal.id, patientId: p.id, status: proposal.status, input: input.data, choices: choices.data }}
+          existing={{ id: proposal.id, patientId: p.id, status: proposal.status, input: input.data, choices: choices.data, offenGespeichert: schreibenMitOffenenPunkten(proposal.letterText) }}
           savedHrefPrefix="/embed/proposal/"
         />
       ) : (

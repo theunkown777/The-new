@@ -1,0 +1,225 @@
+"use client";
+
+import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
+import { useAppText } from "@/components/FachKontext";
+import { ANGETIPPT, ANGETIPPT_AN } from "@/components/vorschlag/BefundWahl";
+import {
+  aufpreisText,
+  formatEuro,
+  istBasis,
+  isZahnersatz,
+  money,
+  typeLabelOf,
+  type Aufpreis,
+  type PatientFactors,
+  type ProposalOption,
+  type ZuschussJahr,
+} from "@/lib/proposals";
+
+/** Fokus der Karte: der vorhandene 2-px-Ring in Bordeaux, um die ganze Karte (nur bei Tastatur). */
+const FOKUS = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600";
+/** Gesperrt (angenommener oder abgelehnter Vorschlag). */
+const GESPERRT = "has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50 has-[:disabled]:text-slate-500";
+
+const euro = (n: number) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+
+/** „Festzuschuss Befund 1.1 + 2× 2.7“: gleiche Befunde zusammengefasst (die MFA kennt die Befundnummer). */
+function befundText(befunde: string[]): string {
+  return befunde
+    .filter((b, i, a) => a.indexOf(b) === i)
+    .map((b) => {
+      const n = befunde.filter((x) => x === b).length;
+      return n > 1 ? `${n}× ${b}` : b;
+    })
+    .join(" + ");
+}
+
+/** Nutzen-Kasten: Text vollständig und wörtlich, samt Quelle. Eigener Text der Praxis heißt „Hinweis der Praxis“. */
+function NutzenKasten({ o }: { o: ProposalOption }) {
+  const ft = useAppText();
+  if (!o.nutzen) return null;
+  return (
+    <span className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700">
+      <b className="font-semibold text-slate-800">{o.nutzenVonPraxis ? ft("Hinweis der Praxis") : "Nutzen"}:</b> {o.nutzen}
+      <NutzenQuelleLink quelle={o.nutzenQuelle} link={false} />
+    </span>
+  );
+}
+
+/** „Kasse: …“ (wann die Kasse doch zahlt) und die neutrale Einordnung, beide in slate-600. */
+function KasseUndEinordnung({ o, privat }: { o: ProposalOption; privat: boolean }) {
+  return (
+    <>
+      {o.hinweis && <span className="block text-[12.5px] leading-snug text-slate-600">{privat ? "" : "Kasse: "}{o.hinweis}</span>}
+      {o.einordnung && <span className="block text-[12.5px] leading-snug text-slate-600" data-testid="einordnung">{o.einordnung}</span>}
+    </>
+  );
+}
+
+/** Art der Leistung in normaler Schreibweise; Kasse und Regelversorgung (nur GKV) in Salbei mit Punkt. */
+export function ArtZeile({ o, privat }: { o: ProposalOption; privat: boolean }) {
+  const kasse = !privat && istBasis(o);
+  return (
+    <span className={`flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-semibold leading-snug ${kasse ? "text-salbei-700" : "text-slate-600"}`}>
+      {kasse && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 self-center rounded-full bg-salbei-500" />}
+      <span className="min-w-0">{typeLabelOf(o, privat ? "PKV" : "GKV")}</span>
+    </span>
+  );
+}
+
+/**
+ * Eine Möglichkeit als Karte: echtes Auswahlfeld (Radio) in einem label. Von oben nach unten: Art und Auswahlpunkt, Name und
+ * Vorteile, „Kasse:“-Hinweis und Einordnung, Nutzen, dann das Geld mit der Aufpreis-Zeile direkt unter dem Betrag.
+ * Gewählt: 2 px Bordeaux, keine Fläche, das Wort „Gewählt“.
+ */
+export function OptionKarte({
+  o,
+  name,
+  gewaehlt,
+  onWahl,
+  gesperrt,
+  factors,
+  aufpreis,
+  person,
+  gespraech,
+  jahr,
+  zeigeVergleich,
+}: {
+  o: ProposalOption;
+  /** Name der Radio-Gruppe (je Punkt). */
+  name: string;
+  gewaehlt: boolean;
+  onWahl: () => void;
+  gesperrt: boolean;
+  factors: PatientFactors;
+  /** aufpreisGegenBasis(); null: keine Zeile. Steht nie in der Summe. */
+  aufpreis: Aufpreis | null;
+  /** „Patient“, „Klientin“ … (fachWoerter). */
+  person: string;
+  gespraech: boolean;
+  /** Gewähltes Bewilligungsjahr (Festzuschuss). */
+  jahr: ZuschussJahr;
+  /** GKV ohne Härtefall: Zahnersatz zeigt den Betrag im anderen Bewilligungsjahr. */
+  zeigeVergleich: boolean;
+}) {
+  const privat = factors.insurance === "PKV";
+  const m = money(o, factors);
+  const geldWort = privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : `${person} zahlt selbst`;
+  const andererJahr: ZuschussJahr = jahr === 2026 ? 2027 : 2026;
+  return (
+    <label
+      className={`flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-3.5 text-left text-sm ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}
+      data-option={o.id}
+    >
+      <span className="flex min-h-6 items-center justify-between gap-2">
+        <ArtZeile o={o} privat={privat} />
+        <span className="flex shrink-0 items-center gap-2">
+          {gewaehlt && <span className="text-[13px] font-semibold text-brand-700">Gewählt</span>}
+          <input
+            type="radio"
+            name={name}
+            value={o.id}
+            checked={gewaehlt}
+            disabled={gesperrt}
+            onChange={onWahl}
+            className="!h-6 !w-6"
+            aria-label={`${o.name}, ${typeLabelOf(o, factors.insurance)}, ${geldWort} ${formatEuro(m.eigen)}`}
+          />
+        </span>
+      </span>
+      <span className="block text-[15px] font-semibold leading-snug text-slate-900">{o.name}</span>
+      {o.benefits.length > 0 && (
+        <ul className="list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-slate-600">
+          {o.benefits.map((b) => <li key={b}>{b}</li>)}
+        </ul>
+      )}
+      <KasseUndEinordnung o={o} privat={privat} />
+      {!gespraech && <NutzenKasten o={o} />}
+      <span className="mt-auto block space-y-1 border-t border-slate-200 pt-2.5">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-[13px] text-slate-700">{geldWort}</span>
+          <b className="text-lg font-bold tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
+        </span>
+        {aufpreis && <span className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        {!gespraech && o.befunde && !privat && (
+          <span className="block text-[12.5px] text-slate-600" data-testid="festzuschuss-befund">
+            Festzuschuss Befund {befundText(o.befunde)}: {euro(m.kasse)}
+          </span>
+        )}
+        {!gespraech && (
+          <span className="flex justify-between gap-3 text-[12.5px] text-slate-600">
+            Gesamt <span className="tabular-nums">{formatEuro(m.total)}</span>
+          </span>
+        )}
+        {zeigeVergleich && isZahnersatz(o) && (
+          <span className="flex justify-between gap-3 text-[12.5px] text-slate-600">
+            {jahr === 2026 ? "Bewilligt ab 2027" : "Bewilligt bis 31.12.2026"}
+            <span className="tabular-nums">{formatEuro(money(o, factors, andererJahr).eigen)}</span>
+          </span>
+        )}
+      </span>
+    </label>
+  );
+}
+
+/** Letzte Karte bei freiwilligen Punkten: kleiner, ohne Betrag. Setzt ABGEWAEHLT. */
+export function NichtGewuenscht({ name, gewaehlt, onWahl, gesperrt, unter }: { name: string; gewaehlt: boolean; onWahl: () => void; gesperrt: boolean; unter: string }) {
+  return (
+    <label className={`flex min-h-[56px] min-w-0 cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm sm:col-span-2 ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold text-slate-900">Nicht gewünscht</span>
+        <span className="block text-[12.5px] text-slate-600">{unter}</span>
+      </span>
+      {gewaehlt && <span className="text-[13px] font-semibold text-brand-700">Gewählt</span>}
+      <input type="radio" name={name} value="-" checked={gewaehlt} disabled={gesperrt} onChange={onWahl} className="!h-6 !w-6" aria-label={`Nicht gewünscht. ${unter}`} />
+    </label>
+  );
+}
+
+/**
+ * Eine Zusatzleistung als Zeile mit echtem Kästchen: Name, Aufpreis-Zeile, „Kasse: …“, Nutzen, Betrag rechts.
+ * data-testid="zusatz-hinweis" sitzt an jeder Zeile, damit es je Zusatz einmal zählt.
+ */
+export function ZusatzZeile({
+  o,
+  an,
+  onChange,
+  gesperrt,
+  factors,
+  aufpreis,
+  gespraech,
+}: {
+  o: ProposalOption;
+  an: boolean;
+  onChange: (an: boolean) => void;
+  gesperrt: boolean;
+  factors: PatientFactors;
+  aufpreis: Aufpreis | null;
+  gespraech: boolean;
+}) {
+  const privat = factors.insurance === "PKV";
+  const m = money(o, factors);
+  return (
+    <label
+      className={`flex min-h-[56px] cursor-pointer items-start gap-3 rounded-lg px-3.5 py-3 text-sm ${an ? "ring-2 ring-inset ring-brand-600" : ""} ${FOKUS} ${GESPERRT}`}
+      data-testid="zusatz-hinweis"
+    >
+      <input
+        type="checkbox"
+        className="mt-0.5 !h-[22px] !w-[22px]"
+        checked={an}
+        disabled={gesperrt}
+        onChange={(e) => onChange(e.target.checked)}
+        aria-label={`${o.name}, zusätzlich, ${formatEuro(m.eigen)}`}
+      />
+      <span className="grid min-w-0 flex-1 gap-1">
+        <span className={`block leading-snug text-slate-900 ${an ? "font-semibold" : "font-medium"}`}>{o.name}</span>
+        {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
+        {aufpreis && <span className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        <KasseUndEinordnung o={o} privat={privat} />
+        {!gespraech && <NutzenKasten o={o} />}
+      </span>
+      <b className="shrink-0 whitespace-nowrap tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
+    </label>
+  );
+}

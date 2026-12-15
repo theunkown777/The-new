@@ -14,24 +14,17 @@ import {
   FINDINGS,
   PROPOSAL_STATUS_LABELS,
   ageFromBirthDate,
-  aufpreisGegenBasis,
-  aufpreisText,
   auswahlHinweis,
   buildLetter,
   buildProposal,
   chosenOption,
   defaultZuschussJahr,
-  FESTZUSCHUSS_SAETZE,
-  isZahnersatz,
-  istFreiwillig,
-  showsJahresvergleich,
   tageBisStichtag,
   vergleicheJahre,
+  wort2027,
   formatEuro,
   LEER_MEDIZIN,
   LEER_ZAHN,
-  money,
-  typeLabelOf,
   summarize,
   erstattungSatz,
   type FindingCode,
@@ -41,18 +34,19 @@ import {
   type ProposalInput,
   type MedInput,
   type ZuschussJahr,
-  festzuschuss2027Amtlich,
 } from "@/lib/proposals";
 import { SchrittPatient } from "@/components/vorschlag/SchrittPatient";
 import { faktorenNachWechsel } from "@/lib/patientAuswahl";
-import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { SchrittKarte } from "@/components/vorschlag/SchrittKarte";
 import { SummenLeiste } from "@/components/vorschlag/SummenLeiste";
 import { Zahnschema } from "@/components/vorschlag/Zahnschema";
 import { BefundWahl, Eingetragen, GanzerMund } from "@/components/vorschlag/BefundWahl";
 import { AusModell } from "@/components/vorschlag/AusModell";
 import { Favoriten } from "@/components/vorschlag/Favoriten";
+import { Punkt } from "@/components/vorschlag/Punkt";
+import { FristZeile } from "@/components/vorschlag/FristZeile";
 import {
+  alteWahlBehalten,
   entwurfInhalt,
   fokusVersatz,
   leerMoeglichkeiten,
@@ -91,6 +85,8 @@ export type ExistingProposal = {
   /** Wahl, die der Patient im Portal unterschrieben hat (geht vor). */
   agreedChoices?: Record<string, string>;
   patientFirstName?: string;
+  /** Das gespeicherte Schreiben nennt Punkte, die noch nicht entschieden waren (lib/vorschlagLeiste.ts schreibenMitOffenenPunkten). */
+  offenGespeichert?: boolean;
 };
 
 function defaultFactors(p: PatientOption | undefined): PatientFactors {
@@ -139,7 +135,7 @@ export function ProposalEditor({
   existing?: ExistingProposal;
   /** Ziel nach dem ersten Speichern; im Praxissoftware-Fenster bleibt der Nutzer unter /embed. */
   savedHrefPrefix?: string;
-  /** Im Abschluss-Schritt: ohne eigene Speichern-Knöpfe und Schreiben-Reiter, gespeichert wird gemeinsam. */
+  /** Im Abschluss-Schritt: ohne eigene Speichern-Knöpfe und ohne Brief-Kasten, gespeichert wird gemeinsam. */
   compact?: boolean;
   onChange?: (input: ProposalInput, choices: Record<string, string>) => void;
   /** Fachgebiet der Praxis für neue Vorschläge; ohne Angabe neutral ("andere"), nie Zahnmedizin. */
@@ -159,7 +155,18 @@ export function ProposalEditor({
   const [globals, setGlobals] = useState<Partial<Record<GlobalCode, boolean>>>(
     existing?.input.globals ?? Object.fromEntries((initialGlobals ?? []).map((k) => [k, true])),
   );
-  const [choices, setChoices] = useState<Record<string, string>>(existing?.choices ?? {});
+  // Alte, gespeicherte Vorschläge behalten ihre Wahl: Wo früher still die erste Möglichkeit zählte, wird sie eingetragen,
+  // damit die Summe bleibt, die der Patient gesehen hat. Nennt das gespeicherte Schreiben schon offene Punkte, galt beim
+  // Speichern die neue Regel; dann bleibt die Wahl, wie sie ist. Neue Vorschläge: nichts still gewählt.
+  const [choices, setChoices] = useState<Record<string, string>>(() => {
+    if (!existing) return {};
+    if (existing.offenGespeichert) return existing.choices;
+    const e = existing.input;
+    const start: ProposalInput = istZahnVorschlag(e.fach)
+      ? { teeth: e.teeth, globals: e.globals, patient: e.patient }
+      : { teeth: {}, globals: {}, patient: e.patient, fach: e.fach, anlaesse: e.anlaesse ?? [], med: e.med ?? practiceMed ?? {} };
+    return alteWahlBehalten(buildProposal(start, prices), existing.choices);
+  });
   // Gespeicherte Vorschläge: ohne fach ein Zahnvorschlag (istZahnVorschlag). Neue Vorschläge: das Fach der Praxis.
   const fach = existing ? existing.input.fach : practiceFach || "andere";
   const dental = existing ? istZahnVorschlag(fach) : isDental(fach);
@@ -168,7 +175,6 @@ export function ProposalEditor({
   const medData = existing?.input.med ?? practiceMed ?? {};
   const [anlaesse, setAnlaesse] = useState<string[]>(existing?.input.anlaesse ?? []);
   const [selected, setSelected] = useState<number>(modellZaehne[0]?.zahn ?? 16);
-  const [tab, setTab] = useState<"praxis" | "patient">("praxis");
   const [saving, setSaving] = useState(false);
   // Meldungen zum Speichern stehen in der Leiste unten (role="alert"), nie still.
   const [fehler, setFehler] = useState<SpeicherFehler | null>(null);
@@ -206,8 +212,6 @@ export function ProposalEditor({
   const privat = factors.insurance === "PKV";
   // Hinweis unter der Befund- bzw. Anlass-Auswahl: danach erscheinen alle Möglichkeiten mit Preis, die Kassen- bzw. Basisleistung zuerst.
   const hinweisAuswahl = auswahlHinweis({ pkv: privat, kasse: dental || bietetKasse(fach) });
-  // Aufpreis gegenüber der Kassen- bzw. Basisleistung: dieselbe Regel wie im Schreiben und in der Patientenansicht.
-  const aufpreisCtx = { zahn: dental, alle: items };
   const satz = erstattungSatz(factors);
   const patientName = patient ? `${patient.firstName} ${patient.lastName}` : "";
   const letter = buildLetter({ items, choices, patient: factors, patientName, practiceName, date: new Date(), fach });
@@ -215,7 +219,6 @@ export function ProposalEditor({
   const jahr: ZuschussJahr = factors.zuschussJahr ?? defaultZuschussJahr();
   const zeigeVergleich = factors.insurance === "GKV" && !factors.haertefall;
   const tage = tageBisStichtag();
-  const pct = (y: ZuschussJahr) => `${Math.round(FESTZUSCHUSS_SAETZE[y][factors.bonusYears] * 100)} %`;
 
   useEffect(() => {
     onChange?.(input, choices);
@@ -679,181 +682,53 @@ export function ProposalEditor({
     </div>
   );
 
-  // Schritt 3: alle Möglichkeiten mit Preis.
+  // Schritt 3: alle Möglichkeiten mit Preis. Je Punkt echte Radios, Zusatzleistungen direkt unter ihrer Hauptposition.
+  const zusaetzeZu = (key: string) => items.filter((z) => z.zusatz && z.hauptKey === key);
+  const ohneHaupt = (z: (typeof items)[number]) => z.zusatz && !items.some((x) => !x.zusatz && x.key === z.hauptKey);
+  const punktWoerter = { person: w.person, mitPerson: w.mitPerson, fuerPerson: w.fuerPerson };
+  const waehle = (key: string, wert: string) => setChoices((c) => ({ ...c, [key]: wert }));
+  const fristGreift = zeigeVergleich && jv.betroffen;
   const schritt3 = (
     <>
       {gespraech && gespraechSummen}
 
-      {zeigeVergleich && jv.betroffen && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-medium text-slate-900">Festzuschuss sinkt zum 1.1.2027</h3>
-            {showsJahresvergleich() && !gespraech && (
-              <span className="rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                {tage === 0 ? "Heute letzter Tag" : `Noch ${tage} Tage`} für Bewilligung zu den alten Sätzen
-              </span>
-            )}
-          </div>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <div className={`rounded-lg bg-white p-3 ${jahr === 2026 ? "ring-2 ring-brand-600" : ""}`}>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bewilligt bis 31.12.2026</p>
-              <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{formatEuro(jv.netto2026)}</p>
-              <p className="text-xs text-slate-500">Festzuschuss nach Befund, {pct(2026)}</p>
-            </div>
-            <div className={`rounded-lg bg-white p-3 ${jahr === 2027 ? "ring-2 ring-brand-600" : ""}`}>
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Bewilligt ab 1.1.2027</p>
-              <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">{formatEuro(jv.netto2027)}</p>
-              <p className="text-xs text-slate-500">Festzuschuss nach Befund, {pct(2027)}{festzuschuss2027Amtlich() ? "" : "; Beträge 2027 voraussichtlich"}</p>
-            </div>
-            <div className="rounded-lg bg-white p-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Mehrkosten {w.fuerPerson}</p>
-              <p className="mt-0.5 text-lg font-semibold tabular-nums text-red-700">+{formatEuro(jv.mehrkosten)}</p>
-              <p className="text-xs text-slate-500">bei der gewählten Versorgung</p>
-            </div>
-          </div>
-          <p className="mt-3 text-xs text-slate-600">
-            Maßgeblich ist das Bewilligungsdatum der Krankenkasse, nicht der Behandlungstermin. Härtefälle
-            erhalten weiter den doppelten Festzuschuss.{" "}
-            {festzuschuss2027Amtlich()
-              ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (GKV-Spitzenverband)."
-              : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband); die Beträge für 2027 sind noch nicht veröffentlicht, die Werte für 2027 deshalb voraussichtlich."}{" "}
-            Grundlage der Kürzung: GKV-Beitragssatzstabilisierungsgesetz.
-          </p>
-        </div>
+      {fristGreift && !gespraech && (
+        <FristZeile jv={jv} jahr={jahr} bonusYears={factors.bonusYears} tage={tage} derPerson={w.derPerson} fuerPerson={w.fuerPerson} />
+      )}
+      {fristGreift && gespraech && jv.mehrkosten > 0.5 && (
+        <p className="rounded-xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200">
+          Bewilligt Ihre Krankenkasse erst 2027, zahlen Sie bei dieser Auswahl {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.
+        </p>
       )}
 
-      {!compact && !gespraech && <div className="flex gap-1 border-b border-slate-200" role="tablist">
-        {(["praxis", "patient"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === t ? "border-brand-600 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-700"}`}
-          >
-            {t === "praxis" ? ft("Praxisansicht") : `Schreiben an ${w.person}`}
-          </button>
-        ))}
-      </div>}
-
-      {tab === "praxis" || gespraech ? (
-        items.length === 0 ? (
-          <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{leerMoeglichkeiten({ privat, kasse: kasseDa })}</p>
-        ) : (
-          items.map((item) => {
-            const chosen = chosenOption(item, choices);
-            return (
-              <section key={item.key} className={`card space-y-3 p-4 ${gespraech ? "text-base" : ""}`}>
-                <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-medium text-white">{item.where}</span>
-                  <h3 className="font-medium text-slate-900">{item.title}</h3>
-                  {item.zusatz && <span className="text-xs text-slate-500" data-testid="zusatz-hinweis">Zusatz zur Kassenleistung, nur auf Wunsch: anklicken, wenn besprochen</span>}
-                </div>
-                {item.options.length > 0 && (
-                  <div className={`grid gap-2 sm:grid-cols-2 ${gespraech ? "xl:grid-cols-3" : ""}`}>
-                    {item.options.map((o) => {
-                      const m = money(o, factors);
-                      const active = chosen?.id === o.id;
-                      const aufpreis = aufpreisGegenBasis(item, o, factors, aufpreisCtx);
-                      return (
-                        <button
-                          key={o.id}
-                          type="button"
-                          disabled={locked}
-                          aria-pressed={active}
-                          onClick={() =>
-                            // Freiwilliger Punkt (Zusatz oder ohne Kassen- bzw. Basisleistung): erneutes Anklicken nimmt ihn wieder heraus.
-                            setChoices(istFreiwillig(item) && active ? { ...choices, [item.key]: ABGEWAEHLT } : { ...choices, [item.key]: o.id })
-                          }
-                          className={`flex flex-col gap-2 rounded-lg border p-3 text-left text-sm transition-colors disabled:cursor-default ${active ? "border-brand-600 bg-brand-50" : "border-slate-200 bg-white hover:border-slate-400"}`}
-                        >
-                          <span className="flex flex-wrap items-center justify-between gap-1">
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${o.type === "kasse" || o.type === "regel" ? "border-green-600 text-green-700" : "border-slate-300 text-slate-500"}`}
-                            >
-                              {typeLabelOf(o, factors.insurance)}
-                            </span>
-                            {o.id === item.recommended && !gespraech && (
-                              <span className="text-[11px] font-semibold text-slate-500">Vorauswahl</span>
-                            )}
-                          </span>
-                          <span className="font-medium text-slate-900">{o.name}</span>
-                          <ul className="list-disc pl-4 text-xs text-slate-500">
-                            {o.benefits.map((b) => <li key={b}>{b}</li>)}
-                          </ul>
-                          {o.befunde && factors.insurance === "GKV" && (
-                            <span className="text-xs text-green-800" data-testid="festzuschuss-befund">
-                              Festzuschuss Befund {o.befunde.filter((b, i, a) => a.indexOf(b) === i).map((b) => (o.befunde!.filter((x) => x === b).length > 1 ? `${o.befunde!.filter((x) => x === b).length}× ${b}` : b)).join(" + ")}: {m.kasse.toLocaleString("de-DE", { style: "currency", currency: "EUR" })}
-                            </span>
-                          )}
-                          {o.hinweis && <span className="text-xs text-green-800">{factors.insurance === "PKV" ? "" : "Kasse: "}{o.hinweis}</span>}
-                          {o.nutzen && !gespraech && (
-                            <span className="text-xs text-amber-800">
-                              {o.nutzenVonPraxis ? ft("Hinweis der Praxis") : "Nutzen"}: {o.nutzen}
-                              <NutzenQuelleLink quelle={o.nutzenQuelle} link={false} />
-                            </span>
-                          )}
-                          <span className={`mt-auto flex justify-between border-t border-dashed border-slate-200 pt-2 text-slate-500 ${gespraech ? "text-sm" : "text-xs"}`}>
-                            {privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : "Eigenanteil"}
-                            <b className="tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
-                          </span>
-                          {aufpreis && (
-                            <span className={`text-slate-800 ${gespraech ? "text-sm" : "text-xs"}`} data-testid="aufpreis">{aufpreisText(aufpreis)}</span>
-                          )}
-                          {o.einordnung && <span className="text-xs text-slate-500" data-testid="einordnung">{o.einordnung}</span>}
-                          {zeigeVergleich && isZahnersatz(o) && (
-                            <span className="flex justify-between text-xs text-red-700">
-                              {jahr === 2026 ? "Ab 2027" : "Bis 31.12.2026"}
-                              <span className="tabular-nums">
-                                {formatEuro(money(o, factors, jahr === 2026 ? 2027 : 2026).eigen)}
-                              </span>
-                            </span>
-                          )}
-                          {!gespraech && (
-                          <span className="flex justify-between text-xs text-slate-500">
-                            Volumen <span className="tabular-nums">{formatEuro(m.total)}</span>
-                          </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {!gespraech && (item.notes.length > 0 || item.excluded.length > 0) && (
-                  <ul className="space-y-1 text-sm">
-                    {item.notes.map((n) => (
-                      <li key={n.text} className={n.kind === "warn" ? "text-amber-800" : "text-slate-700"}>
-                        {n.kind === "warn" ? "⚠ " : "• "}
-                        {n.text}
-                      </li>
-                    ))}
-                    {item.excluded.map((x) => (
-                      <li key={x} className="text-slate-500">○ Ohne Möglichkeit mit Preis: {x}</li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            );
-          })
-        )
+      {items.length === 0 ? (
+        <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{leerMoeglichkeiten({ privat, kasse: kasseDa })}</p>
       ) : (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" onClick={copyLetter} className="btn-secondary">
-              {copied ? "Kopiert" : "Text kopieren"}
-            </button>
-            <span className="text-xs text-slate-500">
-              {ft("Für E-Mail, Patienten-Link oder Ausdruck. Gespeichert wird der Text beim Sichern des Vorschlags.")}
-            </span>
-          </div>
-          {kopierFehler && <p className="text-sm text-red-700" role="alert">Kopieren nicht möglich. Bitte den Text manuell markieren.</p>}
-          <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">{letter}</pre>
+        <div className="space-y-4" data-testid="moeglichkeiten">
+          {items
+            .filter((it) => !it.zusatz || ohneHaupt(it))
+            .map((item) => (
+              <Punkt
+                key={item.key}
+                item={item}
+                zusaetze={item.zusatz ? [] : zusaetzeZu(item.key)}
+                alle={items}
+                choices={choices}
+                onWahl={waehle}
+                gesperrt={locked}
+                factors={factors}
+                zahn={dental}
+                gespraech={gespraech}
+                jahr={jahr}
+                zeigeVergleich={zeigeVergleich}
+                woerter={punktWoerter}
+              />
+            ))}
         </div>
       )}
 
       {gespraech && <p className="text-sm text-slate-600">{ft("Die Beträge sind Schätzungen. Verbindlich sind der Kostenplan und die Vereinbarung Ihrer Praxis.")}</p>}
-      <p className={gespraech ? "hidden" : "text-xs text-slate-500"}>
+      <p className={gespraech ? "hidden" : "text-[12.5px] text-slate-600"}>
         {dental
           ? ft("Beträge sind Schätzungen aus der Preisliste Ihrer Praxis (Einstellungen → Vorschlagspreise). Vorausgewählt ist immer die Kassen- bzw. Regelleistung. Was Sie mit Ihrer Patientin oder Ihrem Patienten vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. HKP und Mehrkostenvereinbarung erstellen Sie wie gewohnt in Ihrer Praxissoftware.")
           : `Beträge sind Schätzungen nach Ihrer Preisliste (Einstellungen → Fachgebiet und Leistungen). ${bietetKasse(fach) ? "Vorausgewählt ist immer die Kassenleistung. " : ""}Was Sie im Gespräch vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. ${isTherapie(spec) ? `Selbstzahlerleistungen vereinbaren Sie ${w.vorAbschluss} schriftlich.` : "Die schriftliche IGeL-Vereinbarung schließen Sie vor der Leistung."}`}
@@ -879,6 +754,26 @@ export function ProposalEditor({
           {!locked && !wahlWeichtAb && <p className="mt-1 text-xs">Ihre Planung entspricht dieser Wahl.</p>}
           {locked && wahlWeichtAb && <p className="mt-1 text-xs">Festgehalten ist eine andere Wahl. Für die Wahl {w.desPerson} bitte einen neuen Vorschlag anlegen.</p>}
         </div>
+      )}
+
+      {/* Der Brief statt eines Reiters: zugeklappt, gespeichert wird er mit dem Vorschlag. */}
+      {!compact && !gespraech && items.length > 0 && (
+        <details className="rounded-xl border border-slate-200 bg-white" data-testid="brief">
+          <summary className="flex min-h-[44px] cursor-pointer items-center px-4 py-2 text-sm font-medium text-slate-900">
+            Text für Brief oder E-Mail ansehen und kopieren
+          </summary>
+          <div className="space-y-3 border-t border-slate-200 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={copyLetter} className="btn-secondary min-h-[44px]">
+                {copied ? "Kopiert" : "Text kopieren"}
+              </button>
+              <span className="text-[12.5px] text-slate-600">Der Text wird mit dem Vorschlag gespeichert. Sie müssen hier nichts tun.</span>
+            </div>
+            {copied && <p className="sr-only" role="status">Text kopiert.</p>}
+            {kopierFehler && <p className="text-sm text-red-700" role="alert">Kopieren nicht möglich. Bitte den Text manuell markieren.</p>}
+            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-slate-800">{letter}</pre>
+          </div>
+        </details>
       )}
 
       {!gespraech && favoritSpeichernKasten}

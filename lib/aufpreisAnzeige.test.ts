@@ -5,7 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { AnlassPicker } from "@/components/AnlassPicker";
-import { auswahlHinweis, buildProposal, DEFAULT_PRICES, type PatientFactors, type ProposalInput } from "@/lib/proposals";
+import { ABGEWAEHLT, auswahlHinweis, buildProposal, DEFAULT_PRICES, type PatientFactors, type ProposalInput } from "@/lib/proposals";
+import { Punkt } from "@/components/vorschlag/Punkt";
 import { specialty } from "@/lib/specialties";
 import type { PatientLang } from "@/lib/patientI18n";
 import { DEFAULT_INSTALLMENTS } from "@/lib/installments";
@@ -83,11 +84,41 @@ describe("Hinweis unter der Auswahl", () => {
     const zahn = readFileSync(join(__dirname, "../components/vorschlag/BefundWahl.tsx"), "utf8");
     expect(zahn.match(/data-testid="auswahl-hinweis"/g)?.length).toBe(1);
     expect(zahn).toContain("Für den ganzen Mund");
-    expect(t).toContain('data-testid="aufpreis"');
-    expect(t).toContain('data-testid="einordnung"');
-    expect(t).toContain("○ Ohne Möglichkeit mit Preis:");
-    expect(t).not.toContain("Nicht vorgeschlagen:");
-    // Freiwilliger Punkt: zweiter Klick auf die aktive Karte nimmt ihn wieder heraus.
-    expect(t).toMatch(/istFreiwillig\(item\) && active \? \{ \.\.\.choices, \[item\.key\]: ABGEWAEHLT \}/);
+    // Aufpreis-Zeile und Einordnung stehen in der Optionskarte, die Ausschlüsse im Punkt (components/vorschlag/).
+    const karte = readFileSync(join(__dirname, "../components/vorschlag/OptionKarte.tsx"), "utf8");
+    const punkt = readFileSync(join(__dirname, "../components/vorschlag/Punkt.tsx"), "utf8");
+    expect(karte.match(/data-testid="aufpreis"/g)?.length).toBe(2);
+    expect(karte).toContain('data-testid="einordnung"');
+    expect(punkt).toContain("○ Ohne Möglichkeit mit Preis:");
+    expect(t + karte + punkt).not.toContain("Nicht vorgeschlagen:");
+    expect(t).toContain("<Punkt");
+  });
+
+  it("Freiwilliger Punkt: „Noch nicht entschieden“, nichts vorgewählt, als letzte Karte „Nicht gewünscht“", () => {
+    const items = buildProposal({ teeth: {}, globals: {}, patient: gkv, fach: "hausarzt", anlaesse: ["reise"] }, DEFAULT_PRICES);
+    const reise = items.find((i) => i.key === "a_reise")!;
+    const woerter = { person: "Patient", mitPerson: "mit dem Patienten", fuerPerson: "für den Patienten" };
+    const punkt = (choices: Record<string, string>) =>
+      renderToStaticMarkup(createElement(Punkt, { item: reise, alle: items, choices, onWahl: () => {}, gesperrt: false, factors: gkv, zahn: false, gespraech: false, jahr: 2026, zeigeVergleich: false, woerter }));
+    const offen = punkt({});
+    expect(offen).toContain("Noch nicht entschieden");
+    expect(offen).toContain("Dafür gibt es keine Kassenleistung. Nichts ist vorgewählt. Bitte mit dem Patienten wählen.");
+    expect(offen).toContain("Nicht gewünscht");
+    expect(offen).toContain("Kommt nicht in den Vorschlag für den Patienten.");
+    expect(offen).not.toMatch(/checked=""/);
+    expect(offen).not.toContain("aria-pressed");
+    expect(offen.match(/data-testid="aufpreis"/g)?.length).toBe(reise.options.length);
+    // Abgewählt: „Nicht gewünscht“ ist gewählt, das Etikett verschwindet.
+    const ab = punkt({ a_reise: ABGEWAEHLT });
+    expect(ab).not.toContain("Noch nicht entschieden");
+    expect(ab).toMatch(/checked="" value="-"/);
+    // Mit Kassenleistung: vorgewählt, keine Karte „Nicht gewünscht“.
+    const check = buildProposal({ teeth: {}, globals: {}, patient: gkv, fach: "hausarzt", anlaesse: ["checkup"] }, DEFAULT_PRICES);
+    const haupt = check.find((i) => !i.zusatz)!;
+    const mitKasse = renderToStaticMarkup(createElement(Punkt, { item: haupt, zusaetze: check.filter((i) => i.zusatz), alle: check, choices: {}, onWahl: () => {}, gesperrt: false, factors: gkv, zahn: false, gespraech: false, jahr: 2026, zeigeVergleich: false, woerter }));
+    expect(mitKasse).not.toContain("Nicht gewünscht");
+    expect(mitKasse).toMatch(/checked=""/);
+    expect(mitKasse.match(/data-testid="zusatz-hinweis"/g)?.length).toBe(check.filter((i) => i.zusatz).length);
+    expect(mitKasse).toContain("Auf Wunsch zusätzlich, nur wenn besprochen");
   });
 });

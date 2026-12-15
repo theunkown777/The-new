@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ABGEWAEHLT, DEFAULT_PRICES, LEER_MEDIZIN, LEER_ZAHN, buildProposal, type ProposalInput } from "@/lib/proposals";
+import { ABGEWAEHLT, DEFAULT_PRICES, LEER_MEDIZIN, LEER_ZAHN, buildLetter, buildProposal, summarize, type ProposalInput } from "@/lib/proposals";
 import {
+  alteWahlBehalten,
   entwurfInhalt,
+  schreibenMitOffenenPunkten,
   fokusVersatz,
   leerMoeglichkeiten,
   leisteStand,
@@ -107,5 +109,28 @@ describe("Hinweis auf den angefangenen Vorschlag", () => {
     expect(entwurfInhalt({ dental: true, zaehne: 2, anlaesse: 0, name: null, kuerzel: null, person: "Patient" })).toBe("(2 Zähne, noch ohne Patient)");
     expect(entwurfInhalt({ dental: false, zaehne: 0, anlaesse: 3, name: "Peter Schmidt", kuerzel: null, person: "Patient" })).toBe("(3 Anlässe, für Peter Schmidt)");
     expect(entwurfInhalt({ dental: true, zaehne: 1, anlaesse: 0, name: null, kuerzel: "K-1205-3", person: "Patient" })).toBe("(1 Zahn, Kürzel K-1205-3)");
+  });
+});
+
+describe("Alte gespeicherte Vorschläge behalten ihre Wahl", () => {
+  it("Punkt ohne Kassenleistung und ohne gespeicherte Wahl: die erste Möglichkeit wie früher, sonst nichts", () => {
+    const items = buildProposal(fach("hausarzt", ["checkup", "reise"]), DEFAULT_PRICES);
+    const reise = items.find((i) => i.key === "a_reise")!;
+    const alt = alteWahlBehalten(items, {});
+    expect(alt).toEqual({ a_reise: reise.options[0].id });
+    // Die Summe ist wieder die, die der Patient beim Speichern gesehen hat (früher: erste Möglichkeit).
+    expect(summarize(items, alt, patient).eigen).toBeGreaterThan(summarize(items, {}, patient).eigen);
+    // Zusatzleistungen und Punkte mit Kassenleistung bleiben, wie sie sind; eine gespeicherte Wahl auch.
+    expect(Object.keys(alt)).not.toContain(items.find((i) => i.zusatz)?.key);
+    expect(alteWahlBehalten(items, { a_reise: ABGEWAEHLT })).toEqual({ a_reise: ABGEWAEHLT });
+    expect(alteWahlBehalten(items, { a_reise: reise.options[1].id })).toEqual({ a_reise: reise.options[1].id });
+  });
+
+  it("ein Schreiben nach der neuen Regel erkennt man am Satz zu den offenen Punkten", () => {
+    const items = buildProposal(fach("hausarzt", ["checkup", "reise"]), DEFAULT_PRICES);
+    const brief = (choices: Record<string, string>) => buildLetter({ items, choices, patient, patientName: "Anna Müller", practiceName: "Praxis", date: new Date(), fach: "hausarzt" });
+    expect(schreibenMitOffenenPunkten(brief({}))).toBe(true);
+    expect(schreibenMitOffenenPunkten(brief(alteWahlBehalten(items, {})))).toBe(false);
+    expect(schreibenMitOffenenPunkten(null)).toBe(false);
   });
 });

@@ -56,9 +56,9 @@ const horch = (p, liste) => { p.on('console', (m) => { const t = m.text(); if (/
     await p.getByText('Weitere Angaben').first().click(); await p.locator('main input[type="number"]').first().fill('52'); await p.getByTestId('anlass-picker').getByText(/Hautkrebs/).first().click(); await p.waitForTimeout(600);
     const zh = await p.getByTestId('zusatz-hinweis').count(); pruef('Vorschlag: Zusatzleistungen als eigene Positionen neben dem Screening', zh === 2, `${zh} Zusatzpositionen`);
     const vor = await p.locator('main').innerText();
-    await p.getByRole('button', { name: /Auflichtmikroskopie/ }).click(); await p.waitForTimeout(400);
+    await p.getByRole('checkbox', { name: /Auflichtmikroskopie/ }).check(); await p.waitForTimeout(400);
     const nach = await p.locator('main').innerText();
-    pruef('Vorschlag: Screening bleibt gewählt, Auflichtmikroskopie kommt dazu', (await p.getByRole('button', { name: /Hautkrebs-Screening/ }).first().getAttribute('aria-pressed')) === 'true' && (await p.getByRole('button', { name: /Auflichtmikroskopie/ }).getAttribute('aria-pressed')) === 'true' && vor !== nach);
+    pruef('Vorschlag: Screening bleibt gewählt, Auflichtmikroskopie kommt dazu', (await p.getByRole('radio', { name: /Hautkrebs-Screening/ }).first().isChecked()) && (await p.getByRole('checkbox', { name: /Auflichtmikroskopie/ }).isChecked()) && vor !== nach);
     await p.screenshot({ path: D + '/06-zusatzleistung-praxis.png', fullPage: true });
     await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }).catch(() => {});
     const prop = p.url().match(/proposals\/(c[a-z0-9]+)/)?.[1]; pruef('Vorschlag gespeichert', !!prop, p.url().replace(L, ''));

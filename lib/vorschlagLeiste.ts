@@ -109,3 +109,26 @@ export function entwurfInhalt(a: { dental: boolean; zaehne: number; anlaesse: nu
   const fuer = a.name ? `für ${a.name}` : a.kuerzel ? `Kürzel ${a.kuerzel}` : `noch ohne ${a.person}`;
   return `(${was}, ${fuer})`;
 }
+
+/**
+ * Satz im Schreiben (lib/proposals.ts buildLetter), wenn beim Speichern ein freiwilliger Punkt noch nicht entschieden war.
+ * Steht er im gespeicherten Schreiben, galt schon die Regel „ohne Kassenleistung nichts still gewählt“.
+ */
+export const SATZ_NOCH_NICHT_GEWAEHLT = "Freiwillige Leistungen, die noch nicht gewählt sind, zählen in dieser Summe nicht mit.";
+
+/** Das gespeicherte Schreiben nennt Punkte, die beim Speichern noch nicht entschieden waren. */
+export const schreibenMitOffenenPunkten = (schreiben: string | null | undefined): boolean => !!schreiben?.includes(SATZ_NOCH_NICHT_GEWAEHLT);
+
+/**
+ * Alte, gespeicherte Vorschläge: Früher zählte bei einem Punkt ohne Kassen- bzw. Basisleistung und ohne gespeicherte Wahl
+ * still die erste Möglichkeit. Diese Wahl wird beim Öffnen ausdrücklich eingetragen, damit die Summe bleibt, die der Patient
+ * gesehen hat. Nur für gespeicherte Vorschläge, nie für neue. Zusatzleistungen zählten nie von selbst.
+ */
+export function alteWahlBehalten(items: ProposalItem[], choices: Record<string, string>): Record<string, string> {
+  let neu = choices;
+  for (const it of items) {
+    if (it.zusatz || !it.options.length || it.key in choices || chosenOption(it, choices)) continue;
+    neu = { ...neu, [it.key]: it.options[0].id };
+  }
+  return neu;
+}
