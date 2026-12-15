@@ -74,7 +74,10 @@ Ziel: Jede neue Seite sieht aus wie die vorhandenen, ohne dass jemand Farben ode
 | Untere Leiste | `components/UntereLeiste.tsx` | Vier Ziele am Handy und Tablet |
 | Führung im Gastzugang | `components/DemoFuehrung.tsx` | Vier Schritte zum Mitklicken (Vorschlag, Patientenansicht, Vereinbarung drucken, Prüfung „Leistung ohne Vereinbarung“), nur in Demo-Praxen; „Rundgang in N Stationen“ (am Handy „Rundgang“) startet den Rundgang. Die Funktion heißt überall „Rundgang“. Beim Laden hält ein unsichtbarer Platzhalter (dieselbe Leiste) den Platz frei, damit nichts verrutscht |
 | Rundgang | `components/AppRundgang.tsx`, `components/RundgangKarte.tsx` | Hauptseiten der Reihe nach, Stand in der Adresse (`?rundgang=n`), nach Rechten gefiltert. Texte in `lib/rundgang.ts` |
-| Rundgang der Website | `components/start/Rundgang.tsx`, `components/RundgangKarte.tsx` | 5 Stationen auf der Startseite. Die Karte steht am Desktop immer rechts unten. Siehe Abschnitt Website |
+| Rundgang der Website | `components/start/Rundgang.tsx`, `components/RundgangKarte.tsx` | 6 Stationen auf der Startseite. Die Karte steht am Desktop immer rechts unten. Siehe Abschnitt Website |
+| Namenssuche | `components/PatientSuche.tsx` | Hauptweg zu einem neuen Vorschlag (Übersicht, neuer Vorschlag). Siehe „Wege in der App“ |
+| Stand-Zeile | `components/VorschlagStandZeile.tsx`, `lib/vorschlagStand.ts` | Sechs Schritte eines Vorschlags in einer Zeile, oben im Vorschlag und in der Akte |
+| Ladehinweis | `app/(app)/loading.tsx` | „Wird geladen …“ beim Seitenwechsel, erst nach 300 ms sichtbar |
 | Mail-Hülle | `lib/email.ts` (`mailHuelle`, `mailKnopf`) | Jede Mail im selben Kleid |
 | PDF-Kopf und -Fuß | `lib/pdf.ts` (`pdfKopf`, `pdfFuss`) | Jedes PDF mit gleichem Kopf und Seitenzahl |
 
@@ -111,6 +114,32 @@ Ziel: Jede neue Seite sieht aus wie die vorhandenen, ohne dass jemand Farben ode
 - Die Klasse `dunkel` am `html`-Element setzt andere Werte in dieselben Variablen. Seiten müssen nichts dafür tun.
 - Feste Farbwerte in Klammern (`bg-[#F5F2EE]`) folgen der dunklen Ansicht nicht von selbst. Neue Seiten nutzen deshalb die Klassen aus der Tabelle oben.
 
+## Wege in der App (seit Dezember 2026)
+
+Ziel: Die MFA soll für die Kosteninformation so wenig Schritte wie möglich brauchen. Neue Seiten folgen diesen Mustern.
+
+- **Namenssuche als Hauptweg.** „Für wen?“ mit `PatientSuche` steht auf der Übersicht und im neuen Vorschlag. Ab zwei
+  Zeichen, Groß- und Kleinschreibung egal, höchstens 20 Treffer (`patientSucheArgs` in `lib/suche.ts`). Pfeiltasten und
+  Enter wählen. Ohne Treffer zwei Wege: „Neu anlegen“ mit Rückweg (`?weiter=vorschlag`, feste Liste in `lib/weiterZiel.ts`,
+  kein freies Ziel aus der Adresse) und, wo es für das Fach gilt, „Ohne Akte weiter“. Bei leerer Praxis mit offener
+  Einrichtung steht nur die Einrichtung da, kein zweiter Weg daneben.
+- **Nach dem Speichern zum Link.** Der Editor springt zum Kasten „Patienten-Link“ (`gespeichertZiel`, `#patient-link`).
+- **Stand-Zeile.** Oben im Vorschlag und in der Akte: Link gegeben, geöffnet, Rückmeldung, digital bestätigt, Papier
+  vermerkt, abgerechnet. Erledigt mit `Haken` in Salbei, offen als Textlink zum passenden Bereich. Nur vorhandene Felder.
+- **„Rückgängig“ statt Fenster.** Was sich zurücknehmen lässt (Papier-Vermerk, Abhaken in der Prüfung), passiert sofort.
+  Danach steht 10 Sekunden „Rückgängig“. Die Prüfung lädt erst 10 Sekunden nach der letzten Aktion im Hintergrund neu.
+- **Rückfrage nur vor endgültigen Schritten.** Ein Fenster gibt es nur vor „Angenommen“ und „Abgelehnt“
+  (`istEndgueltig`, `endgueltigFrage` in `lib/vorschlagStand.ts`): „Danach lassen sich Befund und Wahl nicht mehr ändern.“
+- **Eingang räumt sich mit dem Status auf.** „Möchte besprechen“ ist mit „Angenommen“ oder „Abgelehnt“ erledigt
+  (`eingangArtenBeiStatus`). Ein Rückruf bleibt offen, bis jemand angerufen hat; die Seite sagt das.
+- **Ein Wortpaar für die Rückmeldung:** „möchte besprechen“ und „bittet um Rückruf“ (`lib/patientLink.ts`).
+- **Speichern hängt nie.** Netzfehler und kaputte Antworten setzen den Knopf zurück. Die Meldung steht neben dem Knopf
+  (`role="alert"`) und sagt, ob der Entwurf im Browser gesichert ist.
+- **Ladehinweis erst nach 300 ms**, dann 150 ms Einblenden, kein Spinner. Kopfzeile und Seitenleiste bleiben stehen.
+- **PIN am Empfang ohne Selbst-Absenden.** Enter oder der Knopf senden. Sonst kostet jeder Tippfehler einen Versuch bis
+  zur Sperre (`lib/empfangParkung.ts`). Nach einer falschen PIN geht der Fokus zurück ins Feld.
+- **Zusatzmodule im Pilot aus.** Texte, die Rechnungen, Zahlungen, Termine oder Zweitmeinung nennen, hängen an `modulAn`.
+
 ## So ja
 
 - `text-slate-*`, `bg-slate-*`, `border-slate-*` und `brand-*` statt fester Farbwerte.
@@ -126,7 +155,7 @@ Ziel: Jede neue Seite sieht aus wie die vorhandenen, ohne dass jemand Farben ode
 - Kein Rot oder Grün für Geldbeträge. Keine Wertung an Kennzahlen („gut“, „schlecht“).
 - Kein `text-slate-400` für Text.
 - Keine Bilder, Schriften oder Skripte von fremden Servern. Symbole sind eingebettete SVG.
-- Keine Wörter wie „Empfehlung“, „beste“ oder „optimal“ für Leistungen. Vorausgewählt ist die Kassen- bzw. Regelleistung.
+- Keine Wörter wie „Empfehlung“, „beste“ oder „optimal“ für Leistungen. Gibt es eine Kassen- bzw. Regelleistung, ist sie vorausgewählt.
 - Die 3D-Modelle werden nicht beworben und nicht neu verlinkt.
 
 ---
@@ -237,7 +266,7 @@ Cormorant Garamond für Titel, Open Sans für alles andere. Keine dritte Schrift
 
 | Seite | Hauptknopf | Sonst |
 |---|---|---|
-| `/` | „Vorschau ansehen“ (oben), „Pilotplatz anfragen“ (Teil 5) | Textlink „Pilotplatz anfragen“ oben |
+| `/` | „Vorschau ansehen“ (oben), „Pilotplatz anfragen“ (Teil 6) | Textlink „Pilotplatz anfragen“ oben |
 | `/fachgebiete/[id]`, `/zahnmedizin` | „Vorschau für dieses Fach“ (oben), „Pilotplatz anfragen“ (Teil „So beginnen Sie“) | Textlinks |
 | `/fachgebiete/andere` | „Erst ansehen (Beispiel Hausarztpraxis)“ (oben, Demo bzw. Vorschau), „Pilotplatz anfragen“ (So beginnen Sie) | Textlinks |
 | `/vorschau` | „Pilotplatz anfragen“ (am Ende) | Demo-Link nur bei offenem Gastzugang |
@@ -269,6 +298,10 @@ Cormorant Garamond für Titel, Open Sans für alles andere. Keine dritte Schrift
 | Register der Fächer | `components/FachWahl.tsx` | Suchfeld, Filter als Textlinks, Fächer in Spalten mit Haarlinien, ohne Symbole |
 | Preistabelle | `components/PricingPlans.tsx` | Paket, Für, im Monat. Nichts hervorgehoben |
 | Hinweiszeile | `components/Hinweiszeile.tsx` | Dünne Zeile auf Papier für Testdaten, Demo und E-Mail-Bestätigung (App-Einstieg) |
+| Handgriffe | `components/website/Handgriffe.tsx`, `lib/handgriffe.ts` | Tabelle „Schritt, Mit Sorrida, Ohne Sorrida“ in fünf Schritten. Startseite Teil 2 ohne Gruppe, Fachseite Teil 4 mit den Wörtern der Fachgruppe |
+| Pfeil | `components/website/Pfeil.tsx` | Kleine Zeichnung statt „→“ am Ende eines Textlinks, der die Seite verlässt |
+| Haken | `components/Haken.tsx` | Zeichnung statt „✓“ (Erledigtes, Vorschau, Status) |
+| Sendefehler | `components/website/Sendefehler.tsx` | Meldung nach einem Sendefehler der Formulare, mit zweitem Weg per E-Mail |
 
 Eine Vorlage für jede Unterseite, in dieser Reihenfolge:
 1. `Seitenkopf`.
@@ -277,28 +310,101 @@ Eine Vorlage für jede Unterseite, in dieser Reihenfolge:
 4. Fragen, wenn nötig: `OffeneFragen`, höchstens fünf, sonst ein Link auf `/hilfe#faq`.
 5. „Nächster Schritt“: ein Absatz mit genau einem Textlink.
 
+## Startseite
+
+Auftakt und sechs Teile, in dieser Reihenfolge (Anker in Klammern; `lib/startseite.test.ts` prüft sie):
+
+1. So sieht es Ihr Patient (`blatt`): das Beispielblatt. Es bleibt der Held direkt nach dem Auftakt.
+2. So läuft es, und was Ihr Team abgibt (`ablauf`): Baustein `Handgriffe`, darunter was bei der Praxis bleibt und der Link zum Zeit-Rechner (`/rechner#zeit`).
+3. Ihr Fach (`fach`): Register der Fächer.
+4. Daten, Recht, Praxissoftware (`daten`): die fünf Punkte aus `KURZ_GESAGT` (`lib/vertrauen.ts`), ab 1024 px zweispaltig. Dieselbe Liste steht oben auf `/vertrauen` („Kurz gesagt“).
+5. Preis (`preise`).
+6. So beginnen Sie (`start`).
+
+- Auftakt: H1 „Was die Kasse zahlt. Was nicht. *Schriftlich vorab.*“, `KERNSATZ_TEXT` (`lib/kernsatz.ts`), ein Satz dazu, was das Team abgibt. „Auf dieser Seite“ nennt die sechs Teile.
+- **Die Anbindung an die Praxissoftware steht auf der Startseite nur in Teil 4**, einmal, ehrlich: Mit einer echten Praxissoftware getestet ist das noch nicht. Kein Satz dazu im Preis.
+- **Kein Wort „Vorschlag“** im sichtbaren Text der Startseite. Keine Zusatzmodule, keine Randnotiz zum Pilotgespräch.
+- **Zeitgewinn nur als Aufgaben, die das Team abgibt.** Keine Zahl zur Zeitersparnis (Minuten, Stunden, Prozent). Zahlen nur im Rechner, mit den eigenen Werten der Praxis.
+- **Höhe:** Ziel am Desktop (1440 px) höchstens 6.600 px, am Handy (390 px) höchstens 8.400 px. Neue Inhalte ersetzen alte, statt dazuzukommen. Endmessung 15.12.2026: 7.127 und 9.726 px, also darüber (siehe „Offen“, Punkt 21).
+- **Statisch:** Die Startseite fragt keine Sitzung ab und wird beim Bauen fertig erzeugt (○). Wer angemeldet `/login` öffnet, kommt zur Übersicht. Demo-Sitzungen bleiben auf der Anmeldung, damit man in ein echtes Konto wechseln kann.
+
+### Baustein Handgriffe
+
+- Drei Spalten: Schritt, Mit Sorrida, Ohne Sorrida. Fünf Schritte in fester Reihenfolge (`HANDGRIFF_SCHRITTE`): Gespräch, Kosteninformation, Antwort, Vereinbarung, Vor der Abrechnung.
+- „Mit Sorrida“ höchstens zwei kurze Sätze. „Ohne Sorrida“ höchstens zehn Wörter.
+- Keine Ziffern, keine Minuten, Stunden oder Prozent, kein „automatisch“, kein „Klick“.
+- Keine absoluten Wörter („jede“, „immer“, „alle“, „nie“), wenn die Daten es nicht belegen. Darum „wo bekannt“ beim Hinweis, wann die Kasse doch zahlt.
+- Jeder Satz muss im Code belegt sein. `lib/handgriffe.test.ts` prüft die Grenzen.
+- Der Baustein hat keine festen `id`. Das Wort „Entlastung“ steht nicht auf der Startseite.
+
+## Schrift laden
+
+- Nur der Zeichensatz „latin“ wird vorgeladen (`app/layout.tsx`). Deutsch braucht nicht mehr.
+- Cormorant kursiv nur auf der Startseite (`lib/schriftKursiv.ts`, an der Wurzel der Startseite). Im Root-Layout steht dieselbe Variable als Ersatz mit `preload: false`, für die wenigen Stellen außerhalb der Website.
+- Die Wortmarke nutzt `var(--font-cormorant)`, keine eigene `@font-face`.
+- **Keine Zeichen außerhalb von „latin“** in Website-Dateien: kein „→“, „✓“, „✗“. Stattdessen `<Pfeil />` und `<Haken />`. Jedes dieser Zeichen lädt sonst eine weitere Schriftdatei. Für den Pfad oben (Brotkrumen) „›“.
+- In `public/fonts` liegt nur noch `LIZENZEN.txt`. Die alten Schriften sind gelöscht.
+
+## Fachsuche
+
+- Das Suchfeld im Register findet den Namen, die Zeile darunter, die Anlässe des Fachs und weitere Wörter aus `FACH_SYNONYME` (`lib/fachSuche.ts`), etwa „Dermatologie“ oder „Zahnarzt“. Groß- und Kleinschreibung und Akzente zählen nicht.
+- Den Suchtext baut der Server (`lib/fachRegister.ts`). `lib/specialties.ts` geht nicht in den Browser.
+- Wörter nur für sichtbare Fächer. Für Wörter wie „MVZ“, „Hebamme“ oder „Apotheke“ gibt es kein sichtbares Fach; dann gilt der Leerzustand.
+- Leerzustand: „Kein Fach gefunden für „…“.“, der Knopf „Suche leeren“ (Fokus zurück ins Feld) und der Link zur Hilfe.
+
+## Formulare
+
+- `noValidate`. Geprüft wird im Browser mit den Regeln aus `lib/leadFelder.ts` (`pilotPflichtPruefen`, `supportPflichtPruefen`), ohne zod. Der Server prüft mit `lib/leads.ts` dasselbe noch einmal.
+- **Fehler am Feld:** `aria-invalid`, `aria-describedby` auf die Meldung, `data-testid="<formular>-fehler-<feld>"`. Der Fokus geht auf das erste fehlerhafte Feld. Nach dem Senden geht der Fokus auf die Meldung oder die Bestätigung.
+- Freiwillige Felder tragen „(optional)“ in `font-normal text-tinte-2`.
+- **Zweiter Weg nach einem Sendefehler:** `Sendefehler` nennt den Grund und bietet die E-Mail an (`lib/betreiber.ts`). Keine Telefonnummer.
+- Die Pilot-Anfrage fragt nach dem Fach, wenn keines vorgegeben ist. Die Wahl ändert die Beschriftung und die Liste der Praxissoftware.
+
+## Fokus und Ziele
+
+- Fokus an Feldern: 2 px Bordeaux (`.website .input:focus-visible`, Abstand 2 px; Kästchen 3 px). Links und Knöpfe wie oben.
+- Platzhalter in `#5E5650`, damit sie 4,5 : 1 erreichen. Kein eigenes Kreuz im Suchfeld.
+- Hochzahlen im Blatt haben eine unsichtbar größere Fläche (mindestens 24 × 40 px). Die Notiz, auf die eine Hochzahl springt, bekommt links eine Linie in Bordeaux (`.d-notiz:target`), keine Fläche.
+- „Auf dieser Seite“ steht unter 1024 px zweispaltig, jedes Ziel 44 px hoch.
+- Das Kleingedruckte „Wofür Sorrida bestimmt ist“ ist höchstens 34 rem breit. Der Wortlaut bleibt.
+
+## Druck
+
+- Gedruckt wird nur der Inhalt. Weg fallen Navigation, Menü, Spalten im Fuß, Knöpfe, „Auf dieser Seite“, Suchfeld und Filter der Fachwahl, „Frag Sorrida“ und die Rundgang-Karte (`@media print` in `app/globals.css`).
+- Das Blatt steht ungeteilt auf einer Seite. Der Tisch dahinter hat keine Fläche.
+- Ziele auf A4: `/vorschau` höchstens 4 Seiten, `/` höchstens 5, `/fachgebiete/haut` höchstens 6.
+- `lib/pdf.ts` (die Kosteninformation als PDF) ist davon unberührt.
+
+## Leistung
+
+- Ziele am Handy (390 px, CPU 4× langsamer, langsames 4G, Produktions-Build): LCP `/` höchstens 1.700 ms, sonst 1.600 ms; TBT `/` höchstens 150 ms, `/vorschau` höchstens 200 ms; JS `/` höchstens 170 KB, `/hilfe` höchstens 195 KB (komprimiert); Schrift `/` höchstens 125 KB, sonst 90 KB; jede Handlung höchstens 100 ms; CLS 0; keine Fehler in der Konsole.
+- Code, den nicht jeder Besuch braucht, lädt erst bei Bedarf: das Fenster „Frag Sorrida“ und zod in den Formularen.
+- Links auf selten besuchte Seiten (Anmelden, Demo, Rechtliches, Status, Neu, Ratgeber, Vertrauen) mit `prefetch={false}`. Vorschau und Pilot-Anfrage behalten das Vorabladen.
+- Das Logo im Kopf ist klein (`/brand/sorrida-mark-108.webp`, mit `width` und `height`). Logo, Schriften und Papier-Korn haben 7 Tage Zwischenspeicher (`next.config.js`). Ändert sich eine Datei, bekommt sie einen neuen Namen.
+
 ## Kopf und Fuß
 
 - **Kopf** (`components/start/JournalKopf.tsx`): Wortmarke, Haarlinie darunter, nicht klebend. Ab 1024 px links „Vorschau“, „Fachgebiete“, „Preise“, rechts „Rundgang“, „Fragen“, „Anmelden“ (angemeldet „Zur Übersicht“). Kein Knopf, kein Link auf `/demo`. Die aktive Seite trägt `aria-current="page"` und ist Bordeaux unterstrichen.
-- Unter 1024 px: Wortmarke, rechts „Fragen“ und „Menü“ als Wörter. Das Menü ist ein `<details>` mit Haarlinien und 44 px hohen Zeilen.
-- **„Fragen“** ist ein Link auf `/hilfe` mit `data-frag-oeffnen`. Mit JavaScript öffnet er das Fenster „Frag Sorrida“ (`components/FragSorrida.tsx`, Modus „website“), ohne JavaScript führt er zur Hilfe. Es gibt keinen schwebenden Knopf.
+- **Tablet ab 768 px** (`md`): links „Vorschau“, „Fachgebiete“, „Preise“; rechts „Fragen“ und „Menü“. „Rundgang“ und „Anmelden“ stehen bis 1024 px im Menü. Bei 768 und 820 px einzeilig, ohne Überlauf.
+- Unter 768 px: Wortmarke, rechts „Fragen“ und „Menü“ als Wörter. Das Menü ist ein `<details>` mit Haarlinien und 44 px hohen Zeilen. Es schließt, wenn der Fokus es verlässt. Die rechte Gruppe steht in `<nav aria-label="Werkzeuge">`.
+- **„Fragen“** ist ein Link auf `/hilfe` mit `data-frag-oeffnen` und `aria-haspopup="dialog"`. Mit JavaScript öffnet er das Fenster „Frag Sorrida“ (`components/FragSorrida.tsx`, Modus „website“), ohne JavaScript führt er zur Hilfe. Den Code des Fensters lädt erst der erste Klick (`components/WebsiteHilfe.tsx`); vorgeladen wird er beim Zeigen, beim Fokus und im Leerlauf. Es gibt keinen schwebenden Knopf.
 - **Fuß**: Wortmarke, einmal der Bogen, der Satz „Sorrida ist italienisch und heißt „lächeln“. Damit beide Seiten lächeln.“ Darunter drei Spalten: Sorrida, Lesen, Rechtliches. „Demo-Praxis öffnen“ nur mit offenem Gastzugang. Zuletzt der rechtliche Hinweis in F. Keine Symbole sozialer Netzwerke, keine Siegel, keine Telefonnummer.
 
 ## Bewegung
 
 - Es bewegt sich fast nichts. Erlaubt sind:
-  - einmaliges Einblenden des Auftakts der Startseite (`.d-auftakt`, 300 ms, nur Deckkraft),
   - Farbwechsel an Links und Knöpfen (150 ms),
   - Nachgeben beim Drücken eines Knopfs (`scale(0.97)`),
   - Einblenden von Handy-Menü, Fenster „Frag Sorrida“ und Rundgang-Karte (150 ms).
 - Im Website-Teil von `app/globals.css` gibt es nur die Keyframes `j-blende`, `j-menue-ein` und `frag-ein`.
 - Kein Einblenden beim Scrollen, keine wandernden Pfeile, keine Kacheln, die sich heben, keine Laufbänder.
-- Bei „Bewegung reduzieren“ bewegt sich gar nichts, auch das Einblenden des Auftakts entfällt.
+- **Kein Einblenden am Auftakt.** Der Auftakt ist das größte Element beim Laden; ein Einblenden verzögert, wann er zu sehen ist. `.d-auftakt` bleibt nur als Marke, ohne `animation` (`lib/websiteStil.test.ts`).
+- Bei „Bewegung reduzieren“ bewegt sich gar nichts.
 
 ## Wörter
 
 - Feste Wörter: „Kosteninformation“ (das Blatt), „Vorschau“ (ohne Konto), „Demo-Praxis“ (Gastzugang), „Pilotplatz“, „Praxisleitung“, „fester Monatspreis“ (statt „keine Zähler“), „Code aus der App auf Ihrem Handy“ (statt „2FA“).
-- **Glossar** (`lib/begriffe.ts`): GDT, VDDS-media, AVV, Zwei-Faktor-Anmeldung, IGeL-Monitor, GiroCode, Selbstzahlerleistung, Patienten-Link, Testdaten, § 630c BGB. Je ein bis zwei Sätze, Sie-Form.
+- **Glossar** (`lib/begriffe.ts`): GDT, VDDS-media, AVV, Zwei-Faktor-Anmeldung, IGeL-Monitor, GiroCode, Selbstzahlerleistung, Patienten-Link, Testdaten, § 630c BGB, Eingang. Je ein bis zwei Sätze, Sie-Form.
   - Ausgabe immer als `Begriffnotiz` in der Randspalte. Kein Tooltip, nichts klappt auf.
   - Nur beim ersten Vorkommen auf einer Seite. Fachwörter des eigenen Fachs (Festzuschuss, GOÄ, Eigenanteil) bekommen keine Notiz.
   - Alle Begriffe stehen zusammen auf `/hilfe#begriffe`.
@@ -308,6 +414,7 @@ Eine Vorlage für jede Unterseite, in dieser Reihenfolge:
 - Sechs Stationen auf der Startseite (`lib/rundgang.ts`): „So sieht es Ihr Patient“, „So läuft es, und was Ihr Team abgibt“, „Ihr Fach“, „Daten, Recht, Praxissoftware“, „Preis“, „So beginnen Sie“.
 - Start nur über die Links „Rundgang“ in Kopf, Menü und Fuß (`/#rundgang`). Keine Einladung, nichts schwebt vorher.
 - Die Karte steht am Desktop rechts unten, am Handy unten über die ganze Breite. Sie schwebt, deshalb mit Schatten. Titel in T2, Text in K, Stand in F, keine Rundung.
+- Am Handy (unter 640 px) zeigt die Karte Titel, ersten Absatz, Links und Knöpfe. Das Kernelement jeder Station steht über der Karte. Markiert wird am Handy nur mit einer Linie links. Tab nach dem letzten Knopf führt in den markierten Abschnitt.
 - Immer nur eine Führung zur Zeit (Website-Rundgang, Demo-Führung oder Einrichtung).
 
 ## So nicht (Nelly-Liste)
@@ -352,5 +459,23 @@ Hier gilt der Code:
 5. **Glossar:** Die Sätze in `lib/begriffe.ts` bitte fachlich gegenlesen.
 6. **Sperrseite `/demnaechst`:** bleibt im alten Stil (Karte, Anmeldefeld für die Vorschau). Soll sie auch in den Satz „Das Blatt“?
 7. **Fenster „Frag Sorrida“:** Die Antworten stehen noch in hellen Kästen, weil der Code mit der App geteilt ist. Ein eigener Website-Satz wäre ein eigener kleiner Umbau.
-8. **Zahlen auf der Fachseite:** „Was Praxen belastet“ nennt Anteile aus Umfragen (z. B. „76 %“) im Satz, mit Quelle. Das ist erlaubt, wirkt aber werblicher als der Rest. Bitte prüfen, ob es so bleiben soll.
+8. **Zahlen auf der Fachseite:** Die Randnotizen „Warum das zählt.“ im Teil „Was Ihr Team abgibt“ nennen Anteile aus Umfragen (z. B. „76 %“) im Satz, mit Quelle. Das ist erlaubt, wirkt aber werblicher als der Rest. Bitte prüfen, ob es so bleiben soll.
 9. **Telefon:** Es gibt bewusst keine Telefonnummer. Kontakt läuft nur über das Formular auf `/hilfe`.
+
+### Aus der Verbesserung im Dezember 2026
+
+10. **Anbindung ehrlich benennen.** Gebaut ist: „Mit einer echten Praxissoftware getestet ist das noch nicht. Den Test planen wir mit Pilotpraxen, auch dann nur mit Testpatienten.“ Freigeben oder ändern. Grund für „Testpatienten“: Der Connector legt Patienten aus der Praxissoftware an (`docs/PVS-ANBINDUNG.md`). Ein Test mit echten Stammdaten wäre vor dem Nachweis nach § 393 SGB V nicht erlaubt.
+11. **Teamzugänge und Punkte der Preisliste** (vor dem ersten Kundengespräch klären). `lib/pricing.ts` nennt „Zugänge für das ganze Team“ erst ab „Praxis“; der Code begrenzt das nicht. Die `punkte` stehen nicht auf der Website, ein Widerspruch also nur im Verkaufsgespräch. Dabei auch prüfen: „Analyse: Umsatz, Gründe, Risiken“ (Regel „kein mehr Umsatz“) und „Rechnungen mit GiroCode“ (Zusatzmodul, im Pilot aus). Siehe auch Punkt 2.
+12. **Vorauswahl ohne Kassenleistung.** `chosenOption` (`lib/proposals.ts`) fällt auf die erste Möglichkeit zurück. In der Vorschau zeigt Physio darum ohne Wahl schon einen Betrag. Ob ohne Kassenleistung nichts gewählt sein soll, ist Kernlogik. Die Sätze auf der Website sind schon richtig gestellt; der Editor in der App sagt noch „Vorausgewählt ist immer die Kassen- bzw. Regelleistung“.
+13. **Zahl der Pilotpraxen.** Auf der Website steht „wenige Pilotpraxen“. Eine Zahl erst nach Entscheidung (bis 26.02.2027).
+14. **Zeit-Rechner:** Die Felder zeigen Beispielwerte, als Beispiel markiert. Leere Felder zählen mit dem kleinsten Wert, und der Rechner sagt das. Alternative: leere Felder ohne Beispielwerte.
+15. **Kleingedrucktes „Wofür Sorrida bestimmt ist“** als Link statt Volltext: nur nach rechtlicher Rücksprache.
+16. **E-Mail-Adresse im Impressum** ist eine Gmail-Adresse. Sie steht jetzt auch in den Fehlermeldungen der Formulare. Eine eigene Domain wirkt vertrauenswürdiger.
+17. **Fachlich gegenlesen:** den Teil „Daten, Recht, Praxissoftware“ (§ 630c BGB, § 393 SGB V), den GOP-Satz für Psychotherapie, die Zeilen „Ohne Sorrida“ je Fach, den Glossar-Eintrag „Eingang“ und den Satz unter „Abhaken“ in der Prüfung: „Nur abhaken, wenn die Vereinbarung anders vorliegt oder keine nötig war, zum Beispiel weil die Leistung doch über die Kasse lief.“
+18. **Hauptknopf im Auftakt** bleibt „Vorschau ansehen“ (offen seit 07.12.2026, siehe Punkt 3).
+19. **Zwischenspeicher für Logo und Schriften:** 7 Tage. Länger nur mit Dateinamen, die sich bei einer Änderung ändern.
+20. **Zusagen eines Ein-Personen-Betriebs:** „Wir antworten in der Regel innerhalb von zwei Werktagen“ (Hilfe, Formular „Nachricht an uns“) und „Wir melden uns … per Telefon oder E-Mail“ (`SO_BEGINNEN_SIE[1]`, `app/hilfe/page.tsx`), ohne eigene Telefonnummer. Bestätigen oder vorsichtiger fassen.
+
+Dazu aus der Endmessung:
+
+21. **Höhe der Startseite und der Fachseiten.** Die Startseite liegt über dem Ziel (siehe Abschnitt Startseite), weil Teil 4 mit fünf Punkten allein am Desktop rund 950 px und am Handy rund 1.640 px braucht. Die Hausarzt-Seite ist am Handy rund 12.000 px hoch (Ziel 10.000). Kürzer ginge es nur mit weniger Text oder kleineren Abständen für die ganze Website. Bitte entscheiden.

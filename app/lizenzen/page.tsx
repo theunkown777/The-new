@@ -9,13 +9,10 @@ export const metadata: Metadata = {
 };
 
 // Was hier steht, muss belegt sein: 3D-Modelle aus public/anatomie-3d/README.md, Bilder aus lib/modelle/erklaerBilder.ts,
-// Schriften aus den Metadaten der Dateien (public/fonts/LIZENZEN.txt), Software aus den package.json-Dateien der Pakete.
+// Schriften aus public/fonts/LIZENZEN.txt und lib/pdfSchriften, Software aus den package.json-Dateien der Pakete.
 const SCHRIFTEN: [string, string, string][] = [
-  ["Atkinson Hyperlegible", "Copyright 2020 Braille Institute of America, Inc.", "https://scripts.sil.org/OFL"],
   ["Cormorant Garamond", "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)", "https://openfontlicense.org"],
-  ["JetBrains Mono", "Copyright 2020 The JetBrains Mono Project Authors (github.com/JetBrains/JetBrainsMono)", "https://scripts.sil.org/OFL"],
   ["Open Sans", "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)", "https://openfontlicense.org"],
-  ["Schibsted Grotesk", "Copyright 2023 The Schibsted-Grotesk Project Authors (github.com/schibsted/schibsted-grotesk)", "https://scripts.sil.org/OFL"],
 ];
 
 // Direkt eingebundene Pakete (package.json, "dependencies") mit der Lizenz aus dem jeweiligen Paket.
@@ -103,8 +100,9 @@ export default function LizenzenPage() {
       <section id="schriften" className="scroll-mt-6">
         <h2>Schriften</h2>
         <p>
-          Die folgenden Schriften liefert Sorrida vom eigenen Server aus. Sie stehen unter der SIL Open Font License 1.1. Urhebervermerk und
-          Lizenzverweis stammen aus den Schriftdateien; sie stehen auch in <a href="/fonts/LIZENZEN.txt">/fonts/LIZENZEN.txt</a>.
+          Sorrida nutzt zwei Schriften: Cormorant Garamond für Titel und Open Sans für den Text. Beide liefert Sorrida vom eigenen Server
+          aus, nicht von Google. Sie stehen unter der SIL Open Font License 1.1. Mehr dazu steht in{" "}
+          <a href="/fonts/LIZENZEN.txt">/fonts/LIZENZEN.txt</a>.
         </p>
         <ul className="ml-5 list-disc space-y-1">
           {SCHRIFTEN.map(([name, urheber, url]) => (
@@ -117,8 +115,7 @@ export default function LizenzenPage() {
           ))}
         </ul>
         <p>
-          Für den Fließtext nutzt Sorrida die Schrift Open Sans. Auch sie wird vom eigenen Server geladen, nicht von Google. In die PDF-Dokumente,
-          die Sorrida erzeugt, sind Open Sans und Cormorant Garamond eingebettet.
+          In die PDF-Dokumente, die Sorrida erzeugt, sind Open Sans und Cormorant Garamond eingebettet.
         </p>
       </section>
 

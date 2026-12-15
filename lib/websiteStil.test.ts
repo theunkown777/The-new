@@ -106,6 +106,9 @@ describe("Website „Das Blatt“: umgebaute Dateien", () => {
     for (const d of ["components/PublicShell.tsx", "components/VorschauDemo.tsx", "app/leistungen/page.tsx", "components/ArticlePage.tsx", "components/LegalPage.tsx", "app/demo/page.tsx", "app/login/page.tsx", "components/RegisterForm.tsx"]) expect(GEPRUEFT).toContain(d);
     expect(GEPRUEFT.filter((d) => /anatomie|modelle/.test(d))).toEqual([]);
     expect(GEPRUEFT).toContain(join("components", "website", "Pfeil.tsx"));
+    // Verbesserung 1 bis 7: neue Bausteine der Website.
+    for (const b of ["Pfeil", "Handgriffe", "Sendefehler"]) expect(GEPRUEFT).toContain(join("components", "website", `${b}.tsx`));
+    for (const d of ["components/Entlastung.tsx", "components/WebsiteHilfe.tsx", "app/login/page.tsx", "app/hilfe/page.tsx", "app/vertrauen/page.tsx"]) expect(GEPRUEFT).toContain(d);
   });
 
   it.each(GEPRUEFT)("%s: keine verbotenen Muster", (d) => {

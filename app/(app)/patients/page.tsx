@@ -11,7 +11,7 @@ import { importGesperrt } from "@/lib/testdatenSperre";
 import { prisma } from "@/lib/prisma";
 import { PROPOSAL_STATUS_LABELS, ageFromBirthDate } from "@/lib/proposals";
 import { loadAnamnesis } from "@/lib/anamnesisView";
-import { TONE_CLASSES, formatCent, invoiceView } from "@/lib/invoices";
+import { formatCent, invoiceView } from "@/lib/invoices";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
 import { CreateInvoiceButton } from "@/components/CreateInvoiceButton";
 import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
@@ -23,7 +23,6 @@ import { vorschlagStand } from "@/lib/vorschlagStand";
 
 import { praxisText } from "@/lib/praxisFach";
 const PAGE_SIZE = 50;
-const DAY = 24 * 60 * 60 * 1000;
 
 const FILTERS = {
   alle: { label: "Alle", where: {} },
