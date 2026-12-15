@@ -154,7 +154,7 @@ describe("Keine Sackgassen: der nächste Schritt", () => {
     expect(seite).toMatch(/<Link href=\{PILOT_ZIEL\}[^>]*data-testid="entlastung-pilot"/);
     expect(seite.indexOf('data-testid="entlastung-pilot"')).toBeGreaterThan(seite.indexOf("<Entlastung journal />"));
     expect(seite.indexOf('data-testid="entlastung-pilot"')).toBeLessThan(seite.indexOf("<ZeitRechner />"));
-    expect(seite).toContain("{PILOT_KURZ} · Einrichtung inklusive");
+    expect(seite).toContain("{PILOT_KURZ} · Einrichtung kostenlos");
   });
 
   it("die Fachseite endet nicht ohne Aufforderung; Demo-Links nur bei offenem Gastzugang", () => {

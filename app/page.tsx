@@ -20,6 +20,7 @@ import { Laechelbogen } from "@/components/Behandlungsweg";
 import { websiteBasis } from "@/lib/betreiber";
 import { Rundgang } from "@/components/start/Rundgang";
 import { gastzugangOffen } from "@/lib/vorschau";
+import { DEMO_WEITER_EMPFANG } from "@/lib/demoWeiter";
 import { KERNSATZ_TEXT, KERNSATZ_TITEL } from "@/lib/kernsatz";
 
 export const metadata: Metadata = {
@@ -51,10 +52,11 @@ const GRUPPEN: { titel: string; kacheln: FachKachel[] }[] = [
   },
 ];
 
+// Termine und Rechnungen/Zahlungen sind Zusatzmodule (lib/module.ts), im Pilot aus: Das steht dabei, wie auf der Fachseite.
 const FUER_PATIENTEN: [string, string, string | null][] = [
   ["In der eigenen Sprache", "Den Vorschlag gibt es in sieben Sprachen, darunter Türkisch, Arabisch und Ukrainisch. Die Beträge bleiben dieselben.", null],
-  ["Termine ohne Telefon", "Sie übertragen Ihren vorhandenen Kalender. Patienten sehen nur Zeiten, die wirklich frei sind, und buchen selbst.", null],
-  ["Alles in einem Eingang", "Gemeldete Zahlungen, abgeschickte Anamnesebögen und gebuchte Termine stehen für die Praxis gesammelt auf einer Seite.", null],
+  ["Termine ohne Telefon", "Sie übertragen Ihren vorhandenen Kalender. Patienten sehen nur Zeiten, die wirklich frei sind, und buchen selbst (Zusatzmodul, im Pilot noch aus).", null],
+  ["Alles in einem Eingang", "Gemeldete Zahlungen, abgeschickte Anamnesebögen und gebuchte Termine stehen für die Praxis gesammelt auf einer Seite. Zahlungen und Termine sind Zusatzmodule, im Pilot noch aus.", null],
 ];
 
 // Drei Handgriffe am Empfang, nur Kern-Funktionen (lib/module.ts: (app)/empfang, api/empfang/patient/anamnese, …/kontakt,
@@ -158,7 +160,7 @@ export default async function Start() {
                   Pilotplatz anfragen
                 </Link>
               </div>
-              <p className="mt-8 text-[15px] text-tinte-2">{PILOT_KURZ} · Einrichtung inklusive</p>
+              <p className="mt-8 text-[15px] text-tinte-2">{PILOT_KURZ} · Einrichtung kostenlos</p>
             </div>
             {/* Rundgang in 8 Stationen (components/start/Rundgang.tsx): Die Einladung steht an Handy und Tablet hier als letzte
                 Zeile des Auftakts, am PC schwebt sie unten rechts, solange der Auftakt im Bild ist. Start jederzeit über /#rundgang.
@@ -285,7 +287,7 @@ export default async function Start() {
                 ))}
               </ul>
               <p className="mt-8 flex flex-wrap gap-x-8">
-                <Link href={gast ? "/demo" : "/vorschau"} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="empfang-ansehen">
+                <Link href={gast ? `/demo?weiter=${DEMO_WEITER_EMPFANG}` : "/vorschau"} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="empfang-ansehen">
                   {gast ? "Den Empfang in der Demo ansehen" : "Die Aufgaben fürs Team ansehen"}&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
                 </Link>
                 <Link href={PILOT_ZIEL} className="j-link inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="empfang-pilot">

@@ -9,6 +9,7 @@ import { BETREIBER } from "@/lib/betreiber";
 import { PILOT_ZIEL } from "@/lib/pricing";
 import { DEMO_FEHLER, DEMO_PROTOKOLL } from "@/lib/demoFehler";
 import { fehlerMelden } from "@/components/fehlerMelden";
+import { demoWeiter } from "@/lib/demoWeiter";
 
 /**
  * Was der Besucher sieht: „fach“ (Fach fehlt), „zuViele“ (Grenze je Anschluss) oder „allgemein“ (alles andere).
@@ -23,6 +24,8 @@ export default function DemoPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<DemoFehlerZustand | null>(null);
   const [fach, setFach] = useState<string>("");
+  // Ziel nach dem Start (/demo?weiter=/empfang); nur Pfade aus lib/demoWeiter.ts, sonst die Übersicht.
+  const [ziel, setZiel] = useState<string>(demoWeiter(null));
   const authPruefung = useRef<Promise<boolean> | null>(null);
 
   // Vorauswahl über /demo?fach=haut (z. B. von den Fachgebietsseiten).
@@ -35,6 +38,7 @@ export default function DemoPage() {
     const q = new URLSearchParams(window.location.search);
     const f = q.get("fach");
     if (f && FACH_GRUPPEN.some((g) => g.faecher.some((s) => s.id === f))) setFach(f);
+    setZiel(demoWeiter(q.get("weiter")));
   }, []);
 
   async function start() {
@@ -90,7 +94,7 @@ export default function DemoPage() {
       allgemein(DEMO_PROTOKOLL.sitzung);
       return;
     }
-    window.location.assign("/dashboard");
+    window.location.assign(ziel);
   }
 
   return (

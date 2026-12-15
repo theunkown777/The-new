@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LEAD_PVS_DENTAL, LEAD_PVS_MEDICAL, LEAD_PVS_THERAPIE } from "@/lib/leads";
 import { LEAD_FELDER, leadFehler, type LeadFeld } from "@/lib/leadPruefung";
@@ -80,6 +80,16 @@ export function PilotProgram({
   const [sendefehler, setSendefehler] = useState(false);
   const [fehler, setFehler] = useState<Partial<Record<LeadFeld, string>>>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const dankeRef = useRef<HTMLDivElement>(null);
+  // Der Knopf, auf dem der Fokus lag, verschwindet mit dem Wechsel: Fokus auf den Danke-Kasten bzw. zurück ins Feld „Telefon oder E-Mail“.
+  const berichtigt = useRef(false);
+  useEffect(() => {
+    if (state === "done") dankeRef.current?.focus();
+    else if (state === "idle" && berichtigt.current) {
+      berichtigt.current = false;
+      formRef.current?.querySelector<HTMLElement>("#p-kontakt")?.focus();
+    }
+  }, [state]);
 
   const gewaehlt = mitFach ? faecher!.find((f) => f.id === form.fach) : undefined;
   const art: PilotFach["art"] | undefined = mitFach ? gewaehlt?.art : dental ? "zahn" : therapie ? "therapie" : "arzt";
@@ -138,8 +148,14 @@ export function PilotProgram({
         <Titel className="font-display text-4xl text-slate-900">{mitFach ? "Pilotplatz für Ihre Praxis anfragen" : "Wir suchen Pilotpraxen in Ihrem Fach"}</Titel>
         <p className="text-slate-600">
           Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen und schärfen das Regelwerk gemeinsam mit
-          Ihnen. Im Pilot sprechen Sie direkt mit uns. Wir entwickeln Sorrida selbst.
+          Ihnen. Sorrida wird von einer Person entwickelt und betrieben. Im Pilot sprechen Sie direkt mit ihr.
         </p>
+        {/* Am Handy steht das Formular unter der ganzen Liste: Sprung direkt zu den Feldern. Ab lg steht es daneben. */}
+        {state !== "done" && (
+          <a href="#pilot-formular" className="inline-block py-3 text-brand-700 underline lg:hidden" data-testid="pilot-zum-formular">
+            Direkt zum Formular <span aria-hidden="true">↓</span>
+          </a>
+        )}
         <ul className="space-y-2 text-slate-700" data-testid="pilot-punkte">
           <li><b>Erfundene Testdaten:</b> Echte Patientendaten erst ab dem Tag, den Sorrida Ihnen schriftlich bestätigt. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.</li>
           <li><b>Ihr Team:</b> legt erfundene Testpatienten an, erstellt Kosteninformationen und druckt Vereinbarungen, so wie später im Alltag.</li>
@@ -174,7 +190,7 @@ export function PilotProgram({
               Vorschau ansehen
             </Link>
           )}
-          , ohne Anmeldung. Wie Sorrida mit Daten umgeht:{" "}
+          , ohne Anmeldung. Fragen zum Datenschutz?{" "}
           <Link href="/vertrauen" className="text-brand-700 underline">
             So geht Sorrida mit Daten um
           </Link>
@@ -183,7 +199,7 @@ export function PilotProgram({
       </div>
 
       {state === "done" ? (
-        <div className="self-center rounded-2xl bg-emerald-50 p-6 text-emerald-900" role="status" data-testid="pilot-danke">
+        <div ref={dankeRef} tabIndex={-1} className="self-center rounded-2xl bg-emerald-50 p-6 text-emerald-900 focus:outline-none" role="status" data-testid="pilot-danke">
           <b>Danke, Ihre Anfrage ist angekommen.</b>
           <p className="mt-1 text-sm">
             Wir melden uns in der Regel innerhalb von zwei Werktagen unter <b>{form.contact.trim()}</b>
@@ -191,7 +207,10 @@ export function PilotProgram({
           </p>
           <p className="mt-1 text-sm">
             Stimmt die Angabe nicht?{" "}
-            <button type="button" className="underline" onClick={() => setState("idle")} data-testid="pilot-berichtigen">
+            <button type="button" className="underline" onClick={() => {
+                berichtigt.current = true;
+                setState("idle");
+              }} data-testid="pilot-berichtigen">
               Angaben berichtigen und neu senden
             </button>
           </p>
@@ -211,7 +230,7 @@ export function PilotProgram({
           </p>
         </div>
       ) : (
-        <form ref={formRef} onSubmit={submit} className="space-y-3" noValidate>
+        <form ref={formRef} id="pilot-formular" onSubmit={submit} className="scroll-mt-6 space-y-3" noValidate>
           {mitFach && (
             <div>
               <label className="label" htmlFor="p-fach">Ihr Fach</label>

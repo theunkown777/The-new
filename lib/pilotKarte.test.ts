@@ -65,7 +65,7 @@ describe("Pilot-Karte", () => {
     expect(andere).toContain('href="/vorschau"');
     for (const html of [offen, zu]) {
       expect(html).toContain('href="/vertrauen"');
-      expect(ohneTags(html)).toContain("Wie Sorrida mit Daten umgeht: So geht Sorrida mit Daten um.");
+      expect(ohneTags(html)).toContain("Fragen zum Datenschutz? So geht Sorrida mit Daten um.");
     }
   });
 

@@ -48,5 +48,5 @@ export const LAECHELN_SEITEN: Record<LaechelnSeite, { name: string; text: string
 export const LAECHELN_SCHLUSS = {
   titel: "Jetzt lächeln beide.",
   text: "Erst mit Praxis und Patient wird aus dem Bogen ein Lächeln.",
-  link: { href: "#zeitrechner", text: "Wie viel Zeit Ihr Team zurückbekommt" },
+  link: { href: "#zeitrechner", text: "Wie viel Zeit das Ihr Team heute kostet" },
 };

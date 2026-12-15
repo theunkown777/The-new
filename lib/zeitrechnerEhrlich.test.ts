@@ -18,8 +18,11 @@ describe("Zeitrechner auf der Startseite", () => {
   it("unterscheidet Beispielwerte beim Laden von den Angaben der Praxis", () => {
     expect(z).toMatch(/const \[eigene, setEigene\] = useState\(false\)/);
     expect(z).toContain('eigene ? "Pro Monat, nach Ihren Angaben" : "Pro Monat, mit Beispielwerten"');
-    expect(z).toContain("{!eigene && <p");
-    expect(z).toContain("Mit Beispielwerten. Stellen Sie Ihre eigenen Werte ein.");
+    // Die Hinweiszeile bleibt stehen (kein Sprung der Zahl), nur der sichtbare Text wechselt.
+    expect(z).not.toContain("{!eigene && <p");
+    expect(z).toContain("Mit Beispielwerten. Stellen Sie Ihre eigenen Werte ein.</span>");
+    expect(z).toContain('${eigene ? "invisible" : ""}');
+    expect(z).toContain('${eigene ? "" : "invisible"}`}>Nach Ihren Angaben.</span>');
     expect(z).toContain('eigene ? "Nach Ihren Angaben geht heute so viel Zeit dafür weg." : "Mit diesen Beispielwerten ginge so viel Zeit dafür weg."');
     expect(z).toContain("Wie viel davon mit Sorrida wegfällt, prüfen wir im Pilot mit Ihnen.");
   });
@@ -31,10 +34,14 @@ describe("Zeitrechner auf der Startseite", () => {
 
   it("führt unter den Reglern zum Pilot, Überschrift und Anker bleiben", () => {
     expect(z).toContain("href={PILOT_ZIEL}");
-    expect(z).toMatch(/Im Pilot mit Ihnen nachmessen: Pilotplatz anfragen&nbsp;<span className="j-pfeil" aria-hidden="true">→<\/span>/);
+    // Pfeil bleibt beim Umbruch am letzten Wort.
+    expect(z).toContain('Im Pilot mit Ihnen nachmessen: Pilotplatz <span className="whitespace-nowrap">anfragen&nbsp;<span className="j-pfeil inline-block" aria-hidden="true">→</span></span>');
+    expect(z).not.toMatch(/data-testid="zeitrechner-pilot"[^>]*inline-flex|inline-flex[^>]*data-testid="zeitrechner-pilot"/);
     expect(z.indexOf("Im Pilot mit Ihnen nachmessen")).toBeGreaterThan(z.indexOf("Minuten für Kostenschätzung"));
     expect(z.indexOf("Im Pilot mit Ihnen nachmessen")).toBeLessThan(z.indexOf("Zeit für Rückfragen und Schreiben"));
-    expect(z).toContain("Wie viel Zeit bekommt <em>Ihr Team</em> zurück?");
+    // Überschrift fragt nach der heutigen Zeit, nicht nach einer Ersparnis (sonst liest man 19,7 h als Versprechen).
+    expect(z).toContain("Wie viel Zeit kostet das <em>Ihr Team</em> heute?");
+    expect(z).not.toMatch(/bekommt <em>Ihr Team<\/em> zurück/);
     expect(z.match(/\sid="zeitrechner"/g)).toHaveLength(1);
   });
 
@@ -63,7 +70,7 @@ describe("/rechner spricht Praxen an", () => {
     expect(kasten).toBeGreaterThan(r.indexOf("</ul>"));
     expect(r).toContain('<h2 className="j-titel text-[1.7rem] text-tinte">Für Praxen</h2>');
     expect(r.replace(/\s+/g, " ")).toContain(
-      "Diese Rechner dürfen Sie Ihren Patienten empfehlen. Sorrida stellt dieselben Beträge für jeden Patienten zusammen. Wie viel Zeit Rückfragen zu Kosten Ihr Team heute kosten, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.",
+      "Empfehlen Sie diese Rechner gern Ihren Patienten. Sorrida stellt dieselben Beträge für jeden Patienten zusammen. Wie viel Zeit Ihr Team heute für Fragen zu Kosten braucht, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.",
     );
     expect(r).toContain('href="/#zeitrechner" className="j-knopf j-knopf-voll">Zum Zeitrechner</Link>');
     expect(r).toContain('href={PILOT_ZIEL} className="j-knopf j-knopf-linie">Pilotplatz anfragen</Link>');

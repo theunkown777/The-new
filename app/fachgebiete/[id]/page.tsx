@@ -154,11 +154,11 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             ) : (
               <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
                 Entwurf: Die Regeln für dieses Fach sind nach öffentlichen Quellen zusammengestellt und werden im Pilotprogramm mit Praxen des
-                Fachs gegengelesen. Bitte prüfen Sie die Angaben für Ihre Praxis. Prüfen Sie die Regeln Ihres Fachs mit uns:{" "}
+                Fachs gegengelesen. Bitte prüfen Sie die Angaben für Ihre Praxis.{" "}
                 <a href="#pilot" className="font-medium underline" data-testid="entwurf-pilot">
-                  im Pilotprogramm
-                </a>
-                .
+                  Im Pilotprogramm
+                </a>{" "}
+                gehen wir die Regeln Ihres Fachs gemeinsam mit Ihnen durch.
               </p>
             )}
             {bereicheFuerFach(s.id).length > 0 && (
@@ -300,7 +300,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             <div className="flex flex-col rounded-2xl bg-brand-700 p-5 text-white">
               <h2 className="font-display text-2xl">Ein Preis, alles enthalten</h2>
               <p className="mt-2 text-sm text-white/85">
-                {PRICE_SHORT}. Mit Behandlungsweg für Patienten, Zahlungen und Analyse. Ohne Zähler. {PILOT_KURZ}. Geplante Preise ab dem allgemeinen Start; zurzeit nehmen wir nur Pilotpraxen auf.
+                {PRICE_SHORT}. Mit Behandlungsweg für Patienten, dazu Zahlungen und Analyse (Zusatzmodule, im Pilot noch aus). Ohne Zähler. {PILOT_KURZ}. Geplante Preise ab dem allgemeinen Start; zurzeit nehmen wir nur Pilotpraxen auf.
               </p>
               <a href="#pilot" className="mt-auto inline-block rounded-full bg-white px-4 py-2 text-center text-sm font-medium text-brand-700 hover:bg-brand-50" data-testid="preis-karte-pilot">
                 Pilotplatz anfragen

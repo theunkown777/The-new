@@ -149,7 +149,7 @@ describe("Texte", () => {
     const faq = lies("components/PraxisFaq.tsx");
     const frage = "Können wir schon mit echten Patientendaten arbeiten?";
     expect(faq.indexOf(frage)).toBeGreaterThan(faq.indexOf('"Wo liegen die Daten?"'));
-    expect(faq).toContain("Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.");
+    expect(faq).toContain("Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V, ein Sicherheitstestat (C5), und das hat Sorrida noch nicht. Bis dahin läuft der Pilot mit erfundenen Testdaten.");
     const ids = WEBSITE_WISSEN.map((e) => e.id);
     expect(ids.indexOf("web-echte-daten")).toBe(ids.indexOf("web-daten") + 1);
     const e = WEBSITE_WISSEN.find((x) => x.id === "web-echte-daten")!;

@@ -94,7 +94,7 @@ async function breite(b, name, ctx) {
   pruef(`${name}: keine Ansagen, Zwischenzeilen sind aria-hidden`, bedien.ansagen === 0 && bedien.zwischen.length === 2 && bedien.zwischen.every((x) => x === 'true'), JSON.stringify(bedien.zwischen));
   // Was ein Vorleseprogramm bekommt, ist schon vor dem Ablauf der Endzustand
   const baum = await p.locator(ABSCHNITT).ariaSnapshot();
-  pruef(`${name}: vorgelesen wird der Endzustand, nicht die Zwischenzeilen`, baum.includes('Jetzt lächeln beide.') && baum.includes('Wie viel Zeit Ihr Team zurückbekommt') && !baum.includes('Die Praxis lächelt.') && !baum.includes('Der Patient lächelt.'));
+  pruef(`${name}: vorgelesen wird der Endzustand, nicht die Zwischenzeilen`, baum.includes('Jetzt lächeln beide.') && baum.includes('Wie viel Zeit das Ihr Team heute kostet') && !baum.includes('Die Praxis lächelt.') && !baum.includes('Der Patient lächelt.'));
 
   // Stationen und Höhe des Abschnitts mitschreiben, dann hineinscrollen
   await p.evaluate(() => {

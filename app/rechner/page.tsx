@@ -31,8 +31,8 @@ export default function RechnerUebersicht() {
         <aside className="mt-14 bg-papier-2 px-6 py-8 sm:px-8" data-testid="rechner-praxen">
           <h2 className="j-titel text-[1.7rem] text-tinte">Für Praxen</h2>
           <p className="j-text mt-3">
-            Diese Rechner dürfen Sie Ihren Patienten empfehlen. Sorrida stellt dieselben Beträge für jeden Patienten zusammen. Wie viel Zeit
-            Rückfragen zu Kosten Ihr Team heute kosten, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.
+            Empfehlen Sie diese Rechner gern Ihren Patienten. Sorrida stellt dieselben Beträge für jeden Patienten zusammen. Wie viel Zeit
+            Ihr Team heute für Fragen zu Kosten braucht, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link prefetch={false} href="/#zeitrechner" className="j-knopf j-knopf-voll">Zum Zeitrechner</Link>

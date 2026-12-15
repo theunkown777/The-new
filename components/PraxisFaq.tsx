@@ -10,10 +10,24 @@ export const SCHNITTSTELLE_SATZ =
 export const EINFUEHRUNG_SATZ =
   "Dazu gehören: Preise prüfen, eigene Leistungen ergänzen und Ihr Team kurz einweisen. Sie können ohne Anbindung beginnen und die Anbindung später mit Ihrem IT-Dienstleister einrichten. Im Pilot übernehmen wir die Einrichtung mit Ihnen. Wie lange das in Ihrer Praxis dauert, sehen wir im Pilot.";
 
-// Was am Empfang neu ist und was wegfällt; der Rest des Satzes verlinkt den Zeitrechner (web-empfang: EMPFANG_ANTWORT).
+// Was am Empfang neu ist und was weniger wird (nicht „fällt weg“: geprüft ist das in keiner Praxis); der Rest des Satzes verlinkt den Zeitrechner (web-empfang: EMPFANG_ANTWORT).
 export const EMPFANG_SATZ =
-  "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür fallen Handgriffe weg: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im";
+  "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür werden Handgriffe weniger: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im";
 export const EMPFANG_ANTWORT = `${EMPFANG_SATZ} Zeitrechner mit Ihren eigenen Zahlen nach.`;
+
+// Echte Daten erst mit dem Nachweis nach § 393 SGB V (C5-Testat); der Pilot mit Testdaten braucht ihn nicht.
+// Gleicher Text in lib/hilfeWissen/website.ts (web-echte-daten); lib/einwaende.test.ts prüft, dass beide gleich bleiben.
+export const ECHTE_DATEN_SATZ =
+  "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V, ein Sicherheitstestat (C5), und das hat Sorrida noch nicht. Bis dahin läuft der Pilot mit erfundenen Testdaten. Ab wann echte Daten möglich sind, sagen wir Ihnen im Gespräch.";
+
+// Die Unterschrift unter dem AVV allein reicht für echte Daten nicht (gleicher Satz in web-avv).
+export const AVV_ECHTE_DATEN_SATZ =
+  "Echte Patientendaten verarbeitet Sorrida erst mit unterschriebenem AVV und dem Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.";
+
+// Eine Person entwickelt und betreibt Sorrida (lib/vertrauen.ts, NOCH_NICHT „Betrieb durch eine Einzelperson“).
+// Den Namen nennt das Impressum; in die Antwort kommt er erst mit Freigabe des Inhabers. Gleicher Satz in web-wer.
+export const WER_SATZ =
+  "Sorrida ist neu und wird von einer Person entwickelt und betrieben. Im Pilot sprechen Sie direkt mit ihr, nicht mit einem Vertrieb.";
 
 // Laufzeit und Kündigung stehen noch nicht fest (wie bisher in web-laufzeit); der Pilot ist kostenlos (lib/pricing.ts, PILOT_SATZ).
 export const BINDUNG_SATZ =
@@ -83,7 +97,7 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
       // Pilot mit erfundenen Daten (F3). Gleicher Text in lib/hilfeWissen/website.ts (web-echte-daten).
       // Der Nachweis nach § 393 SGB V ist ein C5-Testat; Sorrida hat keins (lib/vertrauen.ts, NOCH_NICHT „Kein Zertifikat“).
       "Können wir schon mit echten Patientendaten arbeiten?",
-      "Noch nicht. Für Gesundheitsdaten in der Cloud braucht Sorrida zuerst den Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten. Dafür verlangt die Regel ein Sicherheitstestat (C5). Das hat Sorrida noch nicht. Ab wann echte Daten möglich sind, sagen wir Ihnen im Gespräch.",
+      ECHTE_DATEN_SATZ,
     ],
     [
       // Beleg: app/avv/page.tsx § 4 Abs. 2 (data-testid="avv-203").
@@ -94,7 +108,7 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
         <Link href="/avv" className="underline">
           AVV-Muster
         </Link>
-        . Vor der Unterschrift verarbeitet Sorrida keine echten Patientendaten.
+        . {AVV_ECHTE_DATEN_SATZ}
       </>,
     ],
     [
@@ -151,12 +165,11 @@ export function PraxisFaq({ therapie = false, dental = false, journal = false, a
     [
       "Wer steht hinter Sorrida?",
       <>
-        Sorrida ist neu. Wir entwickeln es selbst, und im Pilot sprechen Sie direkt mit uns, nicht mit einem Vertrieb. Wer Sorrida betreibt, steht
-        mit Name und Anschrift im{" "}
+        {WER_SATZ} Name und Anschrift stehen im{" "}
         <Link href="/impressum" className="underline">
           Impressum
         </Link>
-        . Wie wir mit Daten umgehen und was es noch nicht gibt, steht offen auf{" "}
+        . Wie Sorrida mit Daten umgeht und was es noch nicht gibt, steht offen auf{" "}
         <Link href="/vertrauen" className="underline">
           So geht Sorrida mit Daten um
         </Link>

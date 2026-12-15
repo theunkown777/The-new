@@ -111,7 +111,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-avv",
     frage: "Gibt es einen Vertrag zur Auftragsverarbeitung (AVV)?",
-    antwort: "Ja. Er regelt auch die Verschwiegenheit nach § 203 StGB. Das Muster steht auf der Seite AVV-Muster; Sie können es vorher lesen und weitergeben. Vor der Unterschrift verarbeitet Sorrida keine echten Patientendaten.",
+    antwort: "Ja, er regelt auch die Verschwiegenheit nach § 203 StGB. Das Muster steht auf der Seite AVV-Muster; Sie können es vorher lesen und weitergeben. Echte Patientendaten verarbeitet Sorrida erst mit unterschriebenem AVV und dem Nachweis nach § 393 SGB V. Bis dahin läuft der Pilot mit erfundenen Testdaten.",
     pfad: "AVV-Muster",
     href: "/avv",
     stichwoerter: ["AVV", "Auftragsverarbeitung", "Vertrag", "Auftragsverarbeitungsvertrag", "Art. 28"],
@@ -131,7 +131,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
   {
     id: "web-wer",
     frage: "Wer steht hinter Sorrida?",
-    antwort: "Sorrida ist neu. Wir entwickeln es selbst, und im Pilot sprechen Sie direkt mit uns, nicht mit einem Vertrieb. Wer Sorrida betreibt, steht mit Name und Anschrift im Impressum. Wie wir mit Daten umgehen und was es noch nicht gibt, steht offen auf der Seite Vertrauen.",
+    antwort: "Sorrida ist neu und wird von einer Person entwickelt und betrieben. Im Pilot sprechen Sie direkt mit ihr, nicht mit einem Vertrieb. Name und Anschrift stehen im Impressum. Wie Sorrida mit Daten umgeht und was es noch nicht gibt, steht offen auf der Seite Vertrauen.",
     pfad: "Impressum",
     href: "/impressum",
     stichwoerter: ["wer", "Gründer", "Firma", "Betreiber", "hinter"],
@@ -192,7 +192,7 @@ export const WEBSITE_WISSEN: HilfeEintrag[] = [
     // Gleicher Text wie die Frage in components/PraxisFaq.tsx (EMPFANG_ANTWORT). Keine Zeitzahl.
     id: "web-empfang",
     frage: "Macht das unserem Empfang mehr Arbeit?",
-    antwort: "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür fallen Handgriffe weg: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.",
+    antwort: "Neu ist: den Patienten-Link mitgeben, per QR-Code oder per SMS von Ihrem Telefon, und die Unterschrift auf der Vereinbarung vermerken. Dafür werden Handgriffe weniger: Kosten am Tresen erklären, Anamnesebögen auf Papier verteilen und einsammeln, Rückrufe auf Zetteln nachhalten. Wie viel Zeit das bei Ihnen ausmacht, rechnen Sie im Zeitrechner mit Ihren eigenen Zahlen nach.",
     pfad: "Startseite → Häufige Fragen",
     href: "/#zeitrechner",
     stichwoerter: ["Empfang", "MFA", "Anmeldung", "Team", "Mehrarbeit", "Tresen"],

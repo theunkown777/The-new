@@ -160,7 +160,7 @@ export function ZeitRechner() {
     <div id="zeitrechner" className="grid scroll-mt-6 gap-12 lg:grid-cols-12" data-testid="zeitrechner">
       <div className="j-ein lg:col-span-6">
         <h2 className="j-schau text-[clamp(2.4rem,4.6vw,3.8rem)]">
-          Wie viel Zeit bekommt <em>Ihr Team</em> zurück?
+          Wie viel Zeit kostet das <em>Ihr Team</em> heute?
         </h2>
         <p className="j-text mt-5 max-w-md">Rechnen Sie mit Ihren eigenen Zahlen. Gemessen ist davon nichts; im Pilotbetrieb messen wir es mit Ihnen.</p>
         <div ref={regler} className="mt-8 border-t border-tinte" onPointerDown={anfassen} onFocus={anfassen}>
@@ -169,13 +169,18 @@ export function ZeitRechner() {
           {feld("Minuten je Rückfrage", minuten, setMinuten, 2, 20, 1, "min")}
           {feld("Minuten für Kostenschätzung und Schreiben von Hand", schreiben, setSchreiben, 0, 20, 1, "min")}
         </div>
-        <Link prefetch={false} href={PILOT_ZIEL} className="j-link mt-4 inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-700" data-testid="zeitrechner-pilot">
-          Im Pilot mit Ihnen nachmessen: Pilotplatz anfragen&nbsp;<span className="j-pfeil" aria-hidden="true">→</span>
+        {/* Wie „Frage stellen“ in PraxisFaq: inline mit Innenabstand (44 px Tippfläche), damit der Pfeil beim Umbruch am Wort bleibt. */}
+        <Link prefetch={false} href={PILOT_ZIEL} className="j-link mt-4 inline-block py-3 text-[15px] font-semibold text-brand-700" data-testid="zeitrechner-pilot">
+          Im Pilot mit Ihnen nachmessen: Pilotplatz <span className="whitespace-nowrap">anfragen&nbsp;<span className="j-pfeil inline-block" aria-hidden="true">→</span></span>
         </Link>
       </div>
       <div className="j-ein flex flex-col justify-center bg-papier-2 px-8 py-12 sm:px-12 lg:col-span-5 lg:col-start-8 lg:[--verzug:100ms]">
         <p className="j-marke">Zeit für Rückfragen und Schreiben, pro Monat</p>
-        {!eigene && <p className="j-marke mt-3" data-testid="zeitrechner-beispiel">Mit Beispielwerten. Stellen Sie Ihre eigenen Werte ein.</p>}
+        {/* Beide Texte liegen übereinander in derselben Zelle: Die Zeile behält ihre Höhe, die große Zahl springt beim ersten Regler-Zug nicht. */}
+        <p className="j-marke mt-3 grid" data-testid="zeitrechner-beispiel">
+          <span className={`[grid-area:1/1] ${eigene ? "invisible" : ""}`}>Mit Beispielwerten. Stellen Sie Ihre eigenen Werte ein.</span>
+          <span className={`[grid-area:1/1] ${eigene ? "" : "invisible"}`}>Nach Ihren Angaben.</span>
+        </p>
         {/* Die sichtbare Zahl läuft; vorgelesen wird nur der Endwert aus der Zeile darunter. */}
         <p ref={grosseZahl} aria-hidden="true" className="j-zahl mt-4 text-[clamp(4.2rem,9vw,7.5rem)] leading-none text-brand-700" data-testid="zeitrechner-stunden">
           {anzeige}<span className="ml-2 text-[0.35em] text-tinte"> h</span>

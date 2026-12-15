@@ -35,7 +35,9 @@ describe("Fehlertexte des Gastzugangs", () => {
     expect(seite).toContain("allgemein(DEMO_PROTOKOLL.antwort(res.status))");
     expect(seite).toContain("fehlerMelden(new Error(meldung))");
     expect(seite).toContain("mailto:${BETREIBER.email}");
-    expect(seite).toContain('window.location.assign("/dashboard")');
+    // Ziel nach dem Start: die Übersicht, außer ?weiter nennt ein erlaubtes Ziel (lib/demoWeiter.ts).
+    expect(seite).toContain("window.location.assign(ziel)");
+    expect(readFileSync("lib/demoWeiter.ts", "utf8")).toContain('export const DEMO_START = "/dashboard";');
   });
 
   it("jede Meldung für das Protokoll übersteht die Bereinigung aus dem Browser unverändert", () => {
