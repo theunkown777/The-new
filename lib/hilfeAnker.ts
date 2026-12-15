@@ -4,10 +4,9 @@
 //
 // lib/hilfeAnker.test.ts liest app/ und components/ von der Platte und prüft in beide Richtungen:
 // Jeder Schlüssel hier steht als data-hilfe im Code, und jedes data-hilfe im Code steht hier.
-// Reine Daten ohne Abhängigkeiten (außer den ebenso reinen Fragen des Praxismanagers und dem Pilot-Ziel aus lib/pricing.ts), damit nichts davon die Website schwerer macht.
+// Reine Daten ohne Abhängigkeiten (außer den ebenso reinen Fragen des Praxismanagers), damit nichts davon die Website schwerer macht.
 
 import { FRAGEN, PM_THEMEN, type ThemaId } from "@/lib/praxisManagerFragen";
-import { PILOT_ZIEL } from "@/lib/pricing";
 
 export interface AnkerInfo {
   /** Seite, auf der das Element steht. Dynamische Teile wie [id] stehen in eckigen Klammern. */
@@ -23,7 +22,7 @@ export interface AnkerInfo {
 /** Bedienelemente auf den Seiten der App. */
 export const SEITEN_ANKER = {
   // Heute
-  einrichtung: { seite: "/dashboard", name: "Liste „Ihre ersten Schritte“" },
+  einrichtung: { seite: "/dashboard", name: "Liste „Ihre Praxis einrichten“" },
   "uebersicht-abschluss": { seite: "/dashboard", name: "Knopf „abschließen“" },
   "heute-kern": { seite: "/dashboard", name: "Bereich „Was gerade offen ist“" },
   "heute-termine": { seite: "/dashboard", name: "Bereich „Termine heute“" },
@@ -140,24 +139,19 @@ export type MenueZiel = keyof typeof MENUE_ZIELE;
 export { PM_THEMEN };
 export type PmThema = ThemaId;
 
-/**
- * Abschnitte der Website (Attribut id="…"): Auftakt und die sechs Teile der Startseite, dazu einige Teile von Unterseiten.
- * Eine Seite mit Platzhalter ([id]) gilt nur, solange man schon auf einer solchen Seite ist (lib/hilfeZeiger.ts).
- */
+/** Abschnitte der Startseite der Website (Attribut id="…"). */
 export const WEBSITE_ANKER = {
   auftakt: { seite: "/", name: "Anfang der Startseite" },
-  blatt: { seite: "/", name: "Beispielblatt" },
-  ablauf: { seite: "/", name: "Abschnitt „So läuft es, und was Ihr Team abgibt“" },
   fach: { seite: "/", name: "Fachauswahl" },
-  daten: { seite: "/", name: "Abschnitt „Daten, Recht, Praxissoftware“" },
+  ansichten: { seite: "/", name: "Abschnitt „Praxis und Patient“" },
+  grundsaetze: { seite: "/", name: "Grundsätze" },
+  entlastung: { seite: "/", name: "Abschnitt „Entlastung“" },
+  zeitrechner: { seite: "/", name: "Zeitrechner" },
+  ablauf: { seite: "/", name: "Abschnitt „So läuft es“" },
+  "fuer-patienten": { seite: "/", name: "Abschnitt „Was Ihre Patienten davon haben“" },
   preise: { seite: "/", name: "Preise" },
-  start: { seite: "/", name: "So beginnen Sie" },
-  grundsaetze: { seite: "/vertrauen", name: "Grundsätze" },
-  zeitrechner: { seite: "/rechner", name: "Zeitrechner" },
-  entlastung: { seite: "/fachgebiete/[id]", name: "Abschnitt „Was Ihr Team abgibt“" },
-  faq: { seite: "/hilfe", name: "Häufige Fragen" },
-  // Der eine Ort für die Pilot-Anfrage: die Pilot-Ansicht der Hilfe-Seite, #pilot ist das Formular.
-  pilot: { seite: PILOT_ZIEL, name: "Anfrage für einen Pilotplatz" },
+  faq: { seite: "/", name: "Häufige Fragen" },
+  pilot: { seite: "/hilfe", name: "Pilotprogramm" },
 } as const satisfies Record<string, AnkerInfo>;
 export type WebsiteAnker = keyof typeof WEBSITE_ANKER;
 

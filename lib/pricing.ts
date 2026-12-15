@@ -12,7 +12,7 @@ export const PLANS = [
     name: "Einzelpraxis",
     preis: 249,
     ab: false,
-    fuer: "1 behandelnde Person",
+    fuer: "1 Behandelnde/r",
     punkte: ["Vorschläge mit Kassenleistung zuerst", "Patienten-Link und Behandlungsweg für Patienten", "Rechnungen mit GiroCode, Zahlungsübersicht", "Digitale Anamnese, Befund-Diktat", "Analyse: Umsatz, Gründe, Risiken"],
   },
   {
@@ -20,7 +20,7 @@ export const PLANS = [
     name: "Praxis",
     preis: 449,
     ab: false,
-    fuer: "2 bis 5 behandelnde Personen",
+    fuer: "2 bis 5 Behandelnde",
     punkte: ["Alles aus Einzelpraxis", "Zugänge für das ganze Team", "Anbindung an Ihre Praxissoftware", "Analyse je Leistung, eigener Bereich je Behandler/in", "Persönliche Einrichtung inklusive"],
   },
   {
@@ -29,18 +29,16 @@ export const PLANS = [
     preis: 790,
     ab: true,
     // Die Standorte stehen in der Liste darunter: So bleibt die Zeile einzeilig und die drei Preise stehen auf einer Höhe.
-    fuer: "ab 6 behandelnden Personen",
+    fuer: "ab 6 Behandelnden",
     punkte: ["Alles aus Praxis", "Mehrere Standorte mit Terminen und Auslastung je Standort", "Schulung vor Ort", "Fester Ansprechpartner"],
   },
 ] as const;
 
-// Geschütztes Leerzeichen vor €: Betrag und Zeichen brechen nicht auseinander.
-export const eur = (n: number) => `${n.toLocaleString("de-DE")}\u00a0€`;
+export const eur = (n: number) => `${n.toLocaleString("de-DE")} €`;
 
 /** Kurzfassung für Fließtext und FAQ. */
-export const PRICE_SHORT = `${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für zwei bis fünf Behandelnde, MVZ ab ${eur(PLANS[2].preis)}`;
-// Gleiche Sprache wie Preis-Teil der Startseite und Grundsatz 5: fester Monatspreis, keine Abrechnung nach Menge.
-export const PRICE_TERMS = `Fester Monatspreis, keine Abrechnung nach Menge. Termine und Rechnungen sind Zusatzmodule, im Pilot sind sie aus. Geplante Preise ab dem allgemeinen Start; bis dahin nehmen wir nur Pilotpraxen auf. Einrichtung einmalig ${eur(SETUP_EUR)}, für Pilotpraxen kostenlos.`;
+export const PRICE_SHORT = `${eur(PLANS[0].preis)} im Monat für Einzelpraxen, ${eur(PLANS[1].preis)} für bis zu fünf Behandelnde, MVZ ab ${eur(PLANS[2].preis)}`;
+export const PRICE_TERMS = `Alles enthalten, ohne Zähler. Geplante Preise ab dem allgemeinen Start; bis dahin nehmen wir nur Pilotpraxen auf. Einrichtung einmalig ${eur(SETUP_EUR)}, für Pilotpraxen kostenlos.`;
 /** Wie lange Sorrida für Pilotpraxen kostenlos ist. */
 const PILOT_DAUER = "drei Monate";
 /** Kurzform für Stellen, an denen bisher „30 Tage kostenlos“ stand. */
@@ -53,16 +51,8 @@ export const PILOT_ALS_PRAXIS = `Als Pilotpraxis ${PILOT_DAUER} kostenlos`;
 export const PILOT_PREISZEILE = `${PILOT_KURZ}. Die Preise gelten ab dem allgemeinen Start.`;
 /** Der Einstiegspreis in einem Satz, für den Schluss der Startseite. */
 export const PREIS_AB_START = `Geplante Preise ab dem allgemeinen Start: ab ${eur(PLANS[0].preis)} im Monat.`;
-/** Der eine Ort für die Pilot-Anfrage: die Pilot-Ansicht der Hilfe-Seite (app/hilfe/page.tsx). Alle Wege führen hierher. */
-export const PILOT_ZIEL = "/hilfe?anliegen=pilot";
-/**
- * Ziel für „Pilotplatz anfragen“ mit vorausgewähltem Fach (Fachseiten, Vorschau, Register). Ohne Fach: PILOT_ZIEL.
- * Das Fach steht in der Adresse, damit das Formular es vorauswählt.
- */
-export function pilotZiel(fach?: string): string {
-  if (!fach) return PILOT_ZIEL;
-  return `${PILOT_ZIEL}&fach=${encodeURIComponent(fach)}`;
-}
+/** Wohin „Pilotplatz anfragen“ führt, wenn die Seite selbst kein Anfrageformular hat. */
+export const PILOT_ZIEL = "/hilfe#pilot";
 // Die frühere Zusage „die Preise bleiben auch danach Endpreise, ohne Aufschlag“ steht hier bewusst nicht mehr:
 // Sie wäre eine bindende Preisgarantie. Sie kommt erst wieder hinein, wenn sie mit der Steuerberatung
 // durchgerechnet und im Nutzungsvertrag geregelt ist.

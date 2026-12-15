@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { RueckgaengigHinweis } from "@/components/RueckgaengigHinweis";
 
 async function senden(body: unknown) {
   const res = await fetch("/api/eingang", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -61,18 +60,23 @@ export function EingangAlle({ anzahl }: { anzahl: number }) {
   }, [zurueck]);
   if (zurueck)
     return (
-      <RueckgaengigHinweis
-        text={`${zurueck.length} Einträge abgehakt`}
-        busy={busy}
-        testid="eingang-rueckgaengig"
-        onRueckgaengig={async () => {
-          setBusy(true);
-          await senden({ ids: zurueck, erledigt: false });
-          setBusy(false);
-          setZurueck(null);
-          router.refresh();
-        }}
-      />
+      <span className="inline-flex items-center gap-3 rounded-full bg-slate-900 px-4 py-2 text-sm text-white" role="status" data-testid="eingang-rueckgaengig">
+        {zurueck.length} Einträge abgehakt
+        <button
+          type="button"
+          className="font-semibold underline"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await senden({ ids: zurueck, erledigt: false });
+            setBusy(false);
+            setZurueck(null);
+            router.refresh();
+          }}
+        >
+          Rückgängig
+        </button>
+      </span>
     );
   if (anzahl < 2) return null;
   return (

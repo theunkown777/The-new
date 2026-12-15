@@ -54,10 +54,7 @@ export default async function NewProposalPage(props: {
         <h1 className="font-display text-3xl text-slate-900">Neuer {fachWoerter(practice?.specialty).vorschlag}</h1>
         <Link href="/proposals/schnell" className="text-sm text-brand-700 underline" data-testid="link-schnell">Schnellvorschlag ohne Akte</Link>
       </div>
-      {/* key: Wählt die Namenssuche eine andere Person, beginnt der Editor neu mit deren Anamnese und Modell-Marken. */}
       <ProposalEditor
-        key={searchParams.patientId ?? "ohne"}
-        patientSuche
         patients={patients.map((p) => ({ ...p, birthDate: p.birthDate?.toISOString() ?? null }))}
         initialPatientId={searchParams.patientId}
         prices={resolvePrices(practice?.proposalPrices)}

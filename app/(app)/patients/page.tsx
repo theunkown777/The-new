@@ -2,7 +2,6 @@ import { fachWoerter } from "@/lib/fachprofile";
 import { Leer } from "@/components/Leer";
 import { praxisFach } from "@/lib/katalogScope";
 import Link from "next/link";
-import { rueckmeldungTitel } from "@/lib/patientLink";
 import { getServerSession } from "next-auth";
 import type { Prisma } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
@@ -11,7 +10,7 @@ import { importGesperrt } from "@/lib/testdatenSperre";
 import { prisma } from "@/lib/prisma";
 import { PROPOSAL_STATUS_LABELS, ageFromBirthDate } from "@/lib/proposals";
 import { loadAnamnesis } from "@/lib/anamnesisView";
-import { formatCent, invoiceView } from "@/lib/invoices";
+import { TONE_CLASSES, formatCent, invoiceView } from "@/lib/invoices";
 import { PortalLinkButton } from "@/components/PortalLinkButton";
 import { CreateInvoiceButton } from "@/components/CreateInvoiceButton";
 import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
@@ -19,10 +18,10 @@ import { journey, TONE_STYLE } from "@/lib/journey";
 import { meinePatientenWhere } from "@/lib/meinBereich";
 import { seiteAus } from "@/lib/adresse";
 import { praxisModule } from "@/lib/moduleServer";
-import { vorschlagStand } from "@/lib/vorschlagStand";
 
 import { praxisText } from "@/lib/praxisFach";
 const PAGE_SIZE = 50;
+const DAY = 24 * 60 * 60 * 1000;
 
 const FILTERS = {
   alle: { label: "Alle", where: {} },
@@ -97,7 +96,7 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
             proposals: {
               orderBy: { createdAt: "desc" },
               take: 3,
-              select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, agreedName: true, vereinbarungPapierAt: true, pvsAbgerechnetAt: true, baseTotalCent: true, planTotalCent: true, updatedAt: true, createdAt: true, eigenanteilCent: true },
+              select: { id: true, status: true, patientResponse: true, patientRespondedAt: true, shareCreatedAt: true, patientViewedAt: true, agreedAt: true, agreedName: true, vereinbarungPapierAt: true, baseTotalCent: true, planTotalCent: true, updatedAt: true, createdAt: true, eigenanteilCent: true },
             },
             anamnesisForms: { where: { submittedAt: { not: null } }, orderBy: { submittedAt: "desc" }, take: 1, select: { submittedAt: true } },
             invoices: { where: { status: { not: "STORNIERT" } }, orderBy: { dueDate: "desc" }, take: 4, select: { id: true, title: true, number: true, amountCent: true, status: true, dueDate: true } },
@@ -123,22 +122,6 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
   const weg = (p: { proposals: Parameters<typeof journey>[0]["proposal"][]; invoices: { status: string; dueDate: Date }[]; anamnesisForms: { submittedAt: Date | null }[] }) =>
     journey({ proposal: p.proposals[0] ?? null, invoices: p.invoices, anamnesisSubmitted: !!p.anamnesisForms[0]?.submittedAt, rechnungenAn }, nowDate);
   const selWeg = selected ? weg(selected) : null;
-  // Hauptweg im Seitenteil: offener Vorschlag → dessen nächster Schritt; sonst ein neuer Vorschlag.
-  const letzter = selected?.proposals[0] ?? null;
-  const letzterStand = letzter ? vorschlagStand(letzter) : null;
-  const HAUPT_TEXT: Record<string, string> = { link: "Vorschlag öffnen und Link geben", papier: "Vereinbarung auf Papier vermerken", abgerechnet: "Abrechnung vermerken" };
-  const wege: { href: string; text: string }[] = !selected
-    ? []
-    : [
-        ...(letzter && letzterStand?.offen
-          ? [{ href: `/proposals/${letzter.id}${letzterStand.naechster?.ziel ?? ""}`, text: letzterStand.naechster ? HAUPT_TEXT[letzterStand.naechster.id] : "Offenen Vorschlag öffnen" }]
-          : []),
-        { href: `/proposals/new?patientId=${selected.id}`, text: "Neuer Vorschlag" },
-        ...(letzter && !letzterStand?.offen ? [{ href: `/proposals/${letzter.id}`, text: "Letzten Vorschlag ansehen" }] : []),
-        { href: `/abschluss/new?patientId=${selected.id}`, text: `${w.abschluss} abschließen` },
-        { href: `/patients/${selected.id}#anamnese`, text: "Anamnese senden" },
-        { href: `/patients/${selected.id}`, text: "Akte öffnen" },
-      ];
   const age = (b: Date | null) => (b ? ageFromBirthDate(b) : null);
 
   // Verlauf des ausgewählten Patienten: Vorschläge, Anamnese, Rechnungen nach Datum.
@@ -150,7 +133,7 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
           { at: pr.createdAt, text: `Vorschlag erstellt · Eigenanteil ${formatCent(pr.eigenanteilCent)}`, href: `/proposals/${pr.id}` },
           ...(pr.shareCreatedAt ? [{ at: pr.shareCreatedAt, text: "Link gesendet" }] : []),
           ...(pr.patientViewedAt ? [{ at: pr.patientViewedAt, text: `${w.vonPerson.charAt(0).toUpperCase()}${w.vonPerson.slice(1)} geöffnet` }] : []),
-          ...(pr.patientRespondedAt ? [{ at: pr.patientRespondedAt, text: rueckmeldungTitel(pr.patientResponse) }] : []),
+          ...(pr.patientRespondedAt ? [{ at: pr.patientRespondedAt, text: pr.patientResponse === "RUECKRUF" ? "Rückruf gewünscht" : "Möchte besprechen" }] : []),
           ...(pr.agreedAt ? [{ at: pr.agreedAt, text: `Kosteninformation digital bestätigt (${pr.agreedName})`, href: `/proposals/${pr.id}` }] : []),
           ...(pr.vereinbarungPapierAt ? [{ at: pr.vereinbarungPapierAt, text: "Vereinbarung auf Papier vermerkt", href: `/proposals/${pr.id}#vereinbarung` }] : []),
           ...(pr.status === "ANGENOMMEN" || pr.status === "ABGELEHNT" ? [{ at: pr.updatedAt, text: PROPOSAL_STATUS_LABELS[pr.status] }] : []),
@@ -301,22 +284,19 @@ export default async function PatientsPage(props: { searchParams: Promise<{ q?: 
           )}
 
           <h3 className="mt-5 flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-6 text-brand-600" />Was Sie tun können</h3>
-          {/* Ein Hauptweg je nach Stand (lib/vorschlagStand.ts), die anderen Wege schlicht darunter. */}
-          <ul className="mt-2 divide-y divide-slate-100 text-sm" data-testid="detail-wege">
-            {wege.map((x, i) => (
-              <li key={x.href}>
-                <Link href={x.href} className={`flex justify-between py-2 ${i === 0 ? "font-medium text-brand-700 hover:text-brand-800" : "text-slate-700 hover:text-brand-700"}`} data-hauptweg={i === 0 ? "ja" : undefined}>
-                  {x.text} <span aria-hidden="true">→</span>
-                </Link>
-              </li>
-            ))}
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            <li><Link href={`/abschluss/new?patientId=${selected.id}`} className="flex justify-between py-2 font-medium text-brand-700 hover:text-brand-800">{w.abschluss} abschließen <span aria-hidden="true">→</span></Link></li>
+            <li><Link href={`/proposals/new?patientId=${selected.id}`} className="flex justify-between py-2 text-slate-700 hover:text-brand-700">Neuer Vorschlag <span aria-hidden="true">→</span></Link></li>
+            {selected.proposals[0] && (
+              <li><Link href={`/proposals/${selected.proposals[0].id}`} className="flex justify-between py-2 text-slate-700 hover:text-brand-700">Letzten Vorschlag öffnen, Link senden <span aria-hidden="true">→</span></Link></li>
+            )}
+            <li><Link href={`/patients/${selected.id}#anamnese`} className="flex justify-between py-2 text-slate-700 hover:text-brand-700">Anamnese senden <span aria-hidden="true">→</span></Link></li>
+            <li><Link href={`/patients/${selected.id}`} className="flex justify-between py-2 text-slate-700 hover:text-brand-700">Akte öffnen <span aria-hidden="true">→</span></Link></li>
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <PortalLinkButton patientId={selected.id} firstName={selected.firstName} practiceName={session!.user.practiceName ?? ""} label="Link zum Portal" mitRechnungen={rechnungenAn} />
-            {/* Rechnungen in Sorrida sind ein Zusatzmodul (lib/module.ts); im Pilot rechnet die Praxis in ihrer Praxissoftware ab. */}
-            {rechnungenAn && <CreateInvoiceButton patientId={selected.id} title="Selbstzahlerleistung" label="Rechnung" free />}
+            <PortalLinkButton patientId={selected.id} firstName={selected.firstName} practiceName={session!.user.practiceName ?? ""} label={ft("Behandlungsweg senden")} />
+            <CreateInvoiceButton patientId={selected.id} title="Selbstzahlerleistung" label="Rechnung" free />
           </div>
-          <p className="mt-2 text-xs text-slate-500">{ft(`Link zum Portal: alles für ${selected.firstName} an einem Ort, mit allen Vorschlägen und Unterlagen. Der Link zu einer Kosteninformation steht im Vorschlag selbst.`)}</p>
 
           <h3 className="mt-5 flex items-center gap-2 text-sm font-semibold text-slate-900"><Laechelbogen className="h-2 w-6 text-brand-600" />Verlauf</h3>
           <ol className="mt-2 space-y-2 border-l-2 border-[#F5F2EE] pl-4 text-sm" data-testid="detail-verlauf">

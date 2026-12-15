@@ -18,8 +18,7 @@ const FEST = [...ALLES.matchAll(/data-hilfe="([^"]+)"/g)].map((m) => m[1]);
 const VORLAGEN = [...ALLES.matchAll(/data-hilfe=\{`([a-z-]+:)\$\{/g)].map((m) => m[1]);
 
 function seiteDa(seite: string): boolean {
-  // Ohne Abfrage: „/hilfe?anliegen=pilot“ ist die Seite /hilfe.
-  const p = seite.split("?")[0].replace(/\/+$/, "");
+  const p = seite.replace(/\/+$/, "");
   return p === "" ? existsSync("app/page.tsx") : existsSync(join("app", "(app)", p, "page.tsx")) || existsSync(join("app", p, "page.tsx"));
 }
 

@@ -44,14 +44,8 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
 
   async function revoke() {
     setBusy(true);
-    setError("");
-    const res = await fetch(`/api/proposals/${proposalId}/share`, { method: "DELETE" }).catch(() => null);
+    await fetch(`/api/proposals/${proposalId}/share`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
-    // Nicht verschlucken: Ist das Sperren fehlgeschlagen, gilt der Link weiter.
-    if (!res?.ok) {
-      setError("Der Link konnte nicht gesperrt werden. Er gilt noch. Bitte noch einmal versuchen.");
-      return;
-    }
     setLink(null);
     router.refresh();
   }
@@ -68,7 +62,7 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
     : "";
 
   return (
-    <div id="patient-link" className="card scroll-mt-6 space-y-3" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
+    <div className="card space-y-3" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium text-slate-900">{ft("Patienten-Link")}</h2>
         {state.active && state.expiresAt && (
@@ -76,7 +70,7 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
         )}
       </div>
       <p className="text-sm text-slate-600">
-        {ft("Gilt nur für diesen Vorschlag: Der Patient sieht seine Optionen mit Eigenanteil auf dem Handy und meldet sich mit einem Tipp zurück. Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab.")}
+        {ft("Der Patient sieht seine Optionen mit Eigenanteil auf dem Handy, kann selbst vergleichen und meldet sich mit einem Tipp zurück. Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab.")}
       </p>
 
       {state.response && (
@@ -127,7 +121,7 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={create} disabled={busy} aria-describedby={state.active ? "patient-link-neu-hinweis" : undefined}>
+        <button type="button" className="btn btn-primary" onClick={create} disabled={busy}>
           {state.active ? "Neuen Link erzeugen" : "Link und QR-Code erzeugen"}
         </button>
         {state.active && (
@@ -136,13 +130,7 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
           </button>
         )}
       </div>
-      {/* app/api/proposals/[id]/share/route.ts: Ein neuer Link ersetzt den alten und setzt „geöffnet“ zurück. */}
-      {state.active && (
-        <p id="patient-link-neu-hinweis" className="text-xs text-slate-600" data-testid="patient-link-neu-hinweis">
-          Der bisherige Link gilt dann nicht mehr. „Geöffnet“ beginnt neu.
-        </p>
-      )}
-      {error && <p role="alert" className="text-sm text-red-700" data-testid="patient-link-fehler">{error}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
     </div>
   );
 }

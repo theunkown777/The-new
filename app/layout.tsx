@@ -11,26 +11,14 @@ const openSans = Open_Sans({
   display: "swap",
 });
 
-// Überschriften der Website und Wortmarke: Cormorant in mehreren Schnitten (wird beim Bauen geladen und von Sorrida
-// selbst ausgeliefert, beim Besuch keine Verbindung zu Google). Vorgeladen wird nur „latin“: Deutsch braucht nicht mehr
-// (ä, ö, ü, ß und „ “ liegen darin). latin-ext bleibt per unicode-range verfügbar und lädt nur bei Bedarf.
+// Überschriften der Website: Cormorant in mehreren Schnitten und kursiv (wird beim Bauen geladen und
+// von Sorrida selbst ausgeliefert, beim Besuch keine Verbindung zu Google).
 const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   weight: ["400", "500", "600"],
-  style: ["normal"],
+  style: ["normal", "italic"],
   variable: "--font-cormorant",
   display: "swap",
-});
-
-// Kursiv als Ersatz ohne Vorladen: für /anatomie und die Erklärungsansicht (.j-schau em). Die Startseite setzt dieselbe
-// Variable mit einer vorgeladenen Instanz (lib/schriftKursiv.ts), nur dort steht Kursiv auf der Website.
-const cormorantKursiv = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400"],
-  style: ["italic"],
-  variable: "--font-cormorant-kursiv",
-  display: "swap",
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -41,16 +29,16 @@ export const metadata: Metadata = {
   description: `Sorrida – damit beide Seiten lächeln. ${KERNSATZ_TITEL} ${KERNSATZ_TEXT}`,
 };
 
-/** Setzt .js-weg sofort; WegAnimationen meldet sich mit .ein-bereit. Fehlt die Meldung, fällt die Pause weg (.ein-aus), und es bleibt dabei. */
+/** Setzt .js-weg und .js-ein sofort; WegAnimationen meldet sich mit .ein-bereit. Fehlt die Meldung, fällt die Pause weg (.ein-aus), und es bleibt dabei. */
 const VORAB =
-  "(function(){var h=document.documentElement;h.classList.add('js-weg');" +
-  "setTimeout(function(){if(!h.classList.contains('ein-bereit')){h.classList.remove('js-weg');h.classList.add('ein-aus');}},4000);})();";
+  "(function(){var h=document.documentElement;h.classList.add('js-weg','js-ein');" +
+  "setTimeout(function(){if(!h.classList.contains('ein-bereit')){h.classList.remove('js-weg','js-ein');h.classList.add('ein-aus');}},4000);})();";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de" className={`${openSans.variable} ${cormorant.variable} ${cormorantKursiv.variable}`} suppressHydrationWarning>
+    <html lang="de" className={`${openSans.variable} ${cormorant.variable}`} suppressHydrationWarning>
       <head>
-        {/* Vor dem ersten Bild: Wege warten auf ihren Auftritt, statt erst sichtbar zu sein und dann zu springen.
+        {/* Vor dem ersten Bild: Wege und Einblenden warten auf ihren Auftritt, statt erst sichtbar zu sein und dann zu springen.
             Startet components/WegAnimationen.tsx nicht (Skript lädt nicht), ist nach 4 s wieder alles sichtbar. */}
         <script dangerouslySetInnerHTML={{ __html: VORAB }} />
       </head>

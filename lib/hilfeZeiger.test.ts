@@ -5,7 +5,6 @@ import { APP_BEREICHE, SEITEN_TITEL, ankerWaehlen, appChatErlaubt, seiteErlaubt,
 import { HILFE_WISSEN, WEBSITE_WISSEN } from "@/lib/hilfeWissen";
 import { menueRechte } from "@/lib/rollen";
 import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "@/lib/module";
-import { PILOT_ZIEL } from "@/lib/pricing";
 
 const eintrag = (id: string) => {
   const e = [...HILFE_WISSEN, ...WEBSITE_WISSEN].find((x) => x.id === id);
@@ -107,19 +106,8 @@ describe("zeigZiel", () => {
   it("Website: Abschnitte der Startseite per id", () => {
     expect(zeigZiel(eintrag("web-kosten"), { pfad: "/fachgebiete/haut" })).toMatchObject({ href: "/", selektor: "#preise", gleicheSeite: false });
     expect(zeigZiel(eintrag("web-kosten"), { pfad: "/" })?.gleicheSeite).toBe(true);
-    // Der eine Ort für die Pilot-Anfrage: Pilot-Ansicht der Hilfe-Seite, gezeigt wird das Formular.
-    expect(zeigZiel(eintrag("web-pilot"), { pfad: "/" })).toMatchObject({ href: PILOT_ZIEL, selektor: "#pilot", gleicheSeite: false });
-    expect(zeigZiel(eintrag("web-pilot"), { pfad: "/hilfe" })).toMatchObject({ href: PILOT_ZIEL, selektor: "#pilot", gleicheSeite: false });
-    expect(zeigZiel(eintrag("web-pilot"), { pfad: PILOT_ZIEL })).toMatchObject({ href: PILOT_ZIEL, selektor: "#pilot", gleicheSeite: true });
+    expect(zeigZiel(eintrag("web-pilot"), { pfad: "/" })).toMatchObject({ href: "/hilfe", selektor: "#pilot" });
     expect(zeigZiel(eintrag("web-kontakt"), { pfad: "/" })).toBeNull();
-    // Seit dem Umbau „Das Blatt“: Beispielblatt auf der Startseite, Grundsätze, Zeitrechner und Fragen auf Unterseiten.
-    expect(zeigZiel(eintrag("web-patient-sieht"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#blatt", gleicheSeite: true });
-    expect(zeigZiel(eintrag("web-kasse"), { pfad: "/" })).toMatchObject({ href: "/vertrauen", selektor: "#grundsaetze", gleicheSeite: false });
-    expect(zeigZiel(eintrag("web-zeit"), { pfad: "/" })).toMatchObject({ href: "/rechner", selektor: "#zeitrechner" });
-    // Seit Verbesserung 2: Testdaten im Teil „Daten, Recht, Praxissoftware“, die Aufgaben des Teams in „So läuft es“.
-    expect(zeigZiel(eintrag("web-echte-daten"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#daten", gleicheSeite: true });
-    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/" })).toMatchObject({ href: "/", selektor: "#ablauf", gleicheSeite: true });
-    expect(zeigZiel(eintrag("web-entlastung"), { pfad: "/fachgebiete/haut" })).toMatchObject({ href: "/", selektor: "#ablauf", gleicheSeite: false });
   });
   it("das Ziel kommt aus dem Eintrag, nicht aus freiem Text", () => {
     for (const e of HILFE_WISSEN) {

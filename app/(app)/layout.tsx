@@ -42,22 +42,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getServerSession(authOptions);
   if (!session) redirect("/login");
 
-  // Unabhängige Abfragen gleichzeitig: Konto und Praxis, Support-Team, Menürechte, Zahl im Eingang.
-  const [currentUser, team, menueRoh, eingang] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { emailVerifiedAt: true, role: true, totpEnabled: true, practice: { select: { isDemo: true, demoExpiresAt: true, specialty: true, require2faAll: true, kiHilfen: true, nurTestdaten: true, zusatzmodule: true } } },
-    }),
-    isSupportTeam(session.user.id),
-    // Menü nach Rolle und Freigabe (lib/rollen.ts): Zahlungen, Analyse und Einstellungen der Praxis.
-    menueRechteVon(session.user.id, session.user.practiceId),
-    eingangOffen(session.user.practiceId).catch(() => 0),
-  ]);
+  const currentUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { emailVerifiedAt: true, role: true, totpEnabled: true, practice: { select: { isDemo: true, demoExpiresAt: true, specialty: true, require2faAll: true, kiHilfen: true, nurTestdaten: true, zusatzmodule: true } } },
+  });
   const demo = currentUser?.practice.isDemo ? currentUser.practice.demoExpiresAt : null;
   // Berichte (KI, BEMA/GOZ) gibt es bisher nur für Zahnarztpraxen.
   const dental = isDental(currentUser?.practice.specialty);
   const personen = fachprofil(currentUser?.practice.specialty).person.pl;
   const person = fachprofil(currentUser?.practice.specialty).person.sg;
+  const team = await isSupportTeam(session.user.id);
+  // Menü nach Rolle und Freigabe (lib/rollen.ts): Zahlungen, Analyse und Einstellungen der Praxis.
+  const menueRoh = await menueRechteVon(session.user.id, session.user.practiceId);
   // Pilot mit erfundenen Daten (F3): Liste einlesen ist gesperrt, also auch nicht im Menü, im Rundgang und in der Hilfe.
   // menueRechte selbst bleibt rein (lib/rollen.ts); die Sperre kommt hier dazu.
   const menue = mitTestdatenSperre(menueRoh, currentUser?.practice);
@@ -66,6 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nav = menuePunkte({ module, rechte: menue, team, personPl: personen });
   // Rundgang durch die Hauptseiten (?rundgang=n), nach Rechten gefiltert (lib/rundgang.ts)
   const rundgang = appStationen({ rechte: menue, module, personPl: personen, abschluss: abschlussWort(currentUser?.practice.specialty), zahn: dental, tabletOrt: tabletOrt(currentUser?.practice.specialty) });
+  const eingang = await eingangOffen(session.user.practiceId).catch(() => 0);
   // Ohne eingerichtete Zwei-Faktor-Anmeldung zeigt Sorrida bei Pflicht nur die
   // Einrichtung, keine Patientendaten.
   // Auch nach dem Einrichten bleibt die Sitzung gesperrt, bis man sich mit

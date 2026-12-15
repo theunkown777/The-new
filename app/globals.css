@@ -49,7 +49,7 @@
 .website {
   --slate-50: 249 246 242; --slate-100: 236 229 220; --slate-200: 220 210 198; --slate-300: 196 182 166; --slate-400: 154 142 132; --slate-500: 107 98 91; --slate-600: 82 74 69; --slate-700: 63 56 52; --slate-800: 47 42 40; --slate-900: 36 32 31; --slate-950: 23 20 19;
 }
-html:has(.website) body { background-color: #F5F2EE; color: #24201F; }
+html:has(.website) body { background-color: #F9F6F2; color: #24201F; }
 /* App für die Praxis, hell: warme Tinte statt kühlem Grau, Haarlinien in Papierfarbe, Grün wird Salbei. */
 .praxis-app {
   --slate-50: 249 246 242; --slate-100: 236 229 220; --slate-200: 220 210 198; --slate-300: 196 182 166; --slate-400: 154 142 132; --slate-500: 107 98 91; --slate-600: 82 74 69; --slate-700: 63 56 52; --slate-800: 47 42 40; --slate-900: 36 32 31; --slate-950: 23 20 19;
@@ -115,12 +115,12 @@ html:has(.website) body { background-color: #F5F2EE; color: #24201F; }
      --dauer-druck   Nachgeben beim Drücken (:active)
      --dauer-kurz    Farbe, Linie, Hover
      --dauer-mittel  Auf- und Zuklappen, kleine Wege. Bedienung bleibt unter 300 ms.
-     --dauer-ein     Einblenden beim Hineinscrollen (App und Patientenseiten)
-     --dauer-ruhig   Einblenden ohne Weg bei „Bewegung reduzieren“ (Aufklapp-Fragen)
-     --staffel       Abstand zwischen Geschwistern, die nacheinander erscheinen (Behandlungsweg)
+     --dauer-ein     Einblenden beim Hineinscrollen (.j-ein)
+     --dauer-ruhig   Einblenden ohne Weg bei „Bewegung reduzieren“ (Website)
+     --staffel       Abstand zwischen Geschwistern, die nacheinander erscheinen (.j-staffel)
    Regeln der Website: nur transform und opacity bewegen, nie von scale(0) aus. Hover steht in
    @media (hover: hover) and (pointer: fine); für hover:-Klassen regelt das tailwind.config.ts. Was man drücken kann,
-   gibt mit scale(0.97) nach. Bei „Bewegung reduzieren“ bewegt sich auf der Website nichts.
+   gibt mit scale(0.97) nach. Bei „Bewegung reduzieren“ bleibt das Einblenden, der Ortswechsel entfällt.
    ------------------------------------------------------------------------------------------------ */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -178,9 +178,16 @@ h1 {
   }
 }
 
-/* Wortmarke SORRIDA: derselbe Schnitt wie die Überschriften (next/font im Root-Layout), keine zweite Schriftdatei. */
+/* Wortmarke SORRIDA (Schrift liegt lokal, keine Verbindung zu Google). */
+@font-face {
+  font-family: "Cormorant Garamond";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(/fonts/cormorant-garamond-500-latin.woff2) format("woff2");
+}
 .font-brand {
-  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-weight: 500;
   letter-spacing: 0.3em;
 }
@@ -205,6 +212,19 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .weg-anim .weg-strich, .weg-anim .weg-station { animation: none; }
   .weg-anim .weg-laeufer { display: none; }
+}
+
+/* Handschrift für Randnotizen (lokal, keine Verbindung zu Google). */
+@font-face {
+  font-family: "Caveat";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(/fonts/caveat-600-latin.woff2) format("woff2");
+}
+.font-hand {
+  font-family: "Caveat", "Comic Sans MS", cursive;
+  font-weight: 600;
 }
 
 /* Mindestgröße für Klickziele (WCAG 2.2, 2.5.8): 24 px Höhe für eigenständige Links und Textknöpfe.
@@ -281,12 +301,13 @@ h1 {
 
 
 /* ------------------------------------------------------------------------------------------------
-   Website als Fachjournal: Grundlage für alle öffentlichen Seiten
+   Website als Fachjournal (Startseite, später alle öffentlichen Seiten)
    Papier #F5F2EE, Tinte #24201F, Bordeaux als einziger Akzent, Salbei nur für Kasse.
-   Hier stehen nur noch der Grund (.journal), Knöpfe, Links, Fokus und Menü. Satz, Raster und Schriftstufen der Website
-   stehen im Abschnitt „Website: Das Blatt“ weiter unten (docs/GESTALTUNG.md, Abschnitt Website).
-   .j-schau, .j-titel, .j-text, .j-ziffer, .j-marke, .j-kachel, .j-pfeil und .auf-dunkel bleiben nur für /anatomie,
-   components/modelle und die App. Auf den übrigen Website-Seiten werden sie nicht benutzt (lib/websiteStil.test.ts).
+   Formen: 6 px für Knöpfe und Felder, keine Kästen um Fließtext, Haarlinien statt Karten.
+   Schrift in festen Stufen, keine Zwischengrößen:
+     Titel klein 1.7rem, Titel mittel 2.2rem (.j-titel); große Titel (.j-schau) mit clamp().
+     Text 19 px (Vorspann), 17 px (Grundschrift), 15 px (Karten, Listen, Knöpfe), 13 px (Nebenbei), 12 px (Marken, Kleingedrucktes).
+   Fokus: Bordeaux-Ring, auf dunkler Fläche (Bordeaux, Tinte) ein heller Ring. Dunkle Abschnitte tragen dafür .auf-dunkel.
    ------------------------------------------------------------------------------------------------ */
 .journal {
   background-color: #F5F2EE;
@@ -305,7 +326,7 @@ h1 {
   line-height: 0.98;
   text-wrap: balance;
 }
-.j-schau em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; color: #5A1D1D; }
+.j-schau em { font-style: italic; font-weight: 400; color: #5A1D1D; }
 .j-titel {
   font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   font-weight: 500;
@@ -313,7 +334,7 @@ h1 {
   line-height: 1.05;
   text-wrap: balance;
 }
-.j-titel em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; }
+.j-titel em { font-style: italic; font-weight: 400; }
 .j-text { color: #5E5650; }
 .j-ziffer {
   /* Zahlen in der klaren Grotesk statt in der Serife: gleich hohe, gleich breite Ziffern */
@@ -324,6 +345,14 @@ h1 {
   letter-spacing: -0.04em;
   line-height: 0.8;
   color: #5A1D1D;
+}
+/* Beträge und Messwerte in Überschriften: gleiche Schrift wie .j-ziffer, Farbe vom Umfeld */
+.j-zahl {
+  font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
+  font-weight: 300;
+  font-style: normal;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.035em;
 }
 .j-marke {
   font-size: 12px;
@@ -342,6 +371,7 @@ h1 {
 .j-knopf:focus-visible, .j-link:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
 .j-knopf-voll { background: #5A1D1D; color: #F5F2EE; }
 .j-knopf-linie { border: 1px solid #C4B6A6; color: #24201F; }
+.j-knopf-hell { background: #F5F2EE; color: #5A1D1D; }
 /* Links: im Fließtext mit feiner Linie. In der Komponenten-Ebene, damit decoration-transparent an der Stelle gewinnt:
    Kopf- und Fußzeile stehen in Ruhe ohne Strich, die Linie erscheint erst unter der Maus. */
 @layer components {
@@ -356,12 +386,13 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 @media (hover: hover) and (pointer: fine) {
   .j-knopf-voll:hover { background: #431515; }
   .j-knopf-linie:hover { border-color: #5A1D1D; color: #5A1D1D; }
+  .j-knopf-hell:hover { background: #fff; }
   .j-link:hover { text-decoration-color: currentColor; color: #5A1D1D; }
   a:hover > .j-pfeil { transform: translateX(4px); }
 }
 /* Fokus auf heller Fläche: Was keinen eigenen Fokusstil hat, bekommt den Bordeaux-Ring der Website statt des Browser-Rings.
    Elemente mit eigenen Tailwind-Fokusklassen behalten ihren Stil. */
-.website :where(a, button, summary, [tabindex]):focus-visible:where(:not(.j-knopf, .j-link, [class*="focus-visible:"], [class*="focus:outline"])) {
+.website :where(a, button, summary, [tabindex]):focus-visible:where(:not(.j-knopf, .j-link, .fach-filter, [class*="focus-visible:"], [class*="focus:outline"])) {
   outline: 2px solid #5A1D1D; outline-offset: 3px;
 }
 /* Fokus auf dunkler Fläche (Bordeaux, Tinte): Ein Bordeaux-Ring wäre dort unsichtbar, deshalb Papier mit Abstand.
@@ -369,152 +400,22 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .website :where(.auf-dunkel, .bg-tinte, .bg-brand-700, .bg-brand-800) :where(a, button, summary, input, select, textarea, [role="button"], [tabindex]):focus-visible {
   outline: 2px solid #F5F2EE; outline-offset: 3px; --tw-ring-color: #F5F2EE;
 }
-/* ------------------------------------------------------------------------------------------------
-   Website: Das Blatt
-   Ein Raster aus Textspalte und Randspalte, linksbündig, sechs Schriftstufen, vier Linien. Bordeaux ist der einzige
-   Akzent, Salbei nur an Kassenzeilen. Radius 0, außer an Knöpfen und Feldern (6 px). Keine Schatten.
-   Farben nur: Papier #F5F2EE, Papier-2 #ECE5DC, Tinte #24201F, Tinte-2 #5E5650, Linie #DCD2C6, Bordeaux #5A1D1D,
-   Salbei #557350. In der Komponenten-Ebene: Hilfsklassen an derselben Stelle (mt-4, text-tinte …) gewinnen.
-   Bausteine: components/website/*, Regeln: lib/websiteStil.test.ts.
-   ------------------------------------------------------------------------------------------------ */
-@layer components {
-  /* Schriftstufen T1, T2, T3, G, K, F */
-  .d-t1 {
-    font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-    font-weight: 500; font-size: clamp(2.25rem, 1.7rem + 1.6vw, 3rem); line-height: 1.08; letter-spacing: -0.01em;
-    font-variant-numeric: lining-nums; text-wrap: balance; color: #24201F;
-  }
-  /* Nur einmal auf der ganzen Website: „Schriftlich vorab.“ in der H1 der Startseite. Kursiv lädt nur dort vor
-     (lib/schriftKursiv.ts); ohne die Variable bleibt die normale Cormorant. */
-  .d-t1 em { font-family: var(--font-cormorant-kursiv, var(--font-cormorant)), "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; color: #5A1D1D; }
-  .d-t2 {
-    font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-    font-weight: 500; font-size: clamp(1.6875rem, 1.5rem + 0.6vw, 2rem); line-height: 1.15;
-    font-variant-numeric: lining-nums; text-wrap: balance; color: #24201F;
-  }
-  .d-t3 {
-    font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
-    font-weight: 400; font-size: clamp(1.1875rem, 1.12rem + 0.25vw, 1.3125rem); line-height: 1.45; color: #5E5650;
-  }
-  .d-g { font-size: 1.0625rem; line-height: 1.6; }
-  .d-k { font-size: 0.9375rem; line-height: 1.5; }
-  .d-f { font-size: 0.8125rem; line-height: 1.45; color: #5E5650; }
-  /* Teilnummer im h2 vor dem Titel, statt einer Überzeile */
-  .d-nr {
-    font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
-    font-weight: 600; font-size: 0.9375rem; font-style: normal; letter-spacing: 0;
-    font-variant-numeric: lining-nums tabular-nums; color: #5A1D1D; margin-right: 1rem;
-  }
-  /* Hochzahl im Blatt: verweist auf die Randnotiz mit derselben Ziffer */
-  .d-hoch {
-    font-family: var(--font-open-sans), "Open Sans", system-ui, sans-serif;
-    font-size: 0.8125rem; font-weight: 600; font-style: normal; letter-spacing: 0; color: #5A1D1D;
-    vertical-align: super; line-height: 0; margin-left: 2px; text-decoration: none; position: relative;
-  }
-  /* Größere Trefferfläche (etwa 27 × 42 px) ohne anderes Aussehen: unsichtbar um die Ziffer herum. */
-  .d-hoch::after { content: ""; position: absolute; inset: -12px -10px; }
-
-  /* Raster: Rahmen mit derselben Kante wie Kopf und Fuß, darin Textspalte und Randspalte */
-  .d-rahmen { max-width: 78rem; margin-inline: auto; padding-inline: 1.25rem; }
-  .d-satz { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .d-text { grid-column: 1; min-width: 0; }
-  .d-rand { grid-column: 1; min-width: 0; margin-top: 1.5rem; align-self: start; }
-  .d-breit { grid-column: 1 / -1; min-width: 0; }
-  /* Zeilenlänge: Auch unter 1024 px, wo die Randspalte unter dem Text steht, höchstens 40rem (etwa 75 Zeichen).
-     .d-breit bleibt voll breit. Ab 1024 px ist die Textspalte ohnehin nicht breiter. */
-  .d-text, .d-rand { max-width: 40rem; }
-  /* Teil: Haarlinie oben, viel Luft, kein Farbwechsel */
-  .d-teil { border-top: 1px solid #DCD2C6; padding-block: 4rem; }
-
-  /* Tisch (Papier-2, höchstens einmal je Seite) und Blatt (Papier mit Haarlinie) */
-  .d-tisch { background-color: #ECE5DC; padding: 1rem; }
-  .d-blatt { background-color: #F5F2EE; border: 1px solid #DCD2C6; padding: 1.25rem; }
-
-  /* Tabelle: Tintenlinie oben, Haarlinien zwischen den Zeilen, Beträge rechts */
-  .d-tabelle { width: 100%; border-collapse: collapse; border-top: 1px solid #24201F; }
-  .d-tabelle th {
-    font-size: 0.8125rem; line-height: 1.45; font-weight: 600; color: #5E5650; text-align: left;
-    padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: bottom;
-  }
-  .d-tabelle td {
-    font-size: 0.9375rem; line-height: 1.5; padding: 1rem 0.75rem 1rem 0;
-    border-bottom: 1px solid #DCD2C6; vertical-align: top;
-  }
-  .d-tabelle :is(th, td):last-child { padding-right: 0; }
-  .d-tabelle .betrag { text-align: right; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
-  /* Kassenzeile: Salbei-Balken links (nur an Kassenzeilen) */
-  .d-kasse, .d-tabelle td.d-kasse { border-left: 3px solid #557350; padding-left: 0.75rem; }
-  /* Summe: doppelte Linie, nur unter „Ihr Eigenanteil“ im Blatt */
-  .d-summe, .d-tabelle tr.d-summe > td { border-bottom: 3px double #24201F; }
-
-  /* Randnotiz: Ziffer und Leitwort in Bordeaux, Text zurückgenommen. Unter 1024 px mit Linie links unter dem Text. */
-  .d-notiz { font-size: 0.9375rem; line-height: 1.5; color: #5E5650; border-left: 1px solid #5A1D1D; padding-left: 1rem; }
-  .d-notiz b { color: #5A1D1D; font-weight: 600; }
-  .d-notiz-nr { color: #5A1D1D; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; margin-right: 0.5rem; }
-  /* Nach dem Sprung von der Hochzahl: die gemeinte Notiz mit Bordeaux-Linie links, ohne Fläche und ohne Bewegung. */
-  .d-notiz:target { border-left: 2px solid #5A1D1D; padding-left: 0.75rem; }
-
-  /* Lesetext für Ratgeber und Rechtliches: Grundschrift, Titel T2 mit Haarlinie, Tabellen und Listen wie im Blatt */
-  .d-lesen { font-size: 1.0625rem; line-height: 1.6; color: #24201F; }
-  .d-lesen * + :where(p, ul, ol, dl, table, blockquote, section, div) { margin-top: 1rem; }
-  .d-lesen h2 {
-    font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-    font-weight: 500; font-size: clamp(1.6875rem, 1.5rem + 0.6vw, 2rem); line-height: 1.15; font-variant-numeric: lining-nums;
-    margin-top: 3rem; margin-bottom: 1rem; padding-top: 1.5rem; border-top: 1px solid #DCD2C6; text-wrap: balance;
-  }
-  .d-lesen > :first-child > h2:first-child, .d-lesen > h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-  .d-lesen h3 { font-weight: 600; margin-top: 2rem; }
-  .d-lesen a { color: #5A1D1D; text-decoration-line: underline; text-decoration-color: #C4B6A6; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .d-lesen a:hover { text-decoration-color: currentColor; }
-  .d-lesen ul { list-style: disc; padding-left: 1.25rem; }
-  .d-lesen ol { list-style: decimal; padding-left: 1.25rem; }
-  .d-lesen li + li { margin-top: 0.25rem; }
-  .d-lesen table { width: 100%; border-collapse: collapse; border-top: 1px solid #24201F; font-size: 0.9375rem; line-height: 1.5; font-variant-numeric: lining-nums tabular-nums; }
-  .d-lesen th { text-align: left; font-weight: 600; font-size: 0.8125rem; color: #5E5650; padding: 0.5rem 0.75rem 0.5rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: bottom; }
-  .d-lesen td { padding: 0.625rem 0.75rem 0.625rem 0; border-bottom: 1px solid #DCD2C6; vertical-align: top; }
-  .d-lesen :is(th, td):last-child { padding-right: 0; }
-
-  /* Auftakt der Startseite: bewusst ohne Bewegung: Der Auftakt ist das größte Element beim Laden. Die Klasse bleibt als
-     Marke (lib/websiteStil.test.ts). */
-  .d-auftakt { opacity: 1; }
-
-  @media (min-width: 640px) {
-    .d-rahmen { padding-inline: 2rem; }
-    .d-tisch, .d-blatt { padding: 3rem; }
-  }
-  @media (min-width: 1024px) {
-    .d-satz { grid-template-columns: minmax(0, 36rem) 15rem; column-gap: 3rem; }
-    .d-rand { grid-column: 2; margin-top: 0; }
-    .d-teil { padding-block: 6rem; }
-    .d-notiz { border-left: 0; padding-left: 0; }
-  }
-  @media (min-width: 1200px) {
-    .d-satz { grid-template-columns: minmax(0, 40rem) 17rem; column-gap: 4rem; }
-  }
-  /* Handy: Jede Tabellenzeile wird ein Block, der Spaltenkopf steht klein über dem Wert. Kein waagerechtes Scrollen. */
-  @media (max-width: 767.98px) {
-    .d-tabelle thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    /* Erste Zelle über die ganze Breite, die übrigen nebeneinander, solange Platz ist. */
-    .d-tabelle, .d-tabelle tbody, .d-tabelle td { display: block; }
-    .d-tabelle, .d-tabelle tbody { width: 100%; }
-    .d-tabelle tr { display: flex; flex-wrap: wrap; column-gap: 2rem; border-bottom: 1px solid #DCD2C6; padding-block: 0.75rem; }
-    .d-tabelle td { border-bottom: 0; padding: 0.25rem 0; }
-    .d-tabelle td:first-child { flex-basis: 100%; }
-    .d-tabelle td:not(:first-child) { flex: 1 1 0; min-width: 0; }
-    /* Schritt-Tabelle (components/website/Handgriffe.tsx): „Mit Sorrida“ und „Ohne Sorrida“ untereinander, je volle Breite. */
-    .d-tabelle.d-schritte td:not(:first-child) { flex-basis: 100%; }
-    .d-tabelle td:empty { display: none; }
-    .d-tabelle .betrag { text-align: left; }
-    /* Kassenzeile: der Balken steht an der ganzen Zeile */
-    .d-tabelle td.d-kasse { border-left: 0; padding-left: 0; }
-    .d-tabelle tr:has(> td.d-kasse) { border-left: 3px solid #557350; padding-left: 0.75rem; }
-    .d-tabelle td[data-kopf]::before { content: attr(data-kopf); display: block; font-size: 0.8125rem; line-height: 1.45; font-weight: 400; color: #5E5650; }
-    .d-tabelle tr.d-summe { border-bottom: 3px double #24201F; }
-    .d-tabelle tr.d-summe > td { border-bottom: 0; }
-  }
+.j-blatt {
+  /* echte Produktansicht wie ein Blatt Papier auf dem Tisch */
+  box-shadow: 0 1px 0 rgba(36,32,31,.04), 0 30px 60px -32px rgba(60,40,30,.45), 0 12px 24px -18px rgba(60,40,30,.25);
 }
 
-/* ---- Kopf, Auftakt, Fuß und „Frag Sorrida“ der Website: Menü, aktive Seite, Fenster ----
+/* Auftakt: Zeilen erscheinen nacheinander */
+@keyframes j-auftakt { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.j-auftakt > * { animation: j-auftakt .9s var(--ease-out) both; }
+.j-auftakt > *:nth-child(2) { animation-delay: .08s; }
+.j-auftakt > *:nth-child(3) { animation-delay: .16s; }
+.j-auftakt > *:nth-child(4) { animation-delay: .24s; }
+.j-auftakt > *:nth-child(5) { animation-delay: .32s; }
+@keyframes j-blatt-ein { from { opacity: 0; transform: translateY(28px) rotate(1.5deg); } to { opacity: 1; transform: rotate(-1.2deg); } }
+.j-blatt-ein { animation: j-blatt-ein 1.1s .25s var(--ease-out) both; }
+
+/* ---- Kopf, Auftakt, Fuß und „Frag Sorrida“ der Website: Menü, Einladung zum Rundgang, Fenster ----
    Bewegt werden nur transform, translate und opacity, dazu weiche Farbwechsel; Kurven und Dauern kommen von oben. */
 /* Handy-Menü (components/start/JournalKopf.tsx): wächst aus dem Knopf oben rechts, der Knopf gibt beim Drücken nach.
    <details> ohne JavaScript: Zuklappen geschieht sofort, deshalb genügt hier eine Animation beim Öffnen. */
@@ -523,33 +424,27 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .j-menue-knopf { transition: transform var(--dauer-druck) var(--ease-out); }
 .j-menue-knopf:active { transform: scale(0.97); }
 .j-menue-knopf:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
-/* Das Menü am Handy schwebt wirklich, deshalb als einziges Element des Kopfs mit Schatten. Das Wort „Menü“ ohne Dreieck. */
-.j-menue-liste { box-shadow: 0 20px 40px -24px rgba(60, 40, 30, .5); }
-.j-menue > summary::-webkit-details-marker { display: none; }
-.j-menue[open] > summary { color: #5A1D1D; text-decoration-color: #5A1D1D; }
-/* Aktive Seite in Kopf und Menü (components/start/KopfLink.tsx): Bordeaux mit Unterstrich. */
-.j-link[aria-current="page"], .j-menue-liste a[aria-current="page"] { color: #5A1D1D; text-decoration-line: underline; text-decoration-color: #5A1D1D; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-/* Felder der Website: weiß, Feldrand, 6 px, Fokus in Bordeaux. Nur Felder sind auf der Website weiß. */
-.website .input { background-color: #FFFFFF; border-color: #C4B6A6; border-radius: 6px; color: #24201F; }
-.website .input:focus { border-color: #5A1D1D; --tw-ring-color: #5A1D1D; }
-/* Beschriftung der Felder in Tinte, Stufe K. Felder mindestens 44 px hoch; am Handy 16 px Schrift, sonst vergrößert iOS beim Tippen. */
-.website .label { color: #24201F; font-size: 0.9375rem; line-height: 1.5; font-weight: 600; margin-bottom: 0.25rem; }
-.website .input { min-height: 44px; font-size: 0.9375rem; }
-@media (max-width: 639.98px) { .website .input { font-size: 1rem; } }
-/* Fokus an Feldern mit der Tastatur: derselbe 2-px-Ring in Bordeaux wie an Links und Knöpfen, nicht nur der Feldrand. */
-.website .input:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 2px; }
-.website input[type="checkbox"]:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
-/* Suchfeld ohne das kleine graue Kreuz des Browsers; Platzhalter in Tinte-2 (4,5:1 auf Weiß statt 2,5:1). */
-.website input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
-.website .input::placeholder { color: #5E5650; opacity: 1; }
-/* Frag Sorrida auf der Website (components/FragSorrida.tsx, Modus „website“): Papier, Haarlinie, ohne Rundung am Fenster,
-   6 px innen. Geöffnet über den Link „Fragen“ im Kopf: am PC oben rechts, am Handy unten über die ganze Breite.
+/* Einladung zum Rundgang (components/start/Rundgang.tsx): sichtbar nur mit data-da. An Handy und Tablet steht sie im
+   Auftakt, ab 1024 px schwebt sie unten rechts und blendet aus, sobald der Auftakt das Bild verlässt. visibility nimmt sie
+   danach aus der Tab-Reihenfolge. */
+.rundgang-einladung {
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity var(--dauer-kurz) var(--ease-out), transform var(--dauer-kurz) var(--ease-out), visibility 0s linear var(--dauer-kurz);
+}
+.rundgang-einladung[data-da] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* Der Knopf „Frag Sorrida“ weicht Einladung und Rundgang-Karte mit einer Bewegung aus statt mit einem Sprung
+   (Grundregel mit „bottom“ am Ende der Datei; ältere Browser ohne „translate“ behalten sie). Den Übergang dazu setzt
+   die Regel für .frag-druck weiter unten. */
+@supports (translate: 0 1px) {
+  html[data-rundgang][data-rundgang-ecke] [data-frag-sorrida="website"] .rundgang-ausweichen { bottom: 1rem; translate: 0 calc(0.25rem - var(--rundgang-oben, 0px)); }
+}
+/* Frag Sorrida auf der Website (components/FragSorrida.tsx, Modus „website“): Papier, Haarlinie, 10 px am Fenster und
+   6 px innen. Das Fenster wächst aus dem Knopf: am PC aus der Ecke unten rechts, am Handy von unten Mitte.
    Die App behält ihr Fenster. Der gelbe Hinweis bleibt gelb, er ist eine Warnung. */
 @keyframes frag-ein { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
-.frag-fenster { --rund-lg: 6px; --rund-xl: 6px; transform-origin: bottom center; }
+.frag-fenster { --rund-lg: 6px; --rund-xl: 6px; --rund-2xl: 10px; transform-origin: bottom center; }
 .frag-fenster.ein-dialog { animation: frag-ein var(--dauer-kurz) var(--ease-out) both; }
-/* Ab 640 px steht das Fenster oben rechts unter dem Kopf, dort, wo „Fragen“ steht. */
-@media (min-width: 640px) { .frag-fenster { transform-origin: top right; right: max(2rem, calc((100vw - 78rem) / 2 + 2rem)); } }
+@media (min-width: 640px) { .frag-fenster { transform-origin: bottom right; } }
 [data-frag-sorrida="website"] :is(.btn, .frag-druck) {
   transition: background-color var(--dauer-kurz) ease, color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease, transform var(--dauer-druck) var(--ease-out), translate var(--dauer-mittel) var(--ease-in-out);
 }
@@ -557,53 +452,219 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 @media (prefers-reduced-motion: reduce) {
   /* Nur einblenden, kein Weg und kein Wachsen; Drücken ohne Nachgeben. Genauer als die allgemeine Regel am Ende der Datei. */
   .j-menue[open] > .j-menue-liste { animation: j-blende var(--dauer-kurz) ease-out both !important; }
+  .rundgang-einladung { transform: none; transition: opacity var(--dauer-kurz) ease-out, visibility 0s linear var(--dauer-kurz) !important; }
+  .rundgang-einladung[data-da] { transition-delay: 0s !important; }
   .j-menue-knopf:active, [data-frag-sorrida="website"] :is(.btn, .frag-druck):active:not(:disabled) { transform: none; }
 }
 
-/* Drucken und PDF: dunkle Flächen und der Hauptknopf mit Farbe; der Behandlungsweg im Endzustand. */
+/* ---- Einblenden beim Hineinscrollen: zwei Bausteine für die ganze Website ----
+   .j-ein      Das Element blendet einmal ein und steigt dabei 12 px, sobald es ins Bild kommt. Danach rechnet der
+               Browser beim Scrollen nichts mehr. components/WegAnimationen.tsx setzt dafür .ist-da und findet auch
+               später eingefügte Elemente. Ohne JavaScript ist alles sofort sichtbar.
+               Eigener Verzug an einer Stelle: style="--verzug: 100ms" (nur am PC: lg:[--verzug:100ms]).
+   .j-staffel  Ans Elternelement: Seine Kinder mit .j-ein kommen nacheinander, 0 / 70 / 140 / 210 ms nach ihrer Stelle
+               (ab dem achten Kind gleich). Nur ab lg (1024 px), wo sie nebeneinander stehen; darunter kommt jedes
+               für sich. Anderer Abstand: style="--staffel: 50ms" am Elternelement. Eigene Stelle: style="--stelle: 2" am Kind.
+   Nicht am selben Element mit .j-kachel oder .j-knopf verbinden (der Übergang von .j-ein gewinnt): dann eine Hülle nehmen.
+   „Bewegung reduzieren“: kein Weg und kein Nacheinander, das Einblenden bleibt (Block darunter). */
+.js-ein .j-ein { opacity: 0; transform: translateY(12px); }
+/* Drucken und PDF: alles im Endzustand, auch was noch nicht ins Bild gescrollt wurde. */
 @media print {
+  .js-ein .j-ein, .js-ein .j-paar .j-paar-rechts { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .js-ein .j-paar .j-paar-pfeil { opacity: 1 !important; transform: translate(-50%, -50%) !important; transition: none !important; }
+  .js-ein .j-ein .weg-band-strich { stroke-dashoffset: 0 !important; transition: none !important; }
   .js-weg .weg-anim .weg-strich, .js-weg .weg-anim .weg-station { animation: none !important; }
-  .auf-dunkel, .website .bg-tinte, .website .bg-brand-700, .j-knopf-voll { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .laecheln[data-phase] :is(.laecheln-haelfte, .laecheln-wort) { stroke-dashoffset: 0 !important; transition: none !important; }
+  .laecheln[data-phase] :is(.laecheln-gruppe, .laecheln-treff) { transform: none !important; transition: none !important; }
+  .laecheln[data-phase] :is(.laecheln-ganz, .laecheln-seite) { opacity: 1 !important; transition: none !important; }
+  .laecheln[data-phase] .laecheln-ring { animation: none !important; opacity: 0 !important; }
+  .laecheln[data-phase] .laecheln-status[data-stand="beide"] { opacity: 1 !important; transform: none !important; visibility: visible !important; }
+  .laecheln[data-phase] .laecheln-status[aria-hidden="true"] { visibility: hidden !important; opacity: 0 !important; }
+  /* Dunkle Flächen mitdrucken, sonst stünde helle Schrift auf weißem Papier. */
+  .laecheln, .auf-dunkel, .website .bg-tinte, .website .bg-brand-700, .j-knopf-voll { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
-/* Website auf Papier: nur der Inhalt. Weg fallen, was man nicht anklicken kann (Navigation im Kopf, Menü, Spalten im Fuß,
-   Knöpfe, Inhaltsverzeichnis, Suchfeld und Filter der Fachwahl, „Frag Sorrida“, Rundgang-Karte). Das Blatt bleibt auf
-   einer Seite; der Tisch dahinter ohne Fläche. Teile mit weniger Luft. lib/pdf.ts (Kosteninformation) bleibt davon unberührt. */
-@media print {
-  .website header nav, .website details.j-menue, .website footer nav, .website .j-knopf, .website .druck-weg,
-  .website nav[aria-label="Auf dieser Seite"], .website [data-frag-sorrida], .website .rundgang-karte, .website .sprunglink { display: none !important; }
-  .website footer > div:first-child { display: none; }
-  /* Auf A4 steht ohnehin alles in einer Spalte. Als Block statt Raster: Chrome schöbe ein Raster sonst ganz auf die nächste Seite. */
-  .website .d-satz { display: block; }
-  .website .d-blatt { break-inside: avoid; }
-  .website .d-tisch { background: none; padding: 0; }
-  /* Muster-Blätter der Vorschau: untereinander, jedes ungeteilt (im Raster schöbe der Browser beide auf die nächste Seite). */
-  .website .d-tisch.grid { display: block; }
-  .website .d-tisch.grid > * + * { margin-top: 1.5rem; }
-  .website .d-tisch > article { break-inside: avoid; }
-  .website .d-teil { padding-block: 2rem; }
-  /* Etwas kleinere Grundschrift auf Papier (14 statt 16 px): Alle Stufen der Website rechnen in rem. */
-  html:has(.website) { font-size: 87.5%; }
-  .website :is(#auftakt, .d-kopf) { padding-block: 1.5rem 1rem; }
-  .website header > div { padding-block: 0.25rem; }
-  .website .d-blatt { padding: 1.5rem; }
-  /* Register der Fächer: nur die Namen, in drei Spalten. */
-  .website [data-testid="fach-kacheln"] { margin-top: 1.5rem; }
-  .website [data-testid="fach-kacheln"] ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.5rem; }
-  .website [data-testid="fach-kacheln"] a { padding-block: 0.375rem; }
-  .website [data-testid="fach-kacheln"] a .d-f { display: none; }
-  .website :is(h1, h2, h3) { break-after: avoid; }
-  .website .d-tabelle tr, .website .d-notiz { break-inside: avoid; }
+/* Der Übergang steht nur am Zielzustand: Das Verstecken beim Laden geschieht sofort, nur das Erscheinen ist weich. */
+.js-ein .j-ein.ist-da {
+  opacity: 1; transform: none;
+  transition: opacity var(--dauer-ein) var(--ease-out), transform var(--dauer-ein) var(--ease-out);
+  transition-delay: var(--verzug, 0ms);
 }
-/* Einblenden ohne Weg (Auftakt der Startseite, Menü und Fenster bei „Bewegung reduzieren“) */
+.j-staffel > * { --stelle: 0; }
+.j-staffel > :nth-child(2) { --stelle: 1; }
+.j-staffel > :nth-child(3) { --stelle: 2; }
+.j-staffel > :nth-child(4) { --stelle: 3; }
+.j-staffel > :nth-child(5) { --stelle: 4; }
+.j-staffel > :nth-child(6) { --stelle: 5; }
+.j-staffel > :nth-child(7) { --stelle: 6; }
+.j-staffel > :nth-child(n+8) { --stelle: 7; }
+@media (min-width: 1024px) {
+  .js-ein .j-staffel > .j-ein.ist-da { transition-delay: calc(var(--stelle) * var(--staffel)); }
+}
+/* Einblenden ohne Weg */
 @keyframes j-blende { from { opacity: 0; } to { opacity: 1; } }
-/* „Bewegung reduzieren“: Die allgemeine Regel am Ende der Datei beendet jede Bewegung; hier nur der Pfeil an Textlinks,
-   der sonst ohne Übergang springen würde. */
+/* „Bewegung reduzieren“ auf der Website: kein Verschieben, aber weiches Einblenden und weiche Farbwechsel.
+   Die allgemeine Regel am Ende der Datei beendet sonst jede Animation sofort; diese Regeln sind genauer und gewinnen. */
 @media (prefers-reduced-motion: reduce) {
+  .j-auftakt > *, .j-blatt-ein, .website .fach-ein { animation: j-blende var(--dauer-ruhig) ease-out both !important; }
+  .website .ein-dialog { animation: j-blende var(--dauer-kurz) ease-out both !important; }
+  .j-blatt-ein { transform: rotate(-1.2deg); }
+  .js-ein .j-ein { transform: none; }
+  .js-ein .j-ein.ist-da { transition: opacity var(--dauer-ruhig) ease-out !important; }
+  .j-knopf, .j-link, .website .fach-filter, .website .transition-colors {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+    transition-duration: var(--dauer-kurz) !important;
+  }
+  .j-knopf:active, .website .fach-filter:active { transform: none; }
   a:hover > .j-pfeil, a:focus-visible > .j-pfeil, .j-kachel:hover .j-pfeil { transform: none; }
+}
+
+/* ---- Zeitrechner der Startseite (components/ZeitRechner.tsx) ----
+   Regler: Spur 2 px, Griff 24 px. Am Handy und mit dem Finger: Tippfläche 44 px hoch, Griff 28 px; die Zeile bleibt
+   dabei gleich hoch (die Abstände über und unter dem Regler gehen in der Tippfläche auf).
+   Fokus: heller Spalt und Bordeaux-Ring am Griff, kein Rahmen um die ganze Spur. Der durchsichtige Umriss ist nur im
+   Kontrastmodus des Betriebssystems zu sehen, dort fällt der Schatten weg.
+   Firefox bekommt jede Griff-Regel noch einmal als ::-moz-range-thumb (eigene Regel: Eine unbekannte Schreibweise in
+   einer gemeinsamen Liste würde die ganze Regel ungültig machen). */
+.j-regler { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px; margin: 8px 0 5px; background: transparent; }
+.j-regler::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #5A1D1D var(--wert, 50%), #C4B6A6 var(--wert, 50%)); }
+.j-regler::-moz-range-track { height: 2px; background: #C4B6A6; }
+.j-regler::-moz-range-progress { height: 2px; background: #5A1D1D; }
+.j-regler::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; margin-top: -11px; width: 24px; height: 24px; border-radius: 50%; background: #F5F2EE; border: 2px solid #5A1D1D; cursor: grab; transition: transform var(--dauer-druck) var(--ease-out); }
+.j-regler::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; background: #F5F2EE; border: 2px solid #5A1D1D; cursor: grab; transition: transform var(--dauer-druck) var(--ease-out); }
+.j-regler:active::-webkit-slider-thumb { transform: scale(1.12); cursor: grabbing; }
+.j-regler:active::-moz-range-thumb { transform: scale(1.12); cursor: grabbing; }
+.j-regler:focus-visible { outline: 2px solid transparent; outline-offset: 4px; }
+.j-regler:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #F5F2EE, 0 0 0 5px #5A1D1D; }
+.j-regler:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #F5F2EE, 0 0 0 5px #5A1D1D; }
+@media (pointer: coarse), (max-width: 639px) {
+  .j-regler { height: 44px; margin: 0 0 -3px; }
+  .j-regler::-webkit-slider-thumb { margin-top: -13px; width: 28px; height: 28px; }
+  .j-regler::-moz-range-thumb { width: 28px; height: 28px; }
+}
+/* Ergebniszeile, wo Regler und Kasten untereinander stehen (unter lg): steht unten, solange Regler im Bild sind, und
+   lässt rechts Platz für den Knopf „Frag Sorrida“ (44 px breit am Handy, 16 px vom Rand). Über der Rundgang-Karte hält
+   sie die Klasse rundgang-ausweichen. .zeit-zeile-oben ist dieselbe Zeile am oberen Rand: Sie übernimmt, wenn die
+   untere den zuletzt angefassten Regler verdecken würde. Ein Tipp auf die Zeile erreicht keinen Regler darunter. */
+.zeit-zeile {
+  position: fixed; left: 1rem; right: calc(1rem + 44px + 0.75rem); bottom: 1rem; z-index: 30;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  box-sizing: border-box; height: 44px; padding: 8px 14px 0; line-height: 22px; white-space: nowrap;
+  border: 1px solid #C4B6A6; border-radius: 6px; background: #ECE5DC;
+  box-shadow: 0 12px 24px -16px rgba(60,40,30,.5);
+  opacity: 0; visibility: hidden; transform: translateY(8px);
+  transition: opacity var(--dauer-kurz) var(--ease-out), transform var(--dauer-kurz) var(--ease-out), visibility 0s linear var(--dauer-kurz);
+}
+.zeit-zeile-oben { top: 0.75rem; bottom: auto; transform: translateY(-8px); }
+/* Die Zahl bleibt immer ganz zu sehen; auf sehr schmalen Handys rückt die Beschriftung zusammen. */
+.zeit-zeile > .j-marke { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) {
+  .zeit-zeile { gap: 0.5rem; padding-left: 10px; padding-right: 10px; }
+  .zeit-zeile > .j-marke { letter-spacing: 0.08em; }
+}
+.zeit-zeile[data-da="1"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+@media (min-width: 640px) { .zeit-zeile { left: 2rem; right: auto; } }
+@media (min-width: 1024px) { .zeit-zeile { display: none; } }
+@media print { .zeit-zeile { display: none; } }
+/* „Bewegung reduzieren“: Der Griff wächst nicht, die Zeile blendet ohne Weg ein und aus. */
+@media (prefers-reduced-motion: reduce) {
+  .j-regler:active::-webkit-slider-thumb { transform: none; }
+  .j-regler:active::-moz-range-thumb { transform: none; }
+  .zeit-zeile { transform: none; transition: opacity var(--dauer-kurz) ease-out, visibility 0s linear var(--dauer-kurz) !important; }
+  .zeit-zeile[data-da="1"] { transition-delay: 0s !important; }
 }
 
 /* Serifen-Überschriften: gleich hohe Ziffern (Jahreszahlen, Paragraphen) statt Mediävalziffern */
 .font-display, .j-schau, .j-titel { font-variant-numeric: lining-nums; }
+/* Wegband der Startseite: der Bogen zeichnet sich beim Hineinscrollen nach */
+.weg-band-strich { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+.js-ein .j-ein .weg-band-strich { stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s var(--ease-in-out) .2s; }
+.js-ein .j-ein.ist-da .weg-band-strich { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .js-ein .j-ein .weg-band-strich { stroke-dashoffset: 0; transition: none; } }
+
+/* Lächeln-Zitat der Startseite (components/start/LaechelnZitat.tsx): zwei Hälften des Logo-Bogens, Praxis und Patient.
+   Der Ablauf läuft von selbst (data-phase: wartet, praxis, patient, beide). Ohne data-phase, also ohne JavaScript und bei
+   „Bewegung reduzieren“, steht sofort der Endzustand. Bewegt werden nur stroke-dashoffset, opacity und transform. */
+.laecheln {
+  /* Dauern des Ablaufs; die Startzeiten der Stationen stehen in lib/laecheln.ts */
+  --l-zeichnen: .85s; /* eine Hälfte zeichnet sich vom Mundwinkel her */
+  --l-treffen: .5s;   /* beide Hälften laufen zur Mitte */
+  --l-schluss: .7s;   /* der Bogen vertieft sich, Ring und Wort-Bogen */
+  --l-text: .3s;      /* Etiketten und Statuszeilen */
+}
+.laecheln-feld {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: 1.25rem; row-gap: 1.5rem;
+  grid-template-areas: "bogen bogen" "praxis patient" "status status";
+}
+.laecheln-bogen { grid-area: bogen; display: block; width: 100%; height: auto; overflow: visible; }
+/* Zwei stille Etiketten mit je einem Satz, jede Seite unter ihrem Mundwinkel */
+.laecheln-seite[data-seite="praxis"] { grid-area: praxis; }
+.laecheln-seite[data-seite="patient"] { grid-area: patient; text-align: right; }
+.laecheln-name { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgba(245,242,238,.75); }
+.laecheln-text { margin-top: .4rem; font-size: 15px; line-height: 1.5; color: #F5F2EE; text-wrap: balance; }
+/* Status: alle Fassungen in einer Zelle, die längste (der Endzustand) hält die Höhe frei */
+.laecheln-status-feld { grid-area: status; display: grid; text-align: center; }
+.laecheln-status { grid-area: 1 / 1; }
+.laecheln-titel { font-size: 1.7rem; font-style: italic; color: #F5F2EE; }
+/* Zwischenzeilen: nur während des Ablaufs zu sehen */
+.laecheln-status[aria-hidden="true"] { visibility: hidden; opacity: 0; }
+.laecheln-link {
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; font-size: 15px; font-weight: 600; color: #F5F2EE;
+  text-decoration: underline; text-decoration-color: rgba(245,242,238,.4); text-underline-offset: 4px;
+  transition: text-decoration-color .2s ease, transform .16s var(--ease-out);
+}
+.laecheln-link:active { transform: scale(.98); }
+.laecheln-link:focus-visible { outline: 2px solid #F5F2EE; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .laecheln-link:hover { text-decoration-color: currentColor; } }
+@media (prefers-reduced-motion: reduce) { .laecheln-link:active { transform: none; } }
+/* PC: Etiketten links und rechts neben dem Bogen, Status darunter in der Mitte */
+@media (min-width: 1024px) {
+  .laecheln-feld {
+    grid-template-columns: minmax(0,3fr) minmax(0,6fr) minmax(0,3fr); column-gap: 2.5rem; row-gap: 1rem;
+    grid-template-areas: "praxis bogen patient" "praxis status patient";
+  }
+  .laecheln-bogen { max-width: 35rem; margin-inline: auto; }
+  .laecheln-seite[data-seite="praxis"] { justify-self: end; text-align: right; }
+  .laecheln-seite[data-seite="patient"] { justify-self: start; text-align: left; }
+  /* Etikett auf Höhe des Mundwinkels */
+  .laecheln-seite { max-width: 17rem; padding-top: .6rem; }
+  .laecheln-text { font-size: 16px; line-height: 1.6; }
+  .laecheln-titel { font-size: 1.7rem; }
+}
+/* Bogen im Endzustand: beide Hälften bis zur Mitte gezeichnet, darüber der ganze Bogen in einer Farbe */
+.laecheln-spur { stroke: rgba(245,242,238,.2); }
+.laecheln-haelfte, .laecheln-wort { stroke-dasharray: 1 1.1; stroke-dashoffset: 0; }
+.laecheln-gruppe { transform-box: view-box; transform-origin: 240px 16px; }
+.laecheln-ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
+/* Der Ring beginnt unsichtbar: Während der Verzögerung (fill-mode both) stünde sonst schon ein Kreis da */
+@keyframes laecheln-ring { 0% { transform: scale(.6); opacity: 0; } 15% { opacity: .8; } 100% { transform: scale(2.4); opacity: 0; } }
+/* Ablauf: nur, wenn Bewegung erlaubt ist */
+@media (prefers-reduced-motion: no-preference) {
+  /* Vor dem Treffen: Bogen flacher, Hälften nicht gezeichnet (1.05 statt 1: kein runder Kappenpunkt am Mundwinkel) */
+  .laecheln[data-phase]:not([data-phase="beide"]) .laecheln-gruppe { transform: scaleY(.86); }
+  .laecheln[data-phase]:not([data-phase="beide"]) .laecheln-treff { transform: translateY(-8.4px); }
+  .laecheln[data-phase]:not([data-phase="beide"]) .laecheln-ganz { opacity: 0; }
+  .laecheln[data-phase]:not([data-phase="beide"]) .laecheln-wort { stroke-dashoffset: 1.05; }
+  .laecheln[data-phase]:not([data-phase="beide"]) .laecheln-status[data-stand="beide"] { opacity: 0; transform: translateY(6px); pointer-events: none; }
+  .laecheln[data-phase="wartet"] .laecheln-haelfte,
+  .laecheln[data-phase="praxis"] .laecheln-haelfte[data-seite="patient"] { stroke-dashoffset: 1.05; }
+  .laecheln[data-phase="wartet"] .laecheln-seite,
+  .laecheln[data-phase="praxis"] .laecheln-seite[data-seite="patient"] { opacity: .38; }
+  /* 1 und 2: Die Hälfte zeichnet sich bis kurz vor die Mitte, Etikett und Satz werden voll sichtbar, die Statuszeile nennt die Seite */
+  .laecheln[data-phase="praxis"] .laecheln-haelfte[data-seite="praxis"],
+  .laecheln[data-phase="patient"] .laecheln-haelfte { stroke-dashoffset: .22; transition: stroke-dashoffset var(--l-zeichnen) var(--ease-in-out); }
+  .laecheln[data-phase="praxis"] .laecheln-seite, .laecheln[data-phase="patient"] .laecheln-seite { transition: opacity .5s var(--ease-out); }
+  .laecheln[data-phase] .laecheln-status[aria-hidden="true"] { transition: opacity .2s var(--ease-out), visibility 0s .2s; }
+  .laecheln[data-phase="praxis"] .laecheln-status[data-stand="praxis"],
+  .laecheln[data-phase="patient"] .laecheln-status[data-stand="patient"] { visibility: visible; opacity: 1; transition: opacity var(--l-text) var(--ease-out) .25s; }
+  /* 3: Beide Hälften laufen zur Mitte. Mit dem Treffen wird der Bogen ganz und tiefer; Status, Ring und Wort-Bogen kommen dazu. */
+  .laecheln[data-phase="beide"] .laecheln-haelfte { transition: stroke-dashoffset var(--l-treffen) var(--ease-in-out); }
+  .laecheln[data-phase="beide"] .laecheln-ganz { transition: opacity var(--l-text) var(--ease-out) var(--l-treffen); }
+  .laecheln[data-phase="beide"] .laecheln-gruppe, .laecheln[data-phase="beide"] .laecheln-treff { transition: transform var(--l-schluss) var(--ease-out) var(--l-treffen); }
+  .laecheln[data-phase="beide"] .laecheln-ring { animation: laecheln-ring var(--l-schluss) var(--ease-out) var(--l-treffen) both; }
+  .laecheln[data-phase="beide"] .laecheln-wort { transition: stroke-dashoffset var(--l-schluss) var(--ease-out) var(--l-treffen); }
+  .laecheln[data-phase="beide"] .laecheln-status[data-stand="beide"] { transition: opacity .5s var(--ease-out) var(--l-treffen), transform .5s var(--ease-out) var(--l-treffen); }
+}
+
 /* ---- Bewegung im Journal (nach den Regeln aus dem animate-Skill) ---- */
 /* Kacheln heben sich unter der Maus leicht an; nur bei echter Maus, nicht beim Tippen. Anheben, Schatten und Pfeil
    laufen gemeinsam (--dauer-kurz, --ease-out). Der Schatten liegt auf ::after und blendet über opacity ein, damit nur
@@ -616,7 +677,7 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .j-kachel .j-pfeil { transition: transform var(--dauer-kurz) var(--ease-out), opacity var(--dauer-kurz) var(--ease-out); }
 .j-kachel .j-titel { transition: color var(--dauer-kurz) ease; }
 /* Kein graues Aufblitzen des Browsers beim Antippen: Kacheln und Knöpfe geben selbst nach. */
-.j-kachel, .j-knopf { -webkit-tap-highlight-color: transparent; }
+.j-kachel, .j-knopf, .fach-filter { -webkit-tap-highlight-color: transparent; }
 @media (hover: hover) and (pointer: fine) {
   .j-kachel:hover { transform: translateY(-3px); }
   .j-kachel:hover::after { opacity: 1; }
@@ -624,11 +685,58 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .j-kachel:active::after { opacity: .4; }
 }
 .j-kachel:active { transform: scale(.985); transition-duration: var(--dauer-druck); }
+/* Entlastung: erst das Problem, dann schiebt sich die Entlastung herein, der Pfeil folgt. */
+.js-ein .j-paar .j-paar-rechts { opacity: 0; transform: translateX(32px); transition: opacity .6s var(--ease-out) .15s, transform .6s var(--ease-out) .15s; }
+.js-ein .j-paar .j-paar-pfeil { opacity: 0; transform: translate(-50%, -50%) scale(.6); transition: opacity .4s var(--ease-out) .4s, transform .4s var(--ease-out) .4s; }
+.js-ein .j-paar.ist-da .j-paar-rechts { opacity: 1; transform: none; }
+.js-ein .j-paar.ist-da .j-paar-pfeil { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* Handy (unter md stehen Problem und Entlastung untereinander): Die Entlastung kommt von unten statt von rechts. */
+@media (max-width: 767px) {
+  .js-ein .j-paar .j-paar-rechts { transform: translateY(12px); transition-duration: .5s; transition-delay: .12s; }
+}
 @media (prefers-reduced-motion: reduce) {
+  /* Die Entlastung blendet ein, ohne hereinzuschieben. */
+  .js-ein .j-paar.ist-da .j-paar-rechts, .js-ein .j-paar.ist-da .j-paar-pfeil { transition: opacity var(--dauer-ruhig) ease-out !important; }
+  .js-ein .j-paar .j-paar-rechts { transform: none; }
+  .js-ein .j-paar .j-paar-pfeil, .js-ein .j-paar.ist-da .j-paar-pfeil { transform: translate(-50%, -50%); }
   /* Kacheln: kein Anheben, kein Einsinken, der Pfeil bleibt an seinem Platz. Schatten und Pfeil blenden weiter weich. */
   .j-kachel { transition: none; }
   .j-kachel:hover, .j-kachel:active, .j-kachel:hover .j-pfeil { transform: none; }
   .website .j-kachel::after, .website .j-kachel .j-pfeil { transition-property: opacity; transition-duration: var(--dauer-kurz) !important; }
+}
+
+/* ---- Preise, Fragen, Schluss der Startseite ----
+   Preise: Die drei Karten nutzen .j-staffel (nur am PC nacheinander). Stehen sie nebeneinander, teilen sie sich fünf
+   Zeilen (Zielgruppe, Name, Preis, Liste, Knopf). So stehen die Preise auf einer Linie, auch wenn ein Name umbricht.
+   Ohne subgrid bleibt jede Karte eine Spalte für sich wie bisher.
+   Fragen (.faq-auf an <details>): Die Antwort zieht sich in --dauer-mittel auf und blendet ein, das Plus dreht sich mit
+   derselben Kurve. Hier wird ausnahmsweise die Höhe bewegt, weil der Text darunter Platz machen muss. Das können nur
+   Browser mit ::details-content und interpolate-size; alle anderen öffnen sofort wie bisher.
+   „Bewegung reduzieren“: Die Antwort blendet nur ein, ohne Aufziehen; das Plus springt in die neue Lage. */
+@media (min-width: 1024px) {
+  @supports (grid-template-rows: subgrid) {
+    .preis-karte { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; }
+  }
+}
+.faq-plus { transition: transform var(--dauer-mittel) var(--ease-out), color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease; }
+.faq-auf[open] .faq-plus { transform: rotate(45deg); }
+@supports selector(::details-content) {
+  .faq-auf::details-content { opacity: 0; transition: opacity var(--dauer-mittel) var(--ease-out); }
+  .faq-auf[open]::details-content { opacity: 1; }
+}
+@supports selector(::details-content) and (interpolate-size: allow-keywords) {
+  .faq-auf { interpolate-size: allow-keywords; }
+  .faq-auf::details-content {
+    block-size: 0; overflow: clip;
+    /* content-visibility hält die Antwort beim Schließen sichtbar, bis sie zugezogen ist. */
+    transition: block-size var(--dauer-mittel) var(--ease-out), opacity var(--dauer-mittel) var(--ease-out), content-visibility var(--dauer-mittel) allow-discrete;
+  }
+  .faq-auf[open]::details-content { block-size: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-plus { transition: color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease !important; }
+  .faq-auf::details-content { transition: none; }
+  .faq-auf[open]::details-content { transition: opacity var(--dauer-ruhig) ease-out; }
 }
 
 /* ---- Erklärungsansicht (Modelle) ---- */
@@ -659,6 +767,36 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 @keyframes erklaer-blatt-ein { from { transform: translateY(100%); } to { transform: none; } }
 @media (max-width: 1023px) { .erklaer-blatt { animation: erklaer-blatt-ein .3s var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1)) both; } }
 @media (prefers-reduced-motion: reduce) { .erklaer-blatt { animation: none !important; } }
+/* ---- Fachauswahl der Startseite (components/FachWahl.tsx) ----
+   Einblenden: Die Animation läuft nur, wenn eine Kachel neu in die Liste kommt. Beim Tippen in die Suche bleiben
+   passende Kacheln stehen, neue blenden ohne Wartezeit ein (--fach-ein, 240 ms). Beim Wechsel des Filters wird die
+   Liste neu aufgebaut und die Kacheln kommen kurz nacheinander (.fach-staffel): 160 ms je Kachel, höchstens 80 ms
+   Verzug, zusammen also wieder höchstens 240 ms. */
+@keyframes fach-ein { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.fach-ein { --fach-ein: 240ms; animation: fach-ein var(--fach-ein) var(--ease-out) both; }
+.fach-ein.fach-staffel { animation-duration: calc(var(--fach-ein) - 80ms); animation-delay: calc(var(--i, 0) * 10ms); }
+/* Pfeil der Kachel am PC: kommt mit dem Anheben der Kachel (.j-kachel), gleiche Dauer und Kurve. */
+.fach-pfeil { opacity: 0; transform: translateX(-4px); transition: opacity var(--dauer-kurz) var(--ease-out), transform var(--dauer-kurz) var(--ease-out); }
+.j-kachel:focus-visible .fach-pfeil { opacity: 1; transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .j-kachel:hover .fach-pfeil { opacity: 1; transform: none; }
+}
+/* Filter: am Handy und für den Finger 44 px hoch, am PC mit Maus so flach wie der Text. */
+.fach-filter {
+  min-height: 44px;
+  transition: background-color var(--dauer-kurz) ease, color var(--dauer-kurz) ease, border-color var(--dauer-kurz) ease, transform var(--dauer-druck) var(--ease-out);
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) { .fach-filter { min-height: 0; } }
+.fach-filter:active { transform: scale(.97); }
+.fach-filter:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  /* Kein Weg und kein Nacheinander, nur das kurze Einblenden (allgemeine Regel bei .j-blende, hier mit der Dauer der Liste). */
+  .website .fach-ein { animation-duration: var(--fach-ein) !important; animation-delay: 0s !important; }
+  .fach-pfeil { transform: none; }
+  .website .fach-pfeil { transition-property: opacity; transition-duration: var(--dauer-kurz) !important; }
+  .fach-filter:active { transform: none; }
+}
+
 /* ================================================================================================
    App für die Praxis: eine Formensprache (Regelblatt: docs/GESTALTUNG.md)
    Gilt nur innerhalb von .praxis-app (app/(app)/layout.tsx). Website und Patientenseiten bleiben, wie sie sind.
@@ -817,7 +955,7 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
   left: 0.75rem;
   top: -5rem;
   z-index: 100;
-  padding: 0.75rem 1rem;
+  padding: 0.6rem 1rem;
   border-radius: 6px;
   background: #5A1D1D;
   color: #fff;
@@ -843,7 +981,8 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
 .verlauf-linie { stroke-dasharray: 1; stroke-dashoffset: 0; animation: haken-zeichnen 0.6s cubic-bezier(0.23, 1, 0.32, 1) backwards; }
 
 /* Wer weniger Bewegung möchte, bekommt keine: Animationen und Übergänge enden sofort im Endbild.
-   Gilt für App, Patientenseiten und Website (dort auch kein Einblenden, Spezifikation „Das Blatt“ 2.7). */
+   Gilt für App und Patientenseiten. Die Website behält weiches Einblenden und Farbwechsel ohne Ortswechsel:
+   genauere Regeln im Journal-Abschnitt (.j-ein, .j-auftakt, .j-paar, .j-knopf). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -887,8 +1026,6 @@ html.dunkel:has(.praxis-app) body { background-color: #191615; }
 .dunkel .praxis-app :where(.text-\[\#1f3320\]) { color: #C7D6C2; }
 .dunkel .praxis-app .bg-slate-900\/40 { background-color: rgb(0 0 0 / 0.6); }
 .dunkel .praxis-app img:not([src*="sorrida-mark"]) { filter: brightness(0.92); }
-/* Hinweiszeile (components/Hinweiszeile.tsx) und Führung im Gastzugang: Papier, Haarlinie und Tinte der dunklen Ansicht. */
-.dunkel .praxis-app :where(.hinweiszeile, .demo-fuehrung) { background-color: var(--papier); border-color: var(--linie); color: rgb(var(--slate-900)); }
 @media print { .leiste-unten, .sprunglink, .demo-fuehrung { display: none !important; } }
 /* Bildzeichen: in der dunklen Ansicht die helle Fassung. */
 .dunkel-nur { display: none; }
@@ -922,38 +1059,17 @@ html[data-rundgang] .praxis-inhalt { padding-bottom: calc(var(--leiste-unten) + 
 /* Abschnitte über die ganze Breite: Umriss nach innen, sonst läge er außerhalb des Bildschirms. */
 .rundgang-ziel-voll { outline-offset: -4px; }
 .rundgang-ziel:is(.bg-tinte, .bg-brand-700) { outline-color: #F5F2EE; }
-/* Website: Radius 0 wie alles außer Knöpfen und Feldern (docs/GESTALTUNG.md, Website). */
-.website .rundgang-ziel { border-radius: 0; }
-/* Website am Handy: nur eine Bordeaux-Linie links neben dem Abschnitt, kein Rahmen ringsum (der läge am Rand und lenkt ab).
-   Als eigenes Element (::before, absolut), damit sich nichts verschiebt und 10 px Luft zum Text bleiben (ein Schatten
-   liegt immer direkt an der Kante). Bei Abschnitten über die ganze Breite innen als Schatten. */
-@media (max-width: 639.98px) {
-  .website .rundgang-ziel { outline: none; position: relative; }
-  .website .rundgang-ziel:not(.rundgang-ziel-voll)::before {
-    content: ""; position: absolute; left: -0.75rem; top: 0.625rem; bottom: 0.625rem; width: 2px;
-    background: #5A1D1D; pointer-events: none;
-  }
-  .website .rundgang-ziel-voll { box-shadow: inset 2px 0 0 #5A1D1D; }
-}
 /* App: Menüpunkt der aktuellen Station. */
 .praxis-app .rundgang-ziel { outline-color: var(--akzent); outline-offset: 1px; }
 @media print { .rundgang-karte { display: none !important; } }
 /* Andere Bausteine unten rechts im Bild (der Knopf „Frag Sorrida“ in App und Website) weichen der Karte aus, solange sie
    offen ist: Klasse „rundgang-ausweichen“ an das fest positionierte Element. Die Karte setzt html[data-rundgang], ihre
    Höhe in --rundgang-hoehe und den Abstand vom unteren Rand bis zu ihrer Oberkante in --rundgang-oben. Belegt sie die
-   rechte untere Ecke (Handy, Karte rechts), setzt sie zusätzlich html[data-rundgang-ecke]; dann steht der
+   rechte untere Ecke (Handy, Einladung, Karte rechts), setzt sie zusätzlich html[data-rundgang-ecke]; dann steht der
    Baustein knapp über der Karte. Steht sie links (App am Desktop), bleibt er, wo er ist
    (components/RundgangKarte.tsx, useRundgangPlatz). Siehe docs/GESTALTUNG.md. */
 html[data-rundgang][data-rundgang-ecke] .rundgang-ausweichen { bottom: calc(var(--rundgang-oben, 0px) + 0.75rem); }
+/* Die Ergebniszeile des Zeitrechners steht links unten (ab 640 px) und damit auch unter einer Karte links: Sie weicht immer aus. */
+html[data-rundgang] .zeit-zeile.rundgang-ausweichen:not(.zeit-zeile-oben) { bottom: calc(var(--rundgang-oben, 0px) + 0.75rem); }
 /* Führung im Gastzugang: Platzhalter bis zum Lesen des Stands; weggeklickt (Skript beim Laden) gleich unsichtbar. */
 html[data-fuehrung-zu] .demo-fuehrung-platz { display: none; }
-
-/* Ladehinweis der App (app/(app)/loading.tsx): Papierfläche mit „Wird geladen …“, kein Spinner.
-   Erst nach 300 ms sichtbar, damit schnelle Seitenwechsel nicht flackern; dann 150 ms Einblenden.
-   Bei weniger Bewegung ohne Einblenden, aber ebenfalls erst nach 300 ms (genauer als die allgemeine Regel oben). */
-@keyframes lade-hinweis-ein { from { opacity: 0; } to { opacity: 1; } }
-.lade-hinweis { opacity: 0; animation: lade-hinweis-ein 150ms ease-out 300ms forwards; }
-.lade-flaeche { background-color: var(--papier-2); border: 1px solid var(--linie); }
-@media (prefers-reduced-motion: reduce) {
-  .lade-hinweis { animation-duration: 0.01ms !important; animation-delay: 300ms !important; }
-}

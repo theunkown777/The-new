@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   G_FRIST_MS, KUERZEL, KUERZEL_START, kuerzelFuer, MAX_JE_GRUPPE, SEITEN, aktionenSuchen, geburtsdatumLesen, gruppieren, istEingabefeld, kuerzelSchritt, nachRang, naechsterIndex, norm,
-  patientBedingung, patientRang, patientSucheArgs, seitenRang, seitenSuchen, sichtbareSeiten, startAktionen, suchbegriffe, sucheLangGenug, trefferRang, zuletztMerken, type SeitenKontext, type Treffer,
+  patientBedingung, patientRang, seitenRang, seitenSuchen, sichtbareSeiten, startAktionen, suchbegriffe, sucheLangGenug, trefferRang, zuletztMerken, type SeitenKontext, type Treffer,
 } from "@/lib/suche";
 import { menueRechte } from "@/lib/rollen";
 import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "@/lib/module";
@@ -282,56 +282,5 @@ describe("Tastenkürzel", () => {
     expect(istEingabefeld({ tagName: "BUTTON" })).toBe(false);
     expect(istEingabefeld({ tagName: "A", getAttribute: () => null })).toBe(false);
     expect(istEingabefeld(null)).toBe(false);
-  });
-});
-
-describe("patientSucheArgs: Namenssuche der App (GET /api/patients?q=)", () => {
-  // Kleiner Nachbau der Prisma-Bedingung „contains, mode insensitive“, um die Bedingung an echten Namen zu prüfen.
-  type Bed = { AND?: Bed[]; OR?: Bed[] } & Record<string, unknown>;
-  const passt = (b: Bed, p: Record<string, unknown>): boolean => {
-    if (b.AND && !b.AND.every((x) => passt(x, p))) return false;
-    if (b.OR && !b.OR.some((x) => passt(x, p))) return false;
-    return Object.entries(b).filter(([feld]) => feld !== "AND" && feld !== "OR").every(([feld, v]) => {
-      const f = v as { contains?: string; mode?: string; equals?: unknown };
-      if (feld === "practiceId") return p.practiceId === v;
-      if (f && typeof f === "object" && "contains" in f) {
-        const wert = String(p[feld] ?? "");
-        return f.mode === "insensitive" ? wert.toLocaleLowerCase("de").includes(String(f.contains).toLocaleLowerCase("de")) : wert.includes(String(f.contains));
-      }
-      return true;
-    });
-  };
-
-  it("sucht ohne Groß-/Kleinschreibung, nur in der eigenen Praxis, mit höchstens 20 Treffern", () => {
-    const s = patientSucheArgs("müller", "praxis-a")!;
-    expect(s.args.take).toBe(20);
-    expect(s.args.where.practiceId).toBe("praxis-a");
-    expect(JSON.stringify(s.args.where)).toContain('"mode":"insensitive"');
-    expect(JSON.stringify(s.args.where)).not.toContain('"mode":"default"');
-  });
-
-  it("„müller“ trifft „Müller“, aber keinen Patienten einer anderen Praxis", () => {
-    const where = patientSucheArgs("müller", "praxis-a")!.args.where as Bed;
-    expect(passt(where, { practiceId: "praxis-a", firstName: "Anna", lastName: "Müller" })).toBe(true);
-    expect(passt(where, { practiceId: "praxis-a", firstName: "MÜLLER", lastName: "Schmidt" })).toBe(true);
-    expect(passt(where, { practiceId: "praxis-b", firstName: "Anna", lastName: "Müller" })).toBe(false);
-    expect(passt(where, { practiceId: "praxis-a", firstName: "Anna", lastName: "Meier" })).toBe(false);
-  });
-
-  it("liefert nur die nötigen Felder: keine Notizen, keine E-Mail, keine Telefonnummer", () => {
-    const { select } = patientSucheArgs("Anna", "praxis-a")!.args;
-    expect(Object.keys(select).sort()).toEqual(["birthDate", "firstName", "id", "insuranceType", "lastName"]);
-    for (const f of ["notes", "email", "phone", "insuranceNumber"]) expect(select).not.toHaveProperty(f);
-  });
-
-  it("zu kurze Eingabe oder fehlende Praxis: keine Abfrage", () => {
-    expect(patientSucheArgs("a", "praxis-a")).toBeNull();
-    expect(patientSucheArgs("   ", "praxis-a")).toBeNull();
-    expect(patientSucheArgs("Anna", "")).toBeNull();
-  });
-
-  it("ein Geburtsdatum allein genügt", () => {
-    const s = patientSucheArgs("03.04.1980", "praxis-a")!;
-    expect(JSON.stringify(s.args.where)).toContain("birthDate");
   });
 });

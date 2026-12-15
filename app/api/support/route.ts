@@ -21,12 +21,12 @@ export async function POST(req: Request) {
   if (d.website && d.website.trim()) return NextResponse.json({ ok: true }, { status: 201 });
 
   await prisma.lead.create({
-    data: { kind: "hilfe", practiceName: d.practiceName || "–", contactName: d.contactName, dentists: "–", contact: d.contact, specialty: "andere", message: `Fachrichtung: ${d.fach || "nicht angegeben"}${d.message ? `\n\n${d.message}` : ""}` },
+    data: { kind: "hilfe", practiceName: d.practiceName || "–", contactName: d.contactName, dentists: "–", contact: d.contact, specialty: "andere", message: `Fachrichtung: ${d.fach}${d.message ? `\n\n${d.message}` : ""}` },
   });
   const notify = process.env.SUPPORT_NOTIFY_EMAIL || process.env.LEAD_NOTIFY_EMAIL;
   if (notify) {
     try {
-      await sendEmail({ to: notify, subject: `Hilfe-Anfrage: ${d.fach || "ohne Fach"}`, html: supportEmailHtml(d) });
+      await sendEmail({ to: notify, subject: `Hilfe-Anfrage: ${d.fach}`, html: supportEmailHtml(d) });
     } catch (err) {
       console.error("Support-Benachrichtigung fehlgeschlagen:", err);
     }

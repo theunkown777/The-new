@@ -14,7 +14,6 @@ import { EingangAntwort } from "@/components/EingangAntwort";
 import { hatAntwortEntwurf } from "@/lib/antwortBausteine";
 import { mailVersandAktiv } from "@/lib/email";
 import { standortRechtVon, terminFilter } from "@/lib/standortRechte";
-import { modulAn } from "@/lib/module";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Eingang" };
@@ -27,13 +26,8 @@ export default async function EingangPage(props: { searchParams: Promise<{ f?: s
   const session = await getServerSession(authOptions);
   const practiceId = session!.user.practiceId;
   const sel = { id: true, art: true, entityId: true, hinweis: true, createdAt: true, erledigtAt: true, erledigtVon: true, zustaendigId: true, zustaendigName: true, patientId: true, patient: { select: { firstName: true, lastName: true } } } as const;
-  const praxis = await prisma.practice.findUnique({ where: { id: practiceId }, select: { morgenMail: true, morgenMailAn: true, isDemo: true, specialty: true, zusatzmodule: true } });
+  const praxis = await prisma.practice.findUnique({ where: { id: practiceId }, select: { morgenMail: true, morgenMailAn: true, isDemo: true, specialty: true } });
   const w = fachWoerter(praxis?.specialty);
-  // Texte nur mit dem, was die Praxis nutzt (wie auf der Übersicht): Zahlungen, Termine und Zweitmeinung sind Zusatzmodule.
-  const mitRechnungen = modulAn(praxis, "rechnungen");
-  const mitTerminen = modulAn(praxis, "termine");
-  const mitZweitmeinung = modulAn(praxis, "zweitmeinung");
-  const ankunft = [mitRechnungen && "gemeldete Zahlungen", "abgeschickte Anamnesebögen", "Rückmeldungen zu Vorschlägen", mitTerminen && "online gebuchte Termine"].filter(Boolean) as string[];
   const ft = appTextFuer(praxis?.specialty);
   const [offenAlle, erledigt] = await Promise.all([
     prisma.eingang.findMany({ where: { practiceId, erledigtAt: null }, orderBy: { createdAt: "desc" }, take: 200, select: sel }),
@@ -81,7 +75,7 @@ export default async function EingangPage(props: { searchParams: Promise<{ f?: s
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl text-slate-900">Eingang</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">Alles, was {w.personen} über ihren Link selbst auslösen, kommt hier an: {ankunft.slice(0, -1).join(", ")} und {ankunft[ankunft.length - 1]}.</p>
+          <p className="mt-1 max-w-2xl text-sm text-slate-500">Alles, was {w.personen} über ihren Link selbst auslösen, kommt hier an: gemeldete Zahlungen, abgeschickte Anamnesebögen, Rückmeldungen zu Vorschlägen und online gebuchte Termine.</p>
         </div>
         <EingangAlle anzahl={offenAlle.length} />
       </div>
@@ -116,11 +110,11 @@ export default async function EingangPage(props: { searchParams: Promise<{ f?: s
       <div data-hilfe="eingang-wege">
       <Hinweis id="eingang-wege" titel="Was wo ankommt" ebene={2} className="mt-5 text-sm text-slate-700" testid="hinweis-eingang-wege">
         <ul className="space-y-1.5">
-          {mitRechnungen && <li><b>„Ich habe überwiesen“</b> im Portal: Die Rechnung steht unter Zahlungen auf „Gemeldet“. Sie prüfen den Kontoeingang und bestätigen dort; der Eintrag hier hakt sich dann von selbst ab.</li>}
-          {mitRechnungen && <li><b>Online bezahlt, Ratenwunsch, Lastschriftmandat:</b> unter Zahlungen bei der Rechnung.</li>}
+          <li><b>„Ich habe überwiesen“</b> im Portal: Die Rechnung steht unter Zahlungen auf „Gemeldet“. Sie prüfen den Kontoeingang und bestätigen dort; der Eintrag hier hakt sich dann von selbst ab.</li>
+          <li><b>Online bezahlt, Ratenwunsch, Lastschriftmandat:</b> unter Zahlungen bei der Rechnung.</li>
           <li><b>Anamnesebogen:</b> in der Akte {w.desPerson}, mit Warnhinweisen (z. B. Allergien) oben.</li>
-          <li><b>Rückmeldung zum Vorschlag, Bestätigung{mitZweitmeinung ? ", Zweitmeinung" : ""}:</b> im jeweiligen Vorschlag.</li>
-          {mitTerminen && <li><b>Online gebuchte oder abgesagte Termine:</b> im Kalender unter Termine, mit dem Hinweis „online gebucht“.</li>}
+          <li><b>Rückmeldung zum Vorschlag, Bestätigung, Zweitmeinung:</b> im jeweiligen Vorschlag.</li>
+          <li><b>Online gebuchte oder abgesagte Termine:</b> im Kalender unter Termine, mit dem Hinweis „online gebucht“.</li>
         </ul>
       </Hinweis>
       </div>

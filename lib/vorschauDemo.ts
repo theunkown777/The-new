@@ -67,24 +67,7 @@ export function vorschauItems(input: ProposalInput): ProposalItem[] {
 
 /** Selbstzahler- oder Mehrkostenleistung: weder Kassenleistung noch Regelversorgung. */
 const nichtKasse = (type: string) => type !== "kasse" && type !== "regel";
-/** Betrag mit geschütztem Leerzeichen vor „€“: Zahl und Zeichen brechen auf dem Muster-Blatt nicht auseinander. */
-const eurNb = (euro: number) => formatEuro(euro).replace(/ €$/, "\u00a0€");
-const ca = (euro: number) => `ca. ${eurNb(euro)}`;
-
-/**
- * Art einer Option für Sätze, in denen sie schon in Klammern steht: „Selbstzahlerleistung, IGeL“ statt
- * „Selbstzahlerleistung (IGeL)“, damit keine doppelte Klammer entsteht. Der Schlüssel in lib/proposals.ts bleibt.
- */
-export function artKurz(o: ProposalItem["options"][number], insurance: PatientFactors["insurance"]): string {
-  return typeLabelOf(o, insurance).replace(/ \(([^()]+)\)$/, ", $1");
-}
-
-/** Eine Möglichkeit im Muster-Blatt: Kassenleistung ohne Eigenanteil als „Kassenleistung, 0 €“, sonst mit Eigenanteil. */
-function moeglichkeitText(o: ProposalItem["options"][number], p: PatientFactors): string {
-  const eigen = money(o, p).eigen;
-  if (o.type === "kasse" && Math.round(eigen) === 0) return `${o.name}: Kassenleistung, ${eurNb(0)}`;
-  return `${o.name} (${artKurz(o, p.insurance)}): Eigenanteil ${ca(eigen)}`;
-}
+const ca = (euro: number) => `ca. ${formatEuro(euro)}`;
 
 export interface VorschauBlaetter {
   kosteninfo: {
@@ -123,7 +106,7 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       titel: it.title,
       wo: it.where,
       moeglichkeiten: it.options.map((o) => ({
-        text: moeglichkeitText(o, p),
+        text: `${o.name} (${typeLabelOf(o, p.insurance)}): Eigenanteil ${ca(money(o, p).eigen)}`,
         gewaehlt: a.gesendet && wahl?.id === o.id,
       })),
     };
@@ -138,8 +121,7 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       praxis,
       kopf: `Patientin: ${VORSCHAU_PATIENTIN} · Stand: ${VORSCHAU_STAND}`,
       befunde,
-      // Ohne Eigenanteil kein „ca. 0 €“: null ist keine Schätzung.
-      summe: `Ihr Eigenanteil nach Ihrer Auswahl: ${Math.round(summarize(a.items, a.choices, p).eigen) === 0 ? eurNb(0) : ca(summarize(a.items, a.choices, p).eigen)}`,
+      summe: `Ihr Eigenanteil nach Ihrer Auswahl: ${ca(summarize(a.items, a.choices, p).eigen)}`,
       fuss: "Alle Beträge sind Schätzungen. Das Blatt dokumentiert die Kosteninformation in Textform. Es ersetzt nicht das Gespräch in der Praxis.",
     },
     vereinbarung: {
@@ -147,7 +129,7 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       praxis,
       kopf: `Patientin: ${VORSCHAU_PATIENTIN}`,
       leistungen,
-      ohneAuswahl: leistungen.length ? null : "Noch keine Selbstzahlerleistung gewählt. Tippen Sie in der Ansicht des Patienten eine Option an, die nicht die Kassenleistung ist.",
+      ohneAuswahl: leistungen.length ? null : "Noch keine Selbstzahlerleistung gewählt. Tippen Sie im Handy eine Option an, die nicht die Kassenleistung ist.",
       saetze: [
         "Diese Leistung zahlt die Krankenkasse nicht oder nur zum Teil. Den genannten Betrag zahle ich selbst.",
         "Die Kassenleistung bekomme ich auch ohne diese Vereinbarung.",

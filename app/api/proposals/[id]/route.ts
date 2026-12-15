@@ -6,7 +6,6 @@ import { prisma } from "@/lib/prisma";
 import { resolvePrices } from "@/lib/proposals";
 import { choicesSchema, computeProposal, leererVorschlag, mitGespeichertemFach, proposalInputSchema, proposalStatusSchema } from "@/lib/proposalSchema";
 import { nameFuerSchreiben } from "@/lib/ohneAkte";
-import { eingangArtenBeiStatus, eingangErledigen } from "@/lib/eingang";
 
 const updateSchema = z.object({
   input: proposalInputSchema.optional(),
@@ -85,12 +84,6 @@ export async function PATCH(req: Request, props: { params: Promise<{ id: string 
     data,
     select: { id: true, status: true },
   });
-  // Angenommen oder abgelehnt: „Möchte besprechen“ im Eingang ist damit beantwortet und hakt sich ab.
-  // Ein Rückruf-Wunsch bleibt offen (lib/eingang.ts, eingangArtenBeiStatus).
-  if (parsed.data.status && parsed.data.status !== existing.status) {
-    const arten = eingangArtenBeiStatus(parsed.data.status);
-    if (arten.length) await eingangErledigen(session.user.practiceId, arten, existing.id, session.user.name ?? "Praxis");
-  }
   return NextResponse.json({ proposal });
 }
 

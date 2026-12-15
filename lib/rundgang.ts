@@ -7,12 +7,12 @@
 // „optimal“, keine „Empfehlung“. Kasse zuerst. Kein Satz darf versprechen, dass Sorrida von selbst Nachrichten an
 // Patienten schickt. Die räumlichen Modelle kommen nicht vor (docs/GESTALTUNG.md).
 
-import { PILOT_KURZ, PILOT_ZIEL, PRICE_SHORT, SETUP_EUR, eur } from "@/lib/pricing";
+import { PILOT_KURZ, PILOT_ZIEL, PLANS, PRICE_SHORT, SETUP_EUR, VAT_NOTE, eur } from "@/lib/pricing";
 import { modulAn, pfadAn, type ModulQuelle, type Zusatzmodul } from "@/lib/module";
 
 /**
- * Eintrag im Sitzungsspeicher der Website. Er wird nur geschrieben, wenn jemand den Rundgang beendet, und hat nur den
- * Wert „zu“ (app/datenschutz, lib/browserSpeicher.test.ts).
+ * Eintrag im Sitzungsspeicher der Website. Er wird nur geschrieben, wenn jemand bei der Einladung „Nein danke“ wählt
+ * oder den Rundgang beendet, und hat nur den Wert „zu“ (app/datenschutz, lib/browserSpeicher.test.ts).
  */
 export const RUNDGANG_SCHLUESSEL = "sorrida-rundgang";
 export const RUNDGANG_ZU = "zu";
@@ -33,9 +33,6 @@ export interface RundgangLink {
   name: string;
   /** Nur zeigen, wenn der Gastzugang (/demo) für Besucher offen ist (lib/vorschau.ts, gastzugangOffen). */
   nurMitGastzugang?: boolean;
-  /** Website am Handy (unter 640 px): nur die so markierten Links der Station zeigen. Die Karte ist dort niedrig, ein
-   * dritter Link läge sonst verborgen unter den Knöpfen. */
-  handy?: boolean;
 }
 
 export interface WebsiteStation {
@@ -43,72 +40,121 @@ export interface WebsiteStation {
   /** ids auf der Startseite. Zum ersten wird gescrollt, alle werden markiert. */
   anker: string[];
   titel: string;
-  /** Höchstens zwei Sätze je Station. Die Karte steht immer an derselben Stelle (components/start/Rundgang.tsx). */
   text: string[];
   /** Aufzählung unter dem Text. */
   punkte?: string[];
   links?: RundgangLink[];
+  /**
+   * Seite, an der die Karte am Desktop steht (ab 640 px Breite). Sie soll neben dem stehen, was die Station beschreibt,
+   * nicht darauf. Ohne Angabe: links. Am Handy steht die Karte immer unten über die volle Breite.
+   */
+  seite?: "links" | "rechts";
 }
 
-// Sechs Stationen in der Reihenfolge der Startseite: Blatt, Ablauf, Fach, Daten, Preis, So beginnen Sie.
 export const RUNDGANG_WEBSITE: WebsiteStation[] = [
   {
     id: "patient",
-    anker: ["blatt"],
+    anker: ["auftakt"],
     titel: "So sieht es Ihr Patient",
     text: [
-      // Ein Absatz: So bleibt die Karte niedrig und verdeckt am Handy weniger vom Blatt.
-      "So sieht die Kosteninformation für Ihre Patienten aus. Beispiel aus einer Hautarztpraxis: oben Hautkrebs-Screening als Kassenleistung für 0 €, darunter eine Selbstzahlerleistung für 35 €.",
+      "Sorrida zeigt Patienten zuerst, was die Kasse zahlt. Danach folgen die weiteren Leistungen Ihrer Praxis mit dem Betrag, den sie selbst zahlen.",
+      "Das Handybild zeigt ein Beispiel aus einer Hautarztpraxis: Hautkrebs-Screening als Kassenleistung für 0 €, darunter Auflichtmikroskopie als Selbstzahlerleistung für 35 € mit dem Hinweis, wann die Kasse zahlt.",
+      "Patienten öffnen ihren Link ohne App und ohne Konto. Sie lesen zu Hause in Ruhe und antworten mit einem Fingertipp. Den Vorschlag gibt es in sieben Sprachen.",
+    ],
+  },
+  {
+    id: "fach",
+    anker: ["fach"],
+    titel: "Für Ihr Fach",
+    text: [
+      "Sorrida ist für Arzt-, Zahnarzt- und Therapiepraxen gedacht, vom Hausarzt über die Zahnmedizin bis zur Logopädie.",
+      "Wählen Sie hier Ihr Fach. Sie sehen dann die Anlässe, Leistungen und Regeln Ihres Fachs, zum Beispiel den Festzuschuss beim Zahnersatz oder die Zuzahlung bei Heilmitteln.",
+    ],
+    links: [{ href: "/leistungen", name: "Leistungen von A bis Z" }],
+  },
+  {
+    id: "weg",
+    anker: ["ansichten"],
+    titel: "Ein Weg, zwei Seiten",
+    text: [
+      "Praxis und Patient sehen denselben Weg mit fünf Stationen: Gespräch, Vorschlag, Entscheidung, Vereinbart, Bezahlt.",
+      "Die Praxis sieht in der Liste „Heute“, wer als Nächstes dran ist und was jetzt zu tun ist. Die Beispielliste auf der Seite zeigt erfundene Patienten mit ihrer Station und der nächsten Aufgabe.",
+      "Der Patient sieht nur seinen eigenen Weg und seinen nächsten Schritt.",
     ],
   },
   {
     id: "ablauf",
     anker: ["ablauf"],
-    titel: "So läuft es, und was Ihr Team abgibt",
-    text: [
-      "Fünf Schritte vom Gespräch bis vor die Abrechnung. Daneben steht, was Ihr Team ohne Sorrida von Hand erledigt.",
-      "Von selbst verschickt Sorrida nichts an Patienten.",
+    titel: "Was nach dem Gespräch entsteht",
+    text: ["Der Ablauf ist in jeder Praxis gleich:"],
+    punkte: [
+      `Sie öffnen Sorrida aus Ihrer Praxissoftware: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media. Die Anbindung gibt es ab dem Paket „${PLANS[1].name}“. Ohne Anbindung wählen Sie die Person direkt in Sorrida.`,
+      "Sie wählen Befund oder Anlass. Die Kassenleistung steht zuerst, daneben die Leistungen aus Ihrer Preisliste mit dem Eigenanteil.",
+      "Der Patient bekommt seinen Link per QR-Code oder SMS und entscheidet zu Hause.",
+      "Vereinbarungen, Anträge, Fristen und Termine stehen danach auf der To-do-Liste des Teams.",
     ],
-    links: [{ href: "/vorschau", name: "Vorschau: Praxis und Patient nebeneinander" }],
+    links: [{ href: "/vorschau", name: "Vorschau: Praxis, Patient und Ergebnis nebeneinander" }],
   },
   {
-    id: "fach",
-    anker: ["fach"],
-    titel: "Ihr Fach",
+    id: "alltag",
+    anker: ["fuer-patienten"],
+    titel: "Für Patienten und den Praxisalltag",
     text: [
-      "Sorrida gibt es für Arzt-, Zahnarzt- und Therapiepraxen, vom Hausarzt bis zur Logopädie.",
-      "Wählen Sie hier Ihr Fach: Sie sehen dann Anlässe, Leistungen und Regeln, etwa den Festzuschuss beim Zahnersatz oder die Zuzahlung bei Heilmitteln.",
+      "Für Patienten gibt es eine digitale Anamnese vor dem Besuch. Alles, was Patienten schicken, steht für die Praxis in einem Eingang.",
+      "Nachrichten an Patienten gehen nur raus, wenn jemand in der Praxis sie auslöst. Von selbst verschickt Sorrida nichts an Patienten.",
+      "In der App der Praxis gibt es außerdem:",
     ],
-    links: [{ href: "/leistungen", name: "Leistungen von A bis Z" }],
+    punkte: [
+      "Zusatzmodule wie Termine oder Rechnungen. Im Pilot sind sie ausgeblendet; wir schalten sie nur nach Absprache ein.",
+      "Empfang am Tablet im Wartezimmer",
+      "Berichte aus der Akte, auf Wunsch per Diktat, und eine Abrechnungsprüfung: Sie zeigt, was in den letzten zwölf Monaten offen oder fehlerhaft erfasst ist.",
+      `Patientenliste aus der bisherigen Software einlesen. Im Paket „${PLANS[2].name}“ mehrere Standorte mit Terminen und Auslastung je Standort.`,
+      "Suche über alles mit Strg+K, Rollen und Zwei-Faktor-Anmeldung",
+      "KI-Hilfen, je Praxis zuschaltbar und anfangs ausgeschaltet. Namen und Kontaktdaten gehen nie an den KI-Dienst.",
+    ],
+    links: [{ href: "/neu", name: "Neu in Sorrida" }],
   },
   {
-    id: "daten",
-    anker: ["daten"],
-    titel: "Daten, Recht, Praxissoftware",
-    text: ["Im Pilot arbeiten Sie nur mit erfundenen Testdaten. Wo die Daten liegen und was es noch nicht gibt, steht offen auf „Umgang mit Daten“."],
-    links: [{ href: "/vertrauen", name: "Umgang mit Daten" }],
+    id: "grundsaetze",
+    anker: ["grundsaetze"],
+    titel: "Fünf Grundsätze",
+    text: ["An diese Regeln hält sich jede Ansicht:"],
+    punkte: [
+      "Kasse zuerst: Jeder Betrag baut auf dem Kassenanteil auf.",
+      "Nutzen nur mit Quelle: Wo eine Bewertung des IGeL-Monitors hinterlegt ist, steht sie wörtlich mit Quelle beim Angebot. Eine eigene Wertung gibt Sorrida nicht ab.",
+      "Ein Weg statt Listen: Praxis und Patient sehen denselben Weg.",
+      "Das Geld bleibt in der Praxis: Bei Zahlung per GiroCode geht der volle Betrag direkt aufs Praxiskonto.",
+      "Ein Preis, keine Zähler.",
+    ],
+    links: [{ href: "/vertrauen", name: "So geht Sorrida mit Daten um" }],
+  },
+  {
+    id: "entlastung",
+    anker: ["entlastung", "zeit"],
+    titel: "Was Praxen belastet",
+    text: [
+      "Hier steht zu jeder Belastung im Praxisalltag eine Quelle und daneben, was Sorrida davon übernimmt.",
+      "Darunter folgt ein Zeitrechner. Er rechnet nur mit Ihren eigenen Annahmen: Gespräche pro Woche, Anteil der Rückfragen, Minuten je Rückfrage und Minuten fürs Schreiben. Gemessen ist dabei nichts.",
+    ],
   },
   {
     id: "preise",
-    anker: ["preise"],
-    titel: "Preis",
+    anker: ["preise", "ausprobieren"],
+    // Rechts: So bleiben Einzelpraxis und Praxis mit allen Preisen frei; die Karte steht über der Liste des MVZ.
+    seite: "rechts",
+    titel: "Preise und Ausprobieren",
     text: [
-      `Ein fester Monatspreis ab dem allgemeinen Start: ${PRICE_SHORT}.`,
-      `${PILOT_KURZ}. Die Einrichtung kostet einmalig ${eur(SETUP_EUR)}, für Pilotpraxen nichts.`,
-    ],
-  },
-  {
-    id: "start",
-    anker: ["start"],
-    titel: "So beginnen Sie",
-    text: [
-      "Sie fragen einen Pilotplatz an, wir melden uns und richten Sorrida mit Ihnen ein.",
-      "Sie beginnen mit erfundenen Testdaten. Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen.",
+      `Drei Pakete mit festem Monatspreis: ${PRICE_SHORT}. Was im Paket steht, ist drin. Es gibt keine Zähler.`,
+      `Das sind die geplanten Preise ab dem allgemeinen Start. Zurzeit nehmen wir nur Pilotpraxen auf. ${PILOT_KURZ}. Die Einrichtung kostet einmalig ${eur(SETUP_EUR)}, für Pilotpraxen ist sie kostenlos.`,
+      VAT_NOTE,
+      "Zum Ausprobieren und Weiterlesen:",
     ],
     links: [
       { href: "/vorschau", name: "Vorschau ohne Anmeldung" },
       { href: "/demo", name: "Demo-Praxis öffnen", nurMitGastzugang: true },
-      { href: PILOT_ZIEL, name: "Pilotplatz anfragen", handy: true },
+      { href: PILOT_ZIEL, name: "Pilotplatz anfragen" },
+      { href: "/rechner", name: "Rechner für Zuzahlung und Eigenanteil" },
+      { href: "/ratgeber", name: "Ratgeber für Praxisteams" },
     ],
   },
 ];
@@ -150,9 +196,8 @@ export const RUNDGANG_APP: AppStation[] = [
     pfad: "/dashboard",
     titel: "Übersicht",
     text: [
-      "Hier beginnt der Tag. Oben legen Sie einen neuen Vorschlag an: Namen eingeben und antippen.",
-      "Darunter stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, fehlende Vermerke zur Vereinbarung und Berichte zur Freigabe.",
-      "Danach sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen.",
+      "Hier beginnt der Tag. Oben stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, fehlende Vermerke zur Vereinbarung und Berichte zur Freigabe.",
+      "Darunter sehen Sie, wie viele {personen} an welcher Station ihres Wegs stehen.",
       { text: "Nutzen Sie Termine in Sorrida, folgen die Termine von heute.", modul: "termine" },
       "Im Menü steht außerdem der Empfang für das Tablet {tabletort}.",
       { text: "Mein Bereich zeigt nur Ihre eigenen {personen} und Zahlen.", modul: "meinBereich" },

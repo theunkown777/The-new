@@ -5,48 +5,10 @@
 
 import { MAX_FEHLVERSUCHE, SPERRE_MINUTEN } from "@/lib/portalPruefung";
 import { SITZUNG_MAX_SEKUNDEN } from "@/lib/sitzung";
-import { ZWEI_FAKTOR_SATZ } from "@/lib/einstieg";
-import { PLANS } from "@/lib/pricing";
 
 export interface Punkt { titel: string; text: string; beleg: string }
 
 export const VERTRAUEN_STAND = "03.12.2026";
-
-/**
- * Kurz gesagt: fünf Punkte vor der Entscheidung. Stehen auf der Startseite im Teil „Daten, Recht, Praxissoftware“
- * (#daten) und oben auf /vertrauen (#kurz). Die Anbindung an die Praxissoftware steht auf der Startseite nur hier.
- */
-// Geschützte Leerzeichen (\u00a0) in den Paragrafen: „§“ und Zahl brechen am Handy nicht auseinander.
-export const KURZ_GESAGT: Punkt[] = [
-  {
-    titel: "Im Pilot nur Testdaten",
-    text: "Sie arbeiten mit erfundenen Patienten. Echte Patientendaten erst, wenn der Nachweis nach §\u00a0393 SGB\u00a0V vorliegt und wir es Ihnen schriftlich bestätigen.",
-    beleg: "components/PraxisFaq.tsx, lib/einstieg.ts",
-  },
-  {
-    titel: "Wo die Daten liegen",
-    text: "In einem Rechenzentrum in der Europäischen Union, derzeit in Frankfurt am Main. Die Anbieter von Hosting und Datenbank sind Unternehmen aus den USA. E-Mail-Versand und KI-Dienst verarbeiten in den USA.",
-    beleg: "app/avv/page.tsx § 7, vercel.json, lib/hostingRegion.ts, lib/dienstleister.ts",
-  },
-  {
-    titel: "Vertrag und Zugang",
-    // Protokoll: audit() mit login, vorschlag.vermerk, patient.export und patient.geloescht (lib/auth.ts,
-    // app/api/proposals/[id]/vermerk, app/api/patients/[id]/export, app/api/patients/[id]). Keine „Freigaben“:
-    // Berichte sind ein Zusatzmodul.
-    text: `Sie bekommen einen Vertrag zur Auftragsverarbeitung (AVV). Das Muster können Sie vorher lesen. ${ZWEI_FAKTOR_SATZ} Anmeldungen, Vermerke, Exporte und Löschungen werden mit Zeit und Person festgehalten.`,
-    beleg: "app/avv/page.tsx, lib/zweiFaktorPflicht.ts, lib/audit.ts",
-  },
-  {
-    titel: "Was die Pflicht verlangt",
-    text: "Zahlt die Kasse womöglich nicht alles, muss die Praxis den Patienten vor der Behandlung in Textform über die voraussichtlichen Kosten informieren (§\u00a0630c Abs.\u00a03 BGB). Sorrida stellt diese Information zusammen. Die Verantwortung für Inhalt, Zeitpunkt und Form bleibt bei Ihrer Praxis.",
-    beleg: "components/PraxisFaq.tsx, app/ratgeber",
-  },
-  {
-    titel: "Ihre Praxissoftware",
-    text: `Sie bleibt. Ab dem Paket „${PLANS[1].name}“ kann sie Sorrida mit dem aktuellen Patienten öffnen: Arztpraxen über GDT, Zahnarztpraxen über VDDS-media. Mit einer echten Praxissoftware getestet ist das noch nicht. Den Test planen wir mit Pilotpraxen, auch dann nur mit Testpatienten. Ohne Anbindung läuft Sorrida im Browser daneben.`,
-    beleg: "docs/PVS-ANBINDUNG.md, lib/pricing.ts",
-  },
-];
 
 /** Wo die Daten liegen. */
 export const ORT: Punkt[] = [
@@ -136,11 +98,7 @@ export const SCHUTZ: Punkt[] = [
 
 /** Was es noch nicht gibt. Ehrlich und ohne Beschönigung. */
 export const NOCH_NICHT: Punkt[] = [
-  {
-    titel: "Kein Zertifikat",
-    text: "Sorrida hat kein Zertifikat einer Prüfstelle, zum Beispiel nach ISO 27001 oder C5. Ein C5-Testat ist der Nachweis, den §\u00a0393 SGB\u00a0V für Gesundheitsdaten in der Cloud verlangt. Darum arbeiten Sie im Pilot nur mit Testdaten.",
-    beleg: "Stand des Betriebs, lib/begriffe.ts",
-  },
+  { titel: "Kein Zertifikat", text: "Sorrida hat kein Zertifikat einer Prüfstelle, zum Beispiel nach ISO 27001 oder C5.", beleg: "Stand des Betriebs" },
   { titel: "Kein unabhängiger Sicherheitstest", text: "Bisher hat keine unabhängige Stelle die Anwendung auf Schwachstellen geprüft.", beleg: "Stand des Betriebs" },
   { titel: "Wiederherstellung noch nicht geübt", text: "Der Datenbank-Anbieter sichert die Daten. Das Zurückspielen einer Sicherung wurde noch nicht als Übung durchgeführt.", beleg: "docs/BETRIEB.md" },
   { titel: "Betrieb durch eine Einzelperson", text: "Sorrida wird von einer Person betrieben. Es gibt keine Bereitschaft rund um die Uhr und keine Vertretung.", beleg: "Stand des Betriebs" },
@@ -148,5 +106,5 @@ export const NOCH_NICHT: Punkt[] = [
 
 /** Alle Sätze der Seite, für die Prüfung der Wortwahl. */
 export function alleTexte(): string[] {
-  return [...KURZ_GESAGT, ...ORT, ...SCHUTZ, ...NOCH_NICHT].flatMap((p) => [p.titel, p.text]).concat(KI_GEHT, KI_ERSETZT, KI_HINWEISE);
+  return [...ORT, ...SCHUTZ, ...NOCH_NICHT].flatMap((p) => [p.titel, p.text]).concat(KI_GEHT, KI_ERSETZT, KI_HINWEISE);
 }

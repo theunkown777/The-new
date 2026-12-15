@@ -22,9 +22,7 @@ describe("Testdaten-Band", () => {
     expect(html).toContain('role="note"');
     expect(html).toContain('data-testid="testdaten-band"');
     expect(html).toMatch(/sticky top-0/);
-    // Ruhige Zeile auf Papier mit Haarlinie, keine farbige Fläche (components/Hinweiszeile.tsx).
-    expect(html).toMatch(/border-b border-linie bg-papier/);
-    expect(html).not.toMatch(/bg-brand-/);
+    expect(html).toMatch(/border-b border-brand-200 bg-brand-50 text-brand-900/);
   });
 
   it("steht im Praxis-Layout nach dem Demo-Band, nur ohne Demo", () => {
@@ -139,17 +137,10 @@ describe("Texte", () => {
     expect(avv).toContain(`${SATZ}. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.`);
     expect(avv).toContain('const STAND = "07.12.2026"');
     expect(avv).not.toContain("Bis dahin dürfen in Sorrida keine echten");
-    // Seit dem Umbau „Das Blatt“ ist PilotProgram nur das Formular. Die Erklärung steht auf der Pilot-Ansicht der Hilfe-Seite
-    // (app/hilfe/page.tsx) mit den Texten aus lib/einstieg.ts. Die Zeile „30 % Nachlass“ ist entfallen (keine Prozent-Versprechen).
     const pilot = lies("components/PilotProgram.tsx").replace(/\s+/g, " ");
-    const einstieg = lies("lib/einstieg.ts").replace(/\s+/g, " ");
-    const hilfe = lies("app/hilfe/page.tsx").replace(/\s+/g, " ");
-    expect(einstieg).toContain("Echte Patientendaten erst ab dem Tag, den wir Ihnen schriftlich bestätigen.");
-    expect(einstieg).toContain("Sie arbeiten mit erfundenen Testdaten, bis wir echte Daten schriftlich freigeben.");
-    // Keine feste Zahl von Pilotpraxen, solange sie nicht entschieden ist.
-    expect(hilfe).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit wenigen Pilotpraxen.");
-    expect(hilfe).toContain("PILOT_BEDINGUNGEN");
-    for (const t of [pilot, einstieg, hilfe]) expect(t).not.toMatch(/\d+ ?% Nachlass/);
+    expect(pilot).toContain(`<b>Erfundene Testdaten:</b> ${SATZ}. Bis dahin arbeiten Pilotpraxen mit erfundenen Testdaten.`);
+    expect(pilot).toContain("Sorrida ist neu. Bevor wir es breit anbieten, prüfen wir es mit zehn Praxen je Fach und schärfen das Regelwerk gemeinsam mit Ihnen.");
+    expect(pilot).toContain("30 % Nachlass");
     expect(lies("app/(app)/settings/page.tsx")).toContain(`Pilot mit erfundenen Daten. ${SATZ}.`);
   });
 
@@ -161,7 +152,7 @@ describe("Texte", () => {
     const ids = WEBSITE_WISSEN.map((e) => e.id);
     expect(ids.indexOf("web-echte-daten")).toBe(ids.indexOf("web-daten") + 1);
     const e = WEBSITE_WISSEN.find((x) => x.id === "web-echte-daten")!;
-    expect(e).toMatchObject({ frage, pfad: "Häufige Fragen", href: "/hilfe#faq", anker: "website:daten", stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"] });
+    expect(e).toMatchObject({ frage, pfad: "Häufige Fragen", href: "/#faq", anker: "website:faq", stichwoerter: ["echte Daten", "Patientendaten", "Testdaten", "393", "Pilot"] });
     expect(e.art).toBe(WEBSITE_WISSEN.find((x) => x.id === "web-daten")!.art);
   });
 

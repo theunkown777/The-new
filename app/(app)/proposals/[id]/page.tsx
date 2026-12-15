@@ -13,12 +13,9 @@ import { patientLinkState } from "@/lib/patientLink";
 import { pruefVermerk } from "@/lib/portalPruefung";
 import { fachWoerter, vereinbarungFuer } from "@/lib/fachprofile";
 import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
-import { VorschlagAnnehmen, VorschlagVermerk } from "@/components/VorschlagVermerk";
+import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { VereinbarungDruckenLink } from "@/components/VereinbarungDruckenLink";
 import { modulAn } from "@/lib/module";
-import { istEndgueltig, patientWahlGueltig, vorschlagStand, wahlWeichtAb } from "@/lib/vorschlagStand";
-import { eingangNochOffen } from "@/lib/eingang";
-import { VorschlagStandZeile } from "@/components/VorschlagStandZeile";
 
 import { praxisText } from "@/lib/praxisFach";
 export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
@@ -52,16 +49,10 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
   // Etiketten: Salbei nur für Erledigt.
   const erledigtEtikett = <span className="shrink-0 rounded-full bg-salbei-100 px-2.5 py-0.5 text-xs font-medium text-salbei-800">✓ Erledigt</span>;
   const offenEtikett = <span className="shrink-0 rounded-full bg-papier-2 px-2.5 py-0.5 text-xs font-medium text-tinte">Offen</span>;
-  const items = input.success ? buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)) : [];
-  const linkState = patientLinkState(proposal, items);
-  const offen = proposal.status === "ENTWURF" || proposal.status === "BESPROCHEN";
-  // Annehmen direkt unter dem Papier-Vermerk nur, wenn Planung und Wahl des Patienten übereinstimmen. Sonst entscheidet
-  // die Praxis oben im Vorschlag („Wahl … annehmen“ oder „Mit Ihrer Planung annehmen“): Das Blatt zeigt die Wahl des Patienten.
-  const wahlAbweichend =
-    choices.success &&
-    wahlWeichtAb(items, choices.data, patientWahlGueltig(items, choicesSchema.safeParse(proposal.agreedChoices).data, choicesSchema.safeParse(proposal.patientChoices).data));
-  // Angenommen oder abgelehnt hakt „Möchte besprechen“ im Eingang ab, einen Rückruf-Wunsch nicht (lib/eingang.ts).
-  const rueckrufOffen = istEndgueltig(proposal.status) && (await eingangNochOffen(session!.user.practiceId, ["VORSCHLAG_RUECKRUF"], proposal.id));
+  const linkState = patientLinkState(
+    proposal,
+    input.success ? buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)) : [],
+  );
 
   return (
     <div>
@@ -82,19 +73,6 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
           {PROPOSAL_STATUS_LABELS[proposal.status]}
         </span>
       </div>
-
-      {/* Stand auf einen Blick: was erledigt ist und wohin der nächste Schritt führt (nur Pilot-Kern, keine Zusatzmodule). */}
-      {proposal.status !== "ABGELEHNT" && (
-        <div className="mb-6 rounded-2xl border border-slate-200 bg-white px-4 py-2.5">
-          <VorschlagStandZeile stand={vorschlagStand(proposal)} />
-        </div>
-      )}
-
-      {rueckrufOffen && (
-        <p className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900" role="status" data-testid="rueckruf-offen">
-          Rückruf noch offen im <Link href="/eingang" className="font-medium underline">Eingang</Link>.
-        </p>
-      )}
 
       {input.success && choices.success ? (
         <ProposalEditor
@@ -214,12 +192,6 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
                   <>
                     <p className="font-semibold text-slate-900">Schriftliche Vereinbarung: auf Papier vermerkt</p>
                     <VorschlagVermerk proposalId={proposal.id} vermerk="papier" am={stand.papier.am.toISOString()} von={stand.papier.von} />
-                    {offen && !wahlAbweichend && <VorschlagAnnehmen proposalId={proposal.id} />}
-                    {offen && wahlAbweichend && (
-                      <p className="text-xs text-slate-600" data-testid="vorschlag-annehmen-oben">
-                        Ihre Planung weicht von der Wahl {w.desPerson} ab. Bitte oben im Vorschlag entscheiden, womit Sie annehmen.
-                      </p>
-                    )}
                   </>
                 ) : (
                   <>

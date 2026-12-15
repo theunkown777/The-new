@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { rueckmeldungTitel } from "@/lib/patientLink";
 import { Leer } from "@/components/Leer";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -152,7 +151,7 @@ export default async function ProposalsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {p.patientResponse ? (
                   <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">
-                    {rueckmeldungTitel(p.patientResponse)}
+                    {p.patientResponse === "RUECKRUF" ? "Rückruf gewünscht" : "Besprechung gewünscht"}
                   </span>
                 ) : p.patientViewedAt ? (
                   <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800">{w.vonPerson} gelesen</span>

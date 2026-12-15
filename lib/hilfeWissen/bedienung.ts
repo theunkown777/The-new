@@ -8,7 +8,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "uebersicht",
     frage: "Was zeigt die Übersicht?",
-    antwort: "Ganz oben auf der Übersicht „Heute in Ihrer Praxis“ legen Sie einen neuen Vorschlag an: Namen eingeben und antippen. Darunter stehen vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, Vorschläge ohne vermerkte Vereinbarung auf Papier und Berichte zur Freigabe. Darunter sehen Sie, wo Ihre {P} gerade stehen. Jede Zahl führt zur passenden Liste.",
+    antwort: "Die Übersicht „Heute in Ihrer Praxis“ zeigt oben vier Zahlen: Kosteninformationen, die noch nicht geöffnet sind, offene Rückmeldungen, Vorschläge ohne vermerkte Vereinbarung auf Papier und Berichte zur Freigabe. Darunter sehen Sie, wo Ihre {P} gerade stehen. Jede Zahl führt zur passenden Liste.",
     pfad: "Übersicht",
     href: "/dashboard",
     stichwoerter: ["Übersicht", "Startseite", "heute", "Dashboard", "Aufgaben"],
@@ -17,9 +17,9 @@ export const BEDIENUNG: HilfeEintrag[] = [
   },
   {
     id: "einrichtung",
-    frage: "Was bedeutet die Liste „Ihre ersten Schritte“?",
-    antwort: "Die Liste auf der Übersicht zeigt drei erste Schritte: den ersten Patienten anlegen, einmal „{A} abschließen“ durchgehen und eigene Preise eintragen. Unter „Später“ stehen weitere Punkte wie Team einladen. Ein Haken erscheint, sobald ein Schritt erledigt ist. Jeder Punkt führt auf die passende Seite.",
-    pfad: "Übersicht → Ihre ersten Schritte",
+    frage: "Was bedeutet die Liste „Ihre Praxis einrichten“?",
+    antwort: "Die Liste auf der Übersicht zeigt die ersten Schritte: Preise eintragen, Bankverbindung, Team einladen, den ersten Patienten anlegen. Ein Haken erscheint, sobald ein Schritt erledigt ist. Jeder Punkt führt auf die passende Seite.",
+    pfad: "Übersicht → Ihre Praxis einrichten",
     href: "/dashboard",
     stichwoerter: ["einrichten", "Einrichtung", "Checkliste", "erste Schritte", "Start", "Haken"],
     anker: "einrichtung",
@@ -28,7 +28,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "eingang",
     frage: "Was kommt im Eingang an?",
-    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: Anamnesebögen, Rückmeldungen zu Vorschlägen und digitale Bestätigungen der Wahl. Jeder Eintrag sagt, was zu tun ist. „Möchte besprechen“ hakt sich ab, sobald Sie den Vorschlag als angenommen oder abgelehnt markieren; ein Rückruf bleibt offen, bis Sie ihn abhaken. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
+    antwort: "Im Eingang steht alles, was Patienten über ihren Link selbst auslösen: Anamnesebögen, Rückmeldungen zu Vorschlägen und digitale Bestätigungen der Wahl. Jeder Eintrag sagt, was zu tun ist. Die Zahl neben „Eingang“ im Menü zeigt, wie viel offen ist.",
     pfad: "Eingang",
     href: "/eingang",
     stichwoerter: ["Eingang", "Rückmeldung", "Anfrage", "gemeldet", "abhaken", "erledigt", "Posteingang"],
@@ -410,8 +410,8 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "patient-link-senden",
     frage: "Wie bekommt ein Patient den Link zum Behandlungsweg?",
-    antwort: "In der Liste unter {P} gibt es beim Patienten „Link zum Portal“. Sorrida zeigt Link und QR-Code und bereitet einen SMS-Text vor, den Sie kopieren. Ein neuer Link ersetzt einen früheren Link dieses Patienten.",
-    pfad: "{P} → Link zum Portal",
+    antwort: "In der Liste unter {P} gibt es beim Patienten „Behandlungsweg senden“. Sorrida zeigt Link und QR-Code und bereitet einen SMS-Text vor, den Sie kopieren. Ein neuer Link ersetzt einen früheren Link dieses Patienten.",
+    pfad: "{P} → Behandlungsweg senden",
     href: "/patients",
     stichwoerter: ["Behandlungsweg", "Portal", "Link senden", "QR-Code", "SMS", "Patientenportal"],
     seiten: ["/patients"],
@@ -450,7 +450,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-neu",
     frage: "Wie lege ich einen Behandlungsvorschlag an?",
-    antwort: "Am schnellsten auf der Übersicht: Unter „Neuer Vorschlag“ den Namen eingeben und antippen, oder unter Vorschläge „Neuer Vorschlag“ wählen. Kreuzen Sie an, worum es geht. Die Kassenleistung steht immer zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
+    antwort: "Öffnen Sie Vorschläge und wählen Sie „Neuer Vorschlag“. Wählen Sie den Patienten und kreuzen Sie an, worum es geht. Die Kassenleistung steht immer zuerst. Nach dem Speichern bekommt der Patient einen Link und kann vergleichen und antworten.",
     pfad: "Vorschläge → Neuer Vorschlag",
     href: "/proposals/new",
     stichwoerter: ["Vorschlag", "Behandlungsvorschlag", "Kostenvorschlag", "anlegen", "erstellen", "neu", "Angebot"],
@@ -549,7 +549,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-link",
     frage: "Wie bekommt der Patient den Vorschlag?",
-    antwort: "Nach dem Speichern springt Sorrida direkt dorthin, wo Sie unter „Patienten-Link“ einen persönlichen Link mit QR-Code erzeugen. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
+    antwort: "Im gespeicherten Vorschlag erzeugen Sie unter „Patienten-Link“ einen persönlichen Link mit QR-Code. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
     pfad: "Vorschläge → Vorschlag öffnen → Patienten-Link",
     href: "/proposals",
     stichwoerter: ["Link", "Patienten-Link", "schicken", "senden", "QR-Code", "weitergeben"],

@@ -53,7 +53,7 @@ export default async function NewWrapUpPage(props: { searchParams: Promise<{ pat
         {!q && patients.length > 0 && <p className="mb-2 text-xs text-slate-500">Zuletzt angelegt:</p>}
         {patients.length === 0 ? (
           <div className="card text-sm text-slate-500">
-            {q ? "Niemand gefunden. " : `Noch keine ${w.personen}. `} <Link href="/patients/new?weiter=abschluss" className="font-medium text-brand-600 hover:underline">{w.person} anlegen</Link>
+            {q ? "Niemand gefunden. " : `Noch keine ${w.personen}. `} <Link href="/patients/new" className="font-medium text-brand-600 hover:underline">{w.person} anlegen</Link>
           </div>
         ) : (
           <div className="card divide-y divide-slate-100 p-0">

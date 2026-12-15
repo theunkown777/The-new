@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   APP_RUNDGANG_START, RUNDGANG_APP, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_WEBSITE, RUNDGANG_ZU,
@@ -7,24 +7,36 @@ import {
 } from "./rundgang";
 import { gastzugangOffen, istInfoSeite } from "./vorschau";
 import { PILOT_ZIEL } from "./pricing";
-import { beispielBlatt } from "./beispielblatt";
 import { ALLE_ZUSATZMODULE, PILOT_STANDARD } from "./module";
 
 const lesen = (datei: string) => readFileSync(datei, "utf8");
+
+/** Fassung einer Datei mit zwei Zweigen: `if (journal) return (…)` (Startseite) und danach `return (…)` (Fachseiten). */
+function zweig(datei: string, journal: boolean): string {
+  const text = lesen(datei);
+  const a = text.indexOf("if (journal)");
+  const b = text.indexOf("\n  return (", a);
+  expect(a, datei).toBeGreaterThan(0);
+  expect(b, datei).toBeGreaterThan(a);
+  return journal ? text.slice(a, b) : text.slice(b);
+}
 
 /** Feste ids in einem Quelltext. Leerzeichen davor: data-testid="…" zählt nicht. */
 const ids = (text: string) => [...text.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 const doppelte = (liste: string[]) => liste.filter((id, i) => liste.indexOf(id) !== i);
 
-// Alles, was auf der Startseite gerendert wird und eine feste id tragen kann: die Seite, ihre Bausteine
-// (components/website) und JournalKopf ohne JournalRahmen (den nutzen nur die übrigen Seiten).
+// Alles, was auf der Startseite gerendert wird und eine feste id tragen kann. Entlastung und PraxisFaq nur in der
+// Fassung der Startseite (journal), JournalKopf ohne JournalRahmen (den nutzen nur die übrigen Seiten).
 const startseite = () => [
   lesen("app/page.tsx"),
-  lesen("components/FachWahl.tsx"),
+  lesen("components/ZweiAnsichten.tsx"),
+  lesen("components/Grundsaetze.tsx"),
+  zweig("components/Entlastung.tsx", true),
+  lesen("components/ZeitRechner.tsx"),
   lesen("components/PricingPlans.tsx"),
-  ...readdirSync("components/website")
-    .filter((d) => d.endsWith(".tsx"))
-    .map((d) => lesen(join("components", "website", d))),
+  zweig("components/PraxisFaq.tsx", true),
+  lesen("components/FachWahl.tsx"),
+  lesen("components/start/PatientenKarte.tsx"),
   lesen("components/start/Rundgang.tsx"),
   lesen("components/start/JournalKopf.tsx").split("export function JournalRahmen")[0],
 ];
@@ -40,21 +52,20 @@ function alleTexte(): string[] {
 }
 
 describe("Rundgang auf der Website", () => {
-  it("hat 6 Stationen mit eindeutigen Namen, in der Reihenfolge der Startseite", () => {
-    expect(RUNDGANG_WEBSITE).toHaveLength(6);
-    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(6);
-    expect(RUNDGANG_WEBSITE.map((s) => s.anker[0])).toEqual(["blatt", "ablauf", "fach", "daten", "preise", "start"]);
+  it("hat 8 Stationen mit eindeutigen Namen", () => {
+    expect(RUNDGANG_WEBSITE).toHaveLength(8);
+    expect(new Set(RUNDGANG_WEBSITE.map((s) => s.id)).size).toBe(8);
     for (const s of RUNDGANG_WEBSITE) {
       expect(s.titel.length, s.id).toBeGreaterThan(3);
       expect(s.text.length, s.id).toBeGreaterThan(0);
-      expect(s.text.length, s.id).toBeLessThanOrEqual(2);
       expect(s.anker.length, s.id).toBeGreaterThan(0);
     }
   });
 
-  it("die Startseite zeigt weder Entlastung noch Häufige Fragen, Zeitrechner oder Lächeln-Zitat", () => {
+  it("die Startseite nutzt Entlastung und Häufige Fragen in der Fassung „journal“", () => {
     const seite = lesen("app/page.tsx");
-    for (const b of ["Entlastung", "PraxisFaq", "ZeitRechner", "LaechelnZitat"]) expect(seite, b).not.toContain(b);
+    expect(seite).toMatch(/<Entlastung journal \/>/);
+    expect(seite).toMatch(/<PraxisFaq journal alle \/>/);
   });
 
   it("jeder Anker steht genau einmal als id auf der Startseite, keine id doppelt", () => {
@@ -73,10 +84,8 @@ describe("Rundgang auf der Website", () => {
     expect(rundgang).toBeGreaterThan(seite.indexOf('<main id="inhalt">'));
     expect(rundgang).toBeGreaterThan(seite.indexOf("</h1>"));
     expect(rundgang).toBeLessThan(seite.indexOf("</main>"));
-    // Im Auftakt, vor dem Beispielblatt (der Tisch mit data-testid="seite-patient" steht im Baustein Beispielblatt).
-    expect(seite.indexOf("<Beispielblatt ")).toBeGreaterThan(0);
-    expect(rundgang).toBeLessThan(seite.indexOf("<Beispielblatt "));
-    expect(lesen("components/website/Beispielblatt.tsx")).toContain('data-testid="seite-patient"');
+    // Die Einladung steht am Handy im Auftakt: vor dem Handybild, aber außerhalb der Zeilen, die beim Laden bewegt werden.
+    expect(rundgang).toBeLessThan(seite.indexOf('data-testid="seite-patient"'));
     expect(seite).not.toContain("RUNDGANG_HREF");
     expect(seite).toMatch(/<Link href=\{PILOT_ZIEL\}[^>]*data-testid="pilot-link-start"/);
     // Ziel für den Fokus nach dem Rundgang, wenn es sonst keines gibt: der Link „Rundgang“ in der Kopfzeile.
@@ -88,17 +97,14 @@ describe("Rundgang auf der Website", () => {
     const seite = lesen("app/page.tsx");
     // Jeder Link auf /demo hängt an gast; Kopf und Fuß bekommen denselben Wert.
     for (const m of seite.matchAll(/href=\{?"\/demo"/g)) expect(seite.slice(Math.max(0, m.index - 10), m.index + 20), "fester Link auf /demo").toMatch(/gast \?/);
-    // Seit Verbesserung 1b ist die Startseite statisch, ohne Sitzung (Angemeldete kommen über /login zur Übersicht).
-    expect(seite).toMatch(/<JournalKopf angemeldet=\{false\} gastzugang=\{gast\} \/>/);
+    expect(seite).toMatch(/<JournalKopf angemeldet=\{!!session\} gastzugang=\{gast\} \/>/);
     expect(seite).toMatch(/<JournalFuss gastzugang=\{gast\} \/>/);
     expect(lesen("components/start/JournalKopf.tsx")).not.toMatch(/href="\/demo"/);
   });
 
-  it("keine Station setzt eine Seite: Die Karte steht immer an derselben Stelle, eine Einladung gibt es nicht", () => {
-    for (const s of RUNDGANG_WEBSITE) expect("seite" in s, s.id).toBe(false);
-    const rundgang = lesen("components/start/Rundgang.tsx");
-    expect(rundgang).not.toContain("seite={s.seite}");
-    expect(rundgang).not.toMatch(/rundgang-einladung|Nein danke/);
+  it("die Karte steht links oder rechts, je nachdem, wo der Abschnitt frei ist", () => {
+    for (const s of RUNDGANG_WEBSITE) expect(["links", "rechts", undefined], s.id).toContain(s.seite);
+    expect(lesen("components/start/Rundgang.tsx")).toContain("seite={s.seite}");
   });
 
   it("Kopf, Handy-Menü und Fuß verlinken den Rundgang als einfachen Link", () => {
@@ -125,15 +131,10 @@ describe("Rundgang auf der Website", () => {
     expect(links(false)).toContain(PILOT_ZIEL);
   });
 
-  it("die erste Station beschreibt das Beispielblatt so, wie es dort steht", () => {
-    const b = beispielBlatt("haut");
-    const blatt = JSON.stringify(b);
-    expect(b.praxis).toMatch(/Hautarztpraxis/);
-    for (const wort of ["Hautkrebs-Screening", "Auflichtmikroskopie", "35 €", "Kassenleistung", "Selbstzahlerleistung"]) expect(blatt, wort).toContain(wort);
-    const text = RUNDGANG_WEBSITE[0].text.join(" ");
-    expect(text).toContain("Hautkrebs-Screening als Kassenleistung für 0 €");
-    expect(text).toContain("Hautarztpraxis");
-    expect(lesen("app/page.tsx")).toMatch(/<Beispielblatt fach=\{BEISPIEL_FACH\} max=\{2\} \/>/);
+  it("die Texte beschreiben das Beispiel auf dem Handybild so, wie es dort steht", () => {
+    const karte = lesen("components/start/PatientenKarte.tsx");
+    for (const wort of ["Hautarztpraxis", "Hautkrebs-Screening", "Auflichtmikroskopie", "35 €", "Kassenleistung", "Selbstzahlerleistung"]) expect(karte).toContain(wort);
+    expect(RUNDGANG_WEBSITE[0].text.join(" ")).toContain("Hautkrebs-Screening als Kassenleistung für 0 €");
   });
 });
 
@@ -141,52 +142,19 @@ describe("Fachseiten", () => {
   it("jedes Ziel der Inhaltsnavigation steht genau einmal als id, keine id doppelt", () => {
     const seite = lesen("app/fachgebiete/[id]/page.tsx");
     expect(seite).toMatch(/<Entlastung gruppe=\{dental \? "zahn" : therapie \? "therapie" : systemGruppe\(s\.id\) === "arzt" \? "arzt" : "andere"\} \/>/);
-    expect(seite).toMatch(/<PraxisFaq therapie=\{therapie\} dental=\{dental\} max=\{3\} \/>/);
+    expect(seite).toMatch(/<PraxisFaq therapie=\{therapie\} dental=\{dental\} \/>/);
     const ziele = [...(seite.match(/const nav[^;]*;/)?.[0] ?? "").matchAll(/\["#([\w-]+)"/g)].map((m) => m[1]);
-    expect(ziele).toEqual(["beispiel", "anlaesse", "regeln", "entlastung", "faq", "start"]);
+    expect(ziele).toEqual(["beispiel", "automatisch", "entlastung", "pilot", "faq"]);
     const alle = [
       seite,
-      lesen("components/Entlastung.tsx"),
-      lesen("components/PraxisFaq.tsx"),
-      ...readdirSync("components/website")
-        .filter((d) => d.endsWith(".tsx"))
-        .map((d) => lesen(join("components", "website", d))),
+      zweig("components/Entlastung.tsx", false),
+      lesen("components/PilotProgram.tsx"),
+      zweig("components/PraxisFaq.tsx", false),
       lesen("components/PublicShell.tsx"),
       lesen("components/start/JournalKopf.tsx"),
     ].flatMap(ids);
     for (const z of ziele) expect(alle.filter((id) => id === z), z).toHaveLength(1);
     expect(doppelte(alle)).toEqual([]);
-  });
-
-  it("die Fachseite zeigt kein Anfrageformular und keine Seitenleiste mit Symbol: Pilot-Anfrage nur über pilotZiel()", () => {
-    for (const d of ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx"]) {
-      const text = lesen(d);
-      expect(text, d).not.toContain("<PilotProgram");
-      expect(text, d).not.toContain("SpecialtyIcon");
-      expect(text, d).not.toMatch(/href="#pilot"/);
-      expect(text, d).toContain("pilotZiel(");
-    }
-  });
-});
-
-describe("Öffentliche Links auf /demo hängen am Gastzugang (Spezifikation 8.1)", () => {
-  // Jeder Link auf /demo steht in einem Ausdruck mit Bedingung: gast ? … : … (bzw. gastzugang ? …). Ist der Gastzugang zu,
-  // zeigen die Links auf die Vorschau. Kein fester href="/demo…" ohne Bedingung.
-  const DATEIEN = ["app/fachgebiete/[id]/page.tsx", "app/fachgebiete/andere/page.tsx", "app/register/page.tsx", "components/PilotProgram.tsx", "components/VorschauDemo.tsx"];
-  it.each(DATEIEN)("%s", (d) => {
-    const text = lesen(d).replace(/\/\/.*$/gm, "");
-    expect(text, d).not.toMatch(/href="\/demo/);
-    for (const m of text.matchAll(/[`"]\/demo[?`"$]/g)) {
-      const davor = text.slice(Math.max(0, (m.index ?? 0) - 60), m.index);
-      expect(davor, `${d}: ${text.slice(m.index ?? 0, (m.index ?? 0) + 30)}`).toMatch(/\b(gast|gastzugang) \?\s*$/);
-    }
-  });
-  it("das Pilot-Formular verlinkt gar nicht auf /demo", () => {
-    expect(lesen("components/PilotProgram.tsx")).not.toContain("/demo");
-  });
-  it("die Fachseite und /register nennen die Vorschau, wenn der Gastzugang zu ist", () => {
-    expect(lesen("app/fachgebiete/[id]/page.tsx")).toContain("href={gast ? `/demo?fach=${s.id}` : `/vorschau?fach=${s.id}`}");
-    expect(lesen("app/register/page.tsx")).toContain("href={gast ? `/demo${ansehen}` : `/vorschau${ansehen}`}");
   });
 });
 

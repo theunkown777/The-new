@@ -31,7 +31,7 @@ export default function DatenschutzPage() {
   const fehlerTage = zugesagteTage("fehlerlog");
   return (
     <LegalPage title="Datenschutzerklärung">
-      <p className="d-f" data-testid="datenschutz-stand">
+      <p className="text-sm text-slate-500" data-testid="datenschutz-stand">
         Stand: {STAND}
       </p>
 
@@ -113,9 +113,10 @@ export default function DatenschutzPage() {
           Schritte der Führung erledigt sind. Nichts davon geht an unseren Server.
         </p>
         <p data-testid="datenschutz-rundgang">
-          Auf der Startseite können Sie einen Rundgang durch Sorrida starten. Beenden Sie den Rundgang, merkt sich der Browser das im
-          Sitzungsspeicher, bis Sie den Browser-Tab schließen: ein Eintrag „sorrida-rundgang“ mit dem Wert „zu“. Ohne diesen Klick wird
-          nichts gespeichert. Der Eintrag geht nicht an unseren Server. Sonst speichern wir auf der öffentlichen Website nichts im Speicher Ihres
+          Auf der Startseite lädt eine Karte zu einem Rundgang durch Sorrida ein. Wählen Sie dort „Nein danke“ oder beenden Sie den
+          Rundgang, merkt sich der Browser das im Sitzungsspeicher, bis Sie den Browser-Tab schließen: ein Eintrag „sorrida-rundgang“ mit dem
+          Wert „zu“. So kommt die Einladung in diesem Tab nicht wieder. Ohne diesen Klick wird nichts gespeichert; die Startseite liest nur
+          diesen einen Eintrag. Er geht nicht an unseren Server. Sonst speichern wir auf der öffentlichen Website nichts im Speicher Ihres
           Browsers.
         </p>
         {/* Gleiche Felder wie lib/meinePraxen.ts (eintragSchema); Schutzregel: lib/meinePraxenSchutz.ts.
@@ -289,7 +290,7 @@ export default function DatenschutzPage() {
         <p>
           Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit (Art. 15–20 DSGVO).
         </p>
-        <p className="border-l-2 border-brand-700 pl-4" data-testid="widerspruchsrecht">
+        <p className="rounded-lg border border-linie-stark px-4 py-3" data-testid="widerspruchsrecht">
           <b>Widerspruch:</b> Soweit wir Daten auf Grundlage berechtigter Interessen verarbeiten (Abschnitte 2 und 4), können Sie aus Gründen,
           die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO). Eine Nachricht an die oben genannte
           Adresse genügt.

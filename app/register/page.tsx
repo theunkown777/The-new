@@ -1,65 +1,48 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/PublicShell";
+import { PilotProgram } from "@/components/PilotProgram";
 import { RegisterForm } from "@/components/RegisterForm";
-import { Seitenkopf } from "@/components/website/Seitenkopf";
-import { SoBeginnenSie } from "@/components/website/SoBeginnenSie";
-import { Teil } from "@/components/website/Teil";
 import { registrierungOffen } from "@/lib/registrierung";
-import { pilotZiel } from "@/lib/pricing";
-import { DENTAL_ID, SPECIALTIES } from "@/lib/specialties";
-import { gastzugangOffen } from "@/lib/vorschau";
+import { DENTAL_ID, SPECIALTIES, isTherapie } from "@/lib/specialties";
 
 export const metadata: Metadata = { title: "Praxis registrieren – Sorrida", robots: { index: false, follow: false } };
 // Der Schalter REGISTRIERUNG_OFFEN wird bei jedem Aufruf gelesen, nicht beim Bauen.
 export const dynamic = "force-dynamic";
 
-// Registrierung. Standard: geschlossen (lib/registrierung.ts). Dann steht hier ein kurzer Brief: wie man zu Sorrida kommt,
-// der Knopf zur Pilot-Anfrage (der eine Ort: /hilfe?anliegen=pilot) und ein Link zum Ansehen. Nur mit REGISTRIERUNG_OFFEN=1
-// erscheint das Formular mit den Pflicht-Bestätigungen.
+// Registrierung. Standard: geschlossen (lib/registrierung.ts). Dann steht hier eine ruhige Seite mit dem
+// Anfrageformular für Pilotpraxen. Nur mit REGISTRIERUNG_OFFEN=1 erscheint das Formular mit den Pflicht-Bestätigungen.
 export default async function RegisterPage(props: { searchParams: Promise<{ fach?: string }> }) {
-  if (registrierungOffen())
-    return (
-      <PublicShell>
-        <RegisterForm />
-      </PublicShell>
-    );
+  if (registrierungOffen()) return <RegisterForm />;
 
   const { fach } = await props.searchParams;
   const s = SPECIALTIES.find((x) => x.id === fach);
   const dental = fach === DENTAL_ID;
-  // Nur ein bekanntes Fach wird weitergegeben.
-  const f = dental ? DENTAL_ID : s?.id;
-  // Demo-Praxis nur, solange der Gastzugang offen ist; sonst die Vorschau (Spezifikation 8.1).
-  const gast = gastzugangOffen();
-  const ansehen = f ? `?fach=${f}` : "";
   return (
-    <PublicShell>
+    <PublicShell wide>
       <div data-testid="register-geschlossen">
-        <Seitenkopf
-          titel="Sorrida startet mit Pilotpraxen"
-          vorspann="Ein eigenes Konto können Sie zurzeit noch nicht selbst anlegen. Wir nehmen Praxen einzeln auf, mit Vertrag und persönlicher Einrichtung. Fragen Sie einen Pilotplatz an, wir melden uns bei Ihnen."
-        />
-        <Teil titel="So kommen Sie zu Sorrida">
-          <SoBeginnenSie fach={f} knopf={false} />
-          <div className="d-text mt-12">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Link href={pilotZiel(f)} className="j-knopf j-knopf-voll" data-testid="register-pilot">
-                Pilotplatz anfragen
-              </Link>
-              <Link href={gast ? `/demo${ansehen}` : `/vorschau${ansehen}`} className="j-link d-k inline-flex min-h-[44px] items-center" data-testid="register-demo">
-                {gast ? "Demo ansehen" : "Vorschau ansehen"}
-              </Link>
-            </div>
-            <p className="d-k mt-6">
-              Sie haben schon ein Konto?{" "}
-              <Link href="/login" className="j-link">
-                Anmelden
-              </Link>
-            </p>
-          </div>
-        </Teil>
+        <p className="text-sm font-semibold text-brand-700">Zugang</p>
+        <h1 className="font-display mt-2 text-3xl leading-tight text-slate-900 sm:text-4xl">Sorrida startet mit ersten Pilotpraxen</h1>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          Ein eigenes Konto können Sie zurzeit noch nicht selbst anlegen. Wir nehmen Praxen einzeln auf, mit Vertrag und persönlicher
+          Einrichtung. Fragen Sie einen Pilotplatz an, wir melden uns bei Ihnen.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <a href="#pilot" className="btn-primary" data-testid="register-pilot">
+            Pilotplatz anfragen
+          </a>
+          <Link href={s || dental ? `/demo?fach=${fach}` : "/demo"} className="text-brand-700 underline" data-testid="register-demo">
+            Demo ansehen
+          </Link>
+        </div>
+        <p className="mt-4 text-sm text-slate-500">
+          Sie haben schon ein Konto?{" "}
+          <Link href="/login" className="underline">
+            Anmelden
+          </Link>
+        </p>
       </div>
+      <PilotProgram fach={dental ? DENTAL_ID : s?.id ?? "andere"} kurz={dental ? "Zahnarztpraxis" : s?.kurz ?? "Ihre Praxis"} dental={dental} therapie={s ? isTherapie(s) : false} />
     </PublicShell>
   );
 }

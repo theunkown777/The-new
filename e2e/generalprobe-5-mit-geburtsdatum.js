@@ -26,7 +26,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.fill('#totp-code', await generate({ secret })); await p.getByRole('button', { name: '2FA aktivieren' }).click(); await p.waitForTimeout(1500);
   await anmelden(secret);
   ok('Anmeldung mit 2FA nach Einrichtung', /dashboard/.test(p.url()));
-  ok('Erste Schritte: drei Kernschritte, keiner erledigt', (await p.getByTestId('einrichtung').innerText()).includes('0 von 3'), await p.getByTestId('einrichtung').innerText().catch(() => '-'));
+  ok('Einrichtungs-Checkliste mit 7 Schritten', (await p.getByTestId('einrichtung').innerText()).includes('0 von 7'), await p.getByTestId('einrichtung').innerText().catch(() => '-'));
 
   // Einrichtung: Preise, Bank, Ausgangswerte
   await p.goto(L + '/settings/proposals'); for (const [k, v] of [['krone_vk', 980], ['komp_klein', 150]]) await p.locator('#price-' + k).fill(String(v));
@@ -86,8 +86,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
 
   // Praxis: Wahl annehmen, ohne Neuladen stimmt die Ansicht
   await p.goto(L + '/proposals/' + propId); await p.getByTestId('patient-wahl').waitFor();
-  // Vor „Angenommen“ fragt Sorrida nach (Befund und Wahl sind danach festgehalten).
-  p.once('dialog', (d) => d.accept()); await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
+  await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
   const nachAnnahme = await p.locator('main').innerText();
   ok('Nach „Wahl des Patienten annehmen“ zeigt die Ansicht sofort die Wahl', !/Festgehalten ist eine andere Wahl/.test(nachAnnahme) && new RegExp(`DAVON ZAHLT DER PATIENT SELBST\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`, 'i').test(nachAnnahme), nachAnnahme.match(/Davon zahlt der Patient selbst\s*[^\n]*/i)?.[0]);
   // Nachweis-PDF
@@ -114,7 +113,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   const pk = await p.locator('main').innerText();
   const pkTeil = pk.slice(pk.lastIndexOf('Stark zerstört (Krone)'), pk.indexOf('Beträge sind Schätzungen'));
   ok('Privat: keine Kassenwörter in den Optionen', /Vollkeramik-Krone/.test(pkTeil) && !/Festzuschuss|Kassenfüllung|Regelversorgung|Kassenkrone/.test(pkTeil), pkTeil);
-  await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().split('/').pop().split(/[?#]/)[0];
+  await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().split('/').pop();
   await p.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click(); await p.waitForTimeout(2000);
   const link2 = (await p.locator('main').innerHTML()).match(/https?:\/\/[^"<\s]*\/p\/[A-Za-z0-9_-]+/)[0].replace(/^https?:\/\/[^/]+/, L);
   await hp.goto(link2); await hp.waitForTimeout(1500); await hp.getByText('Vollkeramik-Krone').first().click(); await hp.getByRole('button', { name: 'Diese Auswahl besprechen' }).click(); await hp.waitForTimeout(2000);
@@ -134,7 +133,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   // Sonstiges
   await p.goto(L + '/eingang'); ok('Eingang: Schalter für die Morgen-Mail', await p.getByTestId('morgenmail').count() === 1);
   await p.goto(L + '/gibt-es-nicht'); ok('Deutsche Seite für unbekannte Adressen', /Diese Seite gibt es nicht/.test(await p.locator('body').innerText()));
-  await p.goto(L + '/dashboard'); const ein = await p.getByTestId('einrichtung').innerText().catch(() => ''); ok('Erste Schritte zählen mit (3 von 3, Team und Praxissoftware unter „Später“)', /3 von 3/.test(ein) && /Später/.test(ein), ein.split('\n')[1]); await shot('07-uebersicht');
+  await p.goto(L + '/dashboard'); const ein = await p.getByTestId('einrichtung').innerText().catch(() => ''); ok('Checkliste zählt mit (5 von 7)', /5 von 7/.test(ein), ein.split('\n')[1]); await shot('07-uebersicht');
   ok('keine Fehler im Browser/Server', errs.length === 0, errs.join(' ; ').slice(0, 400));
   console.log(fehl ? `\n${fehl} Prüfungen fehlgeschlagen` : '\nAlle Prüfungen bestanden');
   await b.close();

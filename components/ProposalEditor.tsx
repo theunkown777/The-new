@@ -44,9 +44,6 @@ import {
   festzuschussSaetzeText,
 } from "@/lib/proposals";
 import { PatientAuswahl } from "@/components/PatientAuswahl";
-import { PatientSuche } from "@/components/PatientSuche";
-import { endgueltigFrage, gespeichertZiel, istEndgueltig, patientWahlGueltig, wahlWeichtAb as istWahlAbweichend, zielHatLinkKasten } from "@/lib/vorschlagStand";
-import Link from "next/link";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 
 import { useAppText } from "@/components/FachKontext";
@@ -101,10 +98,7 @@ export function ProposalEditor({
   med: practiceMed,
   schnell,
   favoriten: favoritenStart = [],
-  patientSuche = false,
 }: {
-  /** Neuer Vorschlag unter /proposals/new: Namenssuche (components/PatientSuche.tsx) und „Neu anlegen“ über der Liste. */
-  patientSuche?: boolean;
   /** Schnellvorschlag ohne Akte: statt eines Patienten nur ein Kürzel (kein Name, kein Geburtsdatum). */
   schnell?: { vorschlag: string };
   /** Gespeicherte Kombinationen der Praxis für neue Vorschläge. */
@@ -152,8 +146,6 @@ export function ProposalEditor({
   const [tab, setTab] = useState<"praxis" | "patient">("praxis");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Fehler beim Speichern, zusätzlich direkt am Knopf (die obere Meldung ist bei langen Vorschlägen nicht im Blick). */
-  const [speicherFehler, setSpeicherFehler] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [kuerzel, setKuerzel] = useState(schnell?.vorschlag ?? "");
   // „Patient schaut mit“: ruhige Ansicht für das Gespräch, ohne Praxiszahlen und ohne Eingabefelder.
@@ -163,8 +155,6 @@ export function ProposalEditor({
   const [favMeldung, setFavMeldung] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState<{ zeit: number; daten: EntwurfDaten } | null>(null);
 
-  // Namenssuche und „Neu anlegen“ nur auf /proposals/new (nicht im Abschluss, nicht in der Einbettung, nicht bei gespeicherten).
-  const mitSuche = patientSuche && !existing && !compact;
   const status = existing?.status ?? "ENTWURF";
   const locked = status === "ANGENOMMEN" || status === "ABGELEHNT";
 
@@ -211,12 +201,9 @@ export function ProposalEditor({
   function entwurfUebernehmen() {
     if (!entwurf) return;
     const d = entwurf.daten;
-    // Gerade über die Namenssuche eine andere Person gewählt: Diese bleibt, übernommen werden nur Anlässe und Wahl.
-    const andereGewaehlt = !!initialPatientId && d.patientId !== initialPatientId;
-    if (!andereGewaehlt && d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
+    if (d.patientId && patients.some((p) => p.id === d.patientId)) setPatientId(d.patientId);
     if (schnell && d.kuerzel) setKuerzel(d.kuerzel);
-    if (!andereGewaehlt) setFactors(d.factors);
-    setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
+    setFactors(d.factors); setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
     setEntwurf(null);
   }
   function entwurfVerwerfen() {
@@ -281,9 +268,16 @@ export function ProposalEditor({
   }
 
   // Wahl des Patienten (unterschrieben geht vor Rückmeldung), nur für Positionen, die es im Vorschlag gibt.
-  const patientWahl = patientWahlGueltig(items, existing?.agreedChoices, existing?.patientChoices);
+  const patientWahl = (() => {
+    const w = existing?.agreedChoices ?? existing?.patientChoices;
+    if (!w) return null;
+    const gueltig = Object.fromEntries(
+      Object.entries(w).filter(([k, v]) => items.some((it) => it.key === k && (v === ABGEWAEHLT || it.options.some((o) => o.id === v)))),
+    );
+    return Object.keys(gueltig).length ? gueltig : null;
+  })();
   const wahlUnterschrieben = !!existing?.agreedChoices;
-  const wahlWeichtAb = istWahlAbweichend(items, choices, patientWahl);
+  const wahlWeichtAb = !!patientWahl && Object.entries(patientWahl).some(([k, v]) => (chosenOption(items.find((it) => it.key === k)!, choices)?.id ?? ABGEWAEHLT) !== v);
   const wahlText = patientWahl
     ? Object.entries(patientWahl)
         .map(([k, v]) => {
@@ -311,49 +305,25 @@ export function ProposalEditor({
     }
     setSaving(true);
     setError(null);
-    setSpeicherFehler(null);
     const wer = schnell && !existing ? { schnell: { kuerzel: kuerzel.trim() } } : { patientId };
     const body = locked ? { status: nextStatus } : { ...wer, input, choices: choicesOverride ?? choices, status: nextStatus ?? status };
-    // Netzfehler oder eine Antwort ohne JSON (z. B. 502): Der Knopf bleibt nie auf „Speichert…“ stehen.
     const res = await fetch(existing ? `/api/proposals/${existing.id}` : "/api/proposals", {
       method: existing ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    }).catch(() => null);
-    const data = (await res?.json().catch(() => null)) as { error?: string; proposal?: { id: string } } | null;
+    });
+    const data = await res.json();
     setSaving(false);
-    if (!res?.ok || (!existing && !data?.proposal?.id)) {
-      const grund = res && data?.error ? data.error : null;
-      // „Gesichert“ nur sagen, wenn der Entwurf jetzt wirklich im Speicher dieses Tabs liegt.
-      const gesichert = !grund && entwurfSichern();
-      const text = grund ?? `Speichern hat nicht geklappt.${gesichert ? " Ihr Entwurf ist in diesem Browser gesichert." : ""} Bitte noch einmal speichern.`;
-      setError(text);
-      setSpeicherFehler(text);
+    if (!res.ok) {
+      setError(data.error ?? "Speichern fehlgeschlagen.");
       return;
     }
     // Übernommene Wahl auch in der Ansicht zeigen, nicht erst nach dem Neuladen.
     if (choicesOverride) setChoices(choicesOverride);
     if (entwurfKey) try { window.sessionStorage.removeItem(entwurfKey); } catch { /* egal */ }
     if (existing) router.refresh();
-    // Nach dem ersten Speichern gleich zum Link-Kasten; beim Schnellvorschlag mit QR-Code für den Patienten am Stuhl.
-    else router.push(gespeichertZiel({ prefix: savedHrefPrefix, id: data!.proposal!.id, schnell: !!schnell, mitLink: zielHatLinkKasten(savedHrefPrefix) }));
-  }
-
-  /** Status setzen. Nur vor „Angenommen“ und „Abgelehnt“ fragt Sorrida nach: Danach ist der Vorschlag festgehalten. */
-  function statusSetzen(s: "BESPROCHEN" | "ANGENOMMEN" | "ABGELEHNT", choicesOverride?: Record<string, string>) {
-    if (!locked && istEndgueltig(s) && !window.confirm(endgueltigFrage(PROPOSAL_STATUS_LABELS[s]))) return;
-    void save(s, choicesOverride);
-  }
-
-  /** Entwurf sofort in den Speicher dieses Tabs schreiben; true, wenn er danach dort liegt. */
-  function entwurfSichern(): boolean {
-    if (!entwurfKey || !hatInhalt) return false;
-    try {
-      window.sessionStorage.setItem(entwurfKey, JSON.stringify({ zeit: Date.now(), daten: { patientId, kuerzel, factors, teeth, globals, anlaesse, choices } satisfies EntwurfDaten }));
-      return window.sessionStorage.getItem(entwurfKey) !== null;
-    } catch {
-      return false;
-    }
+    // Schnellvorschlag: gleich den QR-Code zeigen, damit der Patient ihn am Stuhl scannen kann.
+    else router.push(`${savedHrefPrefix}${data.proposal.id}${schnell ? "?qr=1" : ""}`);
   }
 
   async function copyLetter() {
@@ -433,28 +403,8 @@ export function ProposalEditor({
               </div>
             ) : (
             <div>
-              {/* Neuer Vorschlag: Namenssuche über der Liste. Ein Treffer lädt die Seite für diese Person neu (Anamnese, Modell-Marken). */}
-              {mitSuche && patients.length > 0 && (
-                <div className="mb-3">
-                  <PatientSuche ziel="/proposals/new?patientId=" autoFocus={!patientId} />
-                </div>
-              )}
-              {mitSuche && patients.length === 0 ? (
-                <p className="text-sm text-slate-700" data-testid="vorschlag-ohne-personen">
-                  Noch k{w.einePerson} angelegt.{" "}
-                  <Link href="/patients/new?weiter=vorschlag" className="font-medium text-brand-700 underline" data-testid="vorschlag-neu-anlegen">Neu anlegen</Link>
-                </p>
-              ) : (
-                <>
-                  <label className="label" htmlFor="proposal-patient">{mitSuche ? `${w.person} aus der Liste` : w.person}</label>
-                  <PatientAuswahl id="proposal-patient" patients={patients} value={patientId} disabled={!!existing} onChange={changePatient} leer="Bitte wählen…" eigeneSuche={!mitSuche} />
-                  {mitSuche && (
-                    <p className="mt-2 text-xs text-slate-600">
-                      Nicht dabei? <Link href="/patients/new?weiter=vorschlag" className="font-medium text-brand-700 underline" data-testid="vorschlag-neu-anlegen">Neu anlegen</Link>
-                    </p>
-                  )}
-                </>
-              )}
+              <label className="label" htmlFor="proposal-patient">{w.person}</label>
+              <PatientAuswahl id="proposal-patient" patients={patients} value={patientId} disabled={!!existing} onChange={changePatient} leer="Bitte wählen…" />
             </div>
             )}
             <div className="grid grid-cols-2 gap-3">
@@ -915,23 +865,20 @@ export function ProposalEditor({
                 .map((s) =>
                   s === "ANGENOMMEN" && !locked && wahlWeichtAb && patientWahl ? (
                     <span key={s} className="contents">
-                      <button type="button" disabled={saving} onClick={() => statusSetzen(s, { ...choices, ...patientWahl })} className="btn-primary" data-testid="annehmen-patientenwahl">
+                      <button type="button" disabled={saving} onClick={() => save(s, { ...choices, ...patientWahl })} className="btn-primary" data-testid="annehmen-patientenwahl">
                         Wahl {w.desPerson} annehmen
                       </button>
-                      <button type="button" disabled={saving} onClick={() => statusSetzen(s)} className="btn-secondary">
+                      <button type="button" disabled={saving} onClick={() => save(s)} className="btn-secondary">
                         Mit Ihrer Planung annehmen
                       </button>
                     </span>
                   ) : (
-                    <button key={s} type="button" disabled={saving} onClick={() => statusSetzen(s)} className="btn-secondary">
+                    <button key={s} type="button" disabled={saving} onClick={() => save(s)} className="btn-secondary">
                       Als „{PROPOSAL_STATUS_LABELS[s]}“ markieren
                     </button>
                   ),
                 )}
           </div>}
-          {!compact && !gespraech && speicherFehler && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" data-testid="vorschlag-speichern-fehler">{speicherFehler}</p>
-          )}
         </div>
       </div>
     </div>

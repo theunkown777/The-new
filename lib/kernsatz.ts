@@ -4,4 +4,4 @@
 export const KERNSATZ_TITEL = "Was die Kasse zahlt. Was nicht. Schriftlich vorab.";
 
 export const KERNSATZ_TEXT =
-  "Wenn die Kasse nicht alles zahlt, stellt Sorrida die Kosteninformation für Ihre Patienten zusammen: Kassenleistung zuerst, Selbstzahlerleistungen mit Preis, Nutzen nur mit Quelle. Ihre Praxissoftware behalten Sie.";
+  "Sorrida erklärt Ihren Patienten zuerst die Kassenleistung. Selbstzahlerleistungen stehen mit Preis da, Angaben zum Nutzen nur mit Quelle. Ihre Praxissoftware behalten Sie.";
