@@ -8,9 +8,10 @@ import { RUNDGANG_HREF } from "@/lib/rundgang";
 import { gastzugangOffen } from "@/lib/vorschau";
 
 // Kopf und Fuß der Website („Das Blatt“): eine ruhige Zeile mit Haarlinie, nicht klebend, kein Knopf.
-// Links drei Ziele (Vorschau, Fachgebiete, Preise), rechts drei Werkzeuge (Rundgang, Fragen, Anmelden).
+// Ab 1024 px links drei Ziele (Vorschau, Fachgebiete, Preise), rechts drei Werkzeuge (Rundgang, Fragen, Anmelden).
+// Am Tablet (ab 768 px) links dieselben drei Ziele, rechts „Fragen“ und „Menü“; Rundgang und Anmelden stehen im Menü.
 // Am Handy: Wortmarke, „Fragen“ und „Menü“. Das Menü ist ein <details> (geht ohne JavaScript) und schließt sich mit
-// Escape, beim Tippen daneben und nach einem Link (MenueSchliessen).
+// Escape, beim Tippen daneben, wenn der Fokus es verlässt, und nach einem Link (MenueSchliessen).
 // „Fragen“ öffnet „Frag Sorrida“ (Links mit data-frag-oeffnen; components/WebsiteHilfe.tsx lädt den Chat beim ersten
 // Klick). Ohne JavaScript und auf Seiten ohne Chat führt der Link zur Hilfe. Den Link gibt es nur einmal, er steht am PC und am Handy an derselben Stelle.
 // Links auf die Startseite (Wortmarke, Fachgebiete, Preise) ohne Vorabladen: Sie ist statisch und kommt schnell;
@@ -29,7 +30,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
           <img src="/brand/sorrida-mark-108.webp" alt="" width={36} height={36} className="h-9 w-9" />
           <span className="font-brand text-[17px] text-brand-700">SORRIDA</span>
         </Link>
-        <nav className="hidden items-center gap-8 lg:flex" aria-label="Hauptnavigation">
+        <nav className="hidden items-center gap-6 md:flex lg:gap-8" aria-label="Hauptnavigation">
           <KopfLink href="/vorschau" className={`${ziel} text-tinte`} testid="kopf-knopf">
             Vorschau
           </KopfLink>
@@ -40,13 +41,13 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
             Preise
           </Link>
         </nav>
-        <div className="ml-auto flex items-center gap-4 sm:gap-6 lg:gap-8">
+        <nav className="ml-auto flex items-center gap-4 sm:gap-6 lg:gap-8" aria-label="Werkzeuge">
           {/* Rundgang: einfacher Link (kein next/link), damit die Startseite ihn auch von anderen Seiten aus öffnet.
               data-rundgang-ausloeser: Hierhin geht der Fokus nach dem Rundgang, wenn es sonst kein Ziel gibt. */}
           <a href={RUNDGANG_HREF} className={`${ziel} hidden text-tinte-2 lg:inline-flex`} data-rundgang-ausloeser="" data-testid="rundgang-link-kopf">
             Rundgang
           </a>
-          <a href="/hilfe" className={`${ziel} text-tinte-2`} data-frag-oeffnen="" data-testid="frag-sorrida-knopf">
+          <a href="/hilfe" className={`${ziel} text-tinte-2`} aria-haspopup="dialog" data-frag-oeffnen="" data-testid="frag-sorrida-knopf">
             Fragen
           </a>
           {angemeldet ? (
@@ -61,9 +62,10 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
           <details className="j-menue relative lg:hidden">
             <summary className={`j-menue-knopf ${ziel} min-w-[44px] cursor-pointer list-none justify-end text-tinte-2`}>Menü</summary>
             <nav className="j-menue-liste absolute right-0 top-full z-30 mt-2 w-64 border border-linie bg-papier px-4 py-1" aria-label="Menü">
-              <KopfLink href="/vorschau" className={menuePunkt}>Vorschau</KopfLink>
-              <Link href="/#fach" prefetch={false} className={menuePunkt}>Fachgebiete</Link>
-              <Link href="/#preise" prefetch={false} className={menuePunkt}>Preise</Link>
+              {/* Diese drei stehen ab 768 px schon links im Kopf. */}
+              <KopfLink href="/vorschau" className={`${menuePunkt} md:hidden`}>Vorschau</KopfLink>
+              <Link href="/#fach" prefetch={false} className={`${menuePunkt} md:hidden`}>Fachgebiete</Link>
+              <Link href="/#preise" prefetch={false} className={`${menuePunkt} md:hidden`}>Preise</Link>
               <a href={RUNDGANG_HREF} className={menuePunkt} data-testid="rundgang-link-menue">Rundgang</a>
               <KopfLink href="/ratgeber" prefetch={false} className={menuePunkt}>Ratgeber</KopfLink>
               <KopfLink href="/hilfe" className={menuePunkt}>Hilfe und Kontakt</KopfLink>
@@ -74,7 +76,7 @@ export function JournalKopf({ angemeldet }: { angemeldet: boolean; gastzugang?: 
             </nav>
           </details>
           <MenueSchliessen />
-        </div>
+        </nav>
       </div>
     </header>
   );

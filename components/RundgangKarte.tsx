@@ -10,6 +10,9 @@ import Link from "next/link";
 // Solange eine Karte offen ist, bekommt die Seite unten so viel Platz, wie die Karte hoch ist (app/globals.css,
 // html[data-rundgang]); so verdeckt sie am Ende der Seite nichts. Die Website-Karte steht am Desktop immer rechts unten
 // (keine Station setzt `seite`, Spezifikation 4.4).
+// Website am Handy (unter 640 px): Die Karte bleibt niedrig (höchstens 30 % der Höhe). Sie zeigt Titel, ersten Absatz,
+// Links und Knöpfe; weitere Absätze und Punkte erst ab 640 px. Der Stand („1 von 6“) steht dann zwischen den Knöpfen,
+// das Schließen-Kreuz neben dem Titel. Tab nach dem letzten Knopf führt in den markierten Abschnitt der Seite.
 
 export type RundgangVariante = "website" | "app";
 export type RundgangSeite = "links" | "rechts";
@@ -19,7 +22,7 @@ const STIL: Record<RundgangVariante, { karte: string; stand: string; titel: stri
   // deshalb darf sie als eines von drei Elementen der Website einen Schatten tragen (docs/GESTALTUNG.md, Website).
   website: {
     karte:
-      "fixed inset-x-3 bottom-3 z-40 flex max-h-[45dvh] flex-col border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem]",
+      "fixed inset-x-3 bottom-3 z-40 flex max-h-[max(30dvh,13rem)] flex-col border border-linie-stark bg-papier text-tinte shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)] sm:inset-x-auto sm:bottom-6 sm:max-h-[min(30rem,46dvh)] sm:w-[27rem]",
     stand: "d-f tabular-nums",
     titel: "d-t2 text-tinte focus:outline-none",
     text: "d-k text-tinte-2",
@@ -132,6 +135,31 @@ export function fokusZurueck(ausloeser: HTMLElement | null, ersatz: HTMLElement 
   window.setTimeout(() => ziel?.focus({ preventScroll: true }), 0);
 }
 
+/**
+ * Website: Tab nach dem letzten Knopf der Karte führt in den markierten Abschnitt (app/globals.css, .rundgang-ziel):
+ * auf sein erstes bedienbares Element, sonst auf den Abschnitt selbst (tabindex="-1"). So liest man weiter, wo die Karte
+ * hinzeigt, statt am Anfang der Seite. Gibt false zurück, wenn es keinen markierten Abschnitt gibt.
+ */
+function inDenAbschnitt(): boolean {
+  const ziel = document.querySelector<HTMLElement>(".rundgang-ziel");
+  if (!ziel) return false;
+  const bedienbar = Array.from(ziel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')).find(
+    (el) => el.getClientRects().length > 0 && !el.closest(".rundgang-karte") && !el.closest("[aria-hidden='true']"),
+  );
+  let el = bedienbar ?? null;
+  if (!el) {
+    if (!ziel.hasAttribute("tabindex")) ziel.setAttribute("tabindex", "-1");
+    el = ziel;
+  }
+  el.focus({ preventScroll: true });
+  // Liegt das Ziel unter der Karte oder über dem Bild, so weit rollen, dass es über der Karte steht.
+  const karte = document.querySelector<HTMLElement>(".rundgang-karte")?.getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  const frei = karte ? karte.top : window.innerHeight;
+  if (r.top < 0 || r.bottom > frei - 8) window.scrollBy({ top: r.top - Math.max(16, (frei - r.height) / 3) });
+  return true;
+}
+
 const istFeld = (el: EventTarget | null) => el instanceof HTMLElement && !!el.closest("input, textarea, select, [contenteditable='true']");
 
 /** Element mit dem Fokus, bevor die Karte ihn nimmt; null für die Seite selbst und für die Karte. */
@@ -175,6 +203,7 @@ export function RundgangKarte({
   onEnde: () => void;
 }) {
   const s = STIL[variante];
+  const web = variante === "website";
   const uid = useId();
   const karte = useRef<HTMLElement>(null);
   const kopf = useRef<HTMLHeadingElement>(null);
@@ -257,8 +286,10 @@ export function RundgangKarte({
       data-seite={variante === "website" ? seite : undefined}
       onKeyDown={taste}
     >
-      <div className={`flex shrink-0 items-center justify-between gap-3 pl-5 pr-2 pt-2 ${variante === "app" ? "border-b border-slate-100 pb-1" : "pb-0"}`}>
-        <p id={`${uid}-stand`} className={s.stand} data-testid="rundgang-stand">
+      <div
+        className={`flex shrink-0 items-center justify-between gap-3 pl-5 pr-2 pt-2 ${variante === "app" ? "border-b border-slate-100 pb-1" : "pb-0 max-sm:absolute max-sm:right-1 max-sm:top-1 max-sm:z-10 max-sm:p-0"}`}
+      >
+        <p id={`${uid}-stand`} className={`${s.stand} ${web ? "max-sm:sr-only" : ""}`} data-testid="rundgang-stand">
           Station {nr} von {anzahl}
         </p>
         <button type="button" onClick={onEnde} aria-label="Rundgang beenden" className={s.zu} data-testid="rundgang-x">
@@ -269,21 +300,21 @@ export function RundgangKarte({
       </div>
       <div
         ref={inhalt}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 pb-3 pt-2"
+        className={`min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-5 pb-3 pt-2 ${web ? "max-sm:space-y-2 max-sm:pb-2 max-sm:pt-3" : ""}`}
         tabIndex={rollbar ? 0 : undefined}
         role={rollbar ? "group" : undefined}
         aria-label={rollbar ? `Text zu Station ${nr}` : undefined}
       >
-        <h2 ref={kopf} id={`${uid}-titel`} tabIndex={-1} className={s.titel} data-testid="rundgang-titel">
+        <h2 ref={kopf} id={`${uid}-titel`} tabIndex={-1} className={`${s.titel} ${web ? "max-sm:pr-10 max-sm:text-[1.5rem] max-sm:leading-[1.1]" : ""}`} data-testid="rundgang-titel">
           {titel}
         </h2>
-        {text.map((t) => (
-          <p key={t} className={s.text}>
+        {text.map((t, i) => (
+          <p key={t} className={`${s.text} ${web && i > 0 ? "max-sm:hidden" : ""}`}>
             {t}
           </p>
         ))}
         {punkte && punkte.length > 0 && (
-          <ul className={`list-disc space-y-1 pl-5 ${s.text}`}>
+          <ul className={`list-disc space-y-1 pl-5 ${s.text} ${web ? "max-sm:hidden" : ""}`}>
             {punkte.map((p) => (
               <li key={p}>{p}</li>
             ))}
@@ -301,7 +332,7 @@ export function RundgangKarte({
           </ul>
         )}
       </div>
-      <div className={`flex shrink-0 flex-wrap items-center gap-2 px-5 pb-4 pt-3 ${variante === "app" ? "border-t border-slate-100" : "border-t border-linie"}`}>
+      <div className={`flex shrink-0 flex-wrap items-center gap-2 px-5 pb-4 pt-3 ${variante === "app" ? "border-t border-slate-100" : "border-t border-linie max-sm:pb-3 max-sm:pt-2"}`}>
         <button
           type="button"
           aria-disabled={nr <= 1 ? true : undefined}
@@ -311,7 +342,21 @@ export function RundgangKarte({
         >
           Zurück
         </button>
-        <button type="button" onClick={letzte ? onEnde : onWeiter} className={`ml-auto ${s.weiter}`} data-testid={letzte ? "rundgang-ende" : "rundgang-weiter"}>
+        {/* Am Handy steht der Stand hier statt oben (oben ist er nur für Vorleser da, die Karte bleibt so niedriger). */}
+        {web && (
+          <p className={`${s.stand} mx-auto sm:hidden`} aria-hidden="true">
+            {nr} von {anzahl}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={letzte ? onEnde : onWeiter}
+          onKeyDown={(e) => {
+            if (web && e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && inDenAbschnitt()) e.preventDefault();
+          }}
+          className={`ml-auto ${s.weiter}`}
+          data-testid={letzte ? "rundgang-ende" : "rundgang-weiter"}
+        >
           {letzte ? "Rundgang beenden" : "Weiter"}
         </button>
       </div>

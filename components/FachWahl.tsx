@@ -44,7 +44,8 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
   return (
     <div className="d-satz">
       <div className="d-text">
-        <label className="relative block">
+        {/* druck-weg: Suchfeld und Filter fallen im Druck weg (app/globals.css). */}
+        <label className="druck-weg relative block">
           <span className="sr-only">Fach suchen</span>
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-tinte-2" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
@@ -63,7 +64,7 @@ export function FachWahl({ gruppen }: { gruppen: { titel: string; kacheln: FachK
             data-testid="fach-suche"
           />
         </label>
-        <div className="d-k mt-2 flex flex-wrap gap-x-6" role="group" aria-label="Art der Praxis">
+        <div className="druck-weg d-k mt-2 flex flex-wrap gap-x-6" role="group" aria-label="Art der Praxis">
           {FILTER.map((f) => (
             <button
               key={f.id}

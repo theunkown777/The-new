@@ -565,6 +565,35 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
   .js-weg .weg-anim .weg-strich, .js-weg .weg-anim .weg-station { animation: none !important; }
   .auf-dunkel, .website .bg-tinte, .website .bg-brand-700, .j-knopf-voll { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Website auf Papier: nur der Inhalt. Weg fallen, was man nicht anklicken kann (Navigation im Kopf, Menü, Spalten im Fuß,
+   Knöpfe, Inhaltsverzeichnis, Suchfeld und Filter der Fachwahl, „Frag Sorrida“, Rundgang-Karte). Das Blatt bleibt auf
+   einer Seite; der Tisch dahinter ohne Fläche. Teile mit weniger Luft. lib/pdf.ts (Kosteninformation) bleibt davon unberührt. */
+@media print {
+  .website header nav, .website details.j-menue, .website footer nav, .website .j-knopf, .website .druck-weg,
+  .website nav[aria-label="Auf dieser Seite"], .website [data-frag-sorrida], .website .rundgang-karte, .website .sprunglink { display: none !important; }
+  .website footer > div:first-child { display: none; }
+  /* Auf A4 steht ohnehin alles in einer Spalte. Als Block statt Raster: Chrome schöbe ein Raster sonst ganz auf die nächste Seite. */
+  .website .d-satz { display: block; }
+  .website .d-blatt { break-inside: avoid; }
+  .website .d-tisch { background: none; padding: 0; }
+  /* Muster-Blätter der Vorschau: untereinander, jedes ungeteilt (im Raster schöbe der Browser beide auf die nächste Seite). */
+  .website .d-tisch.grid { display: block; }
+  .website .d-tisch.grid > * + * { margin-top: 1.5rem; }
+  .website .d-tisch > article { break-inside: avoid; }
+  .website .d-teil { padding-block: 2rem; }
+  /* Etwas kleinere Grundschrift auf Papier (14 statt 16 px): Alle Stufen der Website rechnen in rem. */
+  html:has(.website) { font-size: 87.5%; }
+  .website :is(#auftakt, .d-kopf) { padding-block: 1.5rem 1rem; }
+  .website header > div { padding-block: 0.25rem; }
+  .website .d-blatt { padding: 1.5rem; }
+  /* Register der Fächer: nur die Namen, in drei Spalten. */
+  .website [data-testid="fach-kacheln"] { margin-top: 1.5rem; }
+  .website [data-testid="fach-kacheln"] ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .website [data-testid="fach-kacheln"] a { padding-block: 0.375rem; }
+  .website [data-testid="fach-kacheln"] a .d-f { display: none; }
+  .website :is(h1, h2, h3) { break-after: avoid; }
+  .website .d-tabelle tr, .website .d-notiz { break-inside: avoid; }
+}
 /* Einblenden ohne Weg (Auftakt der Startseite, Menü und Fenster bei „Bewegung reduzieren“) */
 @keyframes j-blende { from { opacity: 0; } to { opacity: 1; } }
 /* „Bewegung reduzieren“: Die allgemeine Regel am Ende der Datei beendet jede Bewegung; hier nur der Pfeil an Textlinks,
@@ -893,6 +922,12 @@ html[data-rundgang] .praxis-inhalt { padding-bottom: calc(var(--leiste-unten) + 
 /* Abschnitte über die ganze Breite: Umriss nach innen, sonst läge er außerhalb des Bildschirms. */
 .rundgang-ziel-voll { outline-offset: -4px; }
 .rundgang-ziel:is(.bg-tinte, .bg-brand-700) { outline-color: #F5F2EE; }
+/* Website am Handy: nur eine Bordeaux-Linie links neben dem Abschnitt, kein Rahmen ringsum (der läge am Rand und lenkt ab).
+   Als Schatten, damit sich nichts verschiebt; bei Abschnitten über die ganze Breite innen. */
+@media (max-width: 639.98px) {
+  .website .rundgang-ziel { outline: none; box-shadow: -0.75rem 0 0 -0.625rem #5A1D1D; }
+  .website .rundgang-ziel-voll { box-shadow: inset 2px 0 0 #5A1D1D; }
+}
 /* App: Menüpunkt der aktuellen Station. */
 .praxis-app .rundgang-ziel { outline-color: var(--akzent); outline-offset: 1px; }
 @media print { .rundgang-karte { display: none !important; } }

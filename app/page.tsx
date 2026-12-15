@@ -83,7 +83,7 @@ export default function Start() {
       <main id="inhalt">
         <div className="d-rahmen">
           {/* Teil 0: Auftakt. Anker „rundgang“: Ohne JavaScript führt „/#rundgang“ hierher, zum Anfang der Seite. */}
-          <section id="auftakt" className="d-satz scroll-mt-6 pb-16 pt-16 lg:pt-24" data-testid="auftakt">
+          <section id="auftakt" className="d-satz scroll-mt-6 pb-16 pt-12 sm:pt-16 lg:pt-24" data-testid="auftakt">
             <div id="rundgang" className="d-text d-auftakt">
               <h1 className="d-t1">
                 Was die Kasse zahlt. Was nicht. <em>Schriftlich vorab.</em>
@@ -106,13 +106,13 @@ export default function Start() {
                 Menü oder Fuß. Nach der Hauptüberschrift, damit Überschriften und Tab-Reihenfolge stimmen. Außerhalb von
                 .d-auftakt: Dessen Einblenden bildet eine eigene Ebene, die feste Karte läge sonst unter späteren Teilen. */}
             <Rundgang gastzugang={gast} />
-            <nav className="d-rand mt-12 lg:mt-0" aria-label="Auf dieser Seite">
+            <nav className="d-rand mt-8 sm:mt-12 lg:mt-0" aria-label="Auf dieser Seite">
               <p className="d-k font-semibold">Auf dieser Seite</p>
-              <ol className="mt-2 border-t border-linie">
+              <ol className="mt-2 grid grid-cols-2 gap-x-4 border-t border-linie sm:gap-x-6 lg:block">
                 {INHALT.map(([href, text], i) => (
                   <li key={href} className="border-b border-linie">
                     <a href={href} className="d-k flex min-h-[44px] items-baseline py-2">
-                      <span className="d-nr">{i + 1}</span>
+                      <span className="d-nr max-lg:!mr-3">{i + 1}</span>
                       <span className="j-link">{text}</span>
                     </a>
                   </li>

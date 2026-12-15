@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -20,6 +20,32 @@ export default function LoginPage() {
   const [needsTotp, setNeedsTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Wohin der Fokus nach einer Meldung geht: falsches Passwort ins Passwortfeld, falscher Code ins Codefeld, sonst auf die
+  // Meldung selbst. Zählt mit, damit derselbe Fehler zweimal hintereinander den Fokus wieder setzt.
+  const [fokus, setFokus] = useState<{ ziel: "password" | "token" | "meldung"; n: number } | null>(null);
+  const passwortFeld = useRef<HTMLInputElement>(null);
+  const codeFeld = useRef<HTMLInputElement>(null);
+  const meldung = useRef<HTMLParagraphElement>(null);
+  const melden = (text: string, ziel: "password" | "token" | "meldung" = "meldung") => {
+    setError(text);
+    setFokus((f) => ({ ziel, n: (f?.n ?? 0) + 1 }));
+  };
+  useEffect(() => {
+    if (!fokus) return;
+    const el = fokus.ziel === "password" ? passwortFeld.current : fokus.ziel === "token" ? codeFeld.current : meldung.current;
+    el?.focus();
+    if (el instanceof HTMLInputElement) el.select();
+  }, [fokus]);
+
+  /** Zurück zum ersten Schritt, z. B. wenn jemand am geteilten Rechner mit einem anderen Konto anmelden will. */
+  const anderesKonto = () => {
+    setNeedsTotp(false);
+    setEmail("");
+    setPassword("");
+    setToken("");
+    setError(null);
+    window.setTimeout(() => document.getElementById("email")?.focus(), 0);
+  };
 
   // Schon angemeldet? Dann gleich zur Übersicht (die Startseite ist statisch und zeigt keine Sitzung). Nicht bei einer
   // Demo-Sitzung (man soll in ein echtes Konto wechseln können), nicht bei offener Zwei-Faktor-Einrichtung (dort ist die
@@ -44,7 +70,7 @@ export default function LoginPage() {
 
     if (!(await authServiceAvailable())) {
       setLoading(false);
-      setError(AUTH_UNAVAILABLE_MESSAGE);
+      melden(AUTH_UNAVAILABLE_MESSAGE);
       return;
     }
 
@@ -65,7 +91,7 @@ export default function LoginPage() {
     // Technik nur ins Fehlerprotokoll (components/fehlerMelden.ts), der Besucher bekommt einen einfachen Satz.
     if (!result) {
       fehlerMelden(new Error("Anmeldung: Der Anmeldedienst antwortet nicht. Einstellungen der Anmeldung prüfen (/api/status)."));
-      setError(GESTOERT);
+      melden(GESTOERT);
       return;
     }
 
@@ -76,19 +102,19 @@ export default function LoginPage() {
         return;
       }
       if (result.error === "2FA_INVALID") {
-        setError("Der Code ist ungültig oder abgelaufen.");
+        melden("Der Code ist ungültig oder abgelaufen.", "token");
         return;
       }
       if (result.error.startsWith("Zu viele")) {
-        setError(result.error);
+        melden(result.error);
         return;
       }
       if (result.error === "CredentialsSignin") {
-        setError("E-Mail oder Passwort ist falsch.");
+        melden("E-Mail oder Passwort ist falsch.", "password");
         return;
       }
       fehlerMelden(new Error(`Anmeldung nicht möglich: ${result.error}`));
-      setError(GESTOERT);
+      melden(GESTOERT);
       return;
     }
 
@@ -124,7 +150,7 @@ export default function LoginPage() {
             <p className="d-t3 mt-6">Anmeldung für Ihre Praxis.</p>
             <form onSubmit={handleSubmit} className="mt-12 max-w-[28rem] space-y-6">
               {error && (
-                <p role="alert" className="d-k border-l-2 border-red-700 pl-4 text-red-700">
+                <p ref={meldung} tabIndex={-1} role="alert" id="anmelden-meldung" className="d-k border-l-2 border-red-700 pl-4 text-red-700 focus:outline-none">
                   {error}
                 </p>
               )}
@@ -135,6 +161,7 @@ export default function LoginPage() {
                   type="email"
                   required
                   autoComplete="email"
+                  autoFocus
                   disabled={needsTotp}
                   className="input disabled:opacity-60"
                   value={email}
@@ -142,15 +169,9 @@ export default function LoginPage() {
                 />
               </div>
               <div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <label className="label" htmlFor="password">Passwort</label>
-                  {!needsTotp && (
-                    <Link href="/forgot-password" className="j-link d-f inline-flex min-h-[44px] items-center">
-                      Passwort vergessen?
-                    </Link>
-                  )}
-                </div>
+                <label className="label" htmlFor="password">Passwort</label>
                 <input
+                  ref={passwortFeld}
                   id="password"
                   type="password"
                   required
@@ -159,7 +180,14 @@ export default function LoginPage() {
                   className="input disabled:opacity-60"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby={error && !needsTotp ? "anmelden-meldung" : undefined}
                 />
+                {/* Unter dem Feld, wo man nach einem Fehler hinsieht; in der Tab-Reihenfolge nach dem Passwort. */}
+                {!needsTotp && (
+                  <Link href="/forgot-password" className="j-link d-k mt-1 inline-flex min-h-[44px] items-center text-tinte-2">
+                    Passwort vergessen?
+                  </Link>
+                )}
               </div>
               {needsTotp && (
                 <div>
@@ -171,6 +199,8 @@ export default function LoginPage() {
                     autoComplete="one-time-code"
                     autoFocus
                     required
+                    ref={codeFeld}
+                    aria-describedby={error ? "anmelden-meldung" : undefined}
                     placeholder="6-stelliger Code oder Backup-Code (XXXX-XXXX)"
                     className="input"
                     value={token}
@@ -181,6 +211,13 @@ export default function LoginPage() {
               <button type="submit" disabled={loading} className="j-knopf j-knopf-voll w-full disabled:opacity-60 sm:w-auto">
                 {loading ? "Anmelden…" : needsTotp ? "Code bestätigen" : "Anmelden"}
               </button>
+              {needsTotp && (
+                <p className="d-k">
+                  <button type="button" onClick={anderesKonto} className="j-link inline-flex min-h-[44px] items-center text-tinte-2" data-testid="anderes-konto">
+                    Anderes Konto
+                  </button>
+                </p>
+              )}
             </form>
             <p className="d-k mt-12">
               Noch kein Konto?{" "}
