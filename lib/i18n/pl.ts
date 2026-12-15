@@ -325,5 +325,7 @@ export const pl: PatientLocale = {
     neighboursHealthy: (m) => `Zęby sąsiednie ${m[1]} i ${m[2]} są bez zmian. Pod most trzeba je oszlifować, pod implant nie.`,
     coveredOnlyFromAge: (m, t) => `Na koszt kasy chorych dopiero od ${m[1]}. roku życia.${m[2] ? ` ${t(m[2])}` : ""}`,
     coveredFromAge: (m, t) => `Na koszt kasy chorych od ${m[1]}. roku życia.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredUntilBirthday: (m, t) => `Na koszt kasy chorych do ukończenia ${m[1]} lat.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredFromToAge: (m, t) => `Na koszt kasy chorych od ${m[1]}. do ${m[2]}. roku życia.${m[3] ? ` ${t(m[3])}` : ""}`,
   },
 };

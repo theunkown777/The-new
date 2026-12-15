@@ -321,5 +321,7 @@ export const en: PatientLocale = {
     neighboursHealthy: (m) => `The neighbouring teeth ${m[1]} and ${m[2]} have no findings. For a bridge they are ground down, for an implant they are not.`,
     coveredOnlyFromAge: (m, t) => `Covered by your insurer only from age ${m[1]}.${m[2] ? ` ${t(m[2])}` : ""}`,
     coveredFromAge: (m, t) => `Covered by your insurer from age ${m[1]}.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredUntilBirthday: (m, t) => `Covered by your insurer until you turn ${m[1]}.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredFromToAge: (m, t) => `Covered by your insurer from age ${m[1]} to ${m[2]}.${m[3] ? ` ${t(m[3])}` : ""}`,
   },
 };

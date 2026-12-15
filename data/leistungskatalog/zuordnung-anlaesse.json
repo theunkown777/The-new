@@ -27,10 +27,12 @@
   "impfungen-reisemedizin-reiseimpfungen"
  ],
  "hausarzt:sport": [
-  "sportmedizin-sportmedizinische-untersuchung"
+  "sportmedizin-sportmedizinische-untersuchung",
+  "impfungen-reisemedizin-tauchtauglichkeit"
  ],
  "hausarzt:impfen": [
-  "impfungen-reisemedizin-standardimpfungen"
+  "impfungen-reisemedizin-standardimpfungen",
+  "impfungen-reisemedizin-guertelrose-impfung"
  ],
  "hausarzt:chroniker": [
   "allgemeinmedizin-hausarzt-chronikerprogramme"
@@ -51,7 +53,12 @@
  ],
  "augen:lasern": [
   "weitere-selbstzahler-eingriffe-augenlasern-lasik-femto-lasik",
-  "weitere-selbstzahler-eingriffe-linsentausch"
+  "weitere-selbstzahler-eingriffe-linsentausch",
+  "weitere-selbstzahler-eingriffe-augenlasern-prk-lasek",
+  "weitere-selbstzahler-eingriffe-augenlasern-smile"
+ ],
+ "augen:katarakt": [
+  "augenheilkunde-grauer-star-op"
  ],
  "haut:hautkrebs": [
   "vorsorge-check-ups-hautkrebs-screening",
@@ -81,7 +88,8 @@
  ],
  "gyn:verhuetung": [
   "gynaekologie-geburtshilfe-verhuetungsberatung",
-  "gynaekologie-geburtshilfe-spirale-einsetzen"
+  "gynaekologie-geburtshilfe-spirale-einsetzen",
+  "gynaekologie-geburtshilfe-verhuetungsstaebchen"
  ],
  "gyn:wechseljahre": [
   "gynaekologie-geburtshilfe-wechseljahre-beratung"
@@ -180,7 +188,8 @@
   "psychiatrie-psychotherapie-psychosomatik-verhaltenstherapie"
  ],
  "psych:coaching": [
-  "psychiatrie-psychotherapie-psychosomatik-coaching-psychologische-beratung"
+  "psychiatrie-psychotherapie-psychosomatik-coaching-psychologische-beratung",
+  "psychiatrie-psychotherapie-psychosomatik-paartherapie"
  ],
  "gastro:darm": [
   "vorsorge-check-ups-darmkrebs-vorsorge-stuhltest",
@@ -227,7 +236,8 @@
   "therapieberufe-heilmittel-manuelle-therapie"
  ],
  "physio:praevention": [
-  "therapieberufe-heilmittel-physiotherapie-privat-selbstzahler"
+  "therapieberufe-heilmittel-physiotherapie-privat-selbstzahler",
+  "therapieberufe-heilmittel-sportphysiotherapie"
  ],
  "physio:lymph": [
   "therapieberufe-heilmittel-lymphdrainage"
@@ -252,6 +262,9 @@
  ],
  "podo:nagelspange": [
   "therapieberufe-heilmittel-nagelkorrekturspange"
+ ],
+ "podo:fusspflege": [
+  "therapieberufe-heilmittel-nagelprothetik"
  ],
  "hebamme:geburt": [
   "hebammenhilfe-geburtsvorbereitungskurs",

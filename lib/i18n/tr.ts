@@ -324,5 +324,7 @@ export const tr: PatientLocale = {
     neighboursHealthy: (m) => `Komşu dişlerde (${m[1]} ve ${m[2]}) bulgu yok. Köprü için bu dişler kesilir, implant için kesilmez.`,
     coveredOnlyFromAge: (m, t) => `Ancak ${m[1]} yaşından itibaren sağlık sigortası kapsamındadır.${m[2] ? ` ${t(m[2])}` : ""}`,
     coveredFromAge: (m, t) => `${m[1]} yaşından itibaren sağlık sigortası kapsamındadır.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredUntilBirthday: (m, t) => `${m[1]} yaşına girene kadar sağlık sigortası kapsamındadır.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredFromToAge: (m, t) => `${m[1]} ile ${m[2]} yaş arasında sağlık sigortası kapsamındadır.${m[3] ? ` ${t(m[3])}` : ""}`,
   },
 };

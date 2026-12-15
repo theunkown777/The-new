@@ -231,3 +231,99 @@ describe("Zusatzleistungen zur Kassenleistung", () => {
     expect(typeLabelOf(bg, "PKV")).toBe("Zahlt die Berufsgenossenschaft");
   });
 });
+
+import { aufpreisGegenBasis, aufpreisText, type PatientFactors } from "@/lib/proposals";
+import { websiteAufpreise } from "@/lib/medicalProposals";
+describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 4)", () => {
+  const p46: PatientFactors = { ...patient(46), zuschussJahr: 2026 };
+  const vorschlag = (fach: string, anlass: string, p: PatientFactors = p46) => buildProposal({ teeth: {}, globals: {}, patient: p, fach, anlaesse: [anlass] }, DEFAULT_PRICES);
+  const zeilen = (fach: string, anlass: string, p: PatientFactors = p46) => {
+    const items = vorschlag(fach, anlass, p);
+    return Object.fromEntries(items.flatMap((it) => it.options.map((o) => {
+      const a = aufpreisGegenBasis(it, o, p, { zahn: false, alle: items });
+      return [o.id, a ? aufpreisText(a) : null];
+    })));
+  };
+
+  it("neue Optionen stehen in ihrem Anlass, mit Beispielpreis", () => {
+    const ids = (fach: string, anlass: string) => vorschlag(fach, anlass).flatMap((i) => i.options.map((o) => o.id));
+    expect(ids("hausarzt", "sport")).toEqual(["sportcheck", "tauchtauglichkeit"]);
+    expect(ids("augen", "lasern")).toEqual(["au_vorunters", "au_prk", "au_lasik", "au_lentikel", "au_linsentausch"]);
+    expect(ids("gyn", "verhuetung")).toEqual(["gyn_pille", "gyn_spirale", "gyn_staebchen"]);
+    expect(ids("uro", "maennergesundheit")).toContain("uro_testosteron");
+    expect(ids("ortho", "gelenkschmerz")).toContain("prp_sehne");
+    expect(ids("psych", "coaching")).toEqual(["coaching_sitzung", "paartherapie"]);
+    // Manuelle Therapie ist Kassenleistung und steht direkt nach der Krankengymnastik
+    expect(vorschlag("physio", "ruecken")[0].options.map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept"]);
+    expect(ids("physio", "praevention")).toEqual(["kgg_karte", "rueckenkurs", "sportphysio"]);
+    expect(ids("podo", "fusspflege")).toEqual(["po_fusspflege", "po_nagelprothetik"]);
+  });
+
+  it("Grauer Star: Standardlinse auf Kasse, Sonderlinsen mit Aufpreis gegenüber der Kassenleistung (§ 33 Abs. 9 SGB V)", () => {
+    const z = zeilen("augen", "katarakt");
+    expect(z).toEqual({
+      kat_standard: null,
+      kat_torisch: "Aufpreis: ca. 700 € mehr als die Kassenleistung.",
+      kat_multifokal: "Aufpreis: ca. 1.400 € mehr als die Kassenleistung.",
+    });
+    const [it] = vorschlag("augen", "katarakt");
+    expect(it.recommended).toBe("kat_standard");
+    expect(it.options[1]).toMatchObject({ type: "mehrkosten", base: 1500, typeLabel: "Kassenanteil + Aufzahlung" });
+    // Privatversicherte: Tarif-Satz, Hinweis ohne Kassenwort
+    const pkv = vorschlag("augen", "katarakt", { ...p46, insurance: "PKV" });
+    expect(pkv[0].notes.map((n) => n.text).join(" ")).not.toMatch(/Kass/);
+  });
+
+  it("Verhütung: Pille bis 21 auf Kasse, danach fester Satz; Spirale und Stäbchen unter 22 mit festem Satz", () => {
+    expect(vorschlag("gyn", "verhuetung", patient(21))[0].options[0].type).toBe("kasse");
+    const mit22 = zeilen("gyn", "verhuetung", patient(22));
+    expect(mit22.gyn_pille).toBe("Das Mittel zahlen Sie in der Apotheke selbst.");
+    expect(mit22.gyn_spirale).toBe("Ohne Kassenanteil: Sie zahlen ca. 350 € ganz selbst.");
+    expect(mit22.gyn_staebchen).toBe("Ohne Kassenanteil: Sie zahlen ca. 300 € ganz selbst.");
+    const mit19 = zeilen("gyn", "verhuetung", patient(19));
+    expect(mit19.gyn_spirale).toBe("Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Was Sie selbst zahlen, nennt Ihre Praxis.");
+    expect(mit19.gyn_staebchen).toBe(mit19.gyn_spirale);
+    // Ab 22 gibt es keine Kassenleistung im Punkt: nichts vorgewählt
+    expect(chosenOption(vorschlag("gyn", "verhuetung", patient(22))[0], {})).toBeNull();
+  });
+
+  it("HPV: Kasse bis 17, als Erwachsene ab 18; Gürtelrose ab 50 sichtbar, ab 60 Kasse", () => {
+    const hpv = (age: number) => vorschlag("gyn", "hpv", patient(age)).flatMap((i) => i.options.map((o) => o.id));
+    expect(hpv(17)).toEqual(["gyn_hpv_kasse"]);
+    expect(hpv(18)).toEqual(["gyn_hpv_privat"]);
+    const gs = (age: number) => vorschlag("hausarzt", "impfen", patient(age)).flatMap((i) => i.options).find((o) => o.id === "ha_impf_gs");
+    expect(gs(49)).toBeUndefined();
+    expect(gs(50)).toMatchObject({ type: "igel", hinweis: "Kassenleistung erst ab 60 Jahren. Bei erhöhtem Risiko ab 50 Kassenleistung." });
+    expect(zeilen("hausarzt", "impfen", patient(59)).ha_impf_gs).toBe("Zusätzlich zur Kassenleistung: Sie zahlen ca. 460 € selbst.");
+    expect(gs(60)?.type).toBe("kasse");
+  });
+
+  it("Mammographie nur 50 bis 75 als Kassenleistung, sonst ein Satz statt Selbstzahler-Röntgen", () => {
+    const m = (age: number) => vorschlag("radiologie", "mamma", patient(age));
+    expect(m(49)[0].options.map((o) => o.id)).toEqual(["mamma_us"]);
+    expect(m(49)[0].notes[0].text).toMatch(/^Das Mammographie-Screening gibt es als Kassenleistung von 50 bis 75 Jahren/);
+    expect(m(50)[0].options[0]).toMatchObject({ id: "mammo_screening", type: "kasse" });
+    expect(m(75)[0].options[0].id).toBe("mammo_screening");
+    expect(m(76)[0].options.map((o) => o.id)).toEqual(["mamma_us"]);
+    expect(m(76)[0].notes.map((n) => n.text).join(" ")).not.toMatch(/IGeL/);
+    // Krebsfrüherkennung beim Frauenarzt ab 20
+    const k19 = vorschlag("gyn", "krebsvorsorge", patient(19));
+    expect(k19.flatMap((i) => i.options).some((o) => o.id === "kfu_gyn")).toBe(false);
+    expect(k19[0].notes[0].text).toBe("Die Krebsfrüherkennung beim Frauenarzt zahlt die Kasse ab 20 Jahren. Bei Beschwerden zahlt die Kasse die Untersuchung in jedem Alter.");
+    expect(vorschlag("gyn", "krebsvorsorge", patient(19, "PKV"))[0].notes[0].text).not.toMatch(/Kass/);
+  });
+
+  it("Stuhltest ab 50 Kassenleistung, davor ohne Vorauswahl", () => {
+    expect(vorschlag("gastro", "darm", patient(50))[0].options.map((o) => o.type)).toEqual(["kasse", "kasse"]);
+    const [u50] = vorschlag("gastro", "darm", patient(49));
+    expect(u50.options.map((o) => o.type)).toEqual(["igel", "igel"]);
+    expect(chosenOption(u50, {})).toBeNull();
+  });
+
+  it("Website: Aufpreis-Zeilen je Anlass aus derselben Regel (GKV, Alter unbekannt)", () => {
+    expect(websiteAufpreise("augen", "lasern").au_lasik).toBe("Ohne Kassenanteil: Sie zahlen ca. 1.800 € ganz selbst.");
+    expect(websiteAufpreise("augen", "katarakt")).toEqual({ kat_torisch: "Aufpreis: ca. 700 € mehr als die Kassenleistung.", kat_multifokal: "Aufpreis: ca. 1.400 € mehr als die Kassenleistung." });
+    expect(websiteAufpreise("haut", "hautkrebs").auflicht).toBe("Zusätzlich zur Kassenleistung: Sie zahlen ca. 35 € selbst.");
+    expect(websiteAufpreise("podo", "fuss").fusspflege).toBe("Ohne Kassenanteil: Sie zahlen ca. 35 € ganz selbst. Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.");
+  });
+});

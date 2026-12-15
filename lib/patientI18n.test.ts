@@ -131,7 +131,7 @@ function fachTexte() {
             leistungsarten.add(typeLabelOf(o, insurance));
             if (it.key.startsWith("e_")) continue;
             [o.name, ...o.benefits, ...(o.nutzen ? [o.nutzen] : [])].forEach((x) => katalog.add(x));
-            if (o.hinweis) (/^Kassenleistung (erst )?ab \d+ Jahren\./.test(o.hinweis) ? altersHinweise : katalog).add(o.hinweis);
+            if (o.hinweis) (/^Kassenleistung ((erst )?ab \d+ Jahren|bis zum \d+\. Geburtstag|von \d+ bis \d+ Jahren)\./.test(o.hinweis) ? altersHinweise : katalog).add(o.hinweis);
           }
         }
       }
@@ -219,6 +219,8 @@ const MUSTER_BEISPIELE: Record<PatternId, string[]> = {
   neighboursHealthy: ["Die Nachbarzähne 35 und 37 haben keinen Befund. Für eine Brücke werden sie beschliffen, für ein Implantat nicht."],
   coveredOnlyFromAge: ["Kassenleistung erst ab 35 Jahren.", "Kassenleistung erst ab 21 Jahren. Bei Beschwerden Kassenleistung."],
   coveredFromAge: ["Kassenleistung ab 35 Jahren.", "Kassenleistung ab 50 Jahren. Bei Beschwerden Kassenleistung."],
+  coveredUntilBirthday: ["Kassenleistung bis zum 22. Geburtstag."],
+  coveredFromToAge: ["Kassenleistung von 50 bis 75 Jahren.", "Kassenleistung von 50 bis 75 Jahren. Bei Beschwerden Kassenleistung."],
 };
 
 describe("Patientenansicht: Aufbau der Sprachen", () => {

@@ -8,6 +8,9 @@
 import type { Anlass } from "@/lib/specialties";
 import { NUTZEN_FRAGEN, igelMonitor } from "@/lib/nutzenQuelle";
 
+/** Fester Satz bei Spirale und Stäbchen unter 22: Die Kasse zahlt das Mittel, was übrig bleibt, nennt die Praxis. */
+const VERHUETUNG_UNTER_22 = "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Was Sie selbst zahlen, nennt Ihre Praxis.";
+
 export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
   kardio: [
     {
@@ -65,6 +68,8 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "fusspflege", label: "Kosmetische Fußpflege", bereich: "Pflege",
       options: [
         { id: "po_fusspflege", name: "Medizinische Fußpflege ohne Verordnung", type: "igel", price: 35, benefits: ["Nägel, Hornhaut, Pflege"] },
+        // Leistungskatalog: therapieberufe-heilmittel-nagelprothetik (Selbstzahler)
+        { id: "po_nagelprothetik", name: "Nagelprothetik (je Nagel)", type: "igel", price: 40, benefits: ["Kunstnagel nach Nagelverlust"] },
       ],
     },
   ],
@@ -98,6 +103,8 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "uro_ed_diag", name: "Abklärung der Ursache (Labor, Gefäße, Hormone)", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden"] },
         { id: "uro_ed_swt", zusatz: true, name: "Stoßwellentherapie bei Erektionsstörung (je Sitzung)", type: "igel", price: 150, benefits: ["ohne Medikamente"], nutzen: NUTZEN_FRAGEN },
+        // Leistungskatalog: urologie-andrologie-testosteron-check (Kasse nur bei medizinischer Indikation, sonst Selbstzahler)
+        { id: "uro_testosteron", zusatz: true, name: "Testosteron-Bestimmung ohne Beschwerden", type: "igel", price: 30, benefits: ["Blutwert"], kasseWenn: "Bei Beschwerden oder Verdacht Kassenleistung.", nutzen: NUTZEN_FRAGEN },
       ],
     },
     {
@@ -111,8 +118,20 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
     {
       id: "verhuetung", geschlecht: "W", abAlter: 12, bisAlter: 55, label: "Verhütung", bereich: "Verhütung",
       options: [
-        { id: "gyn_pille", name: "Pille auf Kassenrezept", type: "kasse", price: 0, benefits: ["bis zum 22. Geburtstag Kassenleistung, ab 18 mit Zuzahlung"] },
-        { id: "gyn_spirale", name: "Hormon- oder Kupferspirale inklusive Einlage", type: "igel", price: 350, benefits: ["Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept." },
+        // § 24a Abs. 2 SGB V: verschreibungspflichtige Verhütungsmittel bis zum vollendeten 22. Lebensjahr auf Kassenrezept.
+        {
+          id: "gyn_pille", name: "Pille auf Kassenrezept", type: "kasse", price: 0, kasseBisAlter: 21, benefits: ["bis zum 22. Geburtstag Kassenleistung, ab 18 mit Zuzahlung"],
+          aufpreisFest: "Das Mittel zahlen Sie in der Apotheke selbst.", aufpreisFestAbAlter: 22,
+        },
+        {
+          id: "gyn_spirale", name: "Hormon- oder Kupferspirale inklusive Einlage", type: "igel", price: 350, benefits: ["Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
+          aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
+        },
+        // Leistungskatalog: gynaekologie-geburtshilfe-verhuetungsstaebchen (Selbstzahler)
+        {
+          id: "gyn_staebchen", name: "Verhütungsstäbchen inklusive Einlage", type: "igel", price: 300, benefits: ["Hormonstäbchen im Oberarm, Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
+          aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
+        },
       ],
     },
     {
@@ -125,8 +144,9 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
     {
       id: "hpv", geschlecht: "W", abAlter: 9, bisAlter: 45, label: "HPV-Impfung", bereich: "Impfung",
       options: [
-        { id: "gyn_hpv_kasse", name: "HPV-Impfung nach STIKO (9 bis 14 Jahre, Nachholimpfung bis 17)", type: "kasse", price: 0, benefits: [] },
-        { id: "gyn_hpv_privat", name: "HPV-Impfung als Erwachsene (je Dosis)", type: "igel", price: 160, benefits: ["Impfung gegen humane Papillomviren"], kasseWenn: "Manche Krankenkassen erstatten die Impfung auch später. Bitte vorher bei der Kasse fragen." },
+        // STIKO: 9 bis 14 Jahre, Nachholimpfung bis 17. Ab 18 die Impfung als Erwachsene.
+        { id: "gyn_hpv_kasse", name: "HPV-Impfung nach STIKO (9 bis 14 Jahre, Nachholimpfung bis 17)", type: "kasse", price: 0, zeigenBisAlter: 17, benefits: [] },
+        { id: "gyn_hpv_privat", name: "HPV-Impfung als Erwachsene (je Dosis)", type: "igel", price: 160, zeigenAbAlter: 18, benefits: ["Impfung gegen humane Papillomviren"], kasseWenn: "Manche Krankenkassen erstatten die Impfung auch später. Bitte vorher bei der Kasse fragen." },
       ],
     },
   ],
@@ -135,7 +155,9 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "impfen", label: "Impfungen nach STIKO", bereich: "Impfung",
       options: [
         { id: "ha_impf_stiko", name: "Standard- und Auffrischimpfungen (z. B. Tetanus, Grippe ab 60)", type: "kasse", price: 0, benefits: ["Kassenleistung nach Schutzimpfungs-Richtlinie"] },
-        { id: "ha_impf_gs", name: "Gürtelrose-Impfung ab 60 (bei Risiko ab 50)", type: "kasse", price: 0, benefits: [] },
+        // STIKO: Standardimpfung ab 60, bei erhöhtem Risiko ab 50 (Totimpfstoff, zugelassen ab 50). Zusatz zu den übrigen
+        // Impfungen; zwischen 50 und 59 ohne erhöhtes Risiko Selbstzahlerleistung. Preis: Beispiel für zwei Impfdosen.
+        { id: "ha_impf_gs", zusatz: true, name: "Gürtelrose-Impfung (zwei Impfdosen)", type: "kasse", price: 460, kasseAbAlter: 60, zeigenAbAlter: 50, kasseWenn: "Bei erhöhtem Risiko ab 50 Kassenleistung.", benefits: ["Kassenleistung ab 60, bei erhöhtem Risiko ab 50"] },
       ],
     },
     {
@@ -173,7 +195,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "lasern", abAlter: 18, label: "Augenlasern und Linsenchirurgie auf Wunsch", bereich: "Refraktive Chirurgie",
       options: [
         { id: "au_vorunters", name: "Voruntersuchung zur Eignung", type: "igel", price: 150, benefits: ["Untersuchung vor einem Eingriff"] },
-        { id: "au_lasik", name: "Augenlaser-Behandlung (je Auge)", type: "igel", price: 1800, benefits: ["Laserbehandlung der Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
+        // Leistungskatalog: weitere-selbstzahler-eingriffe-augenlasern-prk-lasek, -lasik-femto-lasik, -smile, -linsentausch
+        { id: "au_prk", name: "Augenlasern an der Oberfläche (PRK/LASEK, je Auge)", type: "igel", price: 1300, benefits: ["Laser auf der Hornhautoberfläche, auch bei dünner Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
+        { id: "au_lasik", name: "Augenlasern mit LASIK (je Auge)", type: "igel", price: 1800, benefits: ["Laserbehandlung der Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
+        { id: "au_lentikel", name: "Augenlasern mit Lentikelextraktion (je Auge)", type: "igel", price: 2300, benefits: ["Laserbehandlung über einen kleinen Schnitt in der Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
+        { id: "au_linsentausch", name: "Linsentausch auf Wunsch (je Auge)", type: "igel", price: 2800, benefits: ["Kunstlinse bei starker Fehlsichtigkeit"], kasseWenn: "Bei Grauem Star zahlt die Kasse die Operation mit einer Standardlinse." },
       ],
     },
   ],

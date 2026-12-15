@@ -329,5 +329,7 @@ export const uk: PatientLocale = {
     neighboursHealthy: (m) => `Сусідні зуби ${m[1]} і ${m[2]} без знахідок. Для мостоподібного протеза їх обточують, для імплантата — ні.`,
     coveredOnlyFromAge: (m, t) => `Лікарняна каса оплачує лише з ${m[1]} ${jahre(Number(m[1]))}.${m[2] ? ` ${t(m[2])}` : ""}`,
     coveredFromAge: (m, t) => `Лікарняна каса оплачує з ${m[1]} ${jahre(Number(m[1]))}.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredUntilBirthday: (m, t) => `Лікарняна каса оплачує до ${m[1]}-річчя.${m[2] ? ` ${t(m[2])}` : ""}`,
+    coveredFromToAge: (m, t) => `Лікарняна каса оплачує з ${m[1]} до ${m[2]} ${jahre(Number(m[2]))}.${m[3] ? ` ${t(m[3])}` : ""}`,
   },
 };

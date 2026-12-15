@@ -95,7 +95,6 @@ const OHNE_ANGEBOT: Record<string, string> = {
   "botox-gegen-schwitzen": "Kein Angebot gegen starkes Schwitzen; Botulinum steht nur als Faltenbehandlung im Katalog (aesthetik/botulinum).",
   "colon-hydro-therapie": "Kein Angebot mit Colon-Hydro-Therapie im Katalog.",
   "durchblutungsfoerdernde-infusionstherapie-beim-hoersturz": KEIN_HOERSTURZ,
-  "eigenbluttherapie-bei-tendinopathie": "Kein Angebot mit Eigenbluttherapie im Katalog.",
   "frueherkennung-auf-vitamin-b12-mangel-und-vitamingabe": "Das Labor-Paket (hausarzt/labor_plus) umfasst Vitamin D und Schilddrüsenwerte, kein Vitamin B12.",
   "glukokortikoide-beim-hoersturz": KEIN_HOERSTURZ,
   "help-apherese-zur-behandlung-von-long-post-covid": KEIN_LONG_COVID,

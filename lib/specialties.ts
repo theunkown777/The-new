@@ -30,6 +30,29 @@ export interface MedOption {
   kasseWenn?: string;
   /** Ab diesem Alter Kassenleistung (z. B. Hautkrebs-Screening ab 35). */
   kasseAbAlter?: number;
+  /** Bis zu diesem Alter Kassenleistung (z. B. Pille bis 21, also bis zum 22. Geburtstag); älter: Selbstzahlerleistung. */
+  kasseBisAlter?: number;
+  /**
+   * Option nur in diesem Alter zeigen: fachliche oder rechtliche Grenze (z. B. Zulassung, Impfempfehlung). Alter unbekannt:
+   * zeigen. Nicht für „passt selten“ – das ist ein Hinweis, kein Ausblenden.
+   */
+  zeigenAbAlter?: number;
+  zeigenBisAlter?: number;
+  /**
+   * Nur als Kassenleistung innerhalb von `kasseAbAlter`/`kasseBisAlter`, nie als Selbstzahlerleistung (z. B. Mammographie:
+   * Röntgen zur Früherkennung nur im Programm, BrKrFrühErkV § 1). Außerhalb steht `ausserhalbSatz` als Hinweis am Punkt.
+   */
+  nurKasse?: true;
+  ausserhalbSatz?: string;
+  /** Fassung von `ausserhalbSatz` für Privatversicherte (ohne Kassenwörter). */
+  ausserhalbSatzPkv?: string;
+  /**
+   * Fester Satz statt der berechneten Aufpreis-Zeile, wo es keinen belegbaren Betrag gibt (z. B. Pille ab 22). Mit
+   * `aufpreisFestAbAlter`/`aufpreisFestBisAlter` nur in diesem Alter (Alter unbekannt: berechnete Zeile).
+   */
+  aufpreisFest?: string;
+  aufpreisFestAbAlter?: number;
+  aufpreisFestBisAlter?: number;
   /** Kasten „Zum Nutzen“: mit Quelle das, was die Quelle sagt; ohne Quelle nur neutral (siehe Kopf der Datei). */
   nutzen?: string;
   /** Quelle der Aussage in `nutzen`; Pflicht, sobald dort eine Aussage zu Nutzen, Studienlage oder Recht steht. */
@@ -117,6 +140,8 @@ const IGEL = {
   osteopathie: igelMonitor("Osteopathie bei unspezifischen Kreuzschmerzen", "osteopathie-bei-unspezifischen-kreuzschmerzen", NUTZEN_STAND, "unklar"),
   stosswelleTennisarm: igelMonitor("Stoßwellentherapie beim Tennisarm", "stosswellentherapie-beim-tennisarm", NUTZEN_STAND, "unklar"),
   stosswelleKalkschulter: igelMonitor("Stoßwellentherapie der Kalkschulter", "stosswellentherapie-der-kalkschulter", NUTZEN_STAND, "unklar"),
+  // Abruf am 15.12.2026: Die Seite bewertet die Behandlung von Sehnenreizungen (Tendinopathie), nicht von Gelenken.
+  eigenblutSehne: igelMonitor("Eigenbluttherapie bei Tendinopathie", "eigenbluttherapie-bei-tendinopathie", "15.12.2026", "tendenziell negativ"),
 };
 const NUTZEN_HALSSCHLAGADERN = "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Halsschlagadern zur Schlaganfallvorsorge“ für Menschen ohne Beschwerden mit „tendenziell negativ“.";
 const NUTZEN_BRUST = "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Brust zur Krebsfrüherkennung“ für erwachsene Frauen ohne erhöhtes Brustkrebs-Risiko mit „unklar“.";
@@ -158,6 +183,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Sport",
         options: [
           { id: "sportcheck", name: "Sportmedizinische Untersuchung mit Belastungs-EKG", type: "igel", price: 120, benefits: ["vor Wettkampf, Marathon oder Neubeginn"], kasseWenn: "Bei Herzbeschwerden Kassenleistung." },
+          // Leistungskatalog: impfungen-reisemedizin-tauchtauglichkeit (Selbstzahler, GOÄ)
+          { id: "tauchtauglichkeit", name: "Tauchtauglichkeits-Untersuchung", type: "igel", price: 90, benefits: ["Untersuchung vor dem Tauchen, mit Bescheinigung"] },
         ],
       },
     ],
@@ -197,6 +224,20 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Sehtest oder Gutachten für den Führerschein",
         bereich: "Bescheinigung",
         options: [{ id: "sehtest_fs", name: "Sehtest mit Bescheinigung für die Fahrerlaubnis", type: "igel", price: 35, benefits: ["Bescheinigung für die Führerscheinstelle"] }],
+      },
+      {
+        // § 33 Abs. 9 SGB V: Wählt die Versicherte eine Intraokularlinse über das Notwendige hinaus, trägt sie die Mehrkosten
+        // der Linse; die Kasse zahlt die Operation und den Preis der Standardlinse (kasseAnteil). Leistungskatalog:
+        // augenheilkunde-grauer-star-op („Sonderlinsen … gegen Aufpreis“). Preise sind Beispielpreise.
+        id: "katarakt",
+        label: "Grauer Star (Operation)",
+        bereich: "Operation",
+        options: [
+          { id: "kat_standard", name: "Operation mit Standardlinse (je Auge)", type: "kasse", price: 1500, benefits: ["Kassenleistung", "die getrübte Linse wird ersetzt"] },
+          { id: "kat_torisch", name: "Operation mit torischer Linse bei Hornhautverkrümmung (je Auge)", type: "igel", price: 2200, kasseAnteil: 1500, benefits: ["Linse für Augen mit Hornhautverkrümmung", "Kasse zahlt die Operation und den Preis der Standardlinse"] },
+          { id: "kat_multifokal", name: "Operation mit Multifokallinse (je Auge)", type: "igel", price: 2900, kasseAnteil: 1500, benefits: ["Linse mit mehreren Brennpunkten für Nähe und Ferne", "Kasse zahlt die Operation und den Preis der Standardlinse"] },
+        ],
+        notes: ["Die Kasse zahlt die Operation mit einer Standardlinse. Bei einer Sonderlinse zahlen Sie die Mehrkosten der Linse selbst (§ 33 Abs. 9 SGB V). Zusätzliche Untersuchungen dafür rechnet die Praxis privat ab."],
       },
     ],
   },
@@ -251,7 +292,13 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Krebsfrüherkennung Gebärmutter und Eierstöcke",
         bereich: "Vorsorge",
         options: [
-          { id: "kfu_gyn", name: "Krebsfrüherkennung mit Abstrich", type: "kasse", price: 40, benefits: ["Kassenleistung ab 20; ab 35 alle drei Jahre mit HPV-Test"] },
+          {
+            id: "kfu_gyn", name: "Krebsfrüherkennung mit Abstrich", type: "kasse", price: 40, benefits: ["Kassenleistung ab 20; ab 35 alle drei Jahre mit HPV-Test"],
+            // Krebsfrüherkennungs-Richtlinie: ab 20 Jahren; davor keine Früherkennung als Selbstzahlerleistung anbieten.
+            kasseAbAlter: 20, nurKasse: true,
+            ausserhalbSatz: "Die Krebsfrüherkennung beim Frauenarzt zahlt die Kasse ab 20 Jahren. Bei Beschwerden zahlt die Kasse die Untersuchung in jedem Alter.",
+            ausserhalbSatzPkv: "Die Krebsfrüherkennung beim Frauenarzt beginnt mit 20 Jahren. Bei Beschwerden untersucht Ihre Ärztin in jedem Alter.",
+          },
           { id: "us_vaginal", zusatz: true, name: "Ultraschall von Gebärmutter und Eierstöcken ohne Beschwerden", type: "igel", price: 50, benefits: ["ohne Strahlung"], kasseWenn: "Bei Beschwerden oder auffälligem Befund Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Eierstöcke zur Krebsfrüherkennung“ mit „negativ“ und die IGeL „Ultraschall zur Früherkennung von Gebärmutterkörperkrebs“ mit „tendenziell negativ“.", nutzenQuelle: [IGEL.eierstoecke, IGEL.gebaermutter] },
           { id: "hpv_u35", zusatz: true, name: "HPV-Test vor dem 35. Lebensjahr", type: "igel", price: 45, benefits: ["Nachweis krebsauslösender Viren"], kasseWenn: "Ab 35 Teil der Kassenleistung, bei auffälligem Abstrich auch vorher.", nutzen: NUTZEN_FRAGEN },
         ],
@@ -326,6 +373,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "eswt", zusatz: true, name: "Stoßwellentherapie (je Sitzung)", type: "igel", price: 80, benefits: ["ohne Operation, meist 3–5 Sitzungen"], kasseWenn: "Bei Fersenschmerz (Plantarfasziitis) nach erfolgloser Vorbehandlung Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Stoßwellentherapie beim Tennisarm“ und die IGeL „Stoßwellentherapie der Kalkschulter“ jeweils mit „unklar“.", nutzenQuelle: [IGEL.stosswelleTennisarm, IGEL.stosswelleKalkschulter] },
           { id: "hyaluron", zusatz: true, name: "Hyaluronsäure-Injektion ins Knie (je Spritze)", type: "igel", price: 90, benefits: ["Spritze in das Kniegelenk"], nutzen: NUTZEN_FRAGEN },
           { id: "akupunktur", zusatz: true, name: "Akupunktur", type: "igel", price: 40, benefits: ["Ergänzung zur Schmerztherapie"], kasseWenn: "Bei chronischen Rücken- oder Knieschmerzen Kassenleistung." },
+          // Leistungskatalog: orthopaedie-unfallchirurgie-eigenbluttherapie-gelenk (ACP/PRP, Selbstzahler)
+          { id: "prp_sehne", zusatz: true, name: "Eigenbluttherapie (PRP) bei Sehnenbeschwerden (je Spritze)", type: "igel", price: 150, benefits: ["Spritze mit aufbereitetem eigenem Blut an die Sehne"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Eigenbluttherapie bei Tendinopathie“ mit „tendenziell negativ“.", nutzenQuelle: IGEL.eigenblutSehne },
         ],
       },
       {
@@ -459,7 +508,15 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Brustkrebs-Früherkennung",
         bereich: "Vorsorge",
         options: [
-          { id: "mammo_screening", name: "Mammographie-Screening", type: "kasse", price: 90, kasseAbAlter: 50, benefits: ["Kassenleistung ab 50 alle zwei Jahre, mit Einladung"] },
+          {
+            id: "mammo_screening", name: "Mammographie-Screening", type: "kasse", price: 90, benefits: ["Kassenleistung von 50 bis 75 alle zwei Jahre, mit Einladung"],
+            // Röntgen zur Früherkennung nur im Programm (BrKrFrühErkV § 1, §§ 25, 25a SGB V), nie als Selbstzahlerleistung.
+            // G-BA-Beschluss vom 15.10.2026: Frauen von 45 bis 49 voraussichtlich ab 1.8.2027 auf eigene Anmeldung, Einladung ab
+            // 1.1.2028 (g-ba.de, Thema „Mammographie-Screening 45plus“, gelesen 15.12.2026). Bis dahin gilt 50 bis 75.
+            kasseAbAlter: 50, kasseBisAlter: 75, nurKasse: true,
+            ausserhalbSatz: "Das Mammographie-Screening gibt es als Kassenleistung von 50 bis 75 Jahren mit Einladung. Frauen von 45 bis 49 Jahren können sich voraussichtlich ab August 2027 selbst anmelden. Außerhalb dieses Programms entscheidet Ihre Ärztin bei Beschwerden oder Verdacht.",
+            ausserhalbSatzPkv: "Die Mammographie zur Früherkennung gibt es im Screening-Programm von 50 bis 75 Jahren mit Einladung. Frauen von 45 bis 49 Jahren können sich voraussichtlich ab August 2027 selbst anmelden. Außerhalb dieses Programms entscheidet Ihre Ärztin bei Beschwerden oder Verdacht.",
+          },
           { id: "mamma_us", zusatz: true, name: "Ultraschall der Brust ergänzend", type: "igel", price: 60, benefits: ["ohne Strahlung"], kasseWenn: "Bei Tastbefund oder Verdacht Kassenleistung.", nutzen: NUTZEN_BRUST, nutzenQuelle: IGEL.brust },
         ],
       },
@@ -541,7 +598,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Beratung ohne Krankheitswert",
         bereich: "Beratung",
         nurAufWunsch: true,
-        options: [{ id: "coaching_sitzung", name: "Beratung, z. B. Stressbewältigung (je Sitzung)", type: "igel", price: 90, benefits: ["für Belastungen ohne Krankheitswert"], nutzen: "Keine Krankenbehandlung und keine Kassenleistung." }],
+        options: [
+          { id: "coaching_sitzung", name: "Beratung, z. B. Stressbewältigung (je Sitzung)", type: "igel", price: 90, benefits: ["für Belastungen ohne Krankheitswert"], nutzen: "Keine Krankenbehandlung und keine Kassenleistung." },
+          // Leistungskatalog: psychiatrie-psychotherapie-psychosomatik-paartherapie (Selbstzahler)
+          { id: "paartherapie", name: "Paartherapie (je Sitzung)", type: "igel", price: 120, benefits: ["Gespräch zu zweit mit der Therapeutin oder dem Therapeuten"], nutzen: "Keine Krankenbehandlung und keine Kassenleistung." },
+        ],
       },
     ],
   },
@@ -563,7 +624,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Vorsorge",
         options: [
           { id: "koloskopie", name: "Vorsorge-Darmspiegelung", type: "kasse", price: 300, kasseAbAlter: 50, benefits: ["Kassenleistung ab 50 Jahren"] },
-          { id: "ifobt", name: "Stuhltest auf verstecktes Blut", type: "igel", price: 30, benefits: ["Test zu Hause"], kasseWenn: "Ab 50 im Rahmen der Vorsorge Kassenleistung.", nutzen: NUTZEN_FRAGEN },
+          // Ab 50 Kassenleistung (Krebsfrüherkennungs-Richtlinie), davor Selbstzahlerleistung mit Hinweis.
+          { id: "ifobt", name: "Stuhltest auf verstecktes Blut", type: "kasse", price: 30, kasseAbAlter: 50, benefits: ["Test zu Hause"] },
         ],
         notes: ["Bei Beschwerden oder familiärer Belastung ist die Darmspiegelung auch vor 50 Kassenleistung."],
       },
@@ -729,6 +791,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
+          // Leistungskatalog: therapieberufe-heilmittel-manuelle-therapie (Heilmittel auf Verordnung)
+          { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
           { id: "kg_selbst", zusatz: true, name: "Weitere Krankengymnastik als Selbstzahler (6 Einheiten)", type: "igel", price: 270, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 90, benefits: ["manuelle Behandlung"], kasseWenn: "Manche Krankenkassen erstatten einen Teil als Zusatzleistung, teils nur mit ärztlicher Bescheinigung. Bitte vorher bei der Kasse fragen.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL.osteopathie },
         ],
@@ -740,6 +804,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "kgg_karte", name: "Gerätetraining unter Anleitung (10 Termine)", type: "igel", price: 150, benefits: ["Training an Geräten"], kasseWenn: "Gerätegestützte Krankengymnastik ist mit Verordnung Kassenleistung." },
           { id: "rueckenkurs", name: "Rückenkurs (8 Termine)", type: "igel", price: 120, benefits: ["in der Gruppe"], kasseWenn: "Krankenkassen bezuschussen zertifizierte Präventionskurse (§ 20 SGB V). Die Höhe legt jede Kasse fest." },
+          // Leistungskatalog: therapieberufe-heilmittel-sportphysiotherapie (Selbstzahler)
+          { id: "sportphysio", name: "Sportphysiotherapie (je Sitzung)", type: "igel", price: 60, benefits: ["Behandlung und Übungen für Sportlerinnen und Sportler"] },
         ],
       },
     ],

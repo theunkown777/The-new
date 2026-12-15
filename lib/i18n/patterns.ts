@@ -23,6 +23,8 @@ export const PATTERNS = {
   /** Arztpraxen: Altersgrenze der Kassenleistung, danach ggf. der Hinweis des Angebots. */
   coveredOnlyFromAge: /^Kassenleistung erst ab (\d+) Jahren\.(?: (.+))?$/,
   coveredFromAge: /^Kassenleistung ab (\d+) Jahren\.(?: (.+))?$/,
+  coveredUntilBirthday: /^Kassenleistung bis zum (\d+)\. Geburtstag\.(?: (.+))?$/,
+  coveredFromToAge: /^Kassenleistung von (\d+) bis (\d+) Jahren\.(?: (.+))?$/,
 } as const;
 
 export type PatternId = keyof typeof PATTERNS;
