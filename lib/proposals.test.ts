@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { priceOverridesSchema } from "./proposalSchema";
+import { hasTranslation, PATIENT_LANGS } from "./patientI18n";
+import { vereinbarungNoetig } from "./vereinbarung";
 import {
   buildProposal,
   money,
@@ -25,6 +27,11 @@ import {
   UPPER_TEETH,
   LOWER_TEETH,
   ZAHN_TEXTE,
+  PRICE_DEFS,
+  aufpreisGegenBasis,
+  chosenOption,
+  kasseZuerst,
+  typeLabelOf,
   type ProposalInput,
   type PatientFactors,
 } from "./proposals";
@@ -210,7 +217,7 @@ describe("Prophylaxe und Wunschleistungen", () => {
     expect(warn[0]).toContain(norm);
     // Sorrida merkt das Bleaching in keinem Alter vor; vormerken kann nur die Praxis per Klick.
     for (const age of [17, 46, null]) expect(item(input({ globals: { bleaching: true }, patient: { ...GKV10, age } }), "gbleaching").recommended, String(age)).toBeNull();
-    expect(jung.options.map((o) => o.id)).toEqual(["bl"]);
+    expect(jung.options.map((o) => o.id)).toEqual(["bl", "bl_home", "bl_power"]);
     // Der Patientenbrief zeigt nur Hinweise der Art „info“.
     const brief = buildLetter({ items: [jung], choices: { gbleaching: "bl" }, patient: { ...GKV10, age: 17 }, patientName: "", practiceName: "Praxis Test", date: new Date(2026, 10, 17) });
     expect(brief).not.toContain("1223/2009");
@@ -263,9 +270,11 @@ describe("money", () => {
     expect(money(billig, GKV10).eigen).toBe(0);
     expect(money(opt(bridge, "brvk"), { ...GKV10, erstattungProzent: NaN }).netto).toBeCloseTo(2450 - 691.2);
   });
-  it("does not reimburse cosmetic bleaching", () => {
+  // Verbraucherzentrale (Bleaching): „Tarifabhängig können Zahnzusatzversicherungen einen Teil der Kosten übernehmen.“
+  it("Bleaching: eine Zusatzversicherung kann tarifabhängig einen Teil erstatten", () => {
     const bl = item(input({ globals: { bleaching: true }, patient: { ...GKV10, erstattungProzent: 50 } }), "gbleaching").options[0];
-    expect(money(bl, { ...GKV10, erstattungProzent: 50 }).netto).toBe(390);
+    expect(bl.ohneErstattung).toBeUndefined();
+    expect(money(bl, { ...GKV10, erstattungProzent: 50 }).netto).toBe(195);
   });
   it("uses finding 1.1 for a crown and adds 1.3 in the visible area", () => {
     const molar = item(input({ teeth: { "36": "zerstoert" } }), "t36");
@@ -635,12 +644,12 @@ describe("Krone mit Stiftaufbau und Teilkrone", () => {
 
   it("Wurzelbehandlung am Backenzahn: zusätzlich ganz privat, mit Einordnung und Satz zur Kassenregel; vorn und bei Privatpatienten nicht", () => {
     const m = item(input({ teeth: { "36": "wurzel" } }), "t36");
-    expect(m.options.map((o) => o.id)).toEqual(["wk", "wkplus", "wkprivat"]);
+    expect(m.options.map((o) => o.id)).toEqual(["wk", "wkplus", "wkprivat", "ext"]);
     expect(opt(m, "wkprivat")).toMatchObject({ type: "privat", total: 650, einordnung: ZAHN_TEXTE.wurzelPrivat });
     expect(m.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.wurzelBackenzahn });
     expect(m.recommended).toBe("wk");
-    expect(item(input({ teeth: { "35": "wurzel" } }), "t35").options.map((o) => o.id)).toEqual(["wk", "wkplus"]);
-    expect(item(input({ teeth: { "36": "wurzel" }, patient: { ...GKV10, insurance: "PKV" } }), "t36").options.map((o) => o.id)).toEqual(["wk", "wkplus"]);
+    expect(item(input({ teeth: { "35": "wurzel" } }), "t35").options.map((o) => o.id)).toEqual(["wk", "wkplus", "ext"]);
+    expect(item(input({ teeth: { "36": "wurzel" }, patient: { ...GKV10, insurance: "PKV" } }), "t36").options.map((o) => o.id)).toEqual(["wk", "wkplus", "ext"]);
   });
 
   it("Härtefall: Krone mit Stiftaufbau in der Regelversorgung ohne Eigenanteil", () => {
@@ -667,3 +676,213 @@ describe("Zuzahlung bei Hilfs- und Arzneimitteln ab 2027", () => {
     expect(hilfsmittelZuzahlungText(d27)).toBe("10 % des Preises, mindestens 7,50 €, höchstens 15 €");
   });
 });
+
+// Prüfung „jede Option“, Gruppe zahn (audit.json): weitere reale Optionen, Kasse bzw. Basis bleibt zuerst und vorgewählt.
+describe("Zahn: weitere Optionen aus der Prüfung", () => {
+  const PKV: PatientFactors = { ...GKV10, insurance: "PKV" };
+  const alle = (inp: ProposalInput, P = DEFAULT_PRICES) => buildProposal(inp, P);
+  const aufpreis = (items: ReturnType<typeof alle>, key: string, id: string, p: PatientFactors) => {
+    const it = items.find((i) => i.key === key)!;
+    return aufpreisGegenBasis(it, opt(it, id), p, { zahn: true, alle: items });
+  };
+
+  it("Beispielpreise sind ganze Euro (Preisfeld mit Schritt 1); ohne belegbaren Betrag steht 0", () => {
+    for (const d of PRICE_DEFS) expect(Number.isInteger(d.default), d.key).toBe(true);
+    expect(PRICE_DEFS.filter((d) => d.default === 0).map((d) => d.key).sort()).toEqual(["bleaching_intern", "bleaching_praxis", "funktionsanalyse_instr", "klebebruecke", "schiene_privat"]);
+    expect(priceOverridesSchema.safeParse(DEFAULT_PRICES).success).toBe(true);
+    expect(DEFAULT_PRICES).toMatchObject({ funktionsanalyse: 65, ext_ein: 24, ext_mehr: 30, ext_ein_privat: 17, ext_mehr_privat: 22, bleaching_home: 300, bleaching_praxis: 0, bleaching_power: 700 });
+  });
+
+  it("entzündeter Nerv: Zahn entfernen als weitere Kassenleistung, die Wurzelbehandlung bleibt vorgewählt", () => {
+    for (const [zahn, preis] of [["36", 30], ["11", 24], ["15", 24]] as const) {
+      const items = alle(input({ teeth: { [zahn]: "wurzel" } }));
+      const it = items.find((i) => i.key === `t${zahn}`)!;
+      const ext = opt(it, "ext");
+      expect(ext).toMatchObject({ type: "kasse", name: "Zahn entfernen (Extraktion)", total: preis, hinweis: ZAHN_TEXTE.extraktionKasse, einordnung: ZAHN_TEXTE.extraktion });
+      expect(ext.benefits).toContain("Kassenleistung");
+      expect(it.options[0].id).toBe("wk");
+      expect(it.recommended).toBe("wk");
+      expect(kasseZuerst(it).recommended).toBe("wk");
+      expect(chosenOption(it, {})?.id).toBe("wk");
+      // Weitere Kassenleistung: keine Aufpreis-Zeile, die Kasse trägt alles
+      expect(aufpreis(items, `t${zahn}`, "ext", GKV10)).toBeNull();
+      expect(money(ext, GKV10)).toMatchObject({ kasse: preis, eigen: 0 });
+      expect(summarize([it], {}, GKV10).eigen).toBe(money(it.options[0], GKV10).eigen);
+    }
+  });
+
+  it("Zahn entfernen bei Privatpatienten: GOZ-Beispielpreis, ohne Kassenwort, Basisleistung", () => {
+    const m = opt(item(input({ teeth: { "36": "wurzel" }, patient: PKV }), "t36"), "ext");
+    expect(m).toMatchObject({ type: "kasse", total: 22, hinweis: undefined });
+    expect(m.benefits).toEqual(["der Zahn wird gezogen", "die Lücke plant Ihre Praxis danach eigens"]);
+    expect(typeLabelOf(m, "PKV")).toBe("Basisleistung");
+    expect(opt(item(input({ teeth: { "21": "wurzel" }, patient: PKV }), "t21"), "ext").total).toBe(17);
+    expect(item(input({ teeth: { "36": "wurzel" }, patient: PKV }), "t36").recommended).toBe("wk");
+  });
+
+  it("Knirschen: Funktionsanalyse als eigene Zusatz-Position zur Schiene, nie vorgewählt", () => {
+    const items = alle(input({ globals: { bruxismus: true } }));
+    const haupt = items.find((i) => i.key === "gbruxismus")!;
+    expect(haupt.options.map((o) => o.id)).toEqual(["schiene"]);
+    expect(haupt.recommended).toBe("schiene");
+    const fa = items.find((i) => i.key === "gbruxismus__fa")!;
+    expect(items.indexOf(fa)).toBe(items.indexOf(haupt) + 1);
+    expect(fa).toMatchObject({ zusatz: true, hauptKey: "gbruxismus", recommended: null, where: "Allgemein", title: haupt.title });
+    expect(fa.options).toHaveLength(1);
+    expect(fa.options[0]).toMatchObject({ id: "fa", type: "privat", total: 65, hinweis: ZAHN_TEXTE.funktionsanalyseKasse, einordnung: ZAHN_TEXTE.funktionsanalyse });
+    expect(fa.options[0].benefits).toEqual(["Fragen zu Beschwerden, Abtasten von Kaumuskeln und Kiefergelenken", "mit schriftlicher Dokumentation"]);
+    expect(fa.options[0].nutzen).toBeUndefined();
+    expect(chosenOption(fa, {})).toBeNull();
+    expect(chosenOption(fa, { gbruxismus__fa: "fa" })?.id).toBe("fa");
+    expect(aufpreis(items, "gbruxismus__fa", "fa", GKV10)).toEqual({ art: "zusaetzlich", betrag: 65, mitKasse: true });
+    // Ohne Wahl zählt nur die Schiene
+    expect(summarize(items, {}, GKV10).eigen).toBe(0);
+    expect(summarize(items, { gbruxismus__fa: "fa" }, GKV10).eigen).toBe(65);
+    // Privatpatienten: Zusatz-Position ohne Satz zur gesetzlichen Kasse
+    const pkv = alle(input({ globals: { bruxismus: true }, patient: PKV }));
+    const faP = pkv.find((i) => i.key === "gbruxismus__fa")!;
+    expect(faP.options[0].hinweis).toBeUndefined();
+    expect(aufpreis(pkv, "gbruxismus__fa", "fa", PKV)).toEqual({ art: "tarif", betrag: 65, zusatz: true, ohneErstattung: false });
+  });
+
+  it("Basis und Plan: eine gewählte Privat-Zusatzposition macht die schriftliche Vereinbarung nötig, eine weitere Kassenleistung nicht", () => {
+    const cent = (s: { baseTotal: number; planTotal: number }) => ({ status: "OFFEN", baseTotalCent: Math.round(s.baseTotal * 100), planTotalCent: Math.round(s.planTotal * 100) });
+    const items = alle(input({ globals: { bruxismus: true } }));
+    // Nur die Schiene (Kasse): Basis = Plan
+    const nurKasse = summarize(items, {}, GKV10);
+    expect(nurKasse.planTotal).toBe(nurKasse.baseTotal);
+    expect(vereinbarungNoetig(cent(nurKasse))).toBe(false);
+    // Schiene + Funktionsanalyse (Privatleistung): Die 65 € zählen nur im Plan.
+    const mitFa = summarize(items, { gbruxismus__fa: "fa" }, GKV10);
+    expect(mitFa.baseTotal).toBe(DEFAULT_PRICES.schiene);
+    expect(mitFa.planTotal).toBe(DEFAULT_PRICES.schiene + 65);
+    expect(vereinbarungNoetig(cent(mitFa))).toBe(true);
+    // Entzündeter Nerv, Zahn entfernen gewählt: weitere Kassenleistung, kein Mehrbetrag
+    const wurzel = alle(input({ teeth: { "36": "wurzel" } }));
+    const ext = summarize(wurzel, { t36: "ext" }, GKV10);
+    expect(ext.planTotal).toBe(ext.baseTotal);
+    expect(vereinbarungNoetig(cent(ext))).toBe(false);
+  });
+
+  it("Knirschen: andere Schienenart und instrumentelle Funktionsanalyse ohne Betrag als Satz, mit Preis der Praxis als Karte", () => {
+    const ohne = item(input({ globals: { bruxismus: true } }), "gbruxismus");
+    expect(ohne.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.schienePrivatOhneBetrag });
+    expect(ohne.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.funktionsanalyseInstrOhneBetrag });
+    expect(alle(input({ globals: { bruxismus: true } })).some((i) => i.key === "gbruxismus__ifa")).toBe(false);
+    // Privatpatienten: keine Kassenschiene, deshalb auch keine „andere Schienenart“
+    const pkvItem = item(input({ globals: { bruxismus: true }, patient: PKV }), "gbruxismus");
+    expect(pkvItem.notes.some((n) => n.text === ZAHN_TEXTE.schienePrivatOhneBetrag)).toBe(false);
+
+    const P = { ...DEFAULT_PRICES, schiene_privat: 450, funktionsanalyse_instr: 220 };
+    const items = alle(input({ globals: { bruxismus: true } }), P);
+    const mit = items.find((i) => i.key === "gbruxismus")!;
+    expect(mit.options.map((o) => o.id)).toEqual(["schiene", "schieneprivat"]);
+    expect(opt(mit, "schieneprivat")).toMatchObject({ type: "privat", total: 450, hinweis: ZAHN_TEXTE.schienePrivatKasse, einordnung: ZAHN_TEXTE.schienePrivat });
+    expect(opt(mit, "schieneprivat").hinweis).not.toMatch(/BEMA|K1/);
+    expect(mit.recommended).toBe("schiene");
+    expect(chosenOption(mit, {})?.id).toBe("schiene");
+    expect(aufpreis(items, "gbruxismus", "schieneprivat", GKV10)).toEqual({ art: "ohneKasse", betrag: 450, zuzahlungHinweis: false });
+    expect(mit.notes.some((n) => n.text === ZAHN_TEXTE.schienePrivatOhneBetrag || n.text === ZAHN_TEXTE.funktionsanalyseInstrOhneBetrag)).toBe(false);
+    const ifa = items.find((i) => i.key === "gbruxismus__ifa")!;
+    expect(ifa).toMatchObject({ zusatz: true, hauptKey: "gbruxismus", recommended: null });
+    expect(ifa.options[0]).toMatchObject({ id: "ifa", type: "privat", total: 220, einordnung: ZAHN_TEXTE.funktionsanalyseInstr });
+    expect(item(input({ globals: { bruxismus: true }, patient: PKV }), "gbruxismus").options.map((o) => o.id)).toEqual(["schiene"]);
+  });
+
+  it("fehlender Schneidezahn: Klebebrücke ohne Betrag als Satz, mit Preis der Praxis als weitere Regelversorgung", () => {
+    expect(item(input({ teeth: { "11": "fehlt" } }), "t11").options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl"]);
+    const P = { ...DEFAULT_PRICES, klebebruecke: 900 };
+    const it = item(input({ teeth: { "11": "fehlt" } }), "t11");
+    const mit = buildProposal(input({ teeth: { "11": "fehlt" } }), P).find((i) => i.key === "t11")!;
+    expect(it.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.klebebruecke });
+    expect(mit.options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl", "klebe"]);
+    const k = opt(mit, "klebe");
+    expect(k).toMatchObject({ type: "regel", name: "Klebebrücke (Adhäsivbrücke)", total: 900, befunde: ["2.1", "2.7"], hinweis: ZAHN_TEXTE.klebebrueckeKasse, einordnung: ZAHN_TEXTE.klebebrueckeKarte });
+    expect(mit.notes.some((n) => n.text === ZAHN_TEXTE.klebebruecke)).toBe(false);
+    expect(mit.recommended).toBe("br");
+    expect(chosenOption(mit, {})?.id).toBe("br");
+    // Festzuschuss 2.1 und einmal 2.7 (nur der ersetzte Zahn), 75 % bei 10 Jahren Bonusheft (2026)
+    expect(festzuschussEuro(k, { ...GKV10, zuschussJahr: 2026 })).toBeCloseTo(cent(921.6 * 0.75) + cent(132.44 * 0.75), 2);
+    expect(money(k, { ...GKV10, zuschussJahr: 2026 }).eigen).toBeCloseTo(900 - (cent(921.6 * 0.75) + cent(132.44 * 0.75)), 2);
+    // Privatpatienten: Wahlleistung ohne Kassenwort
+    const pkv = buildProposal(input({ teeth: { "11": "fehlt" }, patient: PKV }), P).find((i) => i.key === "t11")!;
+    expect(opt(pkv, "klebe")).toMatchObject({ type: "gleichartig", hinweis: undefined });
+    expect(opt(pkv, "klebe").benefits.join(" ")).not.toMatch(/Kasse|Festzuschuss/);
+    expect(pkv.recommended).toBe("br");
+    // Nicht am Seitenzahn und nicht bei zwei fehlenden Schneidezähnen
+    expect(buildProposal(input({ teeth: { "36": "fehlt" } }), P).find((i) => i.key === "t36")!.options.some((o) => o.id === "klebe")).toBe(false);
+    expect(buildProposal(input({ teeth: { "11": "fehlt", "21": "fehlt" } }), P).find((i) => i.key === "l11-21")!.options.some((o) => o.id === "klebe")).toBe(false);
+  });
+
+  it("Bleaching: Verfahren der Praxis mit Preisen der Verbraucherzentrale, ohne Vorauswahl, Warnhinweis bleibt", () => {
+    const items = alle(input({ globals: { bleaching: true } }));
+    const it = items.find((i) => i.key === "gbleaching")!;
+    expect(it.options.map((o) => [o.id, o.type, o.total])).toEqual([
+      ["bl", "privat", 390],
+      ["bl_home", "privat", 300],
+      ["bl_power", "privat", 700],
+    ]);
+    for (const o of it.options) {
+      expect(o.ohneErstattung, o.id).toBeUndefined();
+      expect(o.benefits, o.id).toContain("auf ausdrücklichen Wunsch (§ 2 Abs. 3 GOZ)");
+    }
+    expect(opt(it, "bl_home").einordnung).toBe(ZAHN_TEXTE.blHome);
+    expect(it.recommended).toBeNull();
+    expect(chosenOption(it, {})).toBeNull();
+    expect(summarize(items, {}, GKV10).eigen).toBe(0);
+    expect(summarize(items, { gbleaching: "bl_home" }, GKV10).eigen).toBe(300);
+    expect(money(opt(it, "bl_home"), { ...GKV10, erstattungProzent: 50 }).netto).toBe(150);
+    expect(aufpreis(items, "gbleaching", "bl_power", GKV10)).toEqual({ art: "ohneKasse", betrag: 700, zuzahlungHinweis: false });
+    expect(it.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.blInternOhneBetrag });
+    expect(it.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.blPraxisOhneBetrag });
+    expect(it.notes.filter((n) => n.kind === "warn")).toHaveLength(1);
+    // Internes Bleaching erst mit Preis der Praxis als Karte
+    const mit = buildProposal(input({ globals: { bleaching: true }, patient: { ...GKV10, age: 17 } }), { ...DEFAULT_PRICES, bleaching_intern: 150 }).find((i) => i.key === "gbleaching")!;
+    expect(opt(mit, "bl_intern")).toMatchObject({ type: "privat", total: 150, einordnung: ZAHN_TEXTE.blIntern });
+    expect(mit.notes.some((n) => n.text === ZAHN_TEXTE.blInternOhneBetrag)).toBe(false);
+    expect(mit.notes.filter((n) => n.kind === "warn")[0].text).toMatch(/^Laut Geburtsdatum unter 18 Jahre alt: /);
+    expect(mit.recommended).toBeNull();
+  });
+
+  it("Aufhellen in der Praxis: ohne Preis der Praxis ein Satz ohne Betrag, mit Preis eine Karte zum Gesamtpreis", () => {
+    // Die Quelle nennt nur einen Preis je Zahn; ohne Zahl der Zähne kein Betrag in Summe und Aufpreis-Zeile.
+    const ohne = buildProposal(input({ globals: { bleaching: true } }), DEFAULT_PRICES).find((i) => i.key === "gbleaching")!;
+    expect(ohne.options.some((o) => o.id === "bl_praxis")).toBe(false);
+    expect(ohne.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.blPraxisOhneBetrag });
+    for (const patient of [GKV10, PKV]) {
+      const items = buildProposal(input({ globals: { bleaching: true }, patient }), { ...DEFAULT_PRICES, bleaching_praxis: 400 });
+      const it = items.find((i) => i.key === "gbleaching")!;
+      expect(opt(it, "bl_praxis")).toMatchObject({ type: "privat", total: 400, name: "Aufhellen in der Praxis (In-Office-Bleaching)" });
+      expect(opt(it, "bl_praxis").name).not.toMatch(/je Zahn/);
+      expect(it.notes.some((n) => n.text === ZAHN_TEXTE.blPraxisOhneBetrag)).toBe(false);
+      expect(it.recommended).toBeNull();
+      const s = summarize(items, { gbleaching: "bl_praxis" }, patient);
+      expect(s.eigen).toBe(400);
+      // Reine Privatleistung ohne Kassenanteil: Basis 0, Plan 400, also schriftliche Vereinbarung.
+      expect([s.baseTotal, s.planTotal]).toEqual([0, 400]);
+    }
+    expect(hasTranslation(ZAHN_TEXTE.blPraxisOhneBetrag)).toBe(true);
+    expect(hasTranslation("Aufhellen in der Praxis (In-Office-Bleaching)")).toBe(true);
+  });
+
+  it("neue Patiententexte ohne verbotene Wörter und ohne Nutzenversprechen", () => {
+    const P = { ...DEFAULT_PRICES, schiene_privat: 450, funktionsanalyse_instr: 220, klebebruecke: 900, bleaching_intern: 150, bleaching_praxis: 400 };
+    const texte: string[] = [];
+    for (const patient of [GKV10, PKV]) {
+      const items = buildProposal(input({ teeth: { "11": "fehlt", "36": "wurzel", "45": "wurzel" }, globals: { bruxismus: true, bleaching: true }, patient }), P);
+      for (const i of items) {
+        texte.push(...i.notes.filter((n) => n.kind === "info").map((n) => n.text));
+        for (const o of i.options) {
+          texte.push(o.name, ...o.benefits, o.hinweis ?? "", o.einordnung ?? "");
+          expect(o.nutzen, o.id).toBeUndefined();
+        }
+      }
+    }
+    for (const t of texte) expect(t).not.toMatch(/besser|höherwertig|empfohlen|sinnvoll|nötig|meist|einfache|geringe/i);
+    // Auch die Karten, die erst mit einem Preis der Praxis erscheinen, sind in jeder Sprache übersetzt.
+    for (const lang of PATIENT_LANGS.filter((l) => l !== "de"))
+      for (const t of texte.filter(Boolean)) expect(hasTranslation(t, lang), `${lang}: ${t}`).toBe(true);
+  });
+});
+
+const cent = (x: number) => Math.round(x * 100) / 100;

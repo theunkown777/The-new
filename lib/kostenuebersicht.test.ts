@@ -28,7 +28,8 @@ describe("Kostenübersicht für Patienten", () => {
   it("rechnet ohne Wahl und ohne Vormerkung mit der Kassen- bzw. Regelleistung und hebt nichts hervor", () => {
     const k = kostenuebersicht({ ...basis, praxisWahl: {}, patientWahl: null });
     expect(k.grundlage).toBe("kasse");
-    const erwartet = items.filter((i) => !(i.zusatz || (i.options.length === 1 && i.options[0].type !== "kasse" && i.options[0].type !== "regel"))).reduce((s, i) => s + money(i.options[0], patient).eigen, 0);
+    // Freiwillig (ohne Kassen- bzw. Regelleistung, z. B. Bleaching mit mehreren Verfahren) zählt ohne Wahl nicht.
+    const erwartet = items.filter((i) => !(i.zusatz || !i.options.some((o) => o.type === "kasse" || o.type === "regel"))).reduce((s, i) => s + money(i.options[0], patient).eigen, 0);
     expect(k.summe).toBe(`ca. ${Math.round(erwartet).toLocaleString("de-DE")} €`);
     expect(k.summeText).toContain("Kassen- bzw. Regelleistung");
   });

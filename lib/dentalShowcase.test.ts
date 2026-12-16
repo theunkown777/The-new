@@ -18,7 +18,8 @@ describe("Beispielkarte Zahn: aus dem Regelwerk", () => {
     expect(ids("fuellung")).toEqual(["fk", "komp", "inlay", "goldinlay"]);
     expect(ids("krone")).toEqual(["kr", "krgold", "krvmk", "krvk"]);
     expect(ids("luecke")).toEqual(["br", "brvmk", "brvk", "impl"]);
-    expect(ids("endo")).toEqual(["wk", "wkplus", "wkprivat"]);
+    // Zahn entfernen als weitere Kassenleistung hinter der Wurzelbehandlung
+    expect(ids("endo")).toEqual(["wk", "wkplus", "wkprivat", "ext"]);
     expect(ids("prophylaxe")).toEqual(["zst", "pzr"]);
   });
 

@@ -89,7 +89,8 @@ export function dentalShowcase(jahr: ZuschussJahr = defaultZuschussJahr()): Show
         options.push({
           id: o.id,
           name: o.name,
-          type: basis ? "kasse" : "igel",
+          // Eine weitere Kassenleistung (z. B. Zahn entfernen neben der Wurzelbehandlung) bleibt Kassenleistung.
+          type: basis || o.type === "kasse" ? "kasse" : "igel",
           price,
           benefits: o.benefits,
           // Kassenanteil so, dass Preis minus Kassenanteil der gerundete Eigenanteil aus dem Vorschlag ist.

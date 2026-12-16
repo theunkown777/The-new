@@ -77,9 +77,11 @@ describe("aufpreisGegenBasis: Zahn", () => {
     }
   });
 
-  it("Bleaching: ganz selbst gezahlt, PKV ohne Erstattung", () => {
+  // Bleaching: „Tarifabhängig können Zahnzusatzversicherungen einen Teil der Kosten übernehmen.“ (Verbraucherzentrale), deshalb
+  // PKV mit dem Tarif-Satz statt „Versicherungen erstatten das nicht.“
+  it("Bleaching: ganz selbst gezahlt, PKV mit Hinweis auf den Tarif", () => {
     expect(aufpreise(zahn({}, { bleaching: true }), gkv).bl).toEqual({ art: "ohneKasse", betrag: 390, zuzahlungHinweis: false });
-    expect(aufpreise(zahn({}, { bleaching: true }), pkv).bl).toEqual({ art: "tarif", betrag: 390, zusatz: false, ohneErstattung: true });
+    expect(aufpreise(zahn({}, { bleaching: true }), pkv).bl).toEqual({ art: "tarif", betrag: 390, zusatz: false, ohneErstattung: false });
   });
 
   it("PZR neben der Zahnsteinentfernung: Privatleistung, nie „mehr“, auch bei Parodontitis", () => {
@@ -280,7 +282,7 @@ describe("Vorauswahl ohne Kassenleistung", () => {
       expect(brief).toContain("a) Bleaching");
       expect(brief).toContain("Noch nicht entschieden.");
       expect(brief).toContain("Freiwillige Leistungen, die noch nicht gewählt sind, zählen in dieser Summe nicht mit.");
-      expect(brief).toContain(p.insurance === "GKV" ? "      Ohne Kassenanteil: Sie zahlen ca. 390 € ganz selbst." : "      Sie zahlen ca. 390 € selbst. Versicherungen erstatten das nicht.");
+      expect(brief).toContain(p.insurance === "GKV" ? "      Ohne Kassenanteil: Sie zahlen ca. 390 € ganz selbst." : "      Sie zahlen ca. 390 €. Ob Ihre Versicherung etwas erstattet, hängt von Ihrem Tarif ab.");
     }
   });
 

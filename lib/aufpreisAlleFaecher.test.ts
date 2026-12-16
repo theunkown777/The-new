@@ -46,6 +46,9 @@ function zulaessig(o: MedOption, age: number | null): boolean {
   return true;
 }
 
+/** Ohne belegbaren Beispielbetrag (ohneBetrag, Preis 0): keine Karte, sondern ein Satz am Punkt, bis die Praxis einen Preis einträgt. */
+const ohneKarte = (o: MedOption) => !!o.ohneBetrag && o.price < 0.5;
+
 /** Regeln 2 bis 4 für einen Vorschlag; Fehlertexte. */
 function regeln(items: ProposalItem[], p: PatientFactors, zahn: boolean, wo: string): { fehler: string[]; arten: Aufpreis["art"][] } {
   const fehler: string[] = [];
@@ -118,7 +121,8 @@ describe("Endprüfung je Fach: jede Option, Basis zuerst, Aufpreis-Zeile", () =>
       }
     }
     expect(fehler).toEqual([]);
-    expect([...arten].sort()).toEqual(["mehr", "ohneKasse", "tarif"]);
+    // „zusaetzlich“: Zusatz-Position zur Kassenleistung (klinische Funktionsanalyse neben der Aufbissschiene)
+    expect([...arten].sort()).toEqual(["mehr", "ohneKasse", "tarif", "zusaetzlich"]);
   });
 
   it("andere: eigene Kassenleistung zuerst, eigene Selbstzahlerleistung mit Zeile", () => {
@@ -141,12 +145,17 @@ describe("Endprüfung je Fach: jede Option, Basis zuerst, Aufpreis-Zeile", () =>
         for (const a of s!.anlaesse) {
           const items = buildProposal({ teeth: {}, globals: {}, patient: p, fach, anlaesse: [a.id] }, DEFAULT_PRICES);
           const wo = `${fach}/${a.id} ${p.insurance} ${p.age}`;
-          const soll = a.options.filter((o) => zulaessig(o, p.age)).map((o) => o.id).sort();
+          // Leistungen nur der gesetzlichen Kasse (nurGkv) fehlen bei Privatversicherten.
+          const soll = a.options.filter((o) => zulaessig(o, p.age) && !ohneKarte(o) && !(p.insurance === "PKV" && o.nurGkv)).map((o) => o.id).sort();
           const ist = items.flatMap((i) => i.options.map((o) => o.id)).sort();
           if (JSON.stringify(soll) !== JSON.stringify(ist)) fehler.push(`${wo}: Optionen ${ist.join(",")} statt ${soll.join(",")}`);
           for (const o of a.options.filter((x) => !zulaessig(x, p.age) && x.nurKasse)) {
             const satz = p.insurance === "PKV" ? o.ausserhalbSatzPkv ?? o.ausserhalbSatz : o.ausserhalbSatz;
             if (!items[0]?.notes.some((n) => n.kind === "info" && n.text === satz)) fehler.push(`${wo}: Satz außerhalb der Grenze fehlt (${o.id})`);
+          }
+          for (const o of a.options.filter((x) => zulaessig(x, p.age) && ohneKarte(x))) {
+            const satz = p.insurance === "PKV" ? o.ohneBetragPkv ?? o.ohneBetrag : o.ohneBetrag;
+            if (!items[0]?.notes.some((n) => n.kind === "info" && n.text === satz)) fehler.push(`${wo}: Satz ohne Betrag fehlt (${o.id})`);
           }
           fehler.push(...regeln(items, p, false, wo).fehler);
         }

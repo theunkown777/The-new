@@ -217,6 +217,8 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                                 : o.zuzahlung
                                   ? "Kasse, mit Zuzahlung"
                                   : "Kassenleistung"
+                              : o.ohneBetrag && o.price < 0.5
+                                ? "Selbstzahler, Preis nennt die Praxis"
                               : o.kasseAnteil != null
                                 ? `${dental ? "Eigenanteil" : "Aufzahlung"} ca. ${euro(o.price - o.kasseAnteil)}`
                                 : `${dental ? "Privat" : "Selbstzahler"} ca. ${euro(o.price)}`}

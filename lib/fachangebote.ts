@@ -27,6 +27,19 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "sportkardio", abAlter: 14, label: "Sportkardiologische Untersuchung", bereich: "Sport",
       options: [
         { id: "ka_sport", name: "Belastungs-EKG und Herzultraschall vor Leistungssport", type: "igel", price: 180, benefits: ["Untersuchung vor intensivem Training"], kasseWenn: "Bei Beschwerden oder Vorerkrankung Kassenleistung." },
+        // Basischeck ohne Herzultraschall. krankenkassen.de
+        // (https://www.krankenkassen.de/gesetzliche-krankenkassen/leistungen-gesetzliche-krankenkassen/vorsorge-beim-arzt/sportmedizinisch/):
+        // „Der Basischeck besteht weiter in der Regel aus einer Ganzkörperuntersuchung, einem Ruhe-EKG, einem Belastungs-EKG und
+        // einem Lungenfunktionstest.“ DAK (https://www.dak.de/dak/leistungen/vorsorge/sportmedizinische-untersuchung_10740): „Die
+        // sportmedizinische Untersuchung gehört zu unseren PLUS-Leistungen.“ (Zuschuss 60 € alle zwei Jahre).
+        // Preis: GOÄ (data/amtlich/goae.json) 8 (260 Pkt) + 652 (445 Pkt) = 705 Pkt × 0,0582873 € = 41,09 € × 2,3 = 94,51 €,
+        // gerundet 95 €. Ohne Lungenfunktion (GOÄ 605 fehlt in goae.json), der Name sagt es.
+        { id: "ka_sport_basis", name: "Sport-Check ohne Herzultraschall (Untersuchung, Ruhe- und Belastungs-EKG)", type: "igel", price: 95, benefits: ["Ganzkörperuntersuchung, Ruhe- und Belastungs-EKG", "ohne Herzultraschall"], kasseWenn: "Manche Krankenkassen geben einen Zuschuss. Bitte vorher bei der Kasse fragen." },
+        // Folgeuntersuchung nach dem Check, keine Alternative dazu: Zusatz, nie vorgewählt (der Check bleibt Selbstzahlerleistung).
+        // krankenkassen.de (oben): „Gibt es auffällige Befunde, werden weitere Untersuchungen vorgeschlagen.“ und „Die Kosten
+        // solcher Untersuchungen aus medizinischen Gründen übernimmt dann die Krankenkasse.“ nurGkv: Bei Privatversicherten
+        // berechnet die Praxis eine Folgeuntersuchung nach GOÄ; dafür gibt es keinen Beispielbetrag, eine 0-€-Karte wäre falsch.
+        { id: "ka_sport_kasse", nurGkv: true, zusatz: true, name: "Weitere Untersuchung bei auffälligem Befund oder Beschwerden", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden, Vorerkrankung oder auffälligem Befund"], kasseWenn: "Die Kasse zahlt Untersuchungen aus medizinischem Grund." },
       ],
     },
   ],
@@ -35,6 +48,13 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "ergo_hausbesuch", label: "Ergotherapie zu Hause", bereich: "Hausbesuch",
       options: [
         { id: "er_hb", name: "Behandlung als Hausbesuch auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["wenn der Weg in die Praxis nicht möglich ist"] },
+        // X4107 (data/amtlich/heilmittel.json): „Die Beratung zur Integration in das häusliche und soziale Umfeld kann einmal pro
+        // Verordnungsfall oder orientierender Behandlungsmenge als Einzeltherapie erbracht werden und erfordert keine gesonderte
+        // Verordnung. Diese Leistungsposition ist in der Anzahl der verordneten Therapien enthalten.“
+        // Preis: X4107 158,05 € + Hausbesuch X9952 28,69 € = 186,74 € (Stand 2026), gerundet 187 €. Je nach Behandlungsart auch
+        // X4108 (182,51 €), X4109 oder X4112 (je 158,05 €). Eine Einheit der Verordnung neben er_hb (Zusatz, keine Alternative):
+        // Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
+        { id: "er_hb_beratung", zusatz: true, name: "Beratung zu Hause zum Alltag in Wohnung und Umfeld (Beratung zur Integration in das häusliche und soziale Umfeld, 120 Minuten)", type: "kasse", price: 187, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "einmal im Verordnungsfall, ohne eigene Verordnung"], kasseWenn: "Zählt als eine der verordneten Einheiten, nicht als zusätzliche Einheit." },
       ],
     },
     {
@@ -50,12 +70,25 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "logo_schlucken", label: "Schluckstörung", bereich: "Schlucken",
       options: [
         { id: "lo_schluck", name: "Schlucktherapie auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["z. B. nach Schlaganfall"] },
+        // 39901 „Ärztlich verordneter Hausbesuch … in deren oder dessen Privathaushalt (einschl. Einrichtungen des „Betreuten
+        // Wohnens“), in einer Kurzzeitpflege i. S. des § 42 SGB XI oder in einer sozialen Einrichtung … Einsatzpauschale inkl.
+        // Wegegeld“ = 23,06 € je Besuch (data/amtlich/heilmittel.json, gültig ab 01.07.2026), gerundet 23 €. HeilM-RL § 11 Abs. 1
+        // (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Die Verordnung eines Hausbesuchs ist nur
+        // dann zulässig, wenn …“. Auf derselben Verordnung: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
+        { id: "lo_schluck_hb", zusatz: true, name: "Schlucktherapie als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "auch im Pflegeheim oder in der Kurzzeitpflege"], kasseWenn: "Nur wenn die Ärztin oder der Arzt den Hausbesuch auf der Verordnung angekreuzt hat." },
       ],
     },
     {
       id: "logo_stimme_beruf", abAlter: 16, label: "Stimmtraining für Sprechberufe", bereich: "Stimme",
       options: [
         { id: "lo_stimmtraining", name: "Stimmtraining ohne Erkrankung (je Einheit)", type: "igel", price: 65, benefits: ["für Lehrkräfte, Callcenter, Bühne"] },
+        // Heilmittelkatalog ST2 (HeilM-RL, https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf):
+        // „ST2 Funktionell bedingte Erkrankungen der Stimme … Stimmtherapie-30 Stimmtherapie-45 Stimmtherapie-60 … Höchstmenge je
+        // VO: - bis zu 10x/VO“. Preis: 33103 Einzel-Therapie 45 Minuten = 76,06 € × 10 = 760,60 € (data/amtlich/heilmittel.json,
+        // gültig ab 01.07.2026), gerundet 761 €. Eigene Verordnung: volle Zuzahlung mit Pauschale.
+        // Zusatz statt Hauptoption: Kassenleistung nur mit ärztlich festgestellter Stimmstörung. Als Hauptoption wäre sie bei
+        // jedem Stimmtraining ohne Erkrankung vorgewählt.
+        { id: "lo_stimme_kasse", zusatz: true, name: "Stimmtherapie auf Verordnung bei Stimmstörung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "wenn Ärztin oder Arzt eine Stimmstörung feststellt, z. B. Heiserkeit oder Stimme hält nicht durch"], kasseWenn: "Ohne Stimmstörung bleibt Stimmtraining eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung, z. B. in der HNO-Praxis." },
       ],
     },
   ],
@@ -172,6 +205,13 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "chroniker", label: "Chronische Erkrankung (Diabetes, KHK, Asthma, COPD)", bereich: "Chronisch",
       options: [
         { id: "ha_dmp", name: "Strukturiertes Behandlungsprogramm (DMP)", type: "kasse", price: 0, benefits: ["regelmäßige Kontrollen, Schulungen"] },
+        // KBV (https://www.kbv.de/praxis/patientenversorgung/dmp): „Die Teilnahme an einem DMP ist für Patientinnen und Patienten
+        // freiwillig und kostenlos.“ Weitere Kassenleistung hinter ha_dmp (ha_dmp bleibt vorgewählt).
+        { id: "ha_regelversorgung", name: "Behandlung ohne Teilnahme am Programm", type: "kasse", price: 0, benefits: ["Behandlung bei der Hausärztin oder dem Hausarzt wie bisher"], kasseWenn: "Die Teilnahme am Programm (DMP) ist freiwillig." },
+        // Pharmazeutische Zeitung, 12.02.2026 (https://www.pharmazeutische-zeitung.de/diabetes-app-mit-glucose-tracking-dauerhaft-gelistet-162696/):
+        // „Diese DiGA kann nicht-insulinpflichtigen Patienten mit Typ-2-Diabetes für drei Monate verordnet werden“,
+        // „Erstattungsfähigkeit zulasten der Gesetzlichen Krankenversicherung.“ Für KHK, Asthma, COPD nicht geprüft: „falls gelistet“.
+        { id: "ha_diga", nurGkv: true, zusatz: true, name: "App auf Rezept (digitale Gesundheitsanwendung, DiGA), falls für die Erkrankung eine gelistet ist", type: "kasse", price: 0, benefits: ["Verordnung auf Kassenrezept", "nur Apps aus dem Verzeichnis des BfArM"], kasseWenn: "Beispiel: Für Typ-2-Diabetes ohne Insulin gibt es eine dauerhaft gelistete App, die für drei Monate verordnet werden kann." },
       ],
     },
   ],
@@ -240,6 +280,12 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "arbeitsunfall", label: "Arbeits- oder Wegeunfall", bereich: "Unfall",
       options: [
         { id: "or_bg", name: "Behandlung über die Berufsgenossenschaft", type: "kasse", kostentraeger: "bg", price: 0, benefits: ["keine Zuzahlung, Abrechnung mit der BG"] },
+        // DGUV-Rundschreiben D 23/2025 vom 11.11.2025, Vordruck F 2410
+        // (https://www.dguv.de/medien/landesverbaende/de/rundschreiben/lv3_nordost/archiv_d2025/lv3-d23-25.pdf): „Die EAP umfasst als
+        // Komplextherapie stets Physiotherapie, Physikalische Therapie und Medizinische Trainingstherapie.“ und „Die erste
+        // EAP-Verordnung sowie eine EAP-Verordnung über die sechste Woche hinaus bedürfen jeweils einer Kostenzusage des
+        // Unfallversicherungsträgers.“ UV-GOÄ (data/amtlich/uvgoae.json) ohne eigene EAP-Vergütung: Preis 0.
+        { id: "or_bg_eap", zusatz: true, name: "Physiotherapie mit Gerätetraining über die BG (Erweiterte Ambulante Physiotherapie, EAP)", type: "kasse", kostentraeger: "bg", price: 0, benefits: ["Physiotherapie, physikalische Therapie und Trainingstherapie zusammen", "Abrechnung mit der BG"], kasseWenn: "Verordnet die Durchgangsärztin oder der Durchgangsarzt. Die BG sagt die Kosten vorher zu." },
       ],
     },
   ],
@@ -248,6 +294,13 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "impfen_kind", bisAlter: 17, label: "Impfungen nach STIKO", bereich: "Impfung",
       options: [
         { id: "ki_impf", name: "Impfungen nach Impfkalender", type: "kasse", price: 0, benefits: [] },
+        // Keine Impfung, sondern Antikörper (passive Immunisierung), deshalb ein eigener Punkt. BMG
+        // (https://www.bundesgesundheitsministerium.de/themen/praevention/impfungen/schutz-vor-rsv-infektionen/rsv-prophylaxe-neugeborene-und-saeuglinge):
+        // STIKO „empfiehlt allen Neugeborenen und Säuglingen in ihrer ersten RSV-Saison eine einmalige RSV-Prophylaxe.“; „Säuglinge
+        // haben durch die RSV-Prophylaxeverordnung bis zur Vollendung des ersten Lebensjahres einen Versorgungsanspruch.“ Kinder bis
+        // 24 Monate mit hohem Risiko auch in der zweiten Saison, deshalb sichtbar bis 1 Jahr. Ärztliche Leistung GOP 01941
+        // (data/amtlich/kv_regional.json, z. B. HB 01941 „RSV-Prophylaxe“). Kein Privat-Beispielpreis (Preis des Mittels nicht belegt).
+        { id: "ki_rsv", zusatz: true, zeigenBisAlter: 1, name: "Antikörper gegen RSV für Säuglinge (RSV-Prophylaxe)", type: "kasse", price: 0, benefits: ["einmalige Gabe in der ersten RSV-Saison", "Antikörper, keine Impfung"], kasseWenn: "Kassenleistung bis zum 1. Geburtstag. Kinder mit hohem Risiko bekommen sie auch in der zweiten RSV-Saison auf Kasse." },
       ],
     },
     {
@@ -270,6 +323,15 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "lymph", label: "Lymphödem", bereich: "Lymphe",
       options: [
         { id: "ph_mld", name: "Manuelle Lymphdrainage auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["Heilmittel"] },
+        // HeilM-RL § 18 Nr. 7 (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Ist eine
+        // Kompressionsbandagierung (Lymphologischer Kompressionsverband) erforderlich, kann diese in Ergänzung der MLD erfolgen. …
+        // Erforderliche Kompressionsbinden sind gesondert als Verbandmittel zu verordnen“. KV Baden-Württemberg, 30.09.2024
+        // (https://www.kvbawue.de/kvbw/aktuelles/news-artikel/mehr-flexibilitaet-bei-der-verordnung-von-manueller-lymphdrainage-ab-1-oktober-2024):
+        // „die beiden vorrangigen Heilmittel „MLD“ und „MLD + Kompressionsbandagierung“ aufgenommen“.
+        // Preis: X0204 „Kompressionsbandagierung einer Extremität“ = 22,92 € je Arm oder Bein und Behandlung
+        // (data/amtlich/heilmittel.json, Stand 2026), gerundet 23 €; bei zwei Extremitäten zweimal. Auf derselben Verordnung wie
+        // die MLD: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
+        { id: "ph_mld_kompr", zusatz: true, name: "Kompressionsverband nach der Lymphdrainage auf Verordnung (Kompressionsbandagierung, je Arm oder Bein)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Verband direkt im Anschluss an die Lymphdrainage"], kasseWenn: "Die Binden verordnet die Ärztin oder der Arzt gesondert als Verbandmittel.", einordnung: "Nur zusammen mit der Lymphdrainage und nur, wenn der Verband mit verordnet ist." },
       ],
     },
     {

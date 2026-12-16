@@ -89,14 +89,20 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   const benefits = pkv && o.kostentraeger !== "bg" ? o.benefits.filter((b) => !KASSEN_TEXT.test(b)) : o.benefits;
   if (pkv && o.kostentraeger !== "bg" && hinweis && KASSEN_TEXT.test(hinweis)) hinweis = TARIF_HINWEIS;
   const erstattung = o.ohneErstattung || o.kostentraeger === "bg" ? { ohneErstattung: true } : {};
+  // Neutraler Satz an der Karte (z. B. erste Einheit in der Praxis); bei Privatversicherten nie mit Kassenwort.
+  const einordnung = o.einordnung && !(pkv && KASSEN_TEXT.test(o.einordnung)) ? { einordnung: o.einordnung } : {};
   // Fester Satz (Privatversicherte nur ohne Kassenwort und Altersgrenze, sonst der Tarif-Satz).
   const fest = festerSatz(o, age, pkv)?.replace("{preis}", `ca. ${formatEuro(price)}`);
   const aufpreisFest = fest ? { aufpreisFest: fest } : {};
+  // Gesetzliche Zuzahlung (§ 61 SGB V) nur für gesetzlich Versicherte: Bei Privatversicherten stünde sonst an einer
+  // 0-€-Karte das Kassenwort „gesetzliche Zuzahlung“ (PatientProposalView, kostenuebersicht, vorlesen) und im Schreiben
+  // der Satz zur Zuzahlung auf Verordnung.
+  const zuzahlung = pkv ? undefined : o.zuzahlung;
   // Festbetrag + Aufzahlung (z. B. höherwertiges Hörgerät): Kasse zahlt den Anteil, Patient die Differenz.
   if (o.kasseAnteil != null && type === "igel") {
-    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest };
+    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest, ...einordnung };
   }
-  return { id: o.id, type, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung: o.zuzahlung, typeLabel, ...erstattung, ...aufpreisFest };
+  return { id: o.id, type, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel, ...erstattung, ...aufpreisFest, ...einordnung };
 }
 
 /** Hinweise am Punkt: bei Privatversicherten ohne Kassenwörter (Satz mit Kassenwort wird zum Tarif-Hinweis, einmal). */
@@ -120,10 +126,16 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
     if (!chosen.has(a.id)) continue;
     const age = input.patient.age;
     const pkv = input.patient.insurance === "PKV";
-    const sichtbar = a.options.filter((o) => optionSichtbar(o, age));
+    // Ohne belegbaren Beispielbetrag (ohneBetrag) wird eine Option erst mit dem Preis der Praxis zur Karte. Bis dahin steht
+    // ihr Satz am Punkt; eine Karte mit 0 € stünde sonst als „0 €“ da und zählte falsch in die Summe.
+    const ohneBetrag = (o: MedOption) => !!o.ohneBetrag && !((med.prices?.[o.id] ?? o.price) >= 0.5);
+    // Nur-GKV-Leistungen (nurGkv) fehlen bei Privatversicherten ganz, ohne Satz am Punkt.
+    const sichtbarAlle = a.options.filter((o) => optionSichtbar(o, age) && !(pkv && o.nurGkv));
+    const sichtbar = sichtbarAlle.filter((o) => !ohneBetrag(o));
+    const ohneBetragSaetze = sichtbarAlle.filter(ohneBetrag).map((o) => (pkv && o.ohneBetragPkv ? o.ohneBetragPkv : o.ohneBetrag!));
     // Fällt eine Kassenleistung wegen ihrer Altersgrenze weg (nurKasse), steht ihr Satz als Hinweis am Punkt.
     const ausserhalb = a.options
-      .filter((o) => !sichtbar.includes(o) && o.nurKasse && o.ausserhalbSatz)
+      .filter((o) => !sichtbarAlle.includes(o) && o.nurKasse && o.ausserhalbSatz)
       .map((o) => (pkv && o.ausserhalbSatzPkv ? o.ausserhalbSatzPkv : o.ausserhalbSatz!));
     const alle = sichtbar.map((o) => ({ roh: o, opt: toOption(o, med, age, isTherapie(spec), input.patient.insurance) }));
     // Zusatzleistungen (z. B. Auflichtmikroskopie zum Hautkrebs-Screening) werden eigene Positionen zum Ankreuzen,
@@ -140,7 +152,7 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
       title: a.label,
       options,
       recommended: kasse?.id ?? null,
-      notes: hinweiseAmPunkt([...ausserhalb, ...(a.notes ?? [])], pkv).map((text) => ({ kind: "info" as const, text })),
+      notes: hinweiseAmPunkt([...ausserhalb, ...ohneBetragSaetze, ...(a.notes ?? [])], pkv).map((text) => ({ kind: "info" as const, text })),
       excluded: [],
     });
     for (const z of zusaetze) {

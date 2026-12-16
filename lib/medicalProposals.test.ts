@@ -24,7 +24,8 @@ describe("Vorschläge für Arztpraxen", () => {
       for (const it of items) {
         if (it.zusatz) {
           expect(it.options).toHaveLength(1);
-          expect(it.options[0].type).toBe("igel");
+          // Zusatz: Selbstzahlerleistung oder eine Kassenleistung, die nur unter Bedingung gilt; nie vorgewählt.
+          expect(["igel", "kasse"]).toContain(it.options[0].type);
           expect(it.recommended).toBeNull();
           // nie von selbst gewählt
           expect(chosenOption(it, {})).toBeNull();
@@ -114,7 +115,7 @@ describe("Gesundheitsberufe (Heilmittel)", () => {
   it("heißt in Therapiepraxen Selbstzahlerleistung, nicht IGeL", () => {
     const [it] = buildProposal(physio(40), DEFAULT_PRICES);
     expect(typeLabelOf(it.options[0], "GKV")).toBe("Kassenleistung mit Zuzahlung");
-    const zusatz = buildProposal(physio(40), DEFAULT_PRICES).find((x) => x.zusatz)!;
+    const zusatz = buildProposal(physio(40), DEFAULT_PRICES).find((x) => x.zusatz && x.options[0].type === "igel")!;
     expect(typeLabelOf(zusatz.options[0], "GKV")).toBe("Selbstzahlerleistung");
   });
   it("Schreiben und To-dos ohne IGeL-Regeln, mit Zuzahlungshinweis", () => {
@@ -253,8 +254,10 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
     expect(ids("uro", "maennergesundheit")).toContain("uro_testosteron");
     expect(ids("ortho", "gelenkschmerz")).toContain("prp_sehne");
     expect(ids("psych", "coaching")).toEqual(["coaching_sitzung", "paartherapie"]);
-    // Manuelle Therapie ist Kassenleistung und steht direkt nach der Krankengymnastik
-    expect(vorschlag("physio", "ruecken")[0].options.map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept"]);
+    // Manuelle Therapie ist Kassenleistung und steht direkt nach der Krankengymnastik, dahinter die weiteren vorrangigen
+    // Heilmittel des Katalogs (KG-Gerät, Massage); die Krankengymnastik bleibt vorgewählt.
+    expect(vorschlag("physio", "ruecken")[0].options.map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept", "kgg_rezept", "kmt_rezept"]);
+    expect(vorschlag("physio", "ruecken")[0].recommended).toBe("kg_rezept");
     expect(ids("physio", "praevention")).toEqual(["kgg_karte", "rueckenkurs", "sportphysio"]);
     expect(ids("podo", "fusspflege")).toEqual(["po_fusspflege", "po_nagelprothetik"]);
   });

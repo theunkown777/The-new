@@ -66,6 +66,39 @@ export const PRICE_DEFS = [
   { key: "fv_kasse", label: "Fissurenversiegelung je Zahn (Kasse)", default: 22 },
   { key: "fv_privat", label: "Fissurenversiegelung je Zahn (privat)", default: 32 },
   { key: "bleaching", label: "Bleaching", default: 390 },
+  // Beispielwerte ganze Euro: Das Preisfeld der Einstellungen nimmt nur ganze Zahlen (components/ProposalPriceSettings.tsx, step 1).
+  // Wert 0 bei einer Option ohne belegbaren Beispielbetrag: Dann steht statt der Karte ein Satz „… deshalb steht hier kein
+  // Betrag“ (ohneBetrag); erst mit einem Preis der Praxis wird daraus eine wählbare Karte, die in die Summe zählt.
+  //
+  // GOZ 8000 „Klinische Funktionsanalyse einschließlich Dokumentation“ (data/amtlich/goz.json): 500 Punkte × 0,0562421 € =
+  // 28,12 € × 2,3 = 64,68 €, gerundet 65 €. Nie Kassenleistung (§ 28 Abs. 2 SGB V, https://www.gesetze-im-internet.de/sgb_5/__28.html).
+  { key: "funktionsanalyse", label: "Klinische Funktionsanalyse (Privatleistung, auch bei Kassenpatienten)", default: 65 },
+  // Instrumentelle Funktionsanalyse (GOZ 8010 ff.): Umfang je Fall verschieden, kein belegbarer Beispielbetrag.
+  { key: "funktionsanalyse_instr", label: "Instrumentelle Funktionsanalyse (Privatleistung; 0 = nur Hinweis ohne Betrag)", default: 0 },
+  // Andere Schienenarten (CAD/CAM, gedruckt, Doppelschiene): Honorar z. B. GOZ 7010 (103,49 €) plus Labor; die Verbraucherzentrale
+  // nennt nur „mehrere hundert Euro“. Kein belegbarer Beispielbetrag.
+  { key: "schiene_privat", label: "Schiene in anderer Ausführung, Kassenpatienten privat (0 = nur Hinweis ohne Betrag)", default: 0 },
+  // Zahn entfernen mit Betäubung. Kasse: BEMA 43 (10 P.) bzw. 44 (15 P.) + BEMA 40 (8 P.) × 1,3234 € (Beispiel KZV Nordrhein,
+  // KCH vdek I/2026, Punktwertliste KZV Berlin: https://www.kzv-berlin.de/fileadmin/user_upload_kzv/Praxis-Service/1_Abrechnung/7_Punktwerte/2026/Punktwerte_2026_I_Ersatzkassen.pdf)
+  // = 23,82 € bzw. 30,44 €. Privat: GOZ 3000 (70 P.) bzw. 3010 (110 P.) + GOZ 0090 (60 P.) × 0,0562421 € × 2,3 = 16,81 € bzw. 21,99 €.
+  // Der Punktwert ist je KZV und Kasse verschieden; gerundet auf ganze Euro.
+  { key: "ext_ein", label: "Zahn entfernen, einwurzelig, mit Betäubung (Kasse)", default: 24 },
+  { key: "ext_mehr", label: "Zahn entfernen, mehrwurzelig, mit Betäubung (Kasse)", default: 30 },
+  { key: "ext_ein_privat", label: "Zahn entfernen, einwurzelig, mit Betäubung (nur Privatpatienten)", default: 17 },
+  { key: "ext_mehr_privat", label: "Zahn entfernen, mehrwurzelig, mit Betäubung (nur Privatpatienten)", default: 22 },
+  // Klebebrücke (BEMA 93a: 240 P. × 1,1844 € = 284,26 € Honorar, dazu Labor nach BEL II; privat GOZ 5150 = 94,43 € plus Labor).
+  // Laborkosten nicht in data/amtlich, deshalb kein belegbarer Gesamtbetrag.
+  { key: "klebebruecke", label: "Klebebrücke an einem Schneidezahn (0 = nur Hinweis ohne Betrag)", default: 0 },
+  // Verbraucherzentrale „Bleaching“ (https://www.verbraucherzentrale.de/wissen/gesundheit-pflege/medikamente/bleaching-moeglichkeiten-der-zahnaufhellung-12908):
+  // „für das Home-Bleaching etwa 200 bis 400€“ → Mitte 300 €; „für das In-Office-Bleaching etwa 30 bis 70 Euro pro Zahn“ → 50 € je Zahn;
+  // „für das Power-Bleachen mit Lampe etwa 600 bis 800 Euro“ → 700 €. Keine GOZ-Ziffer: § 6 Abs. 1 bzw. § 2 Abs. 3 GOZ.
+  // In-Office-Bleaching: Die Quelle nennt nur einen Preis je Zahn; der Vorschlag kennt die Zahl der Zähne nicht. Deshalb kein
+  // Beispielbetrag (0 = Satz ohne Betrag); die Praxis trägt den Preis für die ganze Behandlung ein.
+  // Internes Bleaching: die Quelle nennt keinen Betrag. Laser-Bleaching (nur „bis 1.000 €“) nicht aufgenommen.
+  { key: "bleaching_home", label: "Aufhellen zu Hause mit Schiene (Home-Bleaching)", default: 300 },
+  { key: "bleaching_praxis", label: "Aufhellen in der Praxis (In-Office-Bleaching), Preis für die ganze Behandlung (0 = nur Hinweis ohne Betrag)", default: 0 },
+  { key: "bleaching_power", label: "Aufhellen in der Praxis mit Lampe (Power-Bleaching)", default: 700 },
+  { key: "bleaching_intern", label: "Aufhellen eines wurzelbehandelten Zahns von innen, je Zahn (0 = nur Hinweis ohne Betrag)", default: 0 },
 ] as const;
 export type PriceKey = (typeof PRICE_DEFS)[number]["key"];
 export type Prices = Record<PriceKey, number>;
@@ -125,11 +158,18 @@ export interface ProposalOption {
    * Praxis“, nicht im Kasten „Zum Nutzen“: Dort steht nur, was eine Quelle sagt, oder ein neutraler Satz.
    */
   nutzenVonPraxis?: boolean;
-  /** Gesetzliche Zuzahlung für Erwachsene (siehe zuzahlungBetrag). */
-  zuzahlung?: boolean | "heilmittel" | "hilfsmittel";
+  /**
+   * Gesetzliche Zuzahlung für Erwachsene (siehe zuzahlungBetrag). "heilmittelZusatz": Heilmittel auf derselben Verordnung
+   * wie die Hauptleistung (z. B. Kompressionsbandagierung zur Lymphdrainage, Wärme zur Krankengymnastik, Hausbesuch):
+   * 10 % der Kosten ohne eigene Pauschale, weil die Pauschale je Verordnung nur einmal anfällt.
+   */
+  zuzahlung?: boolean | "heilmittel" | "heilmittelZusatz" | "hilfsmittel";
   /** Eigene Bezeichnung der Leistungsart, z. B. "Selbstzahlerleistung" in Therapiepraxen. */
   typeLabel?: string;
-  /** Rein kosmetisch (z. B. Bleaching): Zusatzversicherung und Privattarif erstatten nichts. */
+  /**
+   * Zusatzversicherung und Privattarif erstatten nichts. Nicht beim Bleaching: „Tarifabhängig können Zahnzusatzversicherungen
+   * einen Teil der Kosten übernehmen.“ (Verbraucherzentrale, Bleaching-Seite, siehe PRICE_DEFS).
+   */
   ohneErstattung?: boolean;
   /**
    * Neutraler Satz für den Patienten zu einer Option, die medizinisch nur selten passt (statt sie auszublenden).
@@ -248,7 +288,32 @@ export const ZAHN_TEXTE = {
   wurzelPrivat: "Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis.",
   fissurKasse: "Bei Kindern und Jugendlichen bis 17 Jahre an den großen Backenzähnen.",
   parZusatz: "Zusätzliche Verfahren wie Laser sind als Privatleistung möglich. Ob sie in Frage kommen, bespricht Ihre Praxis mit Ihnen.",
+  // Zahn entfernen bei entzündetem Nerv (Verbraucherzentrale, Wurzelbehandlung:
+  // https://www.verbraucherzentrale.de/wissen/gesundheit-pflege/krankenversicherung/wurzelbehandlung-so-laeuft-sie-ab-und-das-zahlt-die-krankenkasse-111087)
+  extraktionKasse: "Die gesetzliche Kasse zahlt das Entfernen des Zahns.",
+  extraktion: "Wird der Zahn gezogen, entsteht eine Lücke. Wie sie versorgt wird, plant Ihre Praxis eigens.",
+  // Knirschen (Verbraucherzentrale, CMD: https://www.verbraucherzentrale.de/wissen/gesundheit-pflege/krankenversicherung/was-zahlt-die-kasse-bei-kieferschmerzen-cmd-13253)
+  schienePrivatKasse: "Die Kasse zahlt nur bestimmte Schienenarten. Andere Schienenarten zahlen gesetzlich Versicherte selbst.",
+  schienePrivat: "Welche Schienenart in Frage kommt, entscheidet Ihre Praxis.",
+  schienePrivatOhneBetrag: "Andere Schienenarten sind auch möglich, zum Beispiel CAD/CAM-gefertigt, gedruckt oder als Doppelschiene. Diese zahlen gesetzlich Versicherte selbst. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+  funktionsanalyseKasse: "Die gesetzliche Kasse darf diese Untersuchung nicht bezahlen (§ 28 Abs. 2 SGB V).",
+  funktionsanalyse: "Ob diese Untersuchung vor der Schiene dazukommt, bespricht Ihre Praxis mit Ihnen.",
+  funktionsanalyseInstr: "Bei weiterem Untersuchungsbedarf nach der klinischen Funktionsanalyse. Ob sie in Frage kommt, bespricht Ihre Praxis mit Ihnen.",
+  funktionsanalyseInstrOhneBetrag: "Eine instrumentelle Funktionsanalyse ist auch möglich. Dabei werden die Bewegungen des Unterkiefers mit Geräten gemessen. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+  // Klebebrücke: alternative Regelversorgung zu Befund 2.1 (https://www.zm-online.de/archiv/2016/13/titel/neue-bema-leistungen);
+  // 2.7 nur für den ersetzten Zahn, nicht für den Flügel (KZBV-Abrechnungshilfe Festzuschüsse 2026).
+  klebebrueckeKasse: "Bei einem fehlenden Schneidezahn gibt die Kasse für die Klebebrücke den Festzuschuss für die Lücke wie bei der Brücke. Den Zuschuss für die Verblendung gibt es nur für den ersetzten Zahn, nicht für den Flügel.",
+  klebebrueckeKarte: "Ob eine Klebebrücke in Frage kommt, prüft Ihre Praxis.",
+  // Bleaching (Verbraucherzentrale, Quelle in PRICE_DEFS): „Die Schienen werden zu Hause täglich ein bis zwei Stunden getragen,
+  // insgesamt in der Regel zwei Wochen“; internes Bleaching: „Diese Einlage wird einmal pro Woche ausgewechselt“.
+  blHome: "Die Schienen werden zu Hause getragen, insgesamt in der Regel zwei Wochen (Verbraucherzentrale).",
+  blPraxisOhneBetrag: "Die Zähne können auch in der Praxis aufgehellt werden (In-Office-Bleaching). Der Preis hängt davon ab, wie viele Zähne aufgehellt werden. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+  blIntern: "Nur für einzelne Zähne, die nach einer Wurzelbehandlung dunkel geworden sind. Ob es in Frage kommt, prüft Ihre Praxis.",
+  blInternOhneBetrag: "Ein Zahn, der nach einer Wurzelbehandlung dunkel geworden ist, kann auch von innen aufgehellt werden (internes Bleaching). Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
 } as const;
+
+/** Preis der Praxis für eine Option ohne belegbaren Beispielbetrag (PRICE_DEFS mit 0): erst mit Betrag eine Karte. */
+const mitBetrag = (preis: number) => Number.isFinite(preis) && preis >= 0.5;
 
 function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, anker?: { where: string; bruecke: boolean }): ProposalItem {
   const k = toothKind(n);
@@ -318,6 +383,20 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
         r.options.push({ id: "wkprivat", type: "privat", name: "Wurzelbehandlung als Privatleistung", total: P.wk_privat, einordnung: ZAHN_TEXTE.wurzelPrivat, benefits: ["ganze Behandlung privat berechnet"] });
         info(ZAHN_TEXTE.wurzelBackenzahn);
       }
+      // Weitere Kassenleistung: den Zahn entfernen. Die Wurzelbehandlung bleibt an Position 0 und vorgewählt; keine
+      // Aufpreis-Zeile (aufpreisGegenBasis: weitere Kassenleistung). Verbraucherzentrale (Wurzelbehandlung, ZAHN_TEXTE):
+      // „Wenn alle Versuche, den Zahn zu erhalten, scheitern, bleibt als letzte Möglichkeit nur noch, ihn zu ziehen.“ und
+      // „Die Extraktion selbst wird von der gesetzlichen Krankenkasse bezahlt.“ Backenzahn: BEMA 44 / GOZ 3010 (mehrwurzelig),
+      // sonst BEMA 43 / GOZ 3000 (einwurzelig; 14 und 24 haben oft zwei Wurzeln, dann rechnet die Praxis BEMA 44 bzw. GOZ 3010).
+      r.options.push({
+        id: "ext",
+        type: "kasse",
+        name: "Zahn entfernen (Extraktion)",
+        total: k === "molar" ? (gkv ? P.ext_mehr : P.ext_mehr_privat) : gkv ? P.ext_ein : P.ext_ein_privat,
+        hinweis: gkv ? ZAHN_TEXTE.extraktionKasse : undefined,
+        einordnung: ZAHN_TEXTE.extraktion,
+        benefits: gkv ? ["der Zahn wird gezogen", "Kassenleistung", "die Lücke plant Ihre Praxis danach eigens"] : ["der Zahn wird gezogen", "die Lücke plant Ihre Praxis danach eigens"],
+      });
       r.recommended = "wk";
       // Ob danach eine Krone dazukommt, entscheidet die Praxis. Der Patient liest dazu keine Aussage der Software.
       if (k === "molar") warn("Seitenzahn mit Wurzelbehandlung: Die Praxis prüft, ob danach eine Krone dazukommt.");
@@ -404,6 +483,7 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
 
 function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): ProposalItem | null {
   const g = input.globals;
+  const gkv = input.patient.insurance === "GKV";
   const r = emptyItem(`g${code}`, "Allgemein", GLOBAL_FINDINGS[code]);
   switch (code) {
     case "zahnstein":
@@ -429,10 +509,43 @@ function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): Proposal
       return r;
     case "bruxismus":
       r.options.push({ id: "schiene", type: "kasse", name: "Aufbissschiene", total: P.schiene, benefits: ["herausnehmbare Schiene aus Kunststoff", "bei Indikation Kassenleistung"] });
+      // Andere Schienenart nur bei Kassenpatienten (bei Privatpatienten gibt es keine Kassenschiene). Verbraucherzentrale (CMD):
+      // „Alle Schienenarten, die von den oben genannten abweichen, müssen gesetzlich Versicherte selbst bezahlen“ (z. B. CAD/CAM-
+      // gefertigte, gedruckte, Doppel-, Myozentrikschienen); „Privat zu zahlende Schienen können je nach Laborhonorar mehrere
+      // hundert Euro kosten“. Privat statt Mehrkosten: Die Mehrkostenregel in § 28 Abs. 2 SGB V gilt nur für Füllungen.
+      // Kein belegbarer Beispielbetrag: Karte erst mit Preis der Praxis, sonst ein Satz ohne Betrag.
+      if (gkv) {
+        if (mitBetrag(P.schiene_privat))
+          r.options.push({ id: "schieneprivat", type: "privat", name: "Schiene in anderer Ausführung (z. B. CAD/CAM-gefertigt, gedruckt, Doppelschiene)", total: P.schiene_privat, hinweis: ZAHN_TEXTE.schienePrivatKasse, einordnung: ZAHN_TEXTE.schienePrivat, benefits: ["andere Herstellungsart oder Bauform als die Kassenschiene", "ganz selbst bezahlt"] });
+        else r.notes.push({ kind: "info", text: ZAHN_TEXTE.schienePrivatOhneBetrag });
+      }
+      // Instrumentelle Funktionsanalyse (Verbraucherzentrale, CMD): „Danach kann bei weiterem Untersuchungsbedarf die
+      // ‚Instrumentelle Funktionsanalyse‘ zum Einsatz kommen. Dabei werden die Funktionen im Kiefer gemessen, etwa mit Geräten zur
+      // elektronischen Aufzeichnung von Unterkieferbewegungen.“ GOZ 8010 ff.; Umfang verschieden, kein belegbarer Beispielbetrag.
+      // Mit Preis der Praxis eine eigene Zusatz-Position (globalZusaetze), sonst dieser Satz.
+      if (!mitBetrag(P.funktionsanalyse_instr)) r.notes.push({ kind: "info", text: ZAHN_TEXTE.funktionsanalyseInstrOhneBetrag });
       r.recommended = "schiene";
       return r;
     case "bleaching": {
-      r.options.push({ id: "bl", type: "privat", name: "Bleaching", total: P.bleaching, ohneErstattung: true, benefits: ["auf ausdrücklichen Wunsch (§ 2 Abs. 3 GOZ)"] });
+      // Verfahren der Zahnarztpraxis nach der Verbraucherzentrale (Quelle und Preise in PRICE_DEFS). ohneErstattung nicht gesetzt:
+      // „Tarifabhängig können Zahnzusatzversicherungen einen Teil der Kosten übernehmen.“ (dieselbe Quelle).
+      const wunsch = "auf ausdrücklichen Wunsch (§ 2 Abs. 3 GOZ)";
+      r.options.push({ id: "bl", type: "privat", name: "Bleaching", total: P.bleaching, benefits: [wunsch] });
+      // „Dabei erhält man vom Zahnarzt individuell angepasste Kunststoffschienen mit eingefülltem Karbamidperoxid-Gel.“
+      r.options.push({ id: "bl_home", type: "privat", name: "Aufhellen zu Hause mit Schiene (Home-Bleaching)", total: P.bleaching_home, einordnung: ZAHN_TEXTE.blHome, benefits: ["Schienen werden in der Praxis angepasst", "Gel aus Karbamidperoxid, Anwendung zu Hause", wunsch] });
+      // „Das Bleichmittel kann ausschließlich in der Zahnarztpraxis aufgetragen werden.“ Die Quelle nennt nur einen Preis je Zahn
+      // (30 bis 70 €), der Befund kennt die Zahl der Zähne nicht: Karte erst mit dem Preis der Praxis für die ganze Behandlung,
+      // sonst ein Satz ohne Betrag (sonst stünde ein Zahnpreis als Gesamtbetrag in Summe und Aufpreis-Zeile).
+      if (mitBetrag(P.bleaching_praxis))
+        r.options.push({ id: "bl_praxis", type: "privat", name: "Aufhellen in der Praxis (In-Office-Bleaching)", total: P.bleaching_praxis, benefits: ["das Mittel wird nur in der Praxis aufgetragen", "je nach Wunschfarbe mehrere Termine", wunsch] });
+      else r.notes.push({ kind: "info", text: ZAHN_TEXTE.blPraxisOhneBetrag });
+      // „für das Power-Bleachen mit Lampe etwa 600 bis 800 Euro“
+      r.options.push({ id: "bl_power", type: "privat", name: "Aufhellen in der Praxis mit Lampe (Power-Bleaching)", total: P.bleaching_power, benefits: ["in der Praxis, mit Lampe", wunsch] });
+      // „Bei einer dritten Variante werden Zähne, die durch eine Wurzelkanalbehandlung dunkel geworden sind, von innen aufgehellt.“
+      // Kein Betrag in der Quelle: Karte erst mit Preis der Praxis (je Zahn), sonst ein Satz ohne Betrag.
+      if (mitBetrag(P.bleaching_intern))
+        r.options.push({ id: "bl_intern", type: "privat", name: "Aufhellen eines wurzelbehandelten Zahns von innen (internes Bleaching)", total: P.bleaching_intern, einordnung: ZAHN_TEXTE.blIntern, benefits: ["für einen Zahn, der nach einer Wurzelbehandlung dunkel geworden ist", "Einlage im Zahn, einmal pro Woche gewechselt", wunsch] });
+      else r.notes.push({ kind: "info", text: ZAHN_TEXTE.blInternOhneBetrag });
       // Keine Vorauswahl: Sorrida merkt eine Leistung ohne Kassenanteil nie vor (kasseZuerst); „Von Ihrer Praxis vorgemerkt“
       // sieht der Patient nur bei einer Option, die die Praxis selbst angeklickt hat.
       // VO (EG) 1223/2009, Anhang III lfd. Nr. 12 (Fassung der VO (EU) 344/2013 nach RL 2011/84/EU): Zahnaufheller mit
@@ -455,6 +568,53 @@ function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): Proposal
       // Nur Patientenfaktor für andere Regeln, kein eigener Befund mit Optionen.
       return null;
   }
+}
+
+/**
+ * Zusatz-Positionen zu einem allgemeinen Befund: eigene Leistungen neben der Kassenleistung, keine Alternative zu ihr
+ * (zusatz: true, nur auf Wunsch gewählt, wie die Zusätze in lib/fachangebote.ts).
+ */
+function globalZusaetze(code: GlobalCode, input: ProposalInput, P: Prices): ProposalItem[] {
+  const gkv = input.patient.insurance === "GKV";
+  const out: ProposalItem[] = [];
+  const zusatz = (id: string, o: ProposalOption): ProposalItem => ({
+    ...emptyItem(`g${code}__${id}`, "Allgemein", GLOBAL_FINDINGS[code]),
+    options: [o],
+    zusatz: true,
+    hauptKey: `g${code}`,
+  });
+  if (code === "bruxismus") {
+    // Klinische Funktionsanalyse, GOZ 8000 (Preis in PRICE_DEFS). Laut Gesetz nie Kassenleistung, § 28 Abs. 2 SGB V
+    // (https://www.gesetze-im-internet.de/sgb_5/__28.html): „Ebenso gehören funktionsanalytische und funktionstherapeutische
+    // Maßnahmen nicht zur zahnärztlichen Behandlung; sie dürfen von den Krankenkassen auch nicht bezuschußt werden.“
+    // Verbraucherzentrale (CMD, ZAHN_TEXTE): „Ebenfalls Privatleistung ist die Funktionsanalyse“; „stellt die Ärztin oder der
+    // Arzt Fragen, schaut sich den Kiefer an und tastet Kaumuskeln und Kiefergelenke ab“. Kein Nutzentext.
+    out.push(
+      zusatz("fa", {
+        id: "fa",
+        type: "privat",
+        name: "Untersuchung von Kiefergelenk und Kaumuskeln (klinische Funktionsanalyse)",
+        total: P.funktionsanalyse,
+        hinweis: gkv ? ZAHN_TEXTE.funktionsanalyseKasse : undefined,
+        einordnung: ZAHN_TEXTE.funktionsanalyse,
+        benefits: ["Fragen zu Beschwerden, Abtasten von Kaumuskeln und Kiefergelenken", "mit schriftlicher Dokumentation"],
+      })
+    );
+    // Instrumentelle Funktionsanalyse: nur mit Preis der Praxis als Position, sonst ein Satz im Befund (globalItem).
+    if (mitBetrag(P.funktionsanalyse_instr))
+      out.push(
+        zusatz("ifa", {
+          id: "ifa",
+          type: "privat",
+          name: "Messung der Kieferbewegungen mit Geräten (instrumentelle Funktionsanalyse)",
+          total: P.funktionsanalyse_instr,
+          hinweis: gkv ? ZAHN_TEXTE.funktionsanalyseKasse : undefined,
+          einordnung: ZAHN_TEXTE.funktionsanalyseInstr,
+          benefits: ["zum Beispiel elektronische Aufzeichnung der Unterkieferbewegungen"],
+        })
+      );
+  }
+  return out;
 }
 
 const SCHNEIDEZAEHNE = new Set([12, 11, 21, 22, 42, 41, 31, 32]);
@@ -576,7 +736,28 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
       // Reine Regel der Kasse, ohne Vergleich der Möglichkeiten. Privatpatienten lesen den Satz nicht.
       if (n > 1 && gkv) info("Bei mehreren fehlenden Zähnen ist die Brücke die Regelversorgung der Kasse.");
     }
-    if (n === 1 && SCHNEIDEZAEHNE.has(g.zaehne[0])) info(ZAHN_TEXTE.klebebruecke);
+    if (n === 1 && SCHNEIDEZAEHNE.has(g.zaehne[0])) {
+      // Klebebrücke (Adhäsivbrücke) bei einem fehlenden Schneidezahn: „Die Adhäsivbrücke ist eine alternative Regelversorgung
+      // im Rahmen des Befundes nach Nr. 2.1.“ und nur „für Adhäsivbrücken, die dem Ersatz von Schneidezähnen dienen“; „Die vormalige
+      // Altersbegrenzung wurde aufgehoben“ (zm-online 2016/13, ZAHN_TEXTE). Festzuschüsse 2.1 und 2.7 (nur der ersetzte Zahn;
+      // KZBV-Abrechnungshilfe 2026 zu 2.7: „nicht ansetzbar für Flügel einer Adhäsivbrücke“). Bei Kassenpatienten eine weitere
+      // Regelversorgung hinter der Brücke (die Brücke bleibt vorgewählt), bei Privatpatienten eine Wahlleistung.
+      // regelKosten() schätzt die dreigliedrige Brücke und passt hier nicht; kein belegbarer Gesamtbetrag (Labor nach BEL II),
+      // deshalb Karte erst mit Preis der Praxis, sonst der Satz ohne Betrag. Ein- oder zweiflügelig (BEMA 93a/93b) legt die Praxis fest.
+      if (mitBetrag(P.klebebruecke)) {
+        r.options.push({
+          id: "klebe",
+          type: gkv ? "regel" : "gleichartig",
+          name: "Klebebrücke (Adhäsivbrücke)",
+          total: P.klebebruecke,
+          regel: P.klebebruecke,
+          befunde: ["2.1", "2.7"],
+          hinweis: gkv ? ZAHN_TEXTE.klebebrueckeKasse : undefined,
+          einordnung: ZAHN_TEXTE.klebebrueckeKarte,
+          benefits: ["an einem Nachbarzahn mit einem Flügel festgeklebt", "Metallgerüst", "Festzuschuss nach Befund 2.1, wie bei der Brücke"],
+        });
+      } else info(ZAHN_TEXTE.klebebruecke);
+    }
   } else if (g.klasse === 3) {
     r.options.push({ id: "tp", type: "regel", name: "Teilprothese (Modellguss)", total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : P.teilprothese, regel: P.teilprothese, befunde: g.befunde, benefits: ["herausnehmbar", n === 1 ? "ersetzt den fehlenden Zahn" : "ersetzt alle fehlenden Zähne des Kiefers"] });
     if (n <= 3) r.options.push({ id: "impl", type: "andersartig", name: implantate, total: P.implantat * n, regel: P.teilprothese, befunde: g.befunde, benefits: ["festsitzend", "wird im Kieferknochen verankert", "Festzuschuss wie Regelversorgung"] });
@@ -627,7 +808,7 @@ export function buildProposal(input: ProposalInput, prices: Prices): ProposalIte
   for (const code of Object.keys(GLOBAL_FINDINGS) as GlobalCode[]) {
     if (!input.globals[code]) continue;
     const item = globalItem(code, input, prices);
-    if (item) items.push(item);
+    if (item) items.push(item, ...globalZusaetze(code, input, prices));
   }
   // Privatpatienten: keine Begriffe der gesetzlichen Kasse (Festzuschuss, Kassenfüllung) in den Vorteilen und Hinweisen.
   if (input.patient.insurance === "PKV") {
@@ -716,7 +897,7 @@ export function aufpreisGegenBasis(
   }
   // 9. IGeL und Privatleistung: ganz selbst gezahlt, auch neben einer Kassenleistung
   if (o.type === "igel" || o.type === "privat") {
-    return { art: "ohneKasse", betrag, zuzahlungHinweis: basis?.zuzahlung === true || basis?.zuzahlung === "heilmittel" };
+    return { art: "ohneKasse", betrag, zuzahlungHinweis: basis?.zuzahlung === true || basis?.zuzahlung === "heilmittel" || basis?.zuzahlung === "heilmittelZusatz" };
   }
   // Eine weitere Kassenleistung: kein Aufpreis
   return null;
@@ -938,8 +1119,15 @@ export const hilfsmittelZuzahlung = (total: number, today = new Date()) => {
   return Math.min(total, Math.min(g.max, Math.max(g.min, total * 0.1)));
 };
 
+/**
+ * Zusatz-Heilmittel auf derselben Verordnung wie die Hauptleistung: nur 10 % der Kosten. Die Pauschale je Verordnung
+ * (§ 61 Satz 3 SGB V: „10 vom Hundert der Kosten sowie 10 Euro je Verordnung“) rechnet schon die Hauptleistung.
+ */
+export const heilmittelZusatzZuzahlung = (total: number) => total * 0.1;
+
 export function zuzahlungBetrag(art: ProposalOption["zuzahlung"], total: number, today = new Date()): number {
   if (!art) return 0;
+  if (art === "heilmittelZusatz") return heilmittelZusatzZuzahlung(total);
   return art === "hilfsmittel" ? hilfsmittelZuzahlung(total, today) : heilmittelZuzahlung(total, today);
 }
 
@@ -1046,7 +1234,11 @@ export function erstattungFalls(p: Pick<PatientFactors, "erstattungProzent" | "i
 /** Wort für den Betrag, den die Praxis berechnet: PKV „Gesamtbetrag“, GKV „Ihr Eigenanteil“. */
 export const betragWort = (p: Pick<PatientFactors, "insurance">): string => (p.insurance === "PKV" ? "Gesamtbetrag" : "Ihr Eigenanteil");
 
-/** Basis = jeweils erste Option (Kasse/Regel), Plan = gewählte Optionen. */
+/**
+ * Basis = Kassen- bzw. Regelleistung des Punktes (istBasis), Plan = gewählte Optionen. Ein Punkt ohne Basisleistung
+ * (reine Privatleistung wie Bleaching, Zusatz-Position wie die Funktionsanalyse) zählt nur im Plan; sonst wäre
+ * planTotal > baseTotal falsch und vereinbarungNoetig (lib/vereinbarung.ts) übersähe die Privatleistung.
+ */
 export function summarize(items: ProposalItem[], choices: Record<string, string>, p: PatientFactors): ProposalSummary {
   let baseTotal = 0, planTotal = 0, kasse = 0, eigen = 0, erstattet = 0, netto = 0;
   for (const item of items) {
@@ -1056,8 +1248,11 @@ export function summarize(items: ProposalItem[], choices: Record<string, string>
       // Arztpraxen: Die IGeL kommt zur Kassenleistung hinzu; Plan zählt nur den Selbstzahleranteil.
       planTotal += o.type === "igel" ? o.total : o.type === "mehrkosten" ? o.total - (o.base ?? 0) : 0;
     } else {
-      // Zahnmedizin: Basis = Kassen-/Regelleistung, Plan = gewählte Option.
-      baseTotal += item.options[0].total;
+      // Zahnmedizin: Basis = Kassen-/Regelleistung, Plan = gewählte Option. Ist die Wahl selbst eine Kassen- bzw.
+      // Regelleistung (auch eine weitere, z. B. Extraktion statt Wurzelbehandlung, oder ein Zusatz auf Kasse), gilt sie
+      // als Basis: kein Mehrbetrag. Sonst die Basisleistung des Punktes; ohne sie (Zusatz, reine Privatleistung) 0.
+      const basis = istBasis(o) ? o : item.zusatz ? undefined : item.options.find(istBasis);
+      baseTotal += basis?.total ?? 0;
       planTotal += o.total;
     }
     const m = money(o, p);

@@ -107,7 +107,8 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     expect(ansicht).toContain("Sie zahlen ca. 200 €. Ob Ihre Versicherung etwas erstattet, hängt von Ihrem Tarif ab.");
   });
 
-  it("PKV Zahn: Fissurenversiegelung und Zahnreinigung ohne Zeile, Bleaching behält „Versicherungen erstatten das nicht.“, Kronen behalten den Aufpreis", () => {
+  // Bleaching: Zahnzusatzversicherungen erstatten tarifabhängig einen Teil (Verbraucherzentrale), deshalb der Tarif-Hinweis.
+  it("PKV Zahn: Fissurenversiegelung, Zahnreinigung und Bleaching ohne Zeile, Kronen behalten den Aufpreis", () => {
     const items = vorschlag({ teeth: { "16": "fissur", "36": "zerstoert" }, globals: { zahnstein: true, bleaching: true } }, pkv);
     const k = karten(items, pkv, true);
     for (const name of ["Fissurenversiegelung", "Professionelle Zahnreinigung"]) {
@@ -119,8 +120,8 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     const bl = k.get("Bleaching")!;
     expect(bl).not.toContain("Sie zahlen ca. 390 €");
     expect(text(bl)).toContain("Gesamtbetrag 390 €");
-    expect(bl).toContain(OHNE_ERSTATTUNG);
-    expect(bl).not.toContain(TARIF_HINWEIS);
+    expect(bl).not.toContain(OHNE_ERSTATTUNG);
+    expect(zaehle(bl, TARIF_HINWEIS)).toBe(1);
     // Andere Zahl als der Betrag: Zeile bleibt (Goldkrone 1.030 €, Aufpreis 350 €)
     const kronen = [...k].filter(([, html]) => html.includes("mehr als die Basisversorgung"));
     expect(kronen.length).toBeGreaterThan(0);

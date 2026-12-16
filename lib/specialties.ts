@@ -47,6 +47,13 @@ export interface MedOption {
    */
   nurKasse?: true;
   ausserhalbSatz?: string;
+  /**
+   * Leistung, die es nur in der gesetzlichen Krankenversicherung gibt (z. B. DMP nach § 137f SGB V, Akutbehandlung nach
+   * der Psychotherapie-Richtlinie, Arzneimittel nach § 34 Abs. 2 SGB V, DiGA nach § 33a SGB V, Videotherapie nach den
+   * Heilmittel-Verträgen § 125 SGB V). Privatversicherte sehen sie nicht: Eine 0-€-Karte „Basisleistung“ wäre dort falsch,
+   * weil die Praxis nach GOÄ berechnet und der Tarif entscheidet (lib/medicalProposals.ts).
+   */
+  nurGkv?: true;
   /** Fassung von `ausserhalbSatz` für Privatversicherte (ohne Kassenwörter). */
   ausserhalbSatzPkv?: string;
   /**
@@ -72,9 +79,20 @@ export interface MedOption {
   nutzenQuelle?: NutzenQuellen;
   /**
    * Gesetzliche Zuzahlung für Erwachsene: true/"heilmittel" = 10 % der Kosten + 10 € (ab 2027: 15 €) je Verordnung;
+   * "heilmittelZusatz" = Heilmittel auf derselben Verordnung wie die Hauptleistung (Zusatz, z. B. Kompressionsbandagierung,
+   * Wärme, Hausbesuch): nur 10 % der Kosten, die Pauschale je Verordnung rechnet schon die Hauptleistung;
    * "hilfsmittel" = 10 %, mindestens 5 €, höchstens 10 €, ab 2027 mindestens 7,50 €, höchstens 15 € (auch Arzneimittel je Packung).
    */
-  zuzahlung?: boolean | "heilmittel" | "hilfsmittel";
+  zuzahlung?: boolean | "heilmittel" | "heilmittelZusatz" | "hilfsmittel";
+  /** Neutraler Satz an der Karte, z. B. wo die erste Einheit stattfindet (ProposalOption.einordnung). Keine Wertung. */
+  einordnung?: string;
+  /**
+   * Kein belegbarer Beispielbetrag (Preis 0): Statt einer Karte steht dieser Satz am Punkt, bis die Praxis in den
+   * Einstellungen einen Preis einträgt; dann wird die Option eine wählbare Karte, die in die Summe zählt
+   * (lib/medicalProposals.ts). `ohneBetragPkv`: Fassung ohne Kassenwort für Privatversicherte.
+   */
+  ohneBetrag?: string;
+  ohneBetragPkv?: string;
   /** Kassenanteil (Festbetrag), wenn der Patient ein höherwertiges Produkt wählt und nur die Differenz zahlt. */
   kasseAnteil?: number;
   /**
@@ -238,7 +256,28 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         id: "fuehrerschein",
         label: "Sehtest oder Gutachten für den Führerschein",
         bereich: "Bescheinigung",
-        options: [{ id: "sehtest_fs", name: "Sehtest mit Bescheinigung für die Fahrerlaubnis", type: "igel", price: 35, benefits: ["Bescheinigung für die Führerscheinstelle"] }],
+        options: [
+          { id: "sehtest_fs", name: "Sehtest mit Bescheinigung für die Fahrerlaubnis", type: "igel", price: 35, benefits: ["Bescheinigung für die Führerscheinstelle"] },
+          // Gruppe 2 (C, C1, CE, C1E, D, D1, DE, D1E, Fahrgastbeförderung): Anlage 6 Nr. 2.1 FeV (https://lxgesetze.de/fev/AL-6,
+          // gelesen 16.12.2026; gesetze-im-internet.de war nicht erreichbar): „Untersuchung durch einen Augenarzt, einen Arzt mit
+          // der Gebietsbezeichnung „Arbeitsmedizin“, …“, auch „einen Augenoptikerbetrieb nach § 67 Absatz 4“. Geprüft werden
+          // Tagessehschärfe, Farbensehen, Gesichtsfeld, Stereosehen, Kontrast- oder Dämmerungssehen (Nr. 2.1.1/2.1.2).
+          // Preis: GOÄ (data/amtlich/goae.json) 1201 (89 Pkt) + 1226 (182) + 1216 (91) + 1228 (61) + 1234 (91) = 514 Pkt
+          // × 0,0582873 € = 29,96 € × 2,3 = 68,91 €, gerundet 69 € (Preisfeld der Einstellungen: ganze Euro). Ohne die
+          // Bescheinigung (GOÄ 70 fehlt in goae.json).
+          { id: "sehtest_fs_cd", name: "Untersuchung der Augen für Lkw- und Busführerschein (Klassen C und D) mit Bescheinigung", type: "igel", price: 69, benefits: ["Sehschärfe, Gesichtsfeld, Farbsehen, räumliches Sehen und Dämmerungssehen", "Bescheinigung nach dem Muster der Fahrerlaubnis-Verordnung"], kasseWenn: "Die Kasse zahlt nicht. Auch andere Stellen dürfen diese Untersuchung machen, z. B. Arbeitsmedizin, Gesundheitsamt oder ein Augenoptiker (nach § 67 Abs. 4 Fahrerlaubnis-Verordnung)." },
+          // Gruppe 1 (z. B. Klasse B), Anlage 6 Nr. 1.2 FeV (Quelle wie oben): „Besteht der Bewerber den Sehtest nicht, ist eine
+          // augenärztliche Untersuchung erforderlich.“ Umfang nach Befund (Sehschärfe, Gesichtsfeld, Dämmerungs- oder
+          // Kontrastsehen, Blendempfindlichkeit, Diplopie). GOÄ 70/80/85 fehlen in goae.json: kein belegbarer Beispielbetrag,
+          // deshalb Preis 0 und ohneBetrag (Karte erst mit Preis der Praxis).
+          {
+            id: "au_fs_gutachten", name: "Untersuchung beim Augenarzt nach nicht bestandenem Sehtest (Führerschein)", type: "igel", price: 0,
+            benefits: ["Prüfung, ob die Sehwerte für den Führerschein reichen", "Bescheinigung für die Führerscheinstelle"],
+            kasseWenn: "Die Untersuchung und die Bescheinigung für die Führerscheinstelle zahlt die Kasse nicht. Den Preis nennt Ihre Praxis nach dem Umfang der Untersuchung.",
+            ohneBetrag: "Besteht jemand den Sehtest für den Führerschein nicht, ist nach der Fahrerlaubnis-Verordnung eine Untersuchung beim Augenarzt erforderlich. Die Untersuchung und die Bescheinigung für die Führerscheinstelle zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Besteht jemand den Sehtest für den Führerschein nicht, ist nach der Fahrerlaubnis-Verordnung eine Untersuchung beim Augenarzt erforderlich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+          },
+        ],
       },
       {
         // § 33 Abs. 9 SGB V: Wählt die Versicherte eine Intraokularlinse über das Notwendige hinaus, trägt sie die Mehrkosten
@@ -403,6 +442,19 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // sie vorsieht. Verordnungen nach § 84 Abs. 2 gibt es nur für Brustkrebs (Mammographie) und Lungenkrebs
           // (Niedrigdosis-CT), nicht für die Osteoporose (gesetze-im-internet.de, Stand 17.11.2026; die BfS-Bewertung
           // nach § 84 Abs. 3, BAnz AT 27.04.2026 B2, ist keine Zulassung). Siehe auch radiologie/knochen.
+          // Zusätze auf Kasse (nie vorgewählt). KV Westfalen-Lippe, Merkblatt DMP Osteoporose vom 19.02.2024
+          // (https://www.kvwl.de/fileadmin/user_upload/pdf/Mitglieder/Rechtsquellen_und_Vertraege/Osteoporose/Informationsblatt_DMP_Osteoporose__ohne_SNR_Haltearbeit_Endfassung_19022024.pdf):
+          // „Basislabor zur Abklärung anderer häufiger metabolischer Knochenerkrankungen“ (Anlage 19 DMP-A-RL). Laborziffern je
+          // nach Umfang verschieden: kein Privat-Beispielpreis.
+          { id: "or_osteo_labor", zusatz: true, name: "Blutwerte zur Abklärung anderer Knochenerkrankungen (Basislabor)", type: "kasse", price: 0, benefits: ["Blutentnahme und Laborwerte zur Knochenabklärung"], kasseWenn: "Kassenleistung bei Verdacht auf Osteoporose." },
+          // KBV (https://www.kbv.de/praxis/patientenversorgung/dmp): „Das DMP Osteoporose wird seit 2023 in einigen Regionen
+          // umgesetzt.“ und „Die Teilnahme an einem DMP ist für Patientinnen und Patienten freiwillig und kostenlos.“ KVWL-Merkblatt
+          // (oben): Frauen ab 50, Männer ab 60, „Gesicherte Diagnose einer medikamentös behandlungsbedürftigen Osteoporose“.
+          { id: "or_osteo_dmp", nurGkv: true, zusatz: true, zeigenAbAlter: 50, name: "Behandlungsprogramm Osteoporose (DMP)", type: "kasse", price: 0, benefits: ["regelmäßige Kontrollen", "Beratung zu Bewegung, Sturzvorbeugung und Medikamenten"], kasseWenn: "Für Frauen ab 50 und Männer ab 60 mit gesicherter Osteoporose, die mit Medikamenten behandelt wird. Das Programm gibt es nicht in allen Regionen. Die Teilnahme ist freiwillig." },
+          // vdek (https://www.vdek.com/content/vdeksite/vertragspartner/vorsorge-rehabilitation/Reha-Sport.html): Vertragsärzte
+          // „verordnen bei medizinischer Notwendigkeit Rehabilitationssport bzw. Funktionstraining“, die Kassen zahlen „nach
+          // Bewilligung“. KVWL-Merkblatt: „Funktionstraining oder Rehabilitationssport vor langfristigen Einsatz von Physiotherapie!“
+          { id: "or_osteo_rehasport", nurGkv: true, zusatz: true, name: "Rehasport oder Funktionstraining auf Verordnung", type: "kasse", price: 0, benefits: ["Training in der Gruppe", "Antrag mit Verordnung der Ärztin oder des Arztes (Muster 56)"], kasseWenn: "Die Krankenkasse muss vorher zustimmen." },
         ],
       },
     ],
@@ -605,6 +657,17 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "richtlinie", name: "Richtlinienpsychotherapie nach Sprechstunde", type: "kasse", price: 0, benefits: ["Kassenleistung, nach Sprechstunde und Antrag"] },
+          // KBV (https://www.kbv.de/praxis/patientenversorgung/psychotherapie, abgerufen 16.12.2026): „Die Akutbehandlung kann als
+          // Einzeltherapie bis zu 24-mal á 25 Minuten im Krankheitsfall (= vier Quartale)“; „Die Akutbehandlung ist nicht
+          // genehmigungspflichtig, die Kasse muss aber informiert werden.“; „Die Akutbehandlungsstunden werden auf die Stunden der
+          // Kurz- oder Langzeittherapie angerechnet“. EBM-GOP 35152, ohne Eigenanteil (Preis 0 wie „richtlinie“). Weitere
+          // Kassenleistung hinter der Richtlinientherapie: Die bleibt vorgewählt.
+          {
+            id: "akutbehandlung", nurGkv: true, name: "Psychotherapeutische Akutbehandlung (bis zu 24 Termine à 25 Minuten)", type: "kasse", price: 0,
+            benefits: ["Kassenleistung ohne Antrag, die Praxis meldet sie der Kasse", "nach der Psychotherapeutischen Sprechstunde, ohne Genehmigung der Kasse"],
+            kasseWenn: "Bei Kindern, Jugendlichen und Menschen mit geistiger Behinderung bis zu 30 Termine, wenn Bezugspersonen einbezogen werden.",
+            einordnung: "Bei einer akuten psychischen Krise, nach der Sprechstunde. Die Termine werden auf eine spätere Kurz- oder Langzeittherapie angerechnet.",
+          },
           { id: "selbstzahler_sitzung", name: "Selbstzahler-Sitzung (je 50 Minuten)", type: "igel", price: 110, benefits: ["auf eigene Rechnung, ohne Kassenplatz"], kasseWenn: "Bei langer Wartezeit kann die Kasse die Kosten einer Privatpraxis erstatten (Kostenerstattung nach § 13 Abs. 3 SGB V). Vorher bei der Kasse beantragen." },
         ],
       },
@@ -680,7 +743,19 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         id: "rauchstopp",
         label: "Rauchstopp",
         bereich: "Prävention",
-        options: [{ id: "rauchstopp_kurs", name: "Rauchentwöhnungskurs", type: "igel", price: 150, benefits: ["Gruppenkurs über mehrere Wochen"], kasseWenn: "Krankenkassen bezuschussen zertifizierte Präventionskurse (§ 20 SGB V). Die Höhe legt jede Kasse fest." }],
+        options: [
+          { id: "rauchstopp_kurs", name: "Rauchentwöhnungskurs", type: "igel", price: 150, benefits: ["Gruppenkurs über mehrere Wochen"], kasseWenn: "Krankenkassen bezuschussen zertifizierte Präventionskurse (§ 20 SGB V). Die Höhe legt jede Kasse fest." },
+          // Arzneimittel-Richtlinie § 14a, Anlage IIa, in Kraft seit 20.08.2025 (G-BA:
+          // https://www.g-ba.de/themen/arzneimittel/arzneimittel-richtlinie-anlagen/arzneimittel-zur-tabakentwoehnung/): „Versicherte,
+          // die unter einer schweren Tabakabhängigkeit leiden und an einem evidenzbasierten Programm zur Tabakentwöhnung“; nur
+          // Nicotin und Vareniclin, nach einem Rückfall „frühestens nach drei Jahren erneut Anspruch“. aponet: Bupropion und Cytisin
+          // nicht verordnungsfähig. Kein Praxispreis; Zuzahlung je Packung in der Apotheke (zuzahlung "hilfsmittel").
+          { id: "rauchstopp_medikament", nurGkv: true, zusatz: true, name: "Medikamente zur Rauchentwöhnung auf Rezept (Nikotinersatz oder Vareniclin)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Nikotinpflaster, -kaugummi oder Vareniclin", "Kassenrezept mit Zuzahlung"], kasseWenn: "Nur bei schwerer Tabakabhängigkeit und wenn Sie an einem anerkannten Programm zur Rauchentwöhnung teilnehmen (z. B. einer App auf Rezept). Nach einem Rückfall frühestens nach drei Jahren wieder. Bupropion und Cytisin zahlt die Kasse nicht." },
+          // G-BA (Seite wie oben): „DiGA zur Tabakentwöhnung werden für die Indikation des Abhängigkeitssyndroms (F17.2)“ …
+          // „Sind DiGA dauerhaft in das Verzeichnis aufgenommen, mindestens für die Indikation F17.2“ – sie gelten als Programm.
+          // Welche App heute gelistet ist, steht im Verzeichnis des BfArM, deshalb „falls gelistet“.
+          { id: "rauchstopp_diga", nurGkv: true, zusatz: true, name: "App zur Rauchentwöhnung auf Rezept (DiGA), falls gelistet", type: "kasse", price: 0, benefits: ["Programm zur Rauchentwöhnung als App", "zählt als Programm für die Medikamente auf Kassenrezept"], kasseWenn: "Nur Apps, die im Verzeichnis des BfArM dauerhaft für Tabakabhängigkeit gelistet sind." },
+        ],
       },
     ],
   },
@@ -718,7 +793,14 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         id: "ernaehrung",
         label: "Ernährungsberatung",
         bereich: "Prävention",
-        options: [{ id: "ernaehrung_beratung", name: "Ernährungsberatung (je Termin)", type: "igel", price: 60, benefits: ["persönlicher Plan"], kasseWenn: "Manche Krankenkassen zahlen mit ärztlicher Bescheinigung einen Zuschuss. Bitte vorher bei der Kasse fragen." }],
+        options: [
+          { id: "ernaehrung_beratung", name: "Ernährungsberatung (je Termin)", type: "igel", price: 60, benefits: ["persönlicher Plan"], kasseWenn: "Manche Krankenkassen zahlen mit ärztlicher Bescheinigung einen Zuschuss. Bitte vorher bei der Kasse fragen." },
+          // Zusatz (keine Vorwahl): nur bei Diabetes im DMP. DAK (https://www.dak.de/dak/leistungen/dmp-diabetes_87136): „Bei den
+          // freiwilligen Schulungen im Rahmen des DMP erhalten Sie verständliche und praxisnahe Informationen rund um Ihren Diabetes,
+          // die Ernährung, die Glukosekontrolle und viele weitere Themen.“ KBV (https://www.kbv.de/praxis/patientenversorgung/dmp).
+          // Schulungsziffern regional (z. B. KV Baden-Württemberg 99227, data/amtlich/kv_regional.json): kein Privatpreis.
+          { id: "ernaehrung_dmp_schulung", nurGkv: true, zusatz: true, name: "Diabetes-Schulung im Behandlungsprogramm (DMP)", type: "kasse", price: 0, benefits: ["Schulung zu Diabetes, Ernährung und Zuckerkontrolle", "freiwillige Teilnahme"], kasseWenn: "Nur bei Diabetes und Teilnahme am Behandlungsprogramm (DMP)." },
+        ],
       },
     ],
   },
@@ -808,6 +890,21 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
           // Leistungskatalog: therapieberufe-heilmittel-manuelle-therapie (Heilmittel auf Verordnung)
           { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
+          // Heilmittelkatalog WS und EX (HeilM-RL, https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf):
+          // „Vorrangige Heilmittel: - KG - KG Gruppe - KG-Gerät … - MT … Höchstmenge je VO: - bis zu 6x/VO“. KG-Gerät ist mit *)
+          // gekennzeichnet (§ 17 Abs. 2: „eine zusätzliche, abgeschlossene Weiterbildung oder Fortbildung erforderlich“).
+          // Preis: X0507 = 55,81 € × 6 = 334,86 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 335 €.
+          { id: "kgg_rezept", name: "Krankengymnastik am Gerät auf Verordnung (gerätegestützte Krankengymnastik, 6 Einheiten)", type: "kasse", price: 335, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Training an Geräten unter Anleitung"], kasseWenn: "Nur in Praxen mit der Fortbildung für gerätegestützte Krankengymnastik." },
+          // Heilmittelkatalog WS und EX (Quelle oben): „Vorrangige Heilmittel: … - KMT … Orientierende Behandlungsmenge: - bis zu 18
+          // Einheiten davon jeweils bis zu 12 Einheiten für … - Massagetherapien“. Preis: X0106 = 21,63 € × 6 = 129,78 €
+          // (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 130 €.
+          { id: "kmt_rezept", name: "Massage auf Verordnung (klassische Massagetherapie, 6 Einheiten)", type: "kasse", price: 130, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Massage der Muskulatur"], kasseWenn: "Der Heilmittelkatalog nennt als Richtwert bis zu 12 Massage-Einheiten im Verordnungsfall." },
+          // Ergänzendes Heilmittel auf derselben Verordnung (HeilM-RL § 24 Abs. 3, Quelle oben): „Die Wärme- oder Kälteapplikation
+          // kann mit Ausnahme der Ultraschallwärmetherapie nur als therapeutisch erforderliche Ergänzung in Kombination mit
+          // Krankengymnastik, Manueller Therapie, Übungsbehandlung, Chirogymnastik oder Massagetherapie verordnet werden“.
+          // Preis: X1501 Warmpackung = 16,16 € × 6 = 96,96 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 97 €.
+          // Zuzahlung ohne zweite Pauschale je Verordnung ("heilmittelZusatz").
+          { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
           { id: "kg_selbst", zusatz: true, name: "Weitere Krankengymnastik als Selbstzahler (6 Einheiten)", type: "igel", price: 270, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 90, benefits: ["manuelle Behandlung"], kasseWenn: "Manche Krankenkassen erstatten einen Teil als Zusatzleistung, teils nur mit ärztlicher Bescheinigung. Bitte vorher bei der Kasse fragen.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL.osteopathie },
         ],
@@ -844,6 +941,12 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "ergo_rezept", name: "Ergotherapie auf Verordnung (10 Einheiten)", type: "kasse", price: 450, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          // Videotherapie: X4122 bis X4125 (data/amtlich/heilmittel.json, Stand 29.06.2026; X4122 = X4102 = 59,27 €). KV
+          // Baden-Württemberg (https://www.kvbawue.de/kvbw/aktuelles/news-artikel/heilmittelbehandlungen-per-video-jetzt-auch-in-der-ergotherapie-moeglich):
+          // „Die Preise der telemedizinischen Leistungen im Bereich Ergotherapie sind dieselben wie bei der Behandlung in Präsenz.
+          // Der erste Termin einer Ergotherapie erfordert immer eine Präsenzbehandlung.“ Nicht per Video: thermische Leistungen,
+          // temporäre Schiene, verordnete Hausbesuche. Zählt zu den verordneten Einheiten: kein zusätzlicher Betrag (Preis 0).
+          { id: "ergo_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Nicht für Wärme- oder Kälteanwendungen, Schienen und verordnete Hausbesuche." },
           { id: "ergo_selbst", zusatz: true, name: "Weitere Einheiten als Selbstzahler (je Einheit)", type: "igel", price: 55, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "hirnleistung", zusatz: true, name: "Hirnleistungstraining (10 Einheiten)", type: "igel", price: 450, benefits: ["Gedächtnis und Konzentration üben"] },
         ],
@@ -869,6 +972,16 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "logo_rezept", name: "Logopädie auf Verordnung (10 Einheiten)", type: "kasse", price: 500, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          // Videotherapie: 33122/33123 (telemedizinisch, 33123 = 33103 = 76,06 €, data/amtlich/heilmittel.json, gültig ab
+          // 01.07.2026). AOK, Übergangsvereinbarung Stimm-, Sprech-, Sprach- und Schlucktherapie vom 01.09.2022, § 7a
+          // (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Stimm-_Sprech_und_Sprachtherapie/Uebergangsvereinbarung_Stimm__Sprech_Sprach_Schlucktherapie.PDF):
+          // „Telemedizinische Leistungen können nur im gegenseitigen Einverständnis … schriftlich vereinbart werden.“ und „muss die
+          // erste Therapieeinheit in Präsenz abgegeben werden. Dies gilt auch für die Erst- und Bedarfsdiagnostik“. Ausgeschlossen
+          // (§ 7a Abs. 4): Aspirationsgefahr, Tonlosigkeit, nicht ausgeglichene Hörminderung, stark schwankende Beschwerden, Kinder
+          // unter 4 und Kinder unter 14, die in ihrer Fördereinrichtung behandelt werden; deshalb nicht bei „logo_schlucken“.
+          // Zählt zu den verordneten Einheiten: kein zusätzlicher Betrag (Preis 0). Vor Übernahme neuer Fassungen mit dem
+          // aktuellen Vertrag abgleichen.
+          { id: "logo_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Die erste Einheit und die Diagnostik finden in der Praxis statt. Video nur, wenn Sie und die Praxis schriftlich zustimmen.", einordnung: "Nicht bei Gefahr des Verschluckens, Tonlosigkeit, nicht ausgeglichener Hörminderung, stark schwankenden Beschwerden, bei Kindern unter 4 und bei Kindern unter 14, die in ihrer Fördereinrichtung behandelt werden." },
           { id: "stimmtraining", zusatz: true, name: "Stimmtraining für Sprechberufe (5 Einheiten)", type: "igel", price: 300, benefits: ["für Lehrkräfte, Vortragende, Callcenter"], nutzen: "Training ohne Krankheitswert, keine Kassenleistung." },
         ],
       },
@@ -893,6 +1006,12 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "podo_rezept", name: "Podologische Therapie auf Verordnung (6 Behandlungen)", type: "kasse", price: 240, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom"] },
+          // Hausbesuch: 79933 „Hausbesuch, ärztlich verordnet, inkl. Wegegeld“ = 23,61 € (im Heim 79934 = 13,60 €;
+          // data/amtlich/heilmittel.json, Stand 01.07.2025), gerundet 24 €. HeilM-RL § 11 Abs. 1
+          // (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Die Verordnung eines Hausbesuchs ist
+          // nur dann zulässig, wenn die Patientin oder der Patient aus medizinischen Gründen die Therapeutin oder den Therapeuten
+          // nicht aufsuchen kann …“. Auf derselben Verordnung: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
+          { id: "podo_hb", zusatz: true, name: "Podologische Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 24, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "Nicht zur Fußpflege ohne Verordnung." },
           { id: "fusspflege", name: "Medizinische Fußpflege ohne Verordnung (je Behandlung)", type: "igel", price: 35, benefits: ["Nägel, Hornhaut, Hühneraugen"], kasseWenn: "Bei diabetischem Fußsyndrom und einigen weiteren Diagnosen mit Verordnung Kassenleistung." },
         ],
       },

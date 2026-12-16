@@ -116,7 +116,7 @@ export function SpecialtySettings({
                     <label key={o.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm">
                       <span className="min-w-0">
                         {o.name}
-                        <span className="block text-xs text-slate-500">{o.type === "kasse" ? "Kassenleistung (Wert für Privatversicherte)" : "Selbstzahlerleistung"}</span>
+                        <span className="block text-xs text-slate-500">{o.type === "kasse" ? "Kassenleistung (Wert für Privatversicherte)" : o.ohneBetrag ? "Selbstzahlerleistung (0 = nur Hinweis ohne Betrag)" : "Selbstzahlerleistung"}</span>
                       </span>
                       <input
                         type="number"
