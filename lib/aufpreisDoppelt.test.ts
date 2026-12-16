@@ -15,6 +15,7 @@ import {
 } from "@/lib/aufpreisSatz";
 import { aufpreisGegenBasis, aufpreisText, buildProposal, DEFAULT_PRICES, formatEuro, money, type PatientFactors, type ProposalInput, type ProposalItem } from "@/lib/proposals";
 import { Punkt } from "@/components/vorschlag/Punkt";
+import { nameFuerScreenreader } from "@/lib/klareNamen";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { DEFAULT_INSTALLMENTS } from "@/lib/installments";
 import { DENTAL_ID, SPECIALTY_IDS, specialty } from "@/lib/specialties";
@@ -35,7 +36,7 @@ function karten(items: ProposalItem[], p: PatientFactors, zahn: boolean): Map<st
     }));
     const teile = html.replace(/&amp;/g, "&").replace(/&quot;/g, '"').split("<label").slice(1).map((x) => x.split("</label>")[0]);
     for (const it of [item, ...zusaetze]) for (const o of it.options) {
-      const teil = teile.find((t) => t.includes(`aria-label="${o.name}, `));
+      const teil = teile.find((t) => t.includes(`aria-label="${nameFuerScreenreader(o)}, `));
       if (teil) {
         out.set(o.name, teil);
         out.set(`${it.key}/${o.id}`, teil);

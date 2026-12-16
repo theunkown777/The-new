@@ -18,6 +18,7 @@ import {
 } from "@/lib/proposals";
 import { artImGespraech } from "@/lib/vorschlagStand";
 import { aufpreisInDerPraxis, type AufpreisPraxis } from "@/lib/aufpreisSatz";
+import { nameFuerScreenreader } from "@/lib/klareNamen";
 
 /** Fokus der Karte: der vorhandene 2-px-Ring in Bordeaux, um die ganze Karte (nur bei Tastatur). */
 const FOKUS = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600";
@@ -124,6 +125,21 @@ export function ArtZeile({ o, privat, kasse, gespraech = false }: { o: ProposalO
 }
 
 /**
+ * Name der Möglichkeit. Mit verständlichem Namen (o.klar, lib/klareNamen.ts): groß der verständliche Name, darunter klein
+ * „Fachbegriff:“ und der bisherige Name, in dieser Reihenfolge auch für Screenreader. Das Auswahlfeld nennt beide
+ * (nameFuerScreenreader). `nurKlar`: Der bisherige Name steht schon im Kopf des Punkts.
+ */
+function OptionName({ o, gross, nurKlar = false }: { o: ProposalOption; gross: string; nurKlar?: boolean }) {
+  if (!o.klar) return <span className={`block leading-snug text-slate-900 ${gross}`}>{o.name}</span>;
+  return (
+    <span className="block" data-testid="klarer-name">
+      <span className={`block leading-snug text-slate-900 ${gross}`}>{o.klar}</span>
+      {!nurKlar && <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600" data-testid="fachbegriff">Fachbegriff: {o.name}</span>}
+    </span>
+  );
+}
+
+/**
  * Aufpreis-Zeile unter dem Betrag. Nennt sie dieselbe Zahl wie der Betrag, fällt sie weg; was sie sonst sagt (z. B. der
  * Tarif-Hinweis), steht dann allein da (aufpreisInDerPraxis).
  */
@@ -209,12 +225,12 @@ export function OptionKarte({
             disabled={gesperrt}
             onChange={onWahl}
             className="!h-6 !w-6"
-            aria-label={`${o.name}, ${artText(o, privat, gespraech, kasse)}, ${geldWort} ${formatEuro(m.eigen)}`}
+            aria-label={`${nameFuerScreenreader(o)}, ${artText(o, privat, gespraech, kasse)}, ${geldWort} ${formatEuro(m.eigen)}`}
             aria-describedby={describedBy}
           />
         </span>
       </span>
-      {!ohneName && <span className="block text-[15px] font-semibold leading-snug text-slate-900">{o.name}</span>}
+      {(!ohneName || o.klar) && <OptionName o={o} gross="text-[15px] font-semibold" nurKlar={ohneName} />}
       {o.benefits.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-slate-600">
           {o.benefits.map((b) => <li key={b}>{b}</li>)}
@@ -306,11 +322,11 @@ export function ZusatzZeile({
         checked={an}
         disabled={gesperrt}
         onChange={(e) => onChange(e.target.checked)}
-        aria-label={`${o.name}, zusätzlich, ${formatEuro(m.eigen)}`}
+        aria-label={`${nameFuerScreenreader(o)}, zusätzlich, ${formatEuro(m.eigen)}`}
         aria-describedby={describedBy}
       />
       <span className="grid min-w-0 flex-1 gap-1">
-        <span className={`block leading-snug text-slate-900 ${an ? "font-semibold" : "font-medium"}`}>{o.name}</span>
+        <OptionName o={o} gross={an ? "font-semibold" : "font-medium"} />
         {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
         <AufpreisZeile zeile={zeile} id={ids.aufpreis} />
         <KasseUndEinordnung o={o} hinweis={hinweis} privat={privat} ids={ids} />

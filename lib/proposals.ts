@@ -25,6 +25,7 @@ export type { FindingCode, GlobalCode } from "@/lib/dentalFindings";
 import { FINDINGS, GLOBAL_FINDINGS, UPPER_TEETH, LOWER_TEETH, type FindingCode, type GlobalCode } from "@/lib/dentalFindings";
 import { datumDE } from "@/lib/datum";
 import { aufpreisSatz, type Aufpreis } from "@/lib/aufpreisSatz";
+import { mitKlarenNamen } from "@/lib/klareNamen";
 export type { Aufpreis, AufpreisBezug } from "@/lib/aufpreisSatz";
 const ALL_TEETH = [...UPPER_TEETH, ...LOWER_TEETH];
 
@@ -96,6 +97,11 @@ export interface ProposalOption {
   id: string;
   type: OptionType;
   name: string;
+  /**
+   * Verständlicher Name, nur wenn `name` ein Fachwort trägt (lib/klareNamen.ts). Reines Anzeigefeld für den
+   * Vorschlags-Editor: groß `klar`, klein darunter `name`. `name` bleibt Schlüssel (Übersetzung, Schreiben, Einwilligung).
+   */
+  klar?: string;
   total: number;
   benefits: string[];
   /** Kassenäquivalent bei Mehrkosten/Privatzusatz (§ 28 Abs. 2 SGB V). */
@@ -582,7 +588,8 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
 }
 
 export function buildProposal(input: ProposalInput, prices: Prices): ProposalItem[] {
-  if (!istZahnVorschlag(input.fach)) return buildMedicalProposal(input).map(kasseZuerst);
+  const privat = input.patient.insurance === "PKV";
+  if (!istZahnVorschlag(input.fach)) return mitKlarenNamen(buildMedicalProposal(input).map(kasseZuerst), privat);
   // Lücken zuerst je Kiefer planen: ein Eintrag je Lücke bzw. Kiefer statt je fehlendem Zahn.
   const gruppen = [...planKiefer(UPPER_TEETH, input.teeth), ...planKiefer(LOWER_TEETH, input.teeth)];
   const lueckeBei = new Map<number, ProposalItem>();
@@ -617,7 +624,7 @@ export function buildProposal(input: ProposalInput, prices: Prices): ProposalIte
       it.excluded = it.excluded.filter((e) => !/Kassen(leistung|-PAR)/.test(e));
     }
   }
-  return items.map(kasseZuerst);
+  return mitKlarenNamen(items.map(kasseZuerst), privat);
 }
 
 /**
