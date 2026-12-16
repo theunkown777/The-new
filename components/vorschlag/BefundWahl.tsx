@@ -7,6 +7,7 @@ import {
   GLOBAL_BEFUNDE,
   GLOBAL_KNOPF,
   befundKurzname,
+  mitTrennstellen,
   nachbarZahn,
   zahnReihenfolge,
   type FindingCode,
@@ -144,8 +145,9 @@ export function BefundWahl({
                   onClick={nachTipp}
                   aria-label={b.klein ? `${b.knopf}, ${b.klein}` : b.knopf}
                 />
+                {/* Lange Wörter trennt der Browser; „Wurzelbehandelt“ an der Wortfuge (mitTrennstellen). */}
                 <span className="min-w-0 flex-1 break-words hyphens-auto">
-                  <span className={an ? "font-semibold" : ""}>{b.knopf}</span>
+                  <span className={an ? "font-semibold" : ""}>{mitTrennstellen(b.knopf)}</span>
                   {b.klein && <span className="block text-[12.5px] text-slate-600">{b.klein}</span>}
                 </span>
                 {/* Kürzel wie im Zahnschema; am Handy fehlt der Platz dafür, dort stehen sie nur im Schema. */}

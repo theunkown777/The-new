@@ -10,7 +10,7 @@ import {
   type ProposalItem,
   type ZuschussJahr,
 } from "@/lib/proposals";
-import { istKasseImPunkt } from "@/lib/vorschlagStand";
+import { basisHinweis, istKasseImPunkt } from "@/lib/vorschlagStand";
 
 /** Gleicher Name wie der Titel des Punkts (ohne Groß-/Kleinschreibung und Leerzeichen am Rand)? */
 const gleicherName = (a: string, b: string) => a.trim().toLocaleLowerCase("de-DE") === b.trim().toLocaleLowerCase("de-DE");
@@ -114,6 +114,10 @@ export function Punkt({
   const freiwillig = !nurZusatz && istFreiwillig(item);
   const offen = freiwillig && !chosen && !abgewaehlt;
   const ctx = { zahn, alle };
+  const aufpreise = new Map(item.options.map((o) => [o.id, aufpreisGegenBasis(item, o, factors, ctx)]));
+  const kasseJe = (o: (typeof item.options)[number]) => istKasseImPunkt(item, o, aufpreise.get(o.id) ?? null);
+  // Privat: Mehrere Karten heißen „Basisleistung“. Der Satz sagt, dass sie gleichrangig sind (basisHinweis).
+  const mehrereBasis = nurZusatz ? null : basisHinweis(item, privat, kasseJe);
   return (
     <div className="min-w-0 space-y-3 border-t border-slate-200 pt-4 first:border-t-0 first:pt-0" data-punkt={item.key}>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -126,6 +130,7 @@ export function Punkt({
           Dafür gibt es keine {privat ? "Basisleistung" : "Kassenleistung"}. Nichts ist vorgewählt. Bitte {woerter.mitPerson} wählen.
         </p>
       )}
+      {mehrereBasis && <p className="text-[13px] text-slate-700" data-testid="mehrere-basis">{mehrereBasis}</p>}
 
       {nurZusatz ? (
         <ZusatzKasten zusaetze={[item]} alle={alle} choices={choices} onWahl={onWahl} gesperrt={gesperrt} factors={factors} gespraech={gespraech} zahn={zahn} />
@@ -136,7 +141,7 @@ export function Punkt({
             {/* Jede Karte so hoch wie ihr Inhalt: keine leere Fläche in einer kurzen Karte neben einer langen. */}
             <div className="grid items-start gap-3 sm:grid-cols-2">
               {item.options.map((o) => {
-                const aufpreis = aufpreisGegenBasis(item, o, factors, ctx);
+                const aufpreis = aufpreise.get(o.id) ?? null;
                 const einzige = item.options.length === 1;
                 return (
                   <OptionKarte

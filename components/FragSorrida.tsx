@@ -9,7 +9,7 @@ import type { MenueRechte } from "@/lib/rollen";
 import { CHAT_START, FRAGE_MAX, chatSchritt, frueheFragen, kiKnopfZeigen, praxismanagerThema, type ChatNachricht } from "@/lib/hilfeChat";
 import { modulAn, type Modul } from "@/lib/module";
 import { appChatErlaubt, seiteErlaubt, seitenMuster, seitenTitel, websiteChatErlaubt, zeigZiel, type ZeigAuftrag } from "@/lib/hilfeZeiger";
-import { MENUE_ZUSTAND } from "@/lib/menueEreignisse";
+import { FRAG_OEFFNEN, MENUE_ZUSTAND } from "@/lib/menueEreignisse";
 import { FRAGEN } from "@/lib/praxisManagerFragen";
 import { hilfeZeigen } from "@/components/HilfeZeiger";
 
@@ -97,6 +97,8 @@ export function FragSorrida({
   const [meldungen, setMeldungen] = useState<ErkannteMeldung[]>([]);
   const [zustand, senden] = useReducer(chatSchritt, CHAT_START);
   const knopf = useRef<HTMLButtonElement>(null);
+  /** Knopf, der den Chat von außen geöffnet hat (Leiste im Vorschlags-Editor): Er bekommt den Fokus zurück. */
+  const von = useRef<HTMLElement | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const feld = useRef<HTMLInputElement>(null);
   const verlaufEnde = useRef<HTMLDivElement>(null);
@@ -132,20 +134,42 @@ export function FragSorrida({
   );
 
   // Die Meldungen liest der Effekt weiter unten, sobald Chat offen und Hilfetexte geladen sind.
-  async function oeffnen() {
+  function oeffnen() {
+    von.current = null;
     setOffen(true);
-    if (paket) return;
-    try {
-      setPaket(await laden(modus));
-      setLadeFehler(false);
-    } catch {
-      setLadeFehler(true);
-    }
   }
+
+  // Hilfetexte beim ersten Öffnen laden; nach einem Fehler beim nächsten Öffnen erneut.
+  useEffect(() => {
+    if (!offen || paket) return;
+    let aus = false;
+    laden(modus).then(
+      (p) => { if (!aus) { setPaket(p); setLadeFehler(false); } },
+      () => { if (!aus) setLadeFehler(true); },
+    );
+    return () => { aus = true; };
+  }, [offen, paket, modus]);
+
+  // Von außen öffnen (Leiste im Vorschlags-Editor, lib/menueEreignisse.ts). Nur in der App.
+  useEffect(() => {
+    if (modus !== "app") return;
+    const auf = (e: Event) => {
+      const d = (e as CustomEvent<unknown>).detail;
+      von.current = d instanceof HTMLElement ? d : null;
+      setOffen(true);
+    };
+    window.addEventListener(FRAG_OEFFNEN, auf);
+    return () => window.removeEventListener(FRAG_OEFFNEN, auf);
+  }, [modus]);
 
   const schliessen = useCallback(() => {
     setOffen(false);
-    window.setTimeout(() => knopf.current?.focus(), 0);
+    window.setTimeout(() => {
+      const z = von.current;
+      von.current = null;
+      if (z?.isConnected && z.offsetParent !== null) z.focus();
+      else knopf.current?.focus();
+    }, 0);
   }, []);
 
   // Solange der Chat offen ist, bleiben die erkannten Meldungen aktuell: nach einem Seitenwechsel und wenn eine

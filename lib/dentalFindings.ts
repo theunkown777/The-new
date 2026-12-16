@@ -59,6 +59,14 @@ export const BEFUND_KNOPF: readonly { code: FindingCode | ""; knopf: string; kle
   { code: "fissur", knopf: "Tiefe Fissuren, kariesfrei" },
 ];
 
+/**
+ * Weiche Trennstellen (U+00AD) an der Wortfuge für lange Wörter auf den Befund-Knöpfen. Am schmalen Handy (360 px) passt
+ * „Wurzelbehandelt“ nicht in die halbe Breite; ohne Trennstelle trennt der Browser „Wurzelbehan-delt“, mit ihr
+ * „Wurzel-behandelt“. Nur für die Anzeige: Der zugängliche Name bleibt „knopf“ ohne Trennzeichen.
+ */
+const TRENNSTELLEN: Record<string, string> = { Wurzelbehandelt: "Wurzel\u00ADbehandelt" };
+export const mitTrennstellen = (text: string): string => text.replace(/[A-Za-zÄÖÜäöüß]+/g, (w) => TRENNSTELLEN[w] ?? w);
+
 /** Kurzer Name eines Befunds für Knöpfe und die Zeile „Eingetragen“, z. B. „Stark zerstört“. */
 export function befundKurzname(code: FindingCode): string {
   return BEFUND_KNOPF.find((b) => b.code === code)?.knopf ?? FINDINGS[code];

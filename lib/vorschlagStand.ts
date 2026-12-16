@@ -81,6 +81,21 @@ export function istKasseImPunkt(item: Pick<ProposalItem, "options">, o: Pick<Pro
   return aufpreis == null;
 }
 
+const ZAHLWORT = ["", "Eine", "Zwei", "Drei", "Vier", "Fünf"];
+
+/**
+ * Privat versichert, mehrere Basisleistungen in einem Punkt (z. B. Krankengymnastik und Manuelle Therapie, beide auf
+ * Verordnung): Beide Karten heißen „Basisleistung“. Ein Satz über den Karten sagt, warum: Es sind gleichrangige
+ * Möglichkeiten, keine ist eine Wahlleistung zur anderen. `kasse` je Möglichkeit aus istKasseImPunkt(). Gesetzlich
+ * versichert (dort heißt jede „Kassenleistung“, ein Wort ohne Rang) und mit nur einer Basisleistung: null.
+ */
+export function basisHinweis(item: Pick<ProposalItem, "options" | "zusatz">, privat: boolean, kasse: (o: ProposalOption) => boolean): string | null {
+  if (!privat || item.zusatz) return null;
+  const n = item.options.filter(kasse).length;
+  if (n < 2) return null;
+  return `${ZAHLWORT[n] ?? n} Basisleistungen zur Wahl. Keine davon ist eine Wahlleistung.`;
+}
+
 /** Art einer Möglichkeit in Patientensprache (Gesprächsansicht). `kasse`: istKasseImPunkt(). */
 export function artImGespraech(o: Pick<ProposalOption, "type">, privat: boolean, kasse: boolean = istBasis(o)): string {
   if (privat) return kasse ? "Basisleistung" : "Wahlleistung";

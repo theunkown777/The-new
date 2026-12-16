@@ -1,7 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
+import { nutzenKurz } from "@/lib/nutzenQuelle";
 import { useAppText } from "@/components/FachKontext";
 import { ANGETIPPT, ANGETIPPT_AN } from "@/components/vorschlag/BefundWahl";
 import {
@@ -36,14 +37,43 @@ function befundText(befunde: string[]): string {
     .join(" + ");
 }
 
-/** Nutzen-Kasten: Text vollständig und wörtlich, samt Quelle. Eigener Text der Praxis heißt „Hinweis der Praxis“. */
+/**
+ * Nutzen-Kasten: Text wörtlich, samt Quelle. Eigener Text der Praxis heißt „Hinweis der Praxis“. Gibt der Satz nur die
+ * Bewertung des IGeL-Monitors wieder, steht zuerst die Kurzfassung mit der Bewertung (nutzenKurz); der ganze Satz und die
+ * Quelle stehen hinter „Mehr lesen“. Der Knopf steht im label der Karte: Er wählt die Karte nicht (preventDefault).
+ */
 function NutzenKasten({ o, id }: { o: ProposalOption; id?: string }) {
   const ft = useAppText();
+  const kurz = nutzenKurz(o);
+  const [auf, setAuf] = useState(false);
+  const langId = useId();
   if (!o.nutzen) return null;
+  const kopf = <b className="font-semibold text-slate-800">{o.nutzenVonPraxis ? ft("Hinweis der Praxis") : "Nutzen"}:</b>;
+  if (!kurz) {
+    return (
+      <span id={id} className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700">
+        {kopf} {o.nutzen}
+        <NutzenQuelleLink quelle={o.nutzenQuelle} link={false} />
+      </span>
+    );
+  }
   return (
-    <span id={id} className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700">
-      <b className="font-semibold text-slate-800">{o.nutzenVonPraxis ? ft("Hinweis der Praxis") : "Nutzen"}:</b> {o.nutzen}
-      <NutzenQuelleLink quelle={o.nutzenQuelle} link={false} />
+    <span id={id} className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700" data-testid="nutzen-kasten" data-auf={auf ? "ja" : "nein"}>
+      {kopf} {auf ? <span id={langId}>{o.nutzen}<NutzenQuelleLink quelle={o.nutzenQuelle} link={false} /></span> : kurz}
+      <button
+        type="button"
+        className="-mx-1 mt-0.5 flex min-h-[32px] items-center rounded px-1 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+        aria-expanded={auf}
+        aria-controls={auf ? langId : undefined}
+        onClick={(e) => {
+          // Im label der Karte: Der Klick wählt die Möglichkeit nicht.
+          e.preventDefault();
+          setAuf(!auf);
+        }}
+        data-testid="nutzen-mehr"
+      >
+        {auf ? "Weniger" : "Mehr lesen"}
+      </button>
     </span>
   );
 }

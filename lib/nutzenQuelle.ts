@@ -97,3 +97,21 @@ export function quellenText(q: NutzenQuellen | undefined | null): string {
   if (!liste.length) return "";
   return `${liste.length > 1 ? "Quellen" : "Quelle"}: ${liste.map((x) => `${x.name}, ${x.url}, abgerufen am ${x.stand}`).join("; ")}`;
 }
+
+/**
+ * Kurzfassung des Kastens „Nutzen“ im Editor, wenn der Satz nur wiedergibt, was der IGeL-Monitor bewertet: die
+ * Bewertung bleibt sichtbar, der ganze Satz und die Quelle stehen hinter „Mehr lesen“. Beispiele:
+ * „IGeL-Monitor bewertet mit „unklar“.“, „IGeL-Monitor bewertet 2 IGeL mit „unklar“ und „tendenziell negativ“.“,
+ * „IGeL-Monitor bewertet 2 IGeL jeweils mit „tendenziell negativ“.“ null (ganzer Text bleibt stehen): Text der Praxis,
+ * andere Quellen (z. B. Gesetz), keine hinterlegte Bewertung oder eine Bewertung, die nicht wörtlich im Satz steht.
+ */
+export function nutzenKurz(o: { nutzen?: string; nutzenQuelle?: NutzenQuellen; nutzenVonPraxis?: boolean }): string | null {
+  if (!o.nutzen || o.nutzenVonPraxis) return null;
+  const liste = quellenListe(o.nutzenQuelle);
+  if (!liste.length || !liste.every((q) => q.name === IGEL_MONITOR && q.bewertung && o.nutzen!.includes(`„${q.bewertung}“`))) return null;
+  const stufen = liste.map((q) => `„${q.bewertung}“`);
+  if (liste.length === 1) return `IGeL-Monitor bewertet mit ${stufen[0]}.`;
+  const gleich = stufen.every((s) => s === stufen[0]);
+  if (gleich) return `IGeL-Monitor bewertet ${liste.length} IGeL jeweils mit ${stufen[0]}.`;
+  return `IGeL-Monitor bewertet ${liste.length} IGeL mit ${stufen.slice(0, -1).join(", ")} und ${stufen[stufen.length - 1]}.`;
+}
