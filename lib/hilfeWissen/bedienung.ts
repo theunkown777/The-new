@@ -492,10 +492,10 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-gespraech",
     frage: "Wie zeige ich dem Patienten den Vorschlag am Bildschirm?",
-    antwort: "Im Vorschlag steht bei den Möglichkeiten der Schalter „Patient schaut mit“. Dann blendet Sorrida Praxiszahlen, Eingabefelder und das Menü der Praxis aus. Mit „Zurück zur Eingabe“ sehen Sie wieder alles.",
+    antwort: "Im Vorschlag steht bei den Möglichkeiten der Knopf „Patient schaut mit“, nach dem Speichern auch oben beim Patienten-Link. Das ist die Gesprächsansicht: Sorrida blendet Praxiszahlen, Eingabefelder und das Menü der Praxis aus. Mit „Zurück zur Eingabe“ sehen Sie wieder alles.",
     pfad: "Vorschläge → Vorschlag → Möglichkeiten → Patient schaut mit",
     href: "/proposals/new",
-    stichwoerter: ["Bildschirm", "zeigen", "Gespräch", "schaut mit", "Ansicht", "ausblenden", "drehen"],
+    stichwoerter: ["Bildschirm", "zeigen", "Gespräch", "Gesprächsmodus", "Gesprächsansicht", "schaut mit", "Ansicht", "ausblenden", "drehen"],
     anker: "vorschlag-gespraech",
     seiten: ["/proposals/new", "/proposals/[id]"],
   },

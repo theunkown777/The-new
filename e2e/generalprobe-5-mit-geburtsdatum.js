@@ -93,7 +93,8 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   // Nachweis-PDF
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.getByTestId('nachweis-pdf').click()]); const pfad = `${D}/kosteninformation.pdf`; await dl.saveAs(pfad);
   const pdfText = execFileSync('pdftotext', ['-layout', pfad, '-']).toString(); // ohne Shell; braucht pdftotext (poppler-utils)
-  ok('Nachweis-PDF: Optionen, Verlauf, Wahl des Patienten', /Kosteninformation zum Behandlungsvorschlag/.test(pdfText) && /Vollkeramik-Krone[^\n]*vom Patienten gewählt/.test(pdfText) && /Vom Patienten geöffnet/.test(pdfText) && /Rückmeldung des Patienten/.test(pdfText), pdfText.slice(0, 500));
+  // Die Zeile der Krone bricht im PDF seit der Aufpreis-Zeile um: Markierung bis zu 200 Zeichen dahinter, auch in der nächsten Zeile.
+  ok('Nachweis-PDF: Optionen, Verlauf, Wahl des Patienten', /Kosteninformation zum Behandlungsvorschlag/.test(pdfText) && /Vollkeramik-Krone[\s\S]{0,200}vom Patienten gewählt/.test(pdfText) && /Vom Patienten geöffnet/.test(pdfText) && /Rückmeldung des Patienten/.test(pdfText), pdfText.slice(0, 500));
 
   // Rechnung + Portal
   await p.goto(L + '/zahlungen'); await p.getByRole('button', { name: 'Rechnung erstellen' }).first().click(); await p.waitForTimeout(600); await p.getByRole('button', { name: 'Rechnung anlegen' }).click(); await p.waitForTimeout(2000);

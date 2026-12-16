@@ -1,8 +1,8 @@
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, pruef, KONTEXT, HANDY, demoMitModulen, lauf } = require('./gemeinsam');
 lauf('F Neupatienten-Buchung', async (b) => {
   const c = await b.newContext(KONTEXT); const p = await c.newPage();
   const fehler = []; p.on('pageerror', (e) => fehler.push('Praxis: ' + e.message));
-  const pr = await demo(p);
+  const pr = await demoMitModulen(p);
   sql(`update "Practice" set "buchungAktiv"=true where id='${pr}'`);
   await p.goto(L + '/settings/termine');
   await p.getByTestId('neupatienten-aktiv').check(); await p.getByTestId('neupatienten-speichern').click();
@@ -111,7 +111,7 @@ lauf('F Neupatienten-Buchung', async (b) => {
   pruef('Ablehnen: kein Patient, kein Termin', sql(`select count(*) from "Patient" where "practiceId"='${pr}' and "lastName"='Handybucher'`) === '0' && sql(`select status from "Terminanfrage" where "lastName"='Handybucher' and "practiceId"='${pr}'`) === 'ABGELEHNT');
   // andere Praxis darf die Anfrage nicht bearbeiten
   const aid = sql(`select id from "Terminanfrage" where "practiceId"='${pr}' limit 1`);
-  const c2 = await b.newContext(KONTEXT); const p2 = await c2.newPage(); await demo(p2);
+  const c2 = await b.newContext(KONTEXT); const p2 = await c2.newPage(); await demoMitModulen(p2);
   const st = await p2.evaluate(async (i) => (await fetch('/api/terminanfragen/' + i, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktion: 'ablehnen' }) })).status, aid);
   pruef('Andere Praxis: fremde Anfrage → 404', st === 404, 'Status ' + st);
   // ausschalten

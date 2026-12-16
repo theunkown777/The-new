@@ -16,6 +16,7 @@ import {
   type ZuschussJahr,
 } from "@/lib/proposals";
 import { artImGespraech } from "@/lib/vorschlagStand";
+import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
 
 /** Fokus der Karte: der vorhandene 2-px-Ring in Bordeaux, um die ganze Karte (nur bei Tastatur). */
 const FOKUS = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600";
@@ -47,11 +48,14 @@ function NutzenKasten({ o, id }: { o: ProposalOption; id?: string }) {
   );
 }
 
-/** „Kasse: …“ (wann die Kasse doch zahlt) und die neutrale Einordnung, beide in slate-600. */
-function KasseUndEinordnung({ o, privat, ids }: { o: ProposalOption; privat: boolean; ids?: { hinweis: string; einordnung: string } }) {
+/**
+ * „Kasse: …“ (wann die Kasse doch zahlt) und die neutrale Einordnung, beide in slate-600. `hinweis` ist o.hinweis ohne den
+ * Tarif-Satz, wenn die Aufpreis-Zeile den Tarif schon nennt (hinweisNebenAufpreis).
+ */
+function KasseUndEinordnung({ o, hinweis, privat, ids }: { o: ProposalOption; hinweis: string | undefined; privat: boolean; ids?: { hinweis: string; einordnung: string } }) {
   return (
     <>
-      {o.hinweis && <span id={ids?.hinweis} className="block text-[12.5px] leading-snug text-slate-600">{privat ? "" : "Kasse: "}{o.hinweis}</span>}
+      {hinweis && <span id={ids?.hinweis} className="block text-[12.5px] leading-snug text-slate-600">{privat ? "" : "Kasse: "}{hinweis}</span>}
       {o.einordnung && <span id={ids?.einordnung} className="block text-[12.5px] leading-snug text-slate-600" data-testid="einordnung">{o.einordnung}</span>}
     </>
   );
@@ -130,15 +134,18 @@ export function OptionKarte({
   const m = money(o, factors);
   const geldWort = privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : `${person} zahlt selbst`;
   const andererJahr: ZuschussJahr = jahr === 2026 ? 2027 : 2026;
+  const hinweis = hinweisNebenAufpreis(o.hinweis, aufpreis);
+  // „Gesamt“ nur, wenn es etwas anderes sagt als der Betrag darüber (bei Privat und ohne Kassenanteil dieselbe Zahl).
+  const gesamtAnders = Math.abs(m.total - m.eigen) >= 0.5;
   const { ids, describedBy } = beschreibung(useId(), {
     aufpreis: !!aufpreis,
-    hinweis: !!o.hinweis,
+    hinweis: !!hinweis,
     einordnung: !!o.einordnung,
     nutzen: !gespraech && !!o.nutzen,
   });
   return (
     <label
-      className={`flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-3.5 text-left text-sm ${breit ? "sm:col-span-2" : ""} ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}
+      className={`flex min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-3.5 text-left text-sm ${breit ? "sm:col-span-2" : ""} ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}
       data-option={o.id}
     >
       <span className="flex min-h-6 items-center justify-between gap-2">
@@ -164,7 +171,7 @@ export function OptionKarte({
           {o.benefits.map((b) => <li key={b}>{b}</li>)}
         </ul>
       )}
-      <KasseUndEinordnung o={o} privat={privat} ids={ids} />
+      <KasseUndEinordnung o={o} hinweis={hinweis} privat={privat} ids={ids} />
       {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       <span className="mt-auto block space-y-1 border-t border-slate-200 pt-2.5">
         <span className="flex items-baseline justify-between gap-3">
@@ -177,14 +184,14 @@ export function OptionKarte({
             Festzuschuss Befund {befundText(o.befunde)}: {euro(m.kasse)}
           </span>
         )}
-        {!gespraech && (
+        {!gespraech && gesamtAnders && (
           <span className="flex justify-between gap-3 text-[12.5px] text-slate-600">
             Gesamt <span className="tabular-nums">{formatEuro(m.total)}</span>
           </span>
         )}
         {zeigeVergleich && isZahnersatz(o) && (
           <span className="flex justify-between gap-3 text-[12.5px] text-slate-600">
-            {jahr === 2026 ? "Bewilligt ab 2027" : "Bewilligt bis 31.12.2026"}
+            {jahr === 2026 ? "Eigenanteil, wenn erst 2027 bewilligt" : "Eigenanteil, wenn bis 31.12.2026 bewilligt"}
             <span className="tabular-nums">{formatEuro(money(o, factors, andererJahr).eigen)}</span>
           </span>
         )}
@@ -230,9 +237,10 @@ export function ZusatzZeile({
 }) {
   const privat = factors.insurance === "PKV";
   const m = money(o, factors);
+  const hinweis = hinweisNebenAufpreis(o.hinweis, aufpreis);
   const { ids, describedBy } = beschreibung(useId(), {
     aufpreis: !!aufpreis,
-    hinweis: !!o.hinweis,
+    hinweis: !!hinweis,
     einordnung: !!o.einordnung,
     nutzen: !gespraech && !!o.nutzen,
   });
@@ -254,7 +262,7 @@ export function ZusatzZeile({
         <span className={`block leading-snug text-slate-900 ${an ? "font-semibold" : "font-medium"}`}>{o.name}</span>
         {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
         {aufpreis && <span id={ids.aufpreis} className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
-        <KasseUndEinordnung o={o} privat={privat} ids={ids} />
+        <KasseUndEinordnung o={o} hinweis={hinweis} privat={privat} ids={ids} />
         {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       </span>
       <b className="shrink-0 whitespace-nowrap tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>

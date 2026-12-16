@@ -141,7 +141,13 @@ describe("Editor: Fokus in Schritt 2 und „Nochmal versuchen“", () => {
   it("sucht die Fokus-Ziele nacheinander (Zahn, Kachel, dann ein Feld), nicht mit einer Komma-Liste", () => {
     expect(editor).not.toMatch(/querySelector[^(]*\(\s*'\[data-zahn-fokus\],/);
     expect(editor).toMatch(/querySelector<HTMLElement>\("\[data-zahn-fokus\]"\) \?\?/);
-    expect(editor.match(/ersterInSchritt2\(/g)?.length).toBeGreaterThanOrEqual(3);
+    // Definition und „Zum fehlenden Schritt springen“ (hinfuehren).
+    expect(editor.match(/ersterInSchritt2\(/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+  it("nach der Wahl der Person steht der Fokus auf dem Titel von Schritt 2, nicht auf Zahn 18", () => {
+    const f = editor.slice(editor.indexOf("function fokusSchritt2()"), editor.indexOf("function fokusSchritt2()") + 500);
+    expect(f).toContain('document.getElementById("schritt-2-titel")');
+    expect(f).not.toContain("ersterInSchritt2");
   });
   it("„Nochmal versuchen“ nimmt die save() von jetzt, nicht die vom Zeitpunkt des Fehlers", () => {
     expect(editor).toContain("saveRef.current = save;");

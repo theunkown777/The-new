@@ -23,6 +23,7 @@ import { vorleseTeile } from "@/lib/vorlesen";
 import { ErinnernBlock, TeilenBlock, VorlesenKnopf, type LeseLinkZeile } from "@/components/PatientExtras";
 import { ZweitmeinungVergleich, type ZweitmeinungProps } from "@/components/ZweitmeinungVergleich";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
+import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
 
 type Props = {
   token: string;
@@ -389,9 +390,10 @@ export function PatientProposalView(props: Props) {
                           <Rt text={o.einordnung} lang={lang} z={zusatz} />
                         </p>
                       )}
-                      {o.hinweis && (
+                      {/* Der Tarif-Satz steht nicht noch einmal unter einer Aufpreis-Zeile, die den Tarif schon nennt. */}
+                      {hinweisNebenAufpreis(o.hinweis, aufpreis) && (
                         <p className="mt-2 text-xs text-salbei-800">
-                          {patient.insurance !== "PKV" && <>{t.kasseWenn} </>}<Rt text={o.hinweis} lang={lang} z={zusatz} />
+                          {patient.insurance !== "PKV" && <>{t.kasseWenn} </>}<Rt text={o.hinweis!} lang={lang} z={zusatz} />
                         </p>
                       )}
                       {o.nutzen && (

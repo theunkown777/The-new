@@ -1,8 +1,8 @@
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, pruef, KONTEXT, HANDY, demoMitModulen, lauf } = require('./gemeinsam');
 lauf('A Suche', async (b) => {
   const c = await b.newContext(KONTEXT); const p = await c.newPage();
   const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-  const pr = await demo(p);
+  const pr = await demoMitModulen(p);
   const [pid, nach] = sql(`select id||'|'||"lastName" from "Patient" where "practiceId"='${pr}' and not "ohneAkte" order by "createdAt" limit 1`).split('|');
   await p.waitForTimeout(800);
   await p.getByTestId('suche-oeffnen').focus();

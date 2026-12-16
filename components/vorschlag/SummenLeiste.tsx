@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { formatEuro, type ProposalSummary } from "@/lib/proposals";
 import type { SpeicherFehler } from "@/lib/vorschlagLeiste";
 
@@ -18,10 +18,11 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   /** „4 Punkte · 1 noch nicht entschieden“ */
   stand: string;
   /**
-   * Unter 1280 px stehen die Möglichkeiten weit unten: Sprung zu Schritt 3, z. B. „3 Punkte ansehen“ (ab 640 px; ab 1280 px
-   * stehen sie rechts daneben und der Stand steht als Text da). null: nichts eingetragen.
+   * Unter 1280 px stehen die Möglichkeiten weit unten: Sprung zu Schritt 3, „Möglichkeiten ansehen ↓“ (am Handy kurz
+   * „Möglichkeiten ↓“). Er steht nur da, solange Schritt 3 nicht im Bild ist. Ab 1280 px stehen die Möglichkeiten rechts
+   * daneben und der Stand steht als Text da. null: nichts eingetragen.
    */
-  sprung?: { text: string; ziel: string } | null;
+  sprung?: { ziel: string } | null;
   /** Nur wenn der Entwurf wirklich im Speicher dieses Browser-Tabs liegt. */
   entwurfGesichert: boolean;
   /** Uhrzeit der letzten Sicherung, z. B. „14:32“ */
@@ -32,6 +33,34 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   fehler: SpeicherFehler | null;
   onNochmal?: () => void;
 }>(function SummenLeiste({ summary, leer, privat, person, stand, sprung, entwurfGesichert, gesichertUm, knopf, speichert, fehler, onNochmal }, ref) {
+  const leisteRef = useRef<HTMLElement>(null);
+  useImperativeHandle(ref, () => leisteRef.current as HTMLElement);
+
+  // Höhe der Leiste als --summen-leiste-hoehe am Dokument: Der schwebende Knopf „Frag Sorrida“ steht darüber, nicht auf
+  // dem Speicher-Knopf (app/globals.css). Wächst die Leiste (Fehlermeldung), rückt er mit.
+  useEffect(() => {
+    const el = leisteRef.current;
+    if (!el) return;
+    const html = document.documentElement;
+    const setzen = () => html.style.setProperty("--summen-leiste-hoehe", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    setzen();
+    const ro = new ResizeObserver(setzen);
+    ro.observe(el);
+    return () => { ro.disconnect(); html.style.removeProperty("--summen-leiste-hoehe"); };
+  }, []);
+
+  // Sprung nur, solange Schritt 3 nicht im Bild über der Leiste steht.
+  const [zielImBild, setZielImBild] = useState(false);
+  const ziel = sprung?.ziel;
+  useEffect(() => {
+    if (!ziel) return;
+    const z = document.getElementById(ziel);
+    if (!z || typeof IntersectionObserver === "undefined") return;
+    // „Im Bild“: Der Anfang von Schritt 3 steht in der oberen Hälfte des Fensters (darunter verdeckt ihn oft die Leiste).
+    const io = new IntersectionObserver(([e]) => setZielImBild(e.isIntersecting), { rootMargin: `0px 0px -${Math.round(window.innerHeight / 2)}px 0px` });
+    io.observe(z);
+    return () => io.disconnect();
+  }, [ziel]);
   const label = privat ? "Gesamtbetrag, den die Praxis berechnet" : `${person} zahlt selbst`;
   const betrag = leer ? "–" : formatEuro(summary.eigen);
   const kasse = !privat && !leer && summary.kasse > 0.5;
@@ -47,7 +76,7 @@ export const SummenLeiste = forwardRef<HTMLElement, {
 
   return (
     <section
-      ref={ref}
+      ref={leisteRef}
       aria-label="Zusammenfassung"
       data-testid="editor-summen"
       className={`summen-leiste ${fehler ? "mit-fehler " : ""}sticky bottom-0 z-30 -mx-4 border-t border-slate-200 bg-white px-4 py-2 shadow-[0_-4px_18px_rgba(36,32,31,0.10)] sm:mx-0 sm:rounded-t-xl sm:border-x`}
@@ -64,7 +93,7 @@ export const SummenLeiste = forwardRef<HTMLElement, {
           </div>
         )}
       </div>
-      <div className="flex items-center gap-x-5">
+      <div className="flex items-center gap-x-3 sm:gap-x-5">
         <p className="grid min-w-0 leading-tight">
           {privat ? (
             <span className="whitespace-nowrap text-[12.5px] text-slate-600">
@@ -82,10 +111,10 @@ export const SummenLeiste = forwardRef<HTMLElement, {
             <span className="text-base font-semibold tabular-nums text-salbei-700">ca. {formatEuro(summary.kasse)}</span>
           </p>
         )}
-        {sprung && (
+        {sprung && !zielImBild && (
           <a
             href={`#${sprung.ziel}`}
-            className="hidden min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-700 underline underline-offset-2 hover:bg-slate-50 sm:inline-flex xl:hidden"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-1 text-sm font-medium text-brand-700 underline underline-offset-2 hover:bg-slate-50 sm:px-2 xl:hidden"
             onClick={(e) => {
               // Sprung mit Fokus auf den Titel von Schritt 3 (für Tastatur und Screenreader), die Seite scrollt mit.
               const z = document.getElementById(sprung.ziel);
@@ -96,7 +125,8 @@ export const SummenLeiste = forwardRef<HTMLElement, {
             }}
             data-testid="leiste-sprung"
           >
-            {sprung.text} <span aria-hidden="true">↓</span>
+            <span className="sm:hidden">Möglichkeiten</span>
+            <span className="hidden sm:inline">Möglichkeiten ansehen</span> <span aria-hidden="true">↓</span>
           </a>
         )}
         <p className="hidden min-w-0 text-[12.5px] leading-snug text-slate-600 xl:block">

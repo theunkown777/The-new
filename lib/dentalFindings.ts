@@ -43,20 +43,20 @@ export const BEFUND_KUERZEL: Record<FindingCode, string> = {
 };
 
 /**
- * Befund-Knöpfe unter dem Zahnschema, in dieser Reihenfolge. „knopf“ ab 640 px (mit „klein“ als zweiter Zeile),
- * „kurz“ am Handy. Der zugängliche Name ist immer „knopf“ und „klein“.
+ * Befund-Knöpfe unter dem Zahnschema, in dieser Reihenfolge. „knopf“ bei jeder Breite (mit „klein“ als zweiter Zeile),
+ * derselbe Wortlaut wie in der Zeile „Eingetragen“. Der zugängliche Name ist immer „knopf“ und „klein“.
  */
-export const BEFUND_KNOPF: readonly { code: FindingCode | ""; knopf: string; klein?: string; kurz: string }[] = [
-  { code: "", knopf: "Kein Befund", kurz: "Kein Befund" },
-  { code: "karies_klein", knopf: "Karies, 1–2 Flächen", kurz: "Karies klein" },
-  { code: "karies_gross", knopf: "Karies, ab 3 Flächen", kurz: "Karies groß" },
-  { code: "fuellung_defekt", knopf: "Alte Füllung defekt", kurz: "Füllung defekt" },
-  { code: "wurzel", knopf: "Entzündeter Nerv", kurz: "Nerv entzündet" },
-  { code: "zerstoert", knopf: "Stark zerstört", klein: "Krone", kurz: "Stark zerstört" },
-  { code: "stift", knopf: "Wurzelbehandelt", klein: "Krone mit Stiftaufbau", kurz: "Wurzelbehandelt" },
-  { code: "teilkrone", knopf: "Großer Defekt, Zahnwand erhalten", klein: "Teilkrone", kurz: "Großer Defekt" },
-  { code: "fehlt", knopf: "Zahn fehlt", kurz: "Zahn fehlt" },
-  { code: "fissur", knopf: "Tiefe Fissuren, kariesfrei", kurz: "Tiefe Fissuren" },
+export const BEFUND_KNOPF: readonly { code: FindingCode | ""; knopf: string; klein?: string }[] = [
+  { code: "", knopf: "Kein Befund" },
+  { code: "karies_klein", knopf: "Karies, 1–2 Flächen" },
+  { code: "karies_gross", knopf: "Karies, ab 3 Flächen" },
+  { code: "fuellung_defekt", knopf: "Alte Füllung defekt" },
+  { code: "wurzel", knopf: "Entzündeter Nerv" },
+  { code: "zerstoert", knopf: "Stark zerstört", klein: "Krone" },
+  { code: "stift", knopf: "Wurzelbehandelt", klein: "Krone mit Stiftaufbau" },
+  { code: "teilkrone", knopf: "Großer Defekt, Zahnwand erhalten", klein: "Teilkrone" },
+  { code: "fehlt", knopf: "Zahn fehlt" },
+  { code: "fissur", knopf: "Tiefe Fissuren, kariesfrei" },
 ];
 
 /** Kurzer Name eines Befunds für Knöpfe und die Zeile „Eingetragen“, z. B. „Stark zerstört“. */

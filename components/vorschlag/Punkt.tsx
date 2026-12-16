@@ -133,7 +133,8 @@ export function Punkt({
         item.options.length > 0 && (
           <fieldset className="min-w-0">
             <legend className="sr-only">{titel}</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {/* Jede Karte so hoch wie ihr Inhalt: keine leere Fläche in einer kurzen Karte neben einer langen. */}
+            <div className="grid items-start gap-3 sm:grid-cols-2">
               {item.options.map((o) => {
                 const aufpreis = aufpreisGegenBasis(item, o, factors, ctx);
                 const einzige = item.options.length === 1;

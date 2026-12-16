@@ -2,6 +2,7 @@ import { isTherapie, specialty, type MedOption } from "@/lib/specialties";
 import type { MedInput, PatientFactors, ProposalInput, ProposalItem, ProposalOption } from "@/lib/proposals";
 // Laufzeit-Import aus lib/proposals.ts (das seinerseits buildMedicalProposal nutzt): nur innerhalb von Funktionen verwendet.
 import { aufpreisGegenBasis, aufpreisText, formatEuro, kasseZuerst } from "@/lib/proposals";
+import { TARIF_HINWEIS } from "@/lib/aufpreisSatz";
 
 // Vorschläge für Arztpraxen außerhalb der Zahnmedizin: je gewähltem Anlass
 // die Kassenleistung zuerst, dann Selbstzahlerleistungen (IGeL) mit Hinweis,
@@ -13,7 +14,6 @@ export const CUSTOM_PREFIX = "eigen_";
 
 /** Texte, die von der gesetzlichen Krankenkasse sprechen (nicht Pflegekasse). Bei Privatversicherten passen sie nicht. */
 const KASSEN_TEXT = /\bKass|Krankenkass/;
-const TARIF_HINWEIS = "Ob Ihre Versicherung zahlt, hängt von Ihrem Tarif ab. Bitte vorher fragen.";
 
 /** Ob eine Option bei diesem Alter überhaupt erscheint (fachliche oder rechtliche Grenze; Alter unbekannt: ja). */
 export function optionSichtbar(o: MedOption, age: number | null): boolean {

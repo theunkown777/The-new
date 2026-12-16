@@ -11,6 +11,7 @@ export function FristZeile({
   tage,
   derPerson,
   fuerPerson,
+  betrifft = [],
 }: {
   jv: JahresVergleich;
   jahr: ZuschussJahr;
@@ -21,6 +22,8 @@ export function FristZeile({
   derPerson: string;
   /** „für den Patienten“ (fachWoerter). */
   fuerPerson: string;
+  /** Wofür die Kürzung gilt, z. B. „Zahn 36 (Vollkeramik-Krone)“: Der Kasten steht über allen Zähnen, gilt aber nur für Zahnersatz. */
+  betrifft?: string[];
 }) {
   const pct = (y: ZuschussJahr) => `${Math.round(FESTZUSCHUSS_SAETZE[y][bonusYears] * 100)} %`;
   const wer = `${derPerson.charAt(0).toLowerCase()}${derPerson.slice(1)}`;
@@ -39,6 +42,9 @@ export function FristZeile({
   return (
     <div className="space-y-1.5" data-testid="frist-zeile">
       <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-slate-900">
+        {betrifft.length > 0 && (
+          <p className="mb-1 text-[12.5px] font-semibold text-amber-900" data-testid="frist-betrifft">Gilt für {betrifft.join(", ")}</p>
+        )}
         <p>
           <b>Festzuschuss sinkt am 1.1.2027.</b> Bei dieser Wahl zahlt {wer} dann {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.{frist}
         </p>

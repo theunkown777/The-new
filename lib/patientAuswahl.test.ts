@@ -27,6 +27,12 @@ describe("Patienten-Auswahl in langen Listen", () => {
     expect(patientenFiltern(alle, "xyz", "").liste).toEqual([]);
   });
 
+  it("zeigt Treffer am Wortanfang von Vor- oder Nachname zuerst", () => {
+    const alle = [p("j", "Johanna", "Frank"), p("a", "Anna", "Müller"), p("s", "Susanne", "Annabichl"), p("b", "Anna-Lena", "Berg")];
+    expect(patientenFiltern(alle, "anna", "").liste.map((x) => x.id)).toEqual(["a", "s", "b", "j"]);
+    expect(patientenFiltern(alle, "Müller anna", "").liste.map((x) => x.id)).toEqual(["a"]);
+  });
+
   it("hält den gewählten Patienten in der Liste, auch wenn die Suche ihn nicht trifft", () => {
     const r = patientenFiltern(viele, "Nach12", "n299");
     expect(r.liste[0].id).toBe("n299");

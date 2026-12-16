@@ -12,7 +12,7 @@
 //   - Handy (390 px) und Bildschirm (1280 px), hell und dunkel.
 // Aufruf: BASIS=http://localhost:3105 BILDER=<Ordner> node e2e/meine-praxen.js
 const crypto = require('crypto');
-const { chromium, L, D, sql, pruef, stand, KONTEXT, HANDY } = require('./gemeinsam');
+const { chromium, L, D, sql, ALLE_MODULE, pruef, stand, KONTEXT, HANDY } = require('./gemeinsam');
 
 const KENN = `e2e-br-${Date.now().toString(36)}`;
 const token = () => crypto.randomBytes(32).toString('hex');
@@ -26,7 +26,8 @@ function anlegen() {
     { id: `${KENN}-zahn`, name: 'Zahnarztpraxis Dr. Sonnenberg (Demo)', fach: 'zahn', ort: '48155 Münster', t: tB },
   ];
   for (const p of praxen) {
-    sql(`insert into "Practice" (id, name, specialty, "isDemo", stammdaten) values ('${p.id}', '${q(p.name)}', '${p.fach}', true, '${q(JSON.stringify({ plzOrt: p.ort, strasse: 'Marktstraße 1' }))}'::jsonb)`);
+    // Mit allen Zusatzmodulen: „Praxis merken“ gibt es nur mit dem Modul „geraet“ (lib/module.ts).
+    sql(`insert into "Practice" (id, name, specialty, "isDemo", stammdaten, zusatzmodule) values ('${p.id}', '${q(p.name)}', '${p.fach}', true, '${q(JSON.stringify({ plzOrt: p.ort, strasse: 'Marktstraße 1' }))}'::jsonb, ARRAY[${ALLE_MODULE.map((m) => `'${m}'`).join(',')}]::text[])`);
     // Derselbe Mensch in beiden Praxen: zwei unverbundene Datensätze, je ein eigener Link.
     sql(`insert into "Patient" (id, "practiceId", "firstName", "lastName", "birthDate", email, phone, "portalTokenHash", "portalExpiresAt") values ('${p.id}-pat', '${p.id}', 'Anna', 'Zwilling', '1980-05-12', 'anna.zwilling@example.org', '+49 170 0000000', '${hash(p.t)}', now() + interval '60 days')`);
   }

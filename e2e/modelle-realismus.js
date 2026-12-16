@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, pruef, KONTEXT, HANDY, demoMitModulen, lauf } = require('./gemeinsam');
 const ANATOMIE = require('../lib/modelle/drei/anatomieInhalt.json');
 
 const lm = (datei, name) => ANATOMIE[datei].teile.find((t) => t.name === name).mitte;
@@ -100,7 +100,7 @@ async function eineArt(b, art) {
   const p = await ctx.newPage();
   const fehler = [];
   p.on('pageerror', (e) => fehler.push(String(e.message || e)));
-  const praxisId = await demo(p, a.fach);
+  const praxisId = await demoMitModulen(p, a.fach);
   const { pid, roh } = portalLink(praxisId);
   sql(`delete from "Kurzcheck" where "patientId"='${pid}'`);
   const t0 = Date.now();

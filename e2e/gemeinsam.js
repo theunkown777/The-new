@@ -73,6 +73,17 @@ async function demo(p, fach = 'hausarzt') {
   return eigenePraxis(p);
 }
 
+/**
+ * Gastzugang wie demo(), dazu alle Zusatzmodule (Termine, Zahlungen, Warteliste, Kurzcheck, Praxis merken …). Die Seite
+ * lädt danach neu, damit Menü und Seiten die Module schon kennen.
+ */
+async function demoMitModulen(p, fach = 'hausarzt') {
+  const id = await demo(p, fach);
+  alleModule(id);
+  await p.reload();
+  return id;
+}
+
 /** ID der Praxis, zu der die angemeldete Sitzung der Seite gehört. Laufen Prüfungen gleichzeitig, bleibt jede bei ihrer Praxis. */
 async function eigenePraxis(p) {
   const s = await p.evaluate(async () => (await fetch('/api/auth/session')).json());
@@ -96,4 +107,4 @@ function abbruch(e) {
   process.exit(1);
 }
 
-module.exports = { chromium, devices, L, D, DB, WURZEL, sql, alleModule, ALLE_MODULE, rechnungenSicher, eineZeile, pruef, stand, KONTEXT, HANDY, demo, eigenePraxis, lauf, abbruch };
+module.exports = { chromium, devices, L, D, DB, WURZEL, sql, alleModule, ALLE_MODULE, rechnungenSicher, eineZeile, pruef, stand, KONTEXT, HANDY, demo, demoMitModulen, eigenePraxis, lauf, abbruch };

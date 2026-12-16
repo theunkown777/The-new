@@ -23,6 +23,8 @@ export interface StandSchritt {
   id: StandSchrittId;
   titel: string;
   erledigt: boolean;
+  /** Nicht mehr gültig (Link gesperrt oder abgelaufen): eigenes Zeichen statt „noch nicht“. */
+  aus?: boolean;
 }
 export interface VorschlagStandEingabe {
   shareCreatedAt?: Date | string | null;

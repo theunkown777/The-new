@@ -1,8 +1,8 @@
-const { L, D, sql, pruef, KONTEXT, HANDY, demo, lauf } = require('./gemeinsam');
+const { L, D, sql, pruef, KONTEXT, HANDY, demoMitModulen, lauf } = require('./gemeinsam');
 lauf('E Warteliste', async (b) => {
   const c = await b.newContext({ ...KONTEXT, permissions: ['clipboard-read', 'clipboard-write'] }); const p = await c.newPage();
   const fehler = []; p.on('pageerror', (e) => fehler.push(e.message));
-  const pr = await demo(p);
+  const pr = await demoMitModulen(p);
   const pats = sql(`select id||'|'||"lastName"||'|'||"firstName" from "Patient" where "practiceId"='${pr}' and not "ohneAkte" order by "lastName" limit 2`).split('\n').map((x) => x.split('|'));
   const morgen = new Date(Date.now() + 864e5).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
   const tid = 'tw' + Date.now();
@@ -45,7 +45,7 @@ lauf('E Warteliste', async (b) => {
   const mb = await mp.evaluate(() => document.documentElement.scrollWidth); pruef('390 px: /termine mit Vorschlag ohne waagerechtes Scrollen', mb <= 390, 'Breite ' + mb);
   // fremde Praxis: Angebot für einen fremden Eintrag
   const wid = sql(`select id from "Warteliste" where "practiceId"='${pr}' limit 1`);
-  const c2 = await b.newContext(KONTEXT); const p2 = await c2.newPage(); await demo(p2);
+  const c2 = await b.newContext(KONTEXT); const p2 = await c2.newPage(); await demoMitModulen(p2);
   const st = await p2.evaluate(async ([w, t]) => (await fetch(`/api/warteliste/${w}/angebot`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ terminId: t }) })).status, [wid, tid]);
   pruef('Andere Praxis: Angebot für fremden Eintrag → 404', st === 404, 'Status ' + st);
   const st2 = await p2.evaluate(async (w) => (await fetch(`/api/warteliste/${w}`, { method: 'DELETE' })).status, wid);

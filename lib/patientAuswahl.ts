@@ -62,12 +62,18 @@ export function datumPasst(wort: string, b: string | Date | null | undefined, he
  */
 export function patientenFiltern<T extends Person>(alle: readonly T[], suche: string, gewaehlt: string, max = AUSWAHL_MAX, heute = new Date()): { liste: T[]; weitere: number } {
   const teile = suchform(suche).split(/[\s,;]+/).filter(Boolean);
-  const treffer = teile.length
+  const gefiltert = teile.length
     ? alle.filter((p) => {
         const name = suchform(`${p.lastName} ${p.firstName}`);
         return teile.every((t) => name.includes(t) || datumPasst(t, p.birthDate, heute));
       })
     : alle;
+  // Treffer am Wortanfang von Vor- oder Nachname zuerst („Anna“: Anna Müller vor Johanna Frank), sonst bleibt die Reihenfolge.
+  const amAnfang = (p: T) => {
+    const woerter = suchform(`${p.lastName} ${p.firstName}`).split(/[\s-]+/);
+    return teile.every((t) => woerter.some((w) => w.startsWith(t)) || datumPasst(t, p.birthDate, heute));
+  };
+  const treffer = teile.length ? [...gefiltert.filter(amAnfang), ...gefiltert.filter((p) => !amAnfang(p))] : gefiltert;
   const liste = treffer.slice(0, max);
   const fest = gewaehlt && !liste.some((p) => p.id === gewaehlt) ? alle.find((p) => p.id === gewaehlt) : undefined;
   return { liste: fest ? [fest, ...liste] : liste, weitere: Math.max(0, treffer.length - max) };

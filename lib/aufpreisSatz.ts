@@ -29,6 +29,19 @@ export const AUFPREIS_BEZUG: Record<AufpreisBezug, string> = {
   basisversorgung: "die Basisversorgung",
 };
 
+/**
+ * Hinweis bei Privatversicherten, wo der Kassentext nicht passt (lib/medicalProposals.ts). Er steht nicht noch einmal unter
+ * einer Aufpreis-Zeile, die den Tarif schon nennt („Ob Ihre Versicherung etwas erstattet, hängt von Ihrem Tarif ab.“).
+ */
+export const TARIF_HINWEIS = "Ob Ihre Versicherung zahlt, hängt von Ihrem Tarif ab. Bitte vorher fragen.";
+
+/** Steht der Hinweis „Kasse: …“ bzw. der Tarif-Hinweis neben dieser Aufpreis-Zeile? Nein, wenn er nur wiederholt, was sie sagt. */
+export function hinweisNebenAufpreis(hinweis: string | undefined, a: Aufpreis | null | undefined): string | undefined {
+  if (!hinweis) return undefined;
+  if (hinweis === TARIF_HINWEIS && a?.art === "tarif" && !a.ohneErstattung) return undefined;
+  return hinweis;
+}
+
 /** Zuzahlungs-Satz neben einer Leistung ohne Kassenanteil, wenn es dieselbe Leistung auf Verordnung gibt. */
 export const ZUZAHLUNG_HINWEIS = "Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.";
 

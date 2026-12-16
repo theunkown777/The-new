@@ -165,10 +165,11 @@ export function PatientSuche<T extends Person>({
       </div>
       <p className="sr-only" aria-live="polite">{ansage}</p>
       {keinTreffer && <p className="mt-2 text-sm text-slate-700" data-testid="patient-suche-leer">Kein Treffer für „{suche}“.</p>}
-      <p id={hinweisId} className="mt-1 flex flex-wrap items-center gap-x-1 text-sm text-slate-600">
+      {/* Am Handy ohne Trennpunkt: Bricht „Ohne Akte weiter“ in die nächste Zeile, bleibt kein einzelner Punkt am Zeilenende. */}
+      <p id={hinweisId} className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-600 sm:gap-x-1">
         <span>Nicht in der Akte?</span>
         <Link href={neuHref} className={weg} onClick={onNeu} data-testid="patient-neu-anlegen">Neu anlegen</Link>
-        <span aria-hidden="true">·</span>
+        <span aria-hidden="true" className="hidden sm:inline">·</span>
         <Link href={ohneAkteHref} className={weg} onClick={onOhneAkte} data-testid="link-schnell">Ohne Akte weiter</Link>
       </p>
     </div>

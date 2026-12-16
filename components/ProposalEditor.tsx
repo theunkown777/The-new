@@ -28,6 +28,8 @@ import {
   PROPOSAL_STATUS_LABELS,
   ageFromBirthDate,
   auswahlHinweis,
+  chosenOption,
+  isZahnersatz,
   buildLetter,
   buildProposal,
   defaultZuschussJahr,
@@ -225,6 +227,18 @@ export function ProposalEditor({
   const [selected, setSelected] = useState<number | null>(
     modellZaehne[0]?.zahn ?? zahnReihenfolge(Object.keys(existing?.input.teeth ?? {}))[0] ?? null,
   );
+  // Befund-Wahl zugeklappt (nur die Zeile „Zahn 46: Entzündeter Nerv [Ändern]“): nach einem Tipp auf einen Befund, und bei
+  // einem gespeicherten Vorschlag, dessen erster Zahn schon einen Befund hat. Ein Tipp auf einen Zahn öffnet sie wieder.
+  const [befundZu, setBefundZu] = useState(() => {
+    const t = existing?.input.teeth ?? {};
+    const erster = zahnReihenfolge(Object.keys(t))[0];
+    return !modellZaehne.length && erster != null && !!t[String(erster)];
+  });
+  /** Zahn wählen (Zahnschema, ‹ ›, „Eingetragen“, „Im Modell markiert“): Die Befund-Wahl steht dann offen da. */
+  function zahnSetzen(n: number) {
+    setSelected(n);
+    setBefundZu(false);
+  }
   const [saving, setSaving] = useState(false);
   // Meldungen zum Speichern stehen in der Leiste unten (role="alert"), nie still.
   const [fehler, setFehler] = useState<SpeicherFehler | null>(null);
@@ -424,9 +438,18 @@ export function ProposalEditor({
     if (wechselFrisch.current) { wechselFrisch.current = false; return; }
     setWechsel(null);
   }, [patientId, factors, teeth, globals, anlaesse, choices]);
-  /** Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf den ersten Zahn bzw. die erste Kachel. */
+  /**
+   * Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf seinen Titel (wie nach ?patientId=). Auf Zahn 18 sähe der
+   * Fokusrahmen aus, als wäre der Zahn gewählt. Der nächste Tab führt zu [Diktieren oder tippen], dann zum Zahn bzw. zur Kachel.
+   */
   function fokusSchritt2() {
-    requestAnimationFrame(() => ersterInSchritt2(document.getElementById("schritt-2"))?.focus());
+    requestAnimationFrame(() => {
+      const titel = document.getElementById("schritt-2-titel");
+      if (!titel) return;
+      titel.focus({ preventScroll: true });
+      // Nur so weit scrollen, dass der Anfang von Schritt 2 im Bild ist.
+      if (titel.getBoundingClientRect().top > window.innerHeight * 0.6) document.getElementById("schritt-2")?.scrollIntoView({ block: "start" });
+    });
   }
   // Mit ?patientId= steht die Person schon fest: Der Fokus steht gleich auf Schritt 2 (auf seinem Titel, die Seite bleibt oben).
   // Der nächste Tab führt zuerst zu [Diktieren oder tippen] im Kopf (bzw. zu „Im Modell markiert“), dann zum Zahn bzw. zur ersten Kachel.
@@ -491,17 +514,31 @@ export function ProposalEditor({
     else delete html.dataset.gespraech;
     return () => { delete html.dataset.gespraech; };
   }, [gespraech]);
-  function gespraechUmschalten() {
-    setGespraech((g) => !g);
-    // Der Schalter steht im Gespräch oben im Kopf, sonst im Kopf von Schritt 3: Fokus wandert mit.
+  // Woher das Gespräch kam: aus dem Kopf von Schritt 3 oder aus dem Kasten „Gespeichert …“ oben. Dorthin geht es zurück.
+  const gespraechVon = useRef<"schritt-3" | "erfolg">("schritt-3");
+  const erfolgSchalterRef = useRef<HTMLButtonElement>(null);
+  function gespraechUmschalten(von: "schritt-3" | "erfolg" = "schritt-3") {
+    const an = !gespraech;
+    if (an) gespraechVon.current = von;
+    setGespraech(an);
+    // Der Schalter steht im Gespräch oben im Kopf, sonst im Kopf von Schritt 3 bzw. im Kasten oben: Fokus wandert mit.
     requestAnimationFrame(() => {
-      if (!gespraech) window.scrollTo({ top: 0 });
-      schalterRef.current?.focus({ preventScroll: !gespraech });
+      if (an) {
+        window.scrollTo({ top: 0 });
+        schalterRef.current?.focus({ preventScroll: true });
+      } else if (gespraechVon.current === "erfolg" && erfolgSchalterRef.current) {
+        erfolgSchalterRef.current.scrollIntoView({ block: "center" });
+        erfolgSchalterRef.current.focus({ preventScroll: true });
+      } else {
+        // Zurück an die Stelle, an der man war: Schritt 3 oben im Bild, nicht irgendwo in Schritt 2.
+        document.getElementById("schritt-3")?.scrollIntoView({ block: "start" });
+        schalterRef.current?.focus({ preventScroll: true });
+      }
     });
   }
   /** Zahn wählen und den Fokus auf ihn setzen (aus „Eingetragen“, „Im Modell markiert“). */
   function zahnWaehlen(n: number, fokus = true) {
-    setSelected(n);
+    zahnSetzen(n);
     if (fokus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`#schritt-2 [data-zahn="${n}"]`)?.focus());
   }
 
@@ -556,6 +593,9 @@ export function ProposalEditor({
       requestAnimationFrame(() => {
         const leiste = leisteRef.current;
         if (!el || !leiste || !leiste.offsetHeight || leiste.contains(el)) return;
+        // Was nach der Leiste kommt (Link-Kasten, Ergebnis des Gesprächs), kann sie nicht verdecken: Sie klebt nur bis zum Ende
+        // ihres Teils. Sonst schöbe ein Fokus dort die Seite weiter, und QR-Code und Link lägen über dem Fenster.
+        if (!(leiste.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING)) return;
         const d = fokusVersatz(el.getBoundingClientRect().bottom, leiste.getBoundingClientRect().top);
         if (d > 0) window.scrollBy({ top: d });
       });
@@ -723,14 +763,22 @@ export function ProposalEditor({
   ) : null;
 
   // Schritt 2: Zähne und Befunde bzw. Anlässe.
+  // Zahn: 12 statt 16 px zwischen den Teilen, damit die Möglichkeiten näher am Zahnschema stehen.
   const schritt2 = dental ? (
-    <>
+    <div className="space-y-3">
       {ausModellKasten}
       <div id="diktat-kasten" hidden={!diktatOffen}>
         <BefundDiktat onApply={applyDiktat} meldung={rueck?.art === "diktat" ? rueck.text : null} onRueckgaengig={rueckgaengig} />
       </div>
-      <Zahnschema teeth={teeth} selected={selected} onSelect={(n) => setSelected(n)} ausModell={modellZaehne.map((m) => m.zahn!)} />
-      <BefundWahl zahn={selected} befund={selected != null ? teeth[String(selected)] : undefined} onBefund={(c) => { if (selected != null) setFinding(selected, c); }} onZahn={(n) => setSelected(n)} />
+      <Zahnschema teeth={teeth} selected={selected} onSelect={zahnSetzen} ausModell={modellZaehne.map((m) => m.zahn!)} />
+      <BefundWahl
+        zahn={selected}
+        befund={selected != null ? teeth[String(selected)] : undefined}
+        onBefund={(c) => { if (selected != null) setFinding(selected, c); }}
+        onZahn={zahnSetzen}
+        zu={befundZu}
+        onZu={setBefundZu}
+      />
       <Eingetragen teeth={teeth} onZahn={(n) => zahnWaehlen(n)} />
       {favoritenZeile}
       <GanzerMund
@@ -740,7 +788,7 @@ export function ProposalEditor({
         wunschTitel={`Wunsch ${w.desPerson}`}
         hinweis={hinweisAuswahl}
       />
-    </>
+    </div>
   ) : (
     <>
       {ausModellKasten}
@@ -801,7 +849,18 @@ export function ProposalEditor({
       {gespraech && gespraechSummen}
 
       {fristGreift && !gespraech && (
-        <FristZeile jv={jv} jahr={jahr} bonusYears={factors.bonusYears} tage={tage} derPerson={w.derPerson} fuerPerson={w.fuerPerson} />
+        <FristZeile
+          jv={jv}
+          jahr={jahr}
+          bonusYears={factors.bonusYears}
+          tage={tage}
+          derPerson={w.derPerson}
+          fuerPerson={w.fuerPerson}
+          betrifft={items.flatMap((it) => {
+            const o = chosenOption(it, choices);
+            return o && isZahnersatz(o) ? [`${it.where} (${o.name})`] : [];
+          })}
+        />
       )}
       {fristGreift && gespraech && jv.mehrkosten > 0.5 && (
         <p className="rounded-xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200">
@@ -845,8 +904,8 @@ export function ProposalEditor({
       {/* Leer: Nur der Satz aus leerMoeglichkeiten steht da; der Fußsatz zu den Beträgen kommt mit den Möglichkeiten. */}
       <p className={gespraech || items.length === 0 ? "hidden" : "text-[12.5px] text-slate-600"}>
         {dental
-          ? ft("Beträge sind Schätzungen aus der Preisliste Ihrer Praxis (Einstellungen → Vorschlagspreise). Vorausgewählt ist immer die Kassen- bzw. Regelleistung. Was Sie mit Ihrer Patientin oder Ihrem Patienten vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. HKP und Mehrkostenvereinbarung erstellen Sie wie gewohnt in Ihrer Praxissoftware.")
-          : `Beträge sind Schätzungen nach Ihrer Preisliste (Einstellungen → Fachgebiet und Leistungen). ${bietetKasse(fach) ? "Vorausgewählt ist immer die Kassenleistung. " : ""}Was Sie im Gespräch vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. ${isTherapie(spec) ? `Selbstzahlerleistungen vereinbaren Sie ${w.vorAbschluss} schriftlich.` : "Die schriftliche IGeL-Vereinbarung schließen Sie vor der Leistung."}`}
+          ? ft("Beträge sind Schätzungen aus der Preisliste Ihrer Praxis (Einstellungen → Vorschlagspreise). Vorausgewählt ist immer die Kassen- bzw. Regelleistung. Was Sie mit Ihrer Patientin oder Ihrem Patienten vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. HKP und Mehrkostenvereinbarung erstellen Sie wie gewohnt in Ihrer Praxissoftware.").replace("die Kassen- bzw. Regelleistung", privat ? "die Basisleistung" : "die Kassen- bzw. Regelleistung")
+          : `Beträge sind Schätzungen nach Ihrer Preisliste (Einstellungen → Fachgebiet und Leistungen). ${bietetKasse(fach) ? `Vorausgewählt ist immer die ${privat ? "Basisleistung" : "Kassenleistung"}. ` : ""}Was Sie im Gespräch vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. ${isTherapie(spec) ? `Selbstzahlerleistungen vereinbaren Sie ${w.vorAbschluss} schriftlich.` : "Die schriftliche IGeL-Vereinbarung schließen Sie vor der Leistung."}`}
       </p>
 
       {/* Der Brief statt eines Reiters: zugeklappt, gespeichert wird er mit dem Vorschlag. */}
@@ -882,19 +941,28 @@ export function ProposalEditor({
   );
 
   // Schalter „Patient schaut mit“: im Kopf von Schritt 3; im Gespräch derselbe Knopf als [Zurück zur Eingabe] oben.
-  const gespraechSchalter = !compact && (
+  // Darunter eine Zeile, was er tut (sonst versteht man ihn erst nach dem Antippen).
+  const GESPRAECH_ZEILE = "Gesprächsansicht, ohne Praxis-Hinweise";
+  const gespraechKnopf = (
     <button
       ref={schalterRef}
       type="button"
       className="btn-secondary min-h-[44px] shrink-0"
       aria-pressed={gespraech}
-      onClick={gespraechUmschalten}
+      aria-describedby={gespraech ? undefined : "gespraech-zeile"}
+      onClick={() => gespraechUmschalten("schritt-3")}
       data-testid="gespraech-schalter"
       data-hilfe="vorschlag-gespraech"
     >
       {gespraech ? "Zurück zur Eingabe" : `${w.person} schaut mit`}
     </button>
   );
+  const gespraechSchalter = !compact && (gespraech ? gespraechKnopf : (
+    <span className="grid justify-items-start gap-0.5 sm:justify-items-end">
+      {gespraechKnopf}
+      <span id="gespraech-zeile" className="text-[12.5px] text-slate-600">{GESPRAECH_ZEILE}</span>
+    </span>
+  ));
   // Name für das Gespräch und den Erfolg-Kasten: Vor- und Nachname, ohne Akte keiner.
   const ohneName = ohneAkte || !!existing?.ohneAkte;
   const anzeigeName = !ohneName && patient ? `${patient.firstName} ${patient.lastName}` : null;
@@ -1033,7 +1101,7 @@ export function ProposalEditor({
           privat={privat}
           person={w.person}
           stand={stand}
-          sprung={items.length ? { text: `${stand.split(" · ")[0]} ansehen`, ziel: "schritt-3" } : null}
+          sprung={items.length ? { ziel: "schritt-3" } : null}
           entwurfGesichert={gesichertUm != null}
           gesichertUm={gesichertUm != null ? zeitText(gesichertUm) : null}
           knopf={locked ? null : { text: existing ? "Änderungen speichern" : "Vorschlag speichern", onClick: () => void save() }}
@@ -1062,6 +1130,21 @@ export function ProposalEditor({
             <div className="min-w-0">
               <h2 id="erfolg-titel" className="text-lg font-semibold leading-tight text-slate-900">{gespeichertTitel(anzeigeName)}</h2>
               <p className="mt-1 text-sm text-slate-700">{gespeichertSatz({ name: anzeigeName, geschlecht: patient?.geschlecht, derPerson: w.derPerson })}</p>
+              {/* Den Vorschlag gemeinsam am Bildschirm ansehen, ohne erst den Editor aufzuklappen. */}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <button
+                  ref={erfolgSchalterRef}
+                  type="button"
+                  className="btn-secondary min-h-[44px]"
+                  aria-pressed={false}
+                  aria-describedby="gespraech-zeile-oben"
+                  onClick={() => gespraechUmschalten("erfolg")}
+                  data-testid="gespraech-schalter-oben"
+                >
+                  {w.person} schaut mit
+                </button>
+                <span id="gespraech-zeile-oben" className="text-[12.5px] text-slate-600">{GESPRAECH_ZEILE}</span>
+              </div>
             </div>
           </div>
           {linkPanel}

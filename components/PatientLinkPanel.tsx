@@ -12,6 +12,17 @@ import type { StandSchritt } from "@/lib/vorschlagStand";
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
+/**
+ * Stand-Zeile mit dem Zustand des Links: Gesperrt oder abgelaufen steht statt „Link erzeugt“ da (der Stand vom Server
+ * weiß nur, dass einmal ein Link erzeugt wurde).
+ */
+function standAnzeige(stand: StandSchritt[], state: PatientLinkState): StandSchritt[] {
+  if (state.active) return stand;
+  return stand.map((s) =>
+    s.id === "link" && s.erledigt ? { ...s, titel: state.expiresAt ? "Link abgelaufen" : "Link gesperrt", erledigt: false, aus: true } : s,
+  );
+}
+
 // Patienten-Link erzeugen, als QR zeigen und Rückmeldung des Patienten anzeigen.
 export function PatientLinkPanel({
   proposalId,
@@ -40,6 +51,29 @@ export function PatientLinkPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const kastenRef = useRef<HTMLDivElement>(null);
+  const linkRef = useRef<HTMLDivElement>(null);
+  const kopierenRef = useRef<HTMLButtonElement>(null);
+  const erzeugenRef = useRef<HTMLButtonElement>(null);
+  // Nach „Link und QR-Code erzeugen“, „Neuen Link erzeugen“ oder „Link sperren“: Ergebnis ins Bild holen und den Fokus
+  // dorthin setzen (der gedrückte Knopf ist währenddessen gesperrt, der Fokus läge sonst auf der Seite). Nach dem
+  // Neuladen der Seitendaten (router.refresh) noch einmal, falls sich darüber etwas verschoben hat.
+  const nachher = useRef<"link" | "gesperrt" | null>(null);
+  useEffect(() => {
+    const ziel = nachher.current;
+    if (!ziel) return;
+    requestAnimationFrame(() => {
+      if (ziel === "link") {
+        linkRef.current?.scrollIntoView({ block: "start" });
+        kopierenRef.current?.focus({ preventScroll: true });
+      } else {
+        kastenRef.current?.scrollIntoView({ block: "nearest" });
+        erzeugenRef.current?.focus({ preventScroll: true });
+      }
+    });
+    // Erledigt, sobald der Stand vom Server dazu passt.
+    if ((ziel === "link") === state.active) nachher.current = null;
+  }, [link, busy, state.active]);
 
   async function create() {
     setBusy(true);
@@ -52,6 +86,7 @@ export function PatientLinkPanel({
       return;
     }
     const data = await res.json();
+    nachher.current = "link";
     setLink({ url: data.url, qr: data.qr, fach: data.fach });
     router.refresh();
   }
@@ -74,6 +109,7 @@ export function PatientLinkPanel({
       setError("Der Link konnte nicht gesperrt werden. Er gilt noch. Bitte noch einmal versuchen.");
       return;
     }
+    nachher.current = "gesperrt";
     setLink(null);
     router.refresh();
   }
@@ -90,7 +126,8 @@ export function PatientLinkPanel({
     : "";
 
   return (
-    <div id="patient-link" className="card scroll-mt-6 space-y-3" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
+    // overflow-anchor: none: Erscheint der QR-Code, wächst der Kasten nach unten, statt Link und QR-Code über das Fenster zu schieben.
+    <div ref={kastenRef} id="patient-link" className="card scroll-mt-6 space-y-3 [overflow-anchor:none]" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium text-slate-900">{ft("Patienten-Link")}</h2>
         {state.active && state.expiresAt && (
@@ -102,7 +139,7 @@ export function PatientLinkPanel({
           ? "Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab."
           : ft("Der Patient sieht seine Optionen mit Eigenanteil auf dem Handy, kann selbst vergleichen und meldet sich mit einem Tipp zurück. Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab.")}
       </p>
-      {stand && <VorschlagStandZeile schritte={stand} />}
+      {stand && <VorschlagStandZeile schritte={standAnzeige(stand, state)} />}
 
       {state.response && (
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900" data-testid="patient-response">
@@ -128,7 +165,7 @@ export function PatientLinkPanel({
       )}
 
       {link && (
-        <div className="flex flex-col gap-4 rounded-lg border border-slate-200 p-3 sm:flex-row sm:items-center">
+        <div ref={linkRef} className="flex scroll-mt-4 flex-col gap-4 rounded-lg border border-slate-200 p-3 sm:flex-row sm:items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={link.qr} alt={ft("QR-Code zum Patienten-Link")} width={220} height={220} className="h-[220px] w-[220px] shrink-0 self-center sm:self-auto" />
           <div className="min-w-0 space-y-2 text-sm">
@@ -137,7 +174,7 @@ export function PatientLinkPanel({
               {link.url}
             </code>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-secondary min-h-[44px]" onClick={copy}>
+              <button ref={kopierenRef} type="button" className="btn btn-secondary min-h-[44px]" onClick={copy}>
                 {copied ? "Kopiert" : "Link kopieren"}
               </button>
               <a className="btn btn-secondary inline-flex min-h-[44px] items-center" href={`mailto:?subject=${encodeURIComponent(fachText(ft("Ihr Behandlungsvorschlag"), link.fach))}&body=${encodeURIComponent(smsText)}`}>
@@ -153,6 +190,7 @@ export function PatientLinkPanel({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <button
+          ref={erzeugenRef}
           type="button"
           className={`btn ${hauptweg && !state.active ? "btn-primary" : "btn-secondary"} min-h-[44px]`}
           onClick={create}
