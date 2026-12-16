@@ -49,9 +49,12 @@ describe("neighbors", () => {
 });
 
 describe("Füllungen", () => {
-  it("offers no paid composite in the front, because composite is a GKV benefit there, and says so instead of a silent exclusion", () => {
+  it("Frontzahn: Komposit ist Kassenleistung, Keramik- und Gold-Inlay stehen mit neutraler Einordnung daneben", () => {
     const i = item(input({ teeth: { "12": "karies_klein" } }), "t12");
-    expect(i.options.map((o) => o.id)).toEqual(["fk"]);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "inlay", "goldinlay"]);
+    expect(i.recommended).toBe("fk");
+    expect(opt(i, "inlay")).toMatchObject({ type: "mehrkosten", total: 690, base: 55, einordnung: ZAHN_TEXTE.frontInlay });
+    expect(opt(i, "goldinlay")).toMatchObject({ type: "mehrkosten", total: 760, base: 55, einordnung: ZAHN_TEXTE.frontInlay });
     expect(i.excluded).toEqual([]);
     expect(i.notes).toContainEqual({ kind: "info", text: ZAHN_TEXTE.frontKomposit });
     const pkv = item(input({ teeth: { "12": "karies_klein" }, patient: { ...GKV10, insurance: "PKV" } }), "t12");
@@ -76,11 +79,14 @@ describe("Füllungen", () => {
     expect(opt(i, "goldinlay").einordnung).toBeUndefined();
     expect(i.recommended).toBe("fk");
   });
-  it("Frontzahn mit großem Defekt: Satz zu Inlay und Krone für den Patienten statt Ausschluss", () => {
+  it("Frontzahn mit großem Defekt: Inlays sichtbar, der Satz zu Inlay und Krone steht an den Inlay-Karten", () => {
     const i = item(input({ teeth: { "11": "karies_gross" } }), "t11");
-    expect(i.options.map((o) => o.id)).toEqual(["fk"]);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "inlay", "goldinlay"]);
+    expect(i.recommended).toBe("fk");
     expect(i.excluded).toEqual([]);
-    expect(i.notes).toEqual([{ kind: "info", text: ZAHN_TEXTE.frontInlay }]);
+    expect(i.notes).toEqual([]);
+    expect(opt(i, "inlay")).toMatchObject({ total: 890, base: 85, einordnung: ZAHN_TEXTE.frontInlay });
+    expect(opt(i, "goldinlay")).toMatchObject({ total: 950, base: 85, einordnung: ZAHN_TEXTE.frontInlay });
   });
   it("Privatpatienten: Namen ohne Kassenwort", () => {
     const pkv = { ...GKV10, insurance: "PKV" as const };

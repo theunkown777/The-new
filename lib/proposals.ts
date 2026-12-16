@@ -269,6 +269,8 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_klein, benefits: ["zahnfarben", "im Frontzahnbereich Kassenleistung"] });
         // Im Frontzahnbereich ist Komposit schon die Kassen- bzw. Basisleistung: kein Aufpreis-Komposit, dafür ein Satz.
         info(gkv ? ZAHN_TEXTE.frontKomposit : ZAHN_TEXTE.frontKompositPkv);
+        // Jede Option sichtbar: Inlays auch vorne, mit neutraler Einordnung statt Ausschluss (Mehrkosten, § 28 Abs. 2 SGB V).
+        inlays(true, ZAHN_TEXTE.frontInlay);
         r.recommended = "fk";
       } else {
         r.options.push({ id: "fk", type: "kasse", name: fkName, total: P.fk_klein, benefits: ["zahnfarben, schnell gelegt"] });
@@ -283,7 +285,8 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "karies_gross":
       if (k === "front") {
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_gross, benefits: ["zahnfarben", "Kassenleistung"] });
-        info(ZAHN_TEXTE.frontInlay);
+        // Jede Option sichtbar: Inlays auch vorne; der Satz zu Inlay und Krone steht jetzt an den Inlay-Karten.
+        inlays(false, ZAHN_TEXTE.frontInlay);
         r.recommended = "fk";
       } else {
         r.options.push({ id: "fk", type: "kasse", name: fkName, total: P.fk_gross, benefits: ["zahnfarben, schnell gelegt"] });
