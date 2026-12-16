@@ -51,8 +51,9 @@ describe("neighbors", () => {
 describe("Füllungen", () => {
   it("Frontzahn: Komposit ist Kassenleistung, Keramik- und Gold-Inlay stehen mit neutraler Einordnung daneben", () => {
     const i = item(input({ teeth: { "12": "karies_klein" } }), "t12");
-    expect(i.options.map((o) => o.id)).toEqual(["fk", "inlay", "goldinlay"]);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "mehrfarben", "inlay", "goldinlay"]);
     expect(i.recommended).toBe("fk");
+    expect(opt(i, "mehrfarben")).toMatchObject({ type: "mehrkosten", total: 72, base: 55 });
     expect(opt(i, "inlay")).toMatchObject({ type: "mehrkosten", total: 690, base: 55, einordnung: ZAHN_TEXTE.frontInlay });
     expect(opt(i, "goldinlay")).toMatchObject({ type: "mehrkosten", total: 760, base: 55, einordnung: ZAHN_TEXTE.frontInlay });
     expect(i.excluded).toEqual([]);
@@ -81,8 +82,9 @@ describe("Füllungen", () => {
   });
   it("Frontzahn mit großem Defekt: Inlays sichtbar, der Satz zu Inlay und Krone steht an den Inlay-Karten", () => {
     const i = item(input({ teeth: { "11": "karies_gross" } }), "t11");
-    expect(i.options.map((o) => o.id)).toEqual(["fk", "inlay", "goldinlay"]);
+    expect(i.options.map((o) => o.id)).toEqual(["fk", "mehrfarben", "inlay", "goldinlay"]);
     expect(i.recommended).toBe("fk");
+    expect(opt(i, "mehrfarben")).toMatchObject({ total: 100, base: 85 });
     expect(i.excluded).toEqual([]);
     expect(i.notes).toEqual([]);
     expect(opt(i, "inlay")).toMatchObject({ total: 890, base: 85, einordnung: ZAHN_TEXTE.frontInlay });

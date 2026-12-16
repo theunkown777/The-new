@@ -34,6 +34,10 @@ export const PRICE_DEFS = [
   { key: "fk_gross", label: "Kassenfüllung, ab 3 Flächen", default: 85 },
   { key: "komp_klein", label: "Mehrschicht-Komposit, 1–2 Flächen", default: 160 },
   { key: "komp_gross", label: "Mehrschicht-Komposit, ab 3 Flächen", default: 240 },
+  // GOZ 2080 bzw. 2120 mal 2,3 (Punktwert 0,0562421 €). Mehrkosten nur für Mehrfarbentechnik zur ästhetischen Optimierung
+  // (BEMA 13, Abrechnungsbestimmung Nr. 1, ab 1.1.2025); die Mehrschichttechnik allein zahlt vorne die Kasse (PKV-Verband, FAQ 23.10.2025).
+  { key: "komp_front_klein", label: "Füllung in Mehrfarbentechnik, Frontzahn, 1–2 Flächen", default: 72 },
+  { key: "komp_front_gross", label: "Füllung in Mehrfarbentechnik, Frontzahn, ab 3 Flächen", default: 100 },
   { key: "inlay_klein", label: "Keramik-Inlay, 1–2 Flächen", default: 690 },
   { key: "inlay", label: "Keramik-Inlay, ab 3 Flächen", default: 890 },
   { key: "gold_inlay_klein", label: "Gold-Inlay, 1–2 Flächen", default: 760 },
@@ -262,6 +266,13 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     r.options.push({ id: "goldinlay", type: "mehrkosten", name: "Gold-Inlay", total: klein ? P.gold_inlay_klein : P.gold_inlay, base, einordnung, benefits: ["Goldlegierung, im Labor gefertigt", "wird einzementiert", "Kasse zahlt Kassenfüllung anteilig"] });
   };
 
+  // Frontzahn: Mehrfarbentechnik zur ästhetischen Optimierung, nur auf ausdrücklichen Wunsch; Mehrkosten zur Kassenfüllung.
+  const mehrfarben = (klein: boolean): ProposalOption => ({
+    id: "mehrfarben", type: "mehrkosten", name: "Komposit-Füllung in Mehrfarbentechnik",
+    total: klein ? P.komp_front_klein : P.komp_front_gross, base: klein ? P.fk_klein : P.fk_gross,
+    benefits: ["mehrere Farbtöne, an den Zahn angepasst", "nur auf ausdrücklichen Wunsch", "Kasse zahlt Kassenfüllung anteilig"],
+  });
+
   switch (f) {
     case "karies_klein":
     case "fuellung_defekt":
@@ -269,7 +280,8 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_klein, benefits: ["zahnfarben", "im Frontzahnbereich Kassenleistung"] });
         // Im Frontzahnbereich ist Komposit schon die Kassen- bzw. Basisleistung: kein Aufpreis-Komposit, dafür ein Satz.
         info(gkv ? ZAHN_TEXTE.frontKomposit : ZAHN_TEXTE.frontKompositPkv);
-        // Jede Option sichtbar: Inlays auch vorne, mit neutraler Einordnung statt Ausschluss (Mehrkosten, § 28 Abs. 2 SGB V).
+        // Jede Option sichtbar: Mehrfarbentechnik und Inlays auch vorne (Mehrkosten, § 28 Abs. 2 SGB V; BEMA 13 Nr. 1).
+        r.options.push(mehrfarben(true));
         inlays(true, ZAHN_TEXTE.frontInlay);
         r.recommended = "fk";
       } else {
@@ -285,7 +297,8 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "karies_gross":
       if (k === "front") {
         r.options.push({ id: "fk", type: "kasse", name: "Komposit-Füllung", total: P.fk_gross, benefits: ["zahnfarben", "Kassenleistung"] });
-        // Jede Option sichtbar: Inlays auch vorne; der Satz zu Inlay und Krone steht jetzt an den Inlay-Karten.
+        // Jede Option sichtbar: Mehrfarbentechnik und Inlays auch vorne; der Satz zu Inlay und Krone steht an den Inlay-Karten.
+        r.options.push(mehrfarben(false));
         inlays(false, ZAHN_TEXTE.frontInlay);
         r.recommended = "fk";
       } else {

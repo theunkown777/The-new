@@ -25,6 +25,7 @@ export const KLARE_NAMEN: Record<string, string> = {
   "Kassenfüllung (selbstadhäsiv)": "Kassenfüllung, selbsthaftend",
   "Füllung (selbstadhäsiv)": "Füllung, selbsthaftend",
   "Mehrschicht-Komposit, adhäsiv": "Kunststofffüllung in Schichten, mit Haftvermittler",
+  "Komposit-Füllung in Mehrfarbentechnik": "Kunststofffüllung in mehreren Farbtönen",
   "Keramik-Inlay": "Einlagefüllung aus Keramik",
   "Gold-Inlay": "Einlagefüllung aus Gold",
   "Wurzelbehandlung mit Endo-Zusatz": "Wurzelbehandlung mit Zusatzleistungen",
