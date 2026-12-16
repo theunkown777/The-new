@@ -954,6 +954,34 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
    Knopf in der Leiste. Ist die Leiste weg (Bildschirm-Tastatur), bleibt auch der schwebende Knopf weg. */
 html:has(.summen-leiste .frag-leiste) [data-frag-sorrida="app"] .frag-druck.fixed { display: none; }
 html:not(:has([data-frag-sorrida="app"])) .frag-leiste { display: none; }
+/* Leiste im Editor (components/vorschlag/SummenLeiste.tsx): Was in die Zeile passt, richtet sich nach der Breite der
+   Leiste selbst, nicht des Fensters (Seitenleiste ab 1024 px, /embed). Die Grenzen sind gemessen: Betrag, Sprung
+   „Möglichkeiten ansehen ↓“, Frag Sorrida (Zeichen) und „Vorschlag speichern“ brauchen ohne Kasse etwa 550 px, mit dem
+   langen Wort für privat etwa 670 px; das Wort „Frag Sorrida“ braucht etwa 90 px mehr. So läuft die Leiste nie über und
+   „Vorschlag speichern“ steht immer rechts. */
+.summen-leiste { container: leiste / inline-size; }
+.summen-leiste .betrag-lang, .summen-leiste .frag-wort { display: none; }
+/* Schmal: Der Sprung steht in einer zweiten Zeile unter Betrag und Knöpfen, mit 36 px Höhe; die Tippfläche ist
+   trotzdem 44 px hoch (::before ragt je 4 px über den Rand, oben liegt nur der Betrag). */
+.summen-leiste .leiste-zeile:has(> .leiste-sprung) { row-gap: 0; }
+.summen-leiste .leiste-zeile:has(> .leiste-sprung)::after { content: ""; order: 8; flex-basis: 100%; }
+.summen-leiste .leiste-sprung { order: 9; min-height: 36px; margin-left: -0.25rem; }
+.summen-leiste .leiste-sprung::before { content: ""; position: absolute; inset: -4px 0; }
+@container leiste (min-width: 35.5rem) {
+  .summen-leiste .leiste-zeile:has(> .leiste-sprung)::after { content: none; }
+  .summen-leiste .leiste-sprung { order: 0; min-height: 44px; margin-left: 0; }
+  .summen-leiste .leiste-sprung::before { content: none; }
+}
+@container leiste (min-width: 36.25rem) { .summen-leiste .frag-wort { display: inline; } }
+@media (max-width: 1279px) {
+  @container leiste (min-width: 36.25rem) { .summen-leiste .leiste-zeile:has(> .leiste-sprung) .frag-wort { display: none; } }
+  @container leiste (min-width: 50rem) { .summen-leiste .leiste-zeile:has(> .leiste-sprung) .frag-wort { display: inline; } }
+}
+/* Privat: „Gesamtbetrag“, ab 680 px Breite „Gesamtbetrag, den die Praxis berechnet“. */
+@container leiste (min-width: 42.5rem) {
+  .summen-leiste .betrag-kurz { display: none; }
+  .summen-leiste .betrag-lang { display: inline; }
+}
 /* Gespräch „Patient schaut mit“ (components/ProposalEditor.tsx setzt html[data-gespraech]): Der Patient sieht nur seinen Vorschlag.
    Seitenleiste, Kopfzeile, App-Leiste, Frag Sorrida und alles mit .nicht-im-gespraech sind weg, die Seite ist einspaltig. */
 html[data-gespraech] :is(.praxis-leiste, .leiste-unten, .praxis-app > div > header, .frag-druck, .demo-fuehrung, .nicht-im-gespraech) { display: none !important; }

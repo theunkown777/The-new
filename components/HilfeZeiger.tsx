@@ -17,6 +17,8 @@ export function hilfeZeigen(a: ZeigAuftrag) {
 }
 
 const pause = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+/** Knöpfe von Frag Sorrida: der schwebende (components/FragSorrida.tsx) und der in der Leiste des Vorschlags-Editors. */
+const FRAG_KNOEPFE = '[data-testid="frag-sorrida-knopf"], [data-testid="frag-sorrida-leiste"]';
 
 function sichtbar(el: Element): boolean {
   const r = el.getBoundingClientRect();
@@ -122,9 +124,10 @@ export function HilfeZeiger() {
       if (nr !== lauf.current) return;
       if (!el) {
         // Nichts zu markieren: Hinweis zeigen und den Fokus zurück auf den Knopf von Frag Sorrida geben,
-        // damit er nach dem Schließen des Chats nicht im Leeren hängt.
+        // damit er nach dem Schließen des Chats nicht im Leeren hängt. Im Vorschlags-Editor ist das der Knopf in der
+        // Leiste (der schwebende ist dort ausgeblendet): Es zählt der Knopf, der zu sehen ist.
         zeigeHinweis(`Hier nicht sichtbar. ${a.anker.startsWith("website:") ? "Ort" : "Menü"}: ${a.pfad}`);
-        document.querySelector<HTMLElement>('[data-testid="frag-sorrida-knopf"]')?.focus();
+        Array.from(document.querySelectorAll<HTMLElement>(FRAG_KNOEPFE)).find((k) => k.getClientRects().length > 0)?.focus();
         return;
       }
       markieren(el, a);

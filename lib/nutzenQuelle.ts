@@ -27,6 +27,11 @@ export interface NutzenQuelle {
    * diese Gruppe, wie sie wörtlich im Satz steht (z. B. „für nicht-schwangere Erwachsene ohne Beschwerden“).
    */
   geltung?: string;
+  /**
+   * Nur beim IGeL-Monitor: ein Teil des Titels als Stichwort (z. B. „Schilddrüse“). Umfasst ein Angebot zwei IGeL mit
+   * verschiedener Bewertung, sagt die Kurzfassung im Editor damit, welche Bewertung wozu gehört (nutzenKurz).
+   */
+  stichwort?: string;
 }
 
 /** Eine Quelle oder mehrere (z. B. wenn ein Angebot zwei Untersuchungen umfasst, die der IGeL-Monitor einzeln bewertet). */
@@ -102,8 +107,10 @@ export function quellenText(q: NutzenQuellen | undefined | null): string {
  * Kurzfassung des Kastens „Nutzen“ im Editor, wenn der Satz nur wiedergibt, was der IGeL-Monitor bewertet: die
  * Bewertung bleibt sichtbar, der ganze Satz und die Quelle stehen hinter „Mehr lesen“. Beispiele:
  * „IGeL-Monitor bewertet mit „unklar“.“, „IGeL-Monitor bewertet 2 IGeL mit „unklar“ und „tendenziell negativ“.“,
- * „IGeL-Monitor bewertet 2 IGeL jeweils mit „tendenziell negativ“.“ null (ganzer Text bleibt stehen): Text der Praxis,
- * andere Quellen (z. B. Gesetz), keine hinterlegte Bewertung oder eine Bewertung, die nicht wörtlich im Satz steht.
+ * „IGeL-Monitor bewertet 2 IGeL jeweils mit „tendenziell negativ“.“ Sind die Bewertungen verschieden, steht hinter jeder
+ * Bewertung das Stichwort ihrer IGeL (wenn jede Quelle eines hat, das in ihrem Titel steht): „IGeL-Monitor bewertet mit
+ * „unklar“ (Vitamin-D-Mangel) und „tendenziell negativ“ (Schilddrüse).“ null (ganzer Text bleibt stehen): Text der
+ * Praxis, andere Quellen (z. B. Gesetz), keine hinterlegte Bewertung oder eine Bewertung, die nicht wörtlich im Satz steht.
  */
 export function nutzenKurz(o: { nutzen?: string; nutzenQuelle?: NutzenQuellen; nutzenVonPraxis?: boolean }): string | null {
   if (!o.nutzen || o.nutzenVonPraxis) return null;
@@ -113,5 +120,9 @@ export function nutzenKurz(o: { nutzen?: string; nutzenQuelle?: NutzenQuellen; n
   if (liste.length === 1) return `IGeL-Monitor bewertet mit ${stufen[0]}.`;
   const gleich = stufen.every((s) => s === stufen[0]);
   if (gleich) return `IGeL-Monitor bewertet ${liste.length} IGeL jeweils mit ${stufen[0]}.`;
+  if (liste.every((q) => q.stichwort && q.titel?.includes(q.stichwort))) {
+    const teile = liste.map((q, i) => `${stufen[i]} (${q.stichwort})`);
+    return `IGeL-Monitor bewertet mit ${teile.slice(0, -1).join(", ")} und ${teile[teile.length - 1]}.`;
+  }
   return `IGeL-Monitor bewertet ${liste.length} IGeL mit ${stufen.slice(0, -1).join(", ")} und ${stufen[stufen.length - 1]}.`;
 }

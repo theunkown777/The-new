@@ -24,6 +24,15 @@ describe("Kurzfassung des Kastens „Nutzen“", () => {
       "IGeL-Monitor bewertet 2 IGeL jeweils mit „tendenziell negativ“.",
     );
   });
+  it("verschiedene Bewertungen: mit dem Stichwort jeder IGeL, wenn jede eines hat und es in ihrem Titel steht", () => {
+    const a = { ...igelMonitor("Test zu Alpha", "a", "17.11.2026", "unklar"), stichwort: "Alpha" };
+    const b = { ...igelMonitor("Test zu Beta", "b", "17.11.2026", "tendenziell negativ"), stichwort: "Beta" };
+    const nutzen = "… „Test zu Alpha“ … mit „unklar“ und … „Test zu Beta“ … mit „tendenziell negativ“.";
+    expect(nutzenKurz({ nutzen, nutzenQuelle: [a, b] })).toBe("IGeL-Monitor bewertet mit „unklar“ (Alpha) und „tendenziell negativ“ (Beta).");
+    // Ein Stichwort fehlt oder steht nicht im Titel: ohne Stichwörter
+    expect(nutzenKurz({ nutzen, nutzenQuelle: [a, { ...b, stichwort: undefined }] })).toBe("IGeL-Monitor bewertet 2 IGeL mit „unklar“ und „tendenziell negativ“.");
+    expect(nutzenKurz({ nutzen, nutzenQuelle: [a, { ...b, stichwort: "Gamma" }] })).toBe("IGeL-Monitor bewertet 2 IGeL mit „unklar“ und „tendenziell negativ“.");
+  });
   it("ganzer Text bleibt: Text der Praxis, Gesetz als Quelle, ohne Quelle, ohne Bewertung, Bewertung nicht im Satz", () => {
     expect(nutzenKurz({ nutzen: "Text der Praxis mit „unklar“", nutzenQuelle: q("unklar"), nutzenVonPraxis: true })).toBeNull();
     expect(nutzenKurz({ nutzen: "§ 17 KHEntgG …", nutzenQuelle: { name: "§ 17 Abs. 1 Satz 1 KHEntgG", url: "https://www.gesetze-im-internet.de/khentgg/__17.html", stand: "17.11.2026" } })).toBeNull();
@@ -41,17 +50,27 @@ describe("Kurzfassung des Kastens „Nutzen“", () => {
       expect(igel.length, o.id).toBe(quellenListe(o.nutzenQuelle).length);
       for (const x of igel) expect(kurz, o.id).toContain(`„${x.bewertung}“`);
       expect([...kurz.matchAll(/„([^“]+)“/g)].every((m) => igel.some((x) => x.bewertung === m[1])), o.id).toBe(true);
+      // Verschiedene Bewertungen: Jede steht mit dem Stichwort ihrer IGeL da, und das Stichwort steht in deren Titel.
+      if (new Set(igel.map((x) => x.bewertung)).size > 1) {
+        for (const x of igel) {
+          expect(x.titel, o.id).toContain(x.stichwort);
+          expect(kurz, o.id).toContain(`„${x.bewertung}“ (${x.stichwort})`);
+        }
+      }
     }
     expect(n).toBeGreaterThan(15);
     const labor = ALLE_SPECIALTIES.find((s) => s.id === "hausarzt")!.anlaesse.flatMap((a) => a.options).find((o) => o.id === "labor_plus")!;
     const osteo = ALLE_SPECIALTIES.find((s) => s.id === "physio")!.anlaesse.flatMap((a) => a.options).find((o) => o.id === "osteopathie")!;
-    expect(nutzenKurz(labor)).toBe("IGeL-Monitor bewertet 2 IGeL mit „unklar“ und „tendenziell negativ“.");
+    expect(nutzenKurz(labor)).toBe("IGeL-Monitor bewertet mit „unklar“ (Vitamin-D-Mangel) und „tendenziell negativ“ (Schilddrüse).");
     expect(nutzenKurz(osteo)).toBe("IGeL-Monitor bewertet mit „unklar“.");
   });
   it("der Kasten zeigt die Kurzfassung mit „Mehr lesen“; Satz und Quelle stehen aufgeklappt da", () => {
     const karte = lies("components/vorschlag/OptionKarte.tsx");
     expect(karte).toContain("const kurz = nutzenKurz(o);");
-    expect(karte).toMatch(/auf \? <span id=\{langId\}>\{o\.nutzen\}<NutzenQuelleLink quelle=\{o\.nutzenQuelle\} link=\{false\} \/><\/span> : kurz/);
+    expect(karte).toMatch(/auf \? <span id=\{langId\}>\{o\.nutzen\}<NutzenQuelleLink quelle=\{o\.nutzenQuelle\} link=\{false\} \/><\/span> : \(/);
+    // Zugeklappt: Kurzfassung, die Quelle für Screenreader; die Beschreibung (id) umfasst nicht den Knopf.
+    expect(karte).toContain('<>{kurz}<span className="sr-only"><NutzenQuelleLink quelle={o.nutzenQuelle} link={false} /></span></>');
+    expect(karte.indexOf("<span id={id}>")).toBeLessThan(karte.indexOf('data-testid="nutzen-mehr"'));
     expect(karte).toContain('{auf ? "Weniger" : "Mehr lesen"}');
     expect(karte).toContain("aria-expanded={auf}");
   });
@@ -117,5 +136,22 @@ describe("Frag Sorrida in der Leiste des Editors", () => {
     const leiste = lies("components/vorschlag/SummenLeiste.tsx");
     expect(leiste).toContain('<span className="min-[380px]:hidden" aria-hidden="true">Speichern</span>');
     expect(leiste).toContain('<span className="max-[379px]:sr-only">{knopf.text}</span>');
+  });
+  it("die Leiste richtet sich nach ihrer eigenen Breite: Sprung in zweiter Zeile, Wort und langes Schild nur, wenn sie passen", () => {
+    const leiste = lies("components/vorschlag/SummenLeiste.tsx");
+    const css = lies("app/globals.css");
+    expect(css).toContain(".summen-leiste { container: leiste / inline-size; }");
+    expect(leiste).toContain('className="leiste-zeile flex flex-wrap');
+    // Keine feste Zeile mehr ab 640 px (lief bei 640 bis 800 px über) und keine Regel nach der Fensterbreite für den Sprung.
+    expect(leiste).not.toContain("sm:flex-nowrap");
+    expect(leiste).not.toContain("max-sm:order-last");
+    expect(leiste).toContain('<span className="frag-wort">Frag Sorrida</span>');
+    expect(leiste).toContain('<span className="betrag-kurz">Gesamtbetrag</span>');
+    expect(css).toMatch(/\.summen-leiste \.leiste-sprung::before \{ content: ""; position: absolute; inset: -4px 0; \}/);
+  });
+  it("„Zeig mir wo“ ohne Treffer gibt den Fokus dem Frag-Knopf, der zu sehen ist (im Editor: in der Leiste)", () => {
+    const zeiger = lies("components/HilfeZeiger.tsx");
+    expect(zeiger).toContain('const FRAG_KNOEPFE = \'[data-testid="frag-sorrida-knopf"], [data-testid="frag-sorrida-leiste"]\';');
+    expect(zeiger).toContain("Array.from(document.querySelectorAll<HTMLElement>(FRAG_KNOEPFE)).find((k) => k.getClientRects().length > 0)?.focus();");
   });
 });

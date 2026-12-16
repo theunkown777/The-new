@@ -129,15 +129,17 @@ const NUTZEN_STAND = "17.11.2026";
  * Bewertungen des IGeL-Monitors (Medizinischer Dienst Bund), Titel und Stufe wie auf der jeweiligen Seite. Wo die Seite
  * die Bewertung auf eine Gruppe beschränkt, steht diese als letzte Angabe (`geltung`) und wörtlich im Satz.
  * Welche Bewertungen des IGeL-Monitors zu welchem Angebot gehören und welche bewusst nicht: lib/igelMonitor.test.ts.
+ * `stichwort` (ein Teil des Titels) nur, wo ein Angebot zwei IGeL mit verschiedener Bewertung umfasst: Die Kurzfassung im
+ * Editor sagt damit, welche Bewertung wozu gehört (lib/nutzenQuelle.ts nutzenKurz).
  */
 const G_NICHT_SCHWANGER = "für nicht-schwangere Erwachsene ohne Beschwerden";
 const IGEL = {
-  vitaminD: igelMonitor("Früherkennungsuntersuchung auf Vitamin-D-Mangel", "frueherkennungsuntersuchung-auf-vitamin-d-mangel", NUTZEN_STAND, "unklar", "für Erwachsene ohne Anzeichen eines Mangels"),
-  schilddrueseBlut: igelMonitor("Blutuntersuchung zur Früherkennung von Schilddrüsenfunktionsstörungen", "blutuntersuchung-zur-frueherkennung-von-schilddruesenfunktionsstoerungen", NUTZEN_STAND, "tendenziell negativ", G_NICHT_SCHWANGER),
+  vitaminD: { ...igelMonitor("Früherkennungsuntersuchung auf Vitamin-D-Mangel", "frueherkennungsuntersuchung-auf-vitamin-d-mangel", NUTZEN_STAND, "unklar", "für Erwachsene ohne Anzeichen eines Mangels"), stichwort: "Vitamin-D-Mangel" },
+  schilddrueseBlut: { ...igelMonitor("Blutuntersuchung zur Früherkennung von Schilddrüsenfunktionsstörungen", "blutuntersuchung-zur-frueherkennung-von-schilddruesenfunktionsstoerungen", NUTZEN_STAND, "tendenziell negativ", G_NICHT_SCHWANGER), stichwort: "Schilddrüse" },
   schilddrueseUltraschall: igelMonitor("Ultraschall zur Früherkennung von Veränderungen der Schilddrüse", "ultraschall-zur-frueherkennung-von-veraenderungen-der-schilddruese", NUTZEN_STAND, "tendenziell negativ", G_NICHT_SCHWANGER),
   amdOct: igelMonitor("OCT zur Früherkennung einer feuchten, altersbedingten Makuladegeneration (nAMD)", "oct-zur-frueherkennung-einer-feuchten-altersbedingten-makuladegeneration-namd", NUTZEN_STAND, "tendenziell negativ"),
-  eierstoecke: igelMonitor("Ultraschall der Eierstöcke zur Krebsfrüherkennung", "ultraschall-der-eierstoecke-zur-krebsfrueherkennung", NUTZEN_STAND, "negativ"),
-  gebaermutter: igelMonitor("Ultraschall zur Früherkennung von Gebärmutterkörperkrebs", "ultraschall-zur-frueherkennung-von-gebaermutterkoerperkrebs", NUTZEN_STAND, "tendenziell negativ"),
+  eierstoecke: { ...igelMonitor("Ultraschall der Eierstöcke zur Krebsfrüherkennung", "ultraschall-der-eierstoecke-zur-krebsfrueherkennung", NUTZEN_STAND, "negativ"), stichwort: "Eierstöcke" },
+  gebaermutter: { ...igelMonitor("Ultraschall zur Früherkennung von Gebärmutterkörperkrebs", "ultraschall-zur-frueherkennung-von-gebaermutterkoerperkrebs", NUTZEN_STAND, "tendenziell negativ"), stichwort: "Gebärmutter" },
   brust: igelMonitor("Ultraschall der Brust zur Krebsfrüherkennung", "ultraschall-der-brust-zur-krebsfrueherkennung", NUTZEN_STAND, "unklar", "für erwachsene Frauen ohne erhöhtes Brustkrebs-Risiko"),
   psa: igelMonitor("PSA-Test zur Früherkennung von Prostatakrebs", "psa-test-zur-frueherkennung-von-prostatakrebs", NUTZEN_STAND, "tendenziell negativ"),
   nieren: igelMonitor("Ultraschall der Nieren zur Früherkennung von Nierenkrebs", "ultraschall-der-nieren-zur-frueherkennung-von-nierenkrebs", NUTZEN_STAND, "tendenziell negativ", "für Erwachsene ohne Beschwerden und ohne beruflich oder familiär erhöhtes Risiko"),
@@ -148,8 +150,8 @@ const IGEL = {
   spirometrie: igelMonitor("Spirometrie zur Überprüfung der Lungenfunktion", "spirometrie-zur-ueberpruefung-der-lungenfunktion", NUTZEN_STAND, "tendenziell negativ", "für Menschen ohne Atembeschwerden"),
   akupunkturSchwangerschaft: igelMonitor("Akupunktur in der Schwangerschaft", "akupunktur-in-der-schwangerschaft", NUTZEN_STAND, "unklar"),
   toxoplasmose: igelMonitor("Toxoplasmose-Test bei Schwangeren", "toxoplasmose-test-bei-schwangeren", NUTZEN_STAND, "unklar"),
-  akupunkturMigraene: igelMonitor("Akupunktur zur Vorbeugung von Migräneanfällen", "akupunktur-zur-vorbeugung-von-migraeneanfaellen", NUTZEN_STAND, "tendenziell positiv"),
-  akupunkturSpannungskopfschmerz: igelMonitor("Akupunktur zur Vorbeugung von Spannungskopfschmerzen", "akupunktur-zur-vorbeugung-von-spannungskopfschmerzen", NUTZEN_STAND, "unklar"),
+  akupunkturMigraene: { ...igelMonitor("Akupunktur zur Vorbeugung von Migräneanfällen", "akupunktur-zur-vorbeugung-von-migraeneanfaellen", NUTZEN_STAND, "tendenziell positiv"), stichwort: "Migräne" },
+  akupunkturSpannungskopfschmerz: { ...igelMonitor("Akupunktur zur Vorbeugung von Spannungskopfschmerzen", "akupunktur-zur-vorbeugung-von-spannungskopfschmerzen", NUTZEN_STAND, "unklar"), stichwort: "Spannungskopfschmerzen" },
   osteopathie: igelMonitor("Osteopathie bei unspezifischen Kreuzschmerzen", "osteopathie-bei-unspezifischen-kreuzschmerzen", NUTZEN_STAND, "unklar"),
   stosswelleTennisarm: igelMonitor("Stoßwellentherapie beim Tennisarm", "stosswellentherapie-beim-tennisarm", NUTZEN_STAND, "unklar"),
   stosswelleKalkschulter: igelMonitor("Stoßwellentherapie der Kalkschulter", "stosswellentherapie-der-kalkschulter", NUTZEN_STAND, "unklar"),

@@ -58,11 +58,18 @@ function NutzenKasten({ o, id }: { o: ProposalOption; id?: string }) {
     );
   }
   return (
-    <span id={id} className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700" data-testid="nutzen-kasten" data-auf={auf ? "ja" : "nein"}>
-      {kopf} {auf ? <span id={langId}>{o.nutzen}<NutzenQuelleLink quelle={o.nutzenQuelle} link={false} /></span> : kurz}
+    <span className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700" data-testid="nutzen-kasten" data-auf={auf ? "ja" : "nein"}>
+      {/* Beschreibung des Auswahlfelds (aria-describedby): Text und Quelle, ohne den Knopf. Zugeklappt steht die Quelle
+          für Screenreader trotzdem dabei. */}
+      <span id={id}>
+        {kopf} {auf ? <span id={langId}>{o.nutzen}<NutzenQuelleLink quelle={o.nutzenQuelle} link={false} /></span> : (
+          <>{kurz}<span className="sr-only"><NutzenQuelleLink quelle={o.nutzenQuelle} link={false} /></span></>
+        )}
+      </span>
+      {/* 32 px hoch, die Tippfläche ist mit ::after 44 px hoch (je 6 px darüber und darunter). */}
       <button
         type="button"
-        className="-mx-1 mt-0.5 flex min-h-[32px] items-center rounded px-1 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
+        className="relative -mx-1 mt-0.5 flex min-h-[32px] items-center rounded px-1 font-medium text-brand-700 underline underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:text-brand-800"
         aria-expanded={auf}
         aria-controls={auf ? langId : undefined}
         onClick={(e) => {
