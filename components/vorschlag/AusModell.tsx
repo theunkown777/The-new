@@ -24,6 +24,8 @@ export function AusModell({
 }) {
   if (!stellen.length) return null;
   const notiz = (m: ModellStelle) => (m.notiz ? ` („${m.notiz}“)` : "");
+  // „Schon eingetragen“ stimmt nur, wenn mindestens eine markierte Stelle einen Befund hat.
+  const mitBefund = stellen.some((m) => m.zahn != null && !!teeth[String(m.zahn)]);
   return (
     <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-800" data-testid="aus-modell">
       <div className="flex flex-wrap items-center gap-2">
@@ -53,7 +55,11 @@ export function AusModell({
         )}
       </div>
       <p className="text-[12.5px] text-slate-600">
-        {dental ? "Zähne mit Befund sind schon eingetragen. Der Punkt am Zahn zeigt die Markierung." : fachSatz}
+        {!dental
+          ? fachSatz
+          : mitBefund
+            ? "Zähne mit Befund sind schon eingetragen. Der Punkt am Zahn zeigt die Markierung."
+            : "Der Punkt am Zahn zeigt die Markierung. Bitte den Befund wählen."}
       </p>
     </div>
   );

@@ -72,6 +72,22 @@ import {
 } from "@/lib/vorschlagLeiste";
 
 import { useAppText } from "@/components/FachKontext";
+import { zahnReihenfolge } from "@/lib/dentalFindings";
+
+/**
+ * Wohin der Fokus in Schritt 2 geht: zuerst der Zahn im Tab-Weg des Schemas, sonst die erste Kachel, erst danach irgendein Feld.
+ * Die Ziele werden nacheinander gesucht: querySelector mit einer Komma-Liste nähme das erste passende Element der Seite,
+ * und das wäre der Knopf [Diktieren oder tippen] im Kopf von Schritt 2.
+ */
+function ersterInSchritt2(karte: HTMLElement | null): HTMLElement | null {
+  if (!karte) return null;
+  return (
+    karte.querySelector<HTMLElement>("[data-zahn-fokus]") ??
+    karte.querySelector<HTMLElement>('[data-testid="anlass-picker"] input[type="checkbox"]:not([disabled])') ??
+    karte.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled])")
+  );
+}
+
 type EntwurfDaten = { patientId: string; kuerzel: string; factors: PatientFactors; teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; choices: Record<string, string> };
 
 /** Eingaben von Schritt 2 und die Wahl: Stand vor und nach Diktat oder Favorit (für [Rückgängig]). */
@@ -204,7 +220,11 @@ export function ProposalEditor({
   const w = fachWoerter(fach);
   const medData = existing?.input.med ?? practiceMed ?? {};
   const [anlaesse, setAnlaesse] = useState<string[]>(existing?.input.anlaesse ?? []);
-  const [selected, setSelected] = useState<number>(modellZaehne[0]?.zahn ?? 16);
+  // Vorgewählt ist nur ein Zahn aus dem Modell bzw. der erste schon eingetragene Zahn, sonst keiner: Ein Befund kommt
+  // erst nach dem ersten Tipp auf einen Zahn (sonst setzt ein schneller Tipp leicht einen Befund an einem nie gewählten Zahn).
+  const [selected, setSelected] = useState<number | null>(
+    modellZaehne[0]?.zahn ?? zahnReihenfolge(Object.keys(existing?.input.teeth ?? {}))[0] ?? null,
+  );
   const [saving, setSaving] = useState(false);
   // Meldungen zum Speichern stehen in der Leiste unten (role="alert"), nie still.
   const [fehler, setFehler] = useState<SpeicherFehler | null>(null);
@@ -214,8 +234,10 @@ export function ProposalEditor({
   const [gesichertUm, setGesichertUm] = useState<number | null>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const leisteRef = useRef<HTMLElement>(null);
-  // „Nochmal versuchen“ nach einem Netzfehler wiederholt genau den letzten Versuch.
+  // „Nochmal versuchen“ nach einem Netzfehler wiederholt den letzten Versuch (Status, übernommene Wahl), aber immer mit
+  // dem Stand von jetzt: saveRef zeigt in jedem Render auf die aktuelle save(), nicht auf die vom Zeitpunkt des Fehlers.
   const nochmalRef = useRef<(() => void) | null>(null);
+  const saveRef = useRef<(nextStatus?: string, choicesOverride?: Record<string, string>) => Promise<boolean>>(async () => false);
   const [kuerzel, setKuerzel] = useState(schnell?.vorschlag ?? "");
   // „Patient schaut mit“: ruhige Ansicht für das Gespräch, ohne Praxiszahlen, Eingabefelder und Praxis-Navigation.
   const [gespraech, setGespraech] = useState(false);
@@ -404,13 +426,10 @@ export function ProposalEditor({
   }, [patientId, factors, teeth, globals, anlaesse, choices]);
   /** Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf den ersten Zahn bzw. die erste Kachel. */
   function fokusSchritt2() {
-    requestAnimationFrame(() => {
-      const el = document.getElementById("schritt-2")?.querySelector<HTMLElement>('[data-zahn-fokus], [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])');
-      el?.focus();
-    });
+    requestAnimationFrame(() => ersterInSchritt2(document.getElementById("schritt-2"))?.focus());
   }
   // Mit ?patientId= steht die Person schon fest: Der Fokus steht gleich auf Schritt 2 (auf seinem Titel, die Seite bleibt oben).
-  // Der nächste Tab führt zum ersten Zahn bzw. zur ersten Kachel.
+  // Der nächste Tab führt zuerst zu [Diktieren oder tippen] im Kopf (bzw. zu „Im Modell markiert“), dann zum Zahn bzw. zur ersten Kachel.
   useEffect(() => {
     if (!existing && !compact && initialPatientId && patients.some((p) => p.id === initialPatientId)) {
       requestAnimationFrame(() => document.getElementById("schritt-2-titel")?.focus({ preventScroll: true }));
@@ -513,6 +532,20 @@ export function ProposalEditor({
   useEffect(() => {
     setFehler((f) => (f?.ziel ? null : f));
   }, [patientId, kuerzel, teeth, globals, anlaesse]);
+  // Ein Netzfehler gilt für den Stand beim Versuch: Ändert sich danach Befund, Anlass, Wahl oder eine Angabe zur Person,
+  // verschwindet er; gespeichert wird dann mit dem nächsten Tipp auf Speichern der Stand von jetzt.
+  const standBeimFehler = useRef(standJetzt);
+  const faktorenText = JSON.stringify(factors);
+  const faktorenBeimFehler = useRef(faktorenText);
+  useEffect(() => {
+    if (standBeimFehler.current === standJetzt && faktorenBeimFehler.current === faktorenText) return;
+    standBeimFehler.current = standJetzt;
+    faktorenBeimFehler.current = faktorenText;
+    const weg = (f: SpeicherFehler | null) => (f?.nochmal ? null : f);
+    setFehler(weg);
+    setStatusFehler(weg);
+    nochmalRef.current = null;
+  }, [standJetzt, faktorenText]);
 
   // Fokus nie unter der Leiste: Liegt das fokussierte Element unter ihrer Oberkante, rückt die Seite nach.
   useEffect(() => {
@@ -536,11 +569,9 @@ export function ProposalEditor({
     requestAnimationFrame(() => {
       const karte = document.getElementById(ziel);
       if (!karte) return;
-      const el = karte.querySelector<HTMLElement>(
-        ziel === "schritt-1"
-          ? '#proposal-kuerzel, [data-testid="proposal-patient-suche"], #proposal-patient'
-          : '[data-zahn-fokus], [data-testid="anlass-picker"] input[type="checkbox"], input:not([disabled]), button:not([disabled])',
-      );
+      const el = ziel === "schritt-1"
+        ? karte.querySelector<HTMLElement>('#proposal-kuerzel, [data-testid="proposal-patient-suche"], #proposal-patient')
+        : ersterInSchritt2(karte);
       karte.scrollIntoView({ block: "start" });
       el?.focus({ preventScroll: true });
     });
@@ -571,7 +602,7 @@ export function ProposalEditor({
     } catch {
       // Keine Verbindung: Der Knopf ist sofort wieder frei, „Nochmal versuchen“ wiederholt genau diesen Schritt.
       setSaving(false);
-      nochmalRef.current = () => void save(nextStatus, choicesOverride);
+      nochmalRef.current = () => void saveRef.current(nextStatus, choicesOverride);
       melde(netzFehler(gesichertUm != null));
       return false;
     }
@@ -598,6 +629,7 @@ export function ProposalEditor({
     }
     return true;
   }
+  saveRef.current = save;
 
   /** Statuswechsel aus „Ergebnis des Gesprächs“. Nach „Besprochen“ bietet die Karte [Rückgängig] an. */
   async function statusSetzen(s: string, mitPatientWahl = false) {
@@ -656,7 +688,12 @@ export function ProposalEditor({
   const favoritSpeichernKasten = mitFavoriten && (
     <div className="space-y-2 border-t border-slate-200 pt-4">
       {favName === null ? (
-        <button type="button" className="btn-secondary min-h-[44px]" disabled={!hatInhalt} onClick={() => { setFavName(""); setFavMeldung(null); }} data-testid="favorit-neu">Aktuelle Auswahl als Favorit speichern</button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <button type="button" className="btn-secondary min-h-[44px]" disabled={!hatInhalt} onClick={() => { setFavName(""); setFavMeldung(null); }} data-testid="favorit-neu">Aktuelle Auswahl als Favorit speichern</button>
+          {meineFavoriten.length === 0 && hatInhalt && (
+            <span className="text-[12.5px] text-slate-600">Häufige Kombinationen wählen Sie danach in Schritt 2 mit einem Tipp.</span>
+          )}
+        </div>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[10rem] flex-1">
@@ -692,9 +729,8 @@ export function ProposalEditor({
       <div id="diktat-kasten" hidden={!diktatOffen}>
         <BefundDiktat onApply={applyDiktat} meldung={rueck?.art === "diktat" ? rueck.text : null} onRueckgaengig={rueckgaengig} />
       </div>
-      {Object.keys(teeth).length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Zahn antippen, dann darunter den Befund wählen.</p>}
       <Zahnschema teeth={teeth} selected={selected} onSelect={(n) => setSelected(n)} ausModell={modellZaehne.map((m) => m.zahn!)} />
-      <BefundWahl zahn={selected} befund={teeth[String(selected)]} onBefund={(c) => setFinding(selected, c)} onZahn={(n) => setSelected(n)} />
+      <BefundWahl zahn={selected} befund={selected != null ? teeth[String(selected)] : undefined} onBefund={(c) => { if (selected != null) setFinding(selected, c); }} onZahn={(n) => setSelected(n)} />
       <Eingetragen teeth={teeth} onZahn={(n) => zahnWaehlen(n)} />
       {favoritenZeile}
       <GanzerMund
@@ -714,7 +750,6 @@ export function ProposalEditor({
           <AnlassStichworte spec={spec} custom={medData.custom ?? []} fach={fach} value={anlaesse} onChange={setAnlaesse} patientId={patientId || null} person={anlassPerson} onErkannt={setErkannteAnlaesse} />
         )}
       </div>
-      {anlaesse.length === 0 && anlassAnzahl > 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">Noch nichts angekreuzt. Mehrere Anlässe sind möglich.</p>}
       <AnlassPicker spec={spec} custom={medData.custom ?? []} value={anlaesse} onChange={setAnlaesse} hinweis={hinweisAuswahl} person={anlassPerson} erkannt={diktatOffen ? erkannteAnlaesse : []} />
     </>
   );
@@ -807,7 +842,8 @@ export function ProposalEditor({
             : "Die Beträge sind Schätzungen. Verbindlich ist die schriftliche Vereinbarung Ihrer Praxis."}
         </p>
       )}
-      <p className={gespraech ? "hidden" : "text-[12.5px] text-slate-600"}>
+      {/* Leer: Nur der Satz aus leerMoeglichkeiten steht da; der Fußsatz zu den Beträgen kommt mit den Möglichkeiten. */}
+      <p className={gespraech || items.length === 0 ? "hidden" : "text-[12.5px] text-slate-600"}>
         {dental
           ? ft("Beträge sind Schätzungen aus der Preisliste Ihrer Praxis (Einstellungen → Vorschlagspreise). Vorausgewählt ist immer die Kassen- bzw. Regelleistung. Was Sie mit Ihrer Patientin oder Ihrem Patienten vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. HKP und Mehrkostenvereinbarung erstellen Sie wie gewohnt in Ihrer Praxissoftware.")
           : `Beträge sind Schätzungen nach Ihrer Preisliste (Einstellungen → Fachgebiet und Leistungen). ${bietetKasse(fach) ? "Vorausgewählt ist immer die Kassenleistung. " : ""}Was Sie im Gespräch vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. ${isTherapie(spec) ? `Selbstzahlerleistungen vereinbaren Sie ${w.vorAbschluss} schriftlich.` : "Die schriftliche IGeL-Vereinbarung schließen Sie vor der Leistung."}`}
@@ -939,8 +975,8 @@ export function ProposalEditor({
       )}
 
       {/* Bis 1279 px eine Spalte; ab 1280 links Schritt 1 und 2, rechts Schritt 3. */}
-      <div className={zweiSpalten ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : "grid gap-6"} data-gespraech={gespraech ? "an" : "aus"}>
-        <fieldset disabled={locked} className={gespraech ? "hidden" : "min-w-0 space-y-6"}>
+      <div className={zweiSpalten ? "grid items-start gap-3 sm:gap-4 xl:gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" : "grid gap-6"} data-gespraech={gespraech ? "an" : "aus"}>
+        <fieldset disabled={locked} className={gespraech ? "hidden" : "min-w-0 space-y-3 sm:space-y-4 xl:space-y-6"}>
           <SchrittPatient
             nr={compact ? undefined : 1}
             titel={compact ? "Versicherung und Alter" : "Für wen?"}
@@ -982,7 +1018,7 @@ export function ProposalEditor({
               {schritt3}
             </div>
           ) : (
-            <SchrittKarte id="schritt-3" nr={compact ? undefined : 3} titel="Möglichkeiten" unter={schrittUnter(3, unterArgs)} aktionen={gespraechSchalter}>
+            <SchrittKarte id="schritt-3" nr={compact ? undefined : 3} titel="Möglichkeiten" unter={items.length ? schrittUnter(3, unterArgs) : null} aktionen={gespraechSchalter}>
               {schritt3}
             </SchrittKarte>
           )}
@@ -997,6 +1033,7 @@ export function ProposalEditor({
           privat={privat}
           person={w.person}
           stand={stand}
+          sprung={items.length ? { text: `${stand.split(" · ")[0]} ansehen`, ziel: "schritt-3" } : null}
           entwurfGesichert={gesichertUm != null}
           gesichertUm={gesichertUm != null ? zeitText(gesichertUm) : null}
           knopf={locked ? null : { text: existing ? "Änderungen speichern" : "Vorschlag speichern", onClick: () => void save() }}
@@ -1034,9 +1071,13 @@ export function ProposalEditor({
 
       {erfolg && !gespraech ? (
         <details className="card p-0" open={editorOffen} onToggle={(e) => setEditorOffen((e.currentTarget as HTMLDetailsElement).open)} data-testid="vorschlag-zugeklappt">
-          <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
-            <span className="font-medium text-slate-900">Vorschlag ansehen und ändern</span>
-            <span className="text-[13px] text-slate-600">{zusammenfassung}</span>
+          <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium text-brand-700">Vorschlag ansehen und ändern</span>
+              <span className="text-[13px] text-slate-600">{zusammenfassung}</span>
+            </span>
+            {/* Zeichen fürs Aufklappen wie bei „Weitere Angaben“: dreht beim Öffnen. */}
+            <span aria-hidden="true" className={`inline-block shrink-0 text-xl leading-none text-brand-700 transition-transform ${editorOffen ? "rotate-90" : ""}`}>›</span>
           </summary>
           <div className="border-t border-slate-200 p-3 sm:p-4">{editorOffen && editorTeil}</div>
         </details>

@@ -15,11 +15,16 @@ import {
 type PatientOption = { id: string; firstName: string; lastName: string; insuranceType: string | null; birthDate: string | null };
 
 const ERSTATTUNG_STUFEN = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-const BONUS: { wert: 0 | 5 | 10; text: string }[] = [
-  { wert: 0, text: "kein Bonus" },
-  { wert: 5, text: "5 Jahre" },
-  { wert: 10, text: "10 Jahre" },
+// Am Handy steht der kurze Text im Knopf (eine Zeile), der volle Name bleibt der zugängliche Name.
+const BONUS: { wert: 0 | 5 | 10; text: string; kurz: string }[] = [
+  { wert: 0, text: "kein Bonus", kurz: "kein" },
+  { wert: 5, text: "5 Jahre", kurz: "5 J." },
+  { wert: 10, text: "10 Jahre", kurz: "10 J." },
 ];
+
+/** [Ändern] steht am Handy als Textlink neben dem Namen, ab 640 px als Knopf rechts: Fokus auf den sichtbaren. */
+const aendernFokus = () =>
+  requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>('[data-testid="patient-aendern"]')].find((b) => b.offsetParent !== null)?.focus());
 
 /**
  * Schritt 1 „Für wen?“ des Vorschlags-Editors (components/ProposalEditor.tsx), für alle Fächer.
@@ -102,22 +107,37 @@ export function SchrittPatient({
     factors.erstattungProzent > 0 ? `erstattet ${factors.erstattungProzent} %` : null,
   ].filter(Boolean);
 
-  // Zeile mit dem Patienten: Name, Geburtsdatum, Alter, Versicherung.
+  // Zeile mit dem Patienten: Name, Geburtsdatum, Alter, Versicherung. Am Handy steht [Ändern] als Textlink gleich hinter
+  // dem Namen und der Rest in einer zweiten Zeile; so bricht nichts in drei Zeilen um.
   const alterTeil = factors.age != null ? `${factors.age} Jahre` : null;
+  const mitAendern = gewaehlt && aenderbar && !compact;
   const zeile = patient && !compact ? (
     <>
       <span className="text-sm font-semibold text-slate-900">{patient.firstName} {patient.lastName}</span>
-      {geb && <> · geb. {geb}</>}
-      {" · "}
-      {alterTeil ?? (
-        <>
-          Alter unbekannt{" "}
-          {/* Tippfläche 44 px hoch, ohne die Zeile höher zu machen. */}
-          <button type="button" className="-my-3 inline-block py-3 font-medium text-brand-700 underline underline-offset-2" onClick={alterEintragen}>eintragen</button>
-        </>
+      {mitAendern && (
+        // Tippfläche 44 px hoch, ohne die Zeile höher zu machen.
+        <button
+          type="button"
+          className="-my-3 ml-2 inline-block px-1 py-3 text-[13px] font-medium text-brand-700 underline underline-offset-2 sm:hidden"
+          onClick={() => setSuchen(true)}
+          data-testid="patient-aendern"
+        >
+          Ändern
+        </button>
       )}
-      {" · "}
-      {privat ? "privat" : "gesetzlich"}
+      <span className="block sm:inline">
+        <span className="hidden sm:inline"> · </span>
+        {geb && <>geb. {geb} · </>}
+        {alterTeil ?? (
+          <>
+            Alter unbekannt{" "}
+            {/* Tippfläche 44 px hoch, ohne die Zeile höher zu machen. */}
+            <button type="button" className="-my-3 inline-block py-3 font-medium text-brand-700 underline underline-offset-2" onClick={alterEintragen}>eintragen</button>
+          </>
+        )}
+        {" · "}
+        {privat ? "privat" : "gesetzlich"}
+      </span>
     </>
   ) : null;
 
@@ -140,13 +160,13 @@ export function SchrittPatient({
 
   const bonusheft = gkvZahn && (
     <fieldset className="min-w-0">
-      {/* Ab 640 px steht „Bonusheft“ links neben den drei Knöpfen, darunter über ihnen. */}
-      <legend className="mb-1 text-sm font-semibold text-slate-800 sm:float-left sm:mb-0 sm:mr-3 sm:mt-3">Bonusheft</legend>
+      {/* „Bonusheft“ steht links neben den drei Knöpfen (am Handy mit kurzem Text, alles in einer Zeile). */}
+      <legend className="float-left mr-2 mt-3 text-sm font-semibold text-slate-800 sm:mr-3">Bonusheft</legend>
       <div className="flex gap-1.5">
         {BONUS.map((b) => (
           <label
             key={b.wert}
-            className={`inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-white px-2 text-[13px] sm:flex-none sm:justify-start sm:px-3 sm:text-sm ${factors.bonusYears === b.wert ? "border-2 border-brand-600 font-semibold text-slate-900" : "border border-slate-300 text-slate-800 hover:border-slate-400"} has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50 has-[:disabled]:text-slate-500`}
+            className={`inline-flex min-h-[44px] min-w-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-2 text-[13px] sm:flex-none sm:justify-start sm:gap-2 sm:px-3 sm:text-sm ${factors.bonusYears === b.wert ? "border-2 border-brand-600 font-semibold text-slate-900" : "border border-slate-300 text-slate-800 hover:border-slate-400"} has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50 has-[:disabled]:text-slate-500`}
           >
             <input
               type="radio"
@@ -154,14 +174,16 @@ export function SchrittPatient({
               value={b.wert}
               checked={factors.bonusYears === b.wert}
               onChange={() => setFactors({ ...factors, bonusYears: b.wert })}
+              aria-label={b.text}
             />
-            {b.text}
+            <span className="sm:hidden" aria-hidden="true">{b.kurz}</span>
+            <span className="hidden sm:inline" aria-hidden="true">{b.text}</span>
           </label>
         ))}
       </div>
-      <p className="clear-left mt-1 text-[12.5px] leading-snug text-slate-600">
+      <p className="clear-left mt-0.5 text-[12.5px] leading-tight text-slate-600">
         {/* Die Sätze hängen am Jahr der Bewilligung (2026: 70/75 %, ab 2027: 60/65 %). */}
-        Ändert den Zuschuss der Kasse (bei {factors.bonusYears === 5 ? `5 Jahren ${Math.round(FESTZUSCHUSS_SAETZE[jahr][5] * 100)}` : `10 Jahren ${Math.round(FESTZUSCHUSS_SAETZE[jahr][10] * 100)}`} %). Bitte im Bonusheft nachsehen.
+        Ändert den Zuschuss der Kasse (bei {factors.bonusYears === 5 ? `5 Jahren ${Math.round(FESTZUSCHUSS_SAETZE[jahr][5] * 100)}` : `10 Jahren ${Math.round(FESTZUSCHUSS_SAETZE[jahr][10] * 100)}`}{"\u00a0"}%). Bitte im Bonusheft nachsehen.
       </p>
     </fieldset>
   );
@@ -248,8 +270,8 @@ export function SchrittPatient({
       unter={gewaehlt ? zeile : unter}
       fertig={fertig}
       dicht={gewaehlt || compact}
-      aktionen={gewaehlt && aenderbar && !compact ? (
-        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSuchen(true)} data-testid="patient-aendern">Ändern</button>
+      aktionen={mitAendern ? (
+        <button type="button" className="btn-secondary hidden min-h-[44px] sm:inline-flex" onClick={() => setSuchen(true)} data-testid="patient-aendern">Ändern</button>
       ) : undefined}
     >
       {ohneAkte && (
@@ -272,7 +294,7 @@ export function SchrittPatient({
           onNeu={onNeu}
           ohneAkteHref="/proposals/schnell"
           onOhneAkte={onOhneAkte}
-          onAbbrechen={suchen && patient ? () => { setSuchen(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="patient-aendern"]')?.focus()); } : undefined}
+          onAbbrechen={suchen && patient ? () => { setSuchen(false); aendernFokus(); } : undefined}
         />
       )}
       {wechsel && (
@@ -282,8 +304,8 @@ export function SchrittPatient({
         </p>
       )}
       {(gewaehlt || ohneAkte || compact || !aenderbar) && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-0 sm:gap-y-2">
             {bonusheft}
             {alterSichtbar && alterFeld(true)}
             <div className={gkvZahn || alterSichtbar ? "sm:ml-auto" : ""}>{umschalter}</div>

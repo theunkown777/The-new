@@ -7,6 +7,8 @@ import { BEFUND_KUERZEL, FINDINGS, LOWER_TEETH, UPPER_TEETH, type FindingCode } 
 const EINE_REIHE_AB = 750;
 /** Darunter steht das Etikett „rechts“/„links“ nicht mehr neben, sondern über der Reihe (8 × 44 px plus Etikett). */
 const ETIKETT_LINKS_AB = 420;
+/** 8 Zähne × 44 px: Ist auch die schmale Anordnung enger (z. B. 360 px breite Handys), scrollt nur das Schema waagrecht. */
+const SCHMAL_MIN = 8 * 44;
 
 type Anordnung = "eine" | "zwei" | "schmal";
 
@@ -14,7 +16,8 @@ type Anordnung = "eine" | "zwei" | "schmal";
  * Zahnschema im Vorschlags-Editor (Schritt 2, Zahn). Jeder Zahn ist ein Knopf, mindestens 44 × 56 px Tippfläche.
  * Passen 16 Zähne nebeneinander, steht jeder Kiefer in einer Reihe „18 … 11 | 21 … 28“, sonst in zwei Reihen
  * „rechts 18 … 11“ über „links 21 … 28“. Gemessen wird die eigene Breite (ResizeObserver).
- * Tastatur: nur ein Zahn ist im Tab-Weg; Pfeiltasten wechseln, Pos1/Ende springen an den Rand der Reihe, Enter wählt.
+ * Tastatur: nur ein Zahn ist im Tab-Weg (der gewählte, ohne Wahl Zahn 18); Pfeiltasten wechseln, Pos1/Ende springen an den
+ * Rand der Reihe, Enter wählt. Ohne Wahl ist kein Zahn gedrückt.
  */
 export function Zahnschema({
   teeth,
@@ -23,15 +26,18 @@ export function Zahnschema({
   ausModell,
 }: {
   teeth: Partial<Record<string, FindingCode>>;
-  selected: number;
+  /** Gewählter Zahn; null: noch keiner (leerer Vorschlag). */
+  selected: number | null;
   onSelect: (n: number) => void;
   /** Im Anatomie-Modell markierte Zähne: Punkt oben rechts, auch wenn der Zahn gewählt ist. */
   ausModell: number[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [anordnung, setAnordnung] = useState<Anordnung>("zwei");
-  const [fokus, setFokus] = useState(selected);
-  useEffect(() => setFokus(selected), [selected]);
+  // Schmaler als 8 × 44 px (z. B. 360 px breite Handys): nur dann scrollt das Schema waagrecht, sonst bleibt der Fokusring frei.
+  const [zuEng, setZuEng] = useState(false);
+  const [fokus, setFokus] = useState(selected ?? UPPER_TEETH[0]);
+  useEffect(() => { if (selected != null) setFokus(selected); }, [selected]);
 
   useEffect(() => {
     const el = ref.current;
@@ -39,6 +45,7 @@ export function Zahnschema({
     const messen = () => {
       const b = el.getBoundingClientRect().width;
       setAnordnung(b >= EINE_REIHE_AB ? "eine" : b >= ETIKETT_LINKS_AB ? "zwei" : "schmal");
+      setZuEng(b < SCHMAL_MIN);
     };
     messen();
     const ro = new ResizeObserver(messen);
@@ -138,8 +145,16 @@ export function Zahnschema({
     );
 
   return (
-    // Am Handy reicht die Karte nicht für 8 × 44 px: das Schema nutzt dort die Innenabstände der Karte mit.
-    <div ref={ref} role="group" aria-label="Zahnschema: Zahn wählen, mit Pfeiltasten wechseln" className="-mx-4 space-y-1.5 sm:mx-0">
+    // Am Handy reicht die Karte nicht für 8 × 44 px: das Schema nutzt dort die Innenabstände der Karte mit. Reicht auch das
+    // nicht (unter 352 px), scrollt nur das Schema waagrecht, die Zähne bleiben 44 px breit; der Innenabstand hält den
+    // Fokusring sichtbar.
+    <div
+      ref={ref}
+      role="group"
+      aria-label="Zahnschema: Zahn wählen, mit Pfeiltasten wechseln"
+      className={`-mx-4 sm:mx-0 ${zuEng ? "-my-1 overflow-x-auto p-1" : ""}`}
+    >
+    <div className="space-y-1.5" style={zuEng ? { minWidth: SCHMAL_MIN } : undefined}>
       <p className={`${etikett} flex justify-between px-1`}>
         {anordnung === "eine" ? <><span>rechts</span><span>Oberkiefer</span><span>links</span></> : <span>Oberkiefer</span>}
       </p>
@@ -149,6 +164,7 @@ export function Zahnschema({
       <p className={`${etikett} flex justify-between px-1`}>
         {anordnung === "eine" ? <><span>rechts</span><span>Unterkiefer</span><span>links</span></> : <span>Unterkiefer</span>}
       </p>
+    </div>
     </div>
   );
 }

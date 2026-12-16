@@ -9,12 +9,13 @@ import {
   gespeichertZiel,
   gespraechTitel,
   istEndgueltig,
+  istKasseImPunkt,
   patientWahlGueltig,
   vorschlagStand,
   wahlWeichtAb,
   zielHatLinkKasten,
 } from "@/lib/vorschlagStand";
-import type { OptionType, ProposalItem } from "@/lib/proposals";
+import { aufpreisGegenBasis, buildProposal, DEFAULT_PRICES, type OptionType, type PatientFactors, type ProposalItem } from "@/lib/proposals";
 
 const lies = (d: string) => readFileSync(d, "utf8");
 const erledigt = (p: Parameters<typeof vorschlagStand>[0]) => vorschlagStand(p).filter((s) => s.erledigt).map((s) => s.id);
@@ -81,6 +82,40 @@ describe("Wortlaut nach dem Speichern und im Gespräch", () => {
       "Kassenleistung", "Kassenleistung", "Mit Aufpreis", "Mit Aufpreis", "Mit Aufpreis", "Mit Aufpreis", "Selbst zahlen", "Selbst zahlen",
     ]);
     expect([art("kasse", true), art("mehrkosten", true), art("igel", true)]).toEqual(["Basisleistung", "Wahlleistung", "Wahlleistung"]);
+  });
+  it("„Kassenleistung“ und Salbei nur für die Basis des Punkts, nicht für die Goldkrone mit Aufpreis", () => {
+    const p: PatientFactors = { age: 45, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
+    const it36 = buildProposal({ teeth: { "36": "zerstoert" }, globals: {}, patient: p }, DEFAULT_PRICES).find((i) => i.key === "t36")!;
+    const kasse = (o: ProposalItem["options"][number], pkv = false) => {
+      const q = pkv ? { ...p, insurance: "PKV" as const } : p;
+      return istKasseImPunkt(it36, o, aufpreisGegenBasis(it36, o, q, { zahn: true }));
+    };
+    const basis = it36.options[0];
+    const gold = it36.options.find((o) => o.id === "krgold")!;
+    expect(basis.type).toBe("regel");
+    expect(gold.type).toBe("regel");
+    expect(aufpreisGegenBasis(it36, basis, p, { zahn: true })).toBeNull();
+    expect(kasse(basis)).toBe(true);
+    expect(kasse(gold)).toBe(false);
+    expect(artImGespraech(basis, false, kasse(basis))).toBe("Kassenleistung");
+    expect(artImGespraech(gold, false, kasse(gold))).toBe("Mit Aufpreis");
+    expect(artImGespraech(gold, true, kasse(gold, true))).toBe("Wahlleistung");
+    // Genau eine Karte des Punkts heißt „Kassenleistung“.
+    expect(it36.options.filter((o) => kasse(o))).toHaveLength(1);
+    // Privat mit Tarif-Betrag statt Aufpreis: eine weitere Regel-Variante bleibt Wahlleistung.
+    expect(istKasseImPunkt(it36, gold, { art: "tarif", betrag: 509, zusatz: false, ohneErstattung: false })).toBe(false);
+  });
+  it("eine weitere Kassenleistung ohne Aufpreis bleibt Kassenleistung (Darmspiegelung und Stuhltest)", () => {
+    const p: PatientFactors = { age: 70, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
+    const darm = buildProposal({ teeth: {}, globals: {}, patient: p, fach: "gastro", anlaesse: ["darm"] }, DEFAULT_PRICES).find((i) => i.key === "a_darm")!;
+    const kassen = darm.options.filter((o) => istKasseImPunkt(darm, o, aufpreisGegenBasis(darm, o, p, { zahn: false })));
+    expect(kassen.map((o) => o.id)).toEqual(expect.arrayContaining(["koloskopie", "ifobt"]));
+  });
+  it("die Karte nimmt die Art aus istKasseImPunkt, nicht aus dem Typ allein", () => {
+    const punkt = lies("components/vorschlag/Punkt.tsx");
+    const karte = lies("components/vorschlag/OptionKarte.tsx");
+    expect(punkt).toContain("kasse={istKasseImPunkt(item, o, aufpreis)}");
+    expect(karte).not.toMatch(/istBasis\(o\)/);
   });
   it("die Praxis-Navigation ist im Gespräch ausgeblendet", () => {
     const css = lies("app/globals.css");

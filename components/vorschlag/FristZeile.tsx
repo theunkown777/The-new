@@ -42,8 +42,9 @@ export function FristZeile({
         <p>
           <b>Festzuschuss sinkt am 1.1.2027.</b> Bei dieser Wahl zahlt {wer} dann {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.{frist}
         </p>
-        <details className="mt-1">
-          <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-medium text-brand-700 underline underline-offset-2">Mehr dazu</summary>
+        {/* Tippfläche 44 px hoch, ohne die Zeile höher zu machen. */}
+        <details className="-mb-2 open:mb-0">
+          <summary className="-mt-1 inline-flex min-h-[44px] cursor-pointer items-center font-medium text-brand-700 underline underline-offset-2">Mehr dazu</summary>
           <div className="mt-2 grid gap-3 sm:grid-cols-3">
             {betrag("Bewilligt bis 31.12.2026", formatEuro(jv.netto2026), `Festzuschuss nach Befund, ${pct(2026)}`, jahr === 2026)}
             {betrag("Bewilligt ab 1.1.2027", formatEuro(jv.netto2027), `Festzuschuss nach Befund, ${pct(2027)}${festzuschuss2027Amtlich() ? "" : "; Beträge 2027 voraussichtlich"}`, jahr === 2027)}

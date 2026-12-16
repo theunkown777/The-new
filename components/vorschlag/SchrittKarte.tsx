@@ -18,7 +18,7 @@ export function SchrittKarte({ id, nr, titel, unter, fertig = false, aktionen, d
 }) {
   const kopf = `${id}-titel`;
   return (
-    <section id={id} aria-labelledby={kopf} className={`card min-w-0 scroll-mt-4 ${dicht ? "space-y-3 p-4 sm:px-5" : "space-y-4 p-4 sm:p-5"}`}>
+    <section id={id} aria-labelledby={kopf} className={`card min-w-0 scroll-mt-4 ${dicht ? "space-y-2 px-4 py-3 sm:px-5" : "space-y-4 p-4 sm:p-5"}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-[12rem] flex-1 items-center gap-3">
           {nr != null && (
@@ -36,7 +36,7 @@ export function SchrittKarte({ id, nr, titel, unter, fertig = false, aktionen, d
               {titel}
               {fertig && <span className="sr-only"> (erledigt)</span>}
             </h2>
-            {unter != null && unter !== "" && <p className="mt-0.5 text-[13px] text-slate-600">{unter}</p>}
+            {unter != null && unter !== "" && <p className={`${dicht ? "" : "mt-0.5 "}text-[13px] text-slate-600`}>{unter}</p>}
           </div>
         </div>
         {aktionen && <div className="flex flex-wrap items-center gap-2">{aktionen}</div>}

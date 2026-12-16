@@ -1,7 +1,7 @@
 // Nach dem Speichern und im Gespräch: Ziel nach dem ersten Speichern, Stand des Vorschlags, Wahl des Patienten,
 // Rückfrage vor einem endgültigen Status und die Wörter der Gesprächsansicht. Rein, ohne Datenbank.
 
-import { ABGEWAEHLT, chosenOption, istBasis, type ProposalItem, type ProposalOption } from "@/lib/proposals";
+import { ABGEWAEHLT, chosenOption, istBasis, type Aufpreis, type ProposalItem, type ProposalOption } from "@/lib/proposals";
 
 /** Anker des Link-Kastens (components/PatientLinkPanel.tsx). */
 export const LINK_ANKER = "#patient-link";
@@ -65,10 +65,24 @@ export function gespeichertSatz(a: { name: string | null; geschlecht?: string | 
 /** Kopf der Gesprächsansicht: Vor- und Nachname, keine Anrede. Ohne Akte nur „Ihr Vorschlag“. */
 export const gespraechTitel = (name: string | null): string => (name ? `Ihr Vorschlag, ${name}` : "Ihr Vorschlag");
 
-/** Art einer Möglichkeit in Patientensprache (Gesprächsansicht). */
-export function artImGespraech(o: Pick<ProposalOption, "type">, privat: boolean): string {
-  if (privat) return istBasis(o) ? "Basisleistung" : "Wahlleistung";
-  if (istBasis(o)) return "Kassenleistung";
+/**
+ * Gilt die Möglichkeit als Kassen- bzw. Basisleistung des Punkts (Wort „Kassenleistung“, Salbei-Punkt)?
+ * Ja für die Basis des Punkts (options[0] nach kasseZuerst, dort liefert aufpreisGegenBasis null) und für eine weitere
+ * Kassenleistung ohne Aufpreis (z. B. Darmspiegelung und Stuhltest). Nein für eine weitere Regel-Option, die mehr
+ * kostet (z. B. Goldkrone neben der Regelversorgung): Sorrida hebt keine Leistung hervor, für die der Patient mehr zahlt.
+ */
+export function istKasseImPunkt(item: Pick<ProposalItem, "options">, o: Pick<ProposalOption, "id" | "type">, aufpreis: Aufpreis | null): boolean {
+  if (!istBasis(o)) return false;
+  if (item.options.find(istBasis)?.id === o.id) return true;
+  // Eine weitere Kassenleistung bleibt Kassenleistung; eine weitere Regel-Variante nur, wenn sie nichts mehr kostet.
+  if (o.type === "kasse") return aufpreis?.art !== "mehr";
+  return aufpreis == null;
+}
+
+/** Art einer Möglichkeit in Patientensprache (Gesprächsansicht). `kasse`: istKasseImPunkt(). */
+export function artImGespraech(o: Pick<ProposalOption, "type">, privat: boolean, kasse: boolean = istBasis(o)): string {
+  if (privat) return kasse ? "Basisleistung" : "Wahlleistung";
+  if (kasse) return "Kassenleistung";
   if (o.type === "privat" || o.type === "igel") return "Selbst zahlen";
   return "Mit Aufpreis";
 }

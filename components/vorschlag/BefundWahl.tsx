@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, useState } from "react";
 import {
   BEFUND_KNOPF,
   BEFUND_KUERZEL,
@@ -20,6 +21,8 @@ const GESPERRT = "has-[:disabled]:cursor-default has-[:disabled]:bg-slate-50 has
 /**
  * Befund am gewählten Zahn, direkt unter dem Zahnschema: großer Kopf „Befund an Zahn 36“ mit ‹ ›,
  * darunter 10 echte Auswahlknöpfe (ein Tipp setzt den Befund, der Zahn bleibt gewählt).
+ * Ohne gewählten Zahn stehen hier noch keine Befund-Knöpfe, nur ein Satz (sonst setzt ein schneller Tipp einen Befund an
+ * einem Zahn, den niemand gewählt hat).
  */
 export function BefundWahl({
   zahn,
@@ -27,11 +30,19 @@ export function BefundWahl({
   onBefund,
   onZahn,
 }: {
-  zahn: number;
+  /** Gewählter Zahn; null: noch keiner. */
+  zahn: number | null;
   befund: FindingCode | undefined;
   onBefund: (code: FindingCode | "") => void;
   onZahn: (n: number) => void;
 }) {
+  if (zahn == null) {
+    return (
+      <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700" data-testid="befund-wahl-leer">
+        Die Befunde erscheinen hier, sobald Sie oben einen Zahn antippen.
+      </p>
+    );
+  }
   const davor = nachbarZahn(zahn, -1);
   const danach = nachbarZahn(zahn, 1);
   const pfeil = (n: number | null, zeichen: string, text: string) => (
@@ -117,6 +128,8 @@ export function Eingetragen({ teeth, onZahn }: { teeth: Partial<Record<string, F
 /**
  * „Für den ganzen Mund“: vier Schalt-Knöpfe, getrennt davon der Wunsch (Bleaching).
  * Aus der Anamnese übernommene Werte tragen das Etikett „aus Anamnese“.
+ * Unter 1280 px (eine Spalte) ist der Teil zugeklappt, solange nichts davon gewählt ist: Die Möglichkeiten rücken so
+ * näher an das Zahnschema. Der Hinweis aus auswahlHinweis() steht immer da.
  */
 export function GanzerMund({
   globals,
@@ -134,6 +147,10 @@ export function GanzerMund({
   hinweis: string;
 }) {
   const ersterAnamnese = [...GLOBAL_BEFUNDE, "bleaching" as const].find((k) => ausAnamnese.includes(k));
+  const [aufgeklappt, setAufgeklappt] = useState(false);
+  const inhaltId = useId();
+  const etwasGewaehlt = Object.values(globals).some(Boolean);
+  const zu = !aufgeklappt && !etwasGewaehlt;
   const knopf = (k: GlobalCode) => {
     const an = !!globals[k];
     return (
@@ -156,13 +173,34 @@ export function GanzerMund({
   };
   return (
     <div className="space-y-3 border-t border-slate-200 pt-4">
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">Für den ganzen Mund</h3>
-        <div className="flex flex-wrap gap-2">{GLOBAL_BEFUNDE.map(knopf)}</div>
-      </div>
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold text-slate-900">{wunschTitel}</h3>
-        <div className="flex flex-wrap gap-2">{knopf("bleaching")}</div>
+      {zu && (
+        <button
+          type="button"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-left text-sm font-semibold text-slate-900 hover:bg-slate-50 xl:hidden"
+          aria-expanded={false}
+          aria-controls={inhaltId}
+          onClick={() => {
+            setAufgeklappt(true);
+            // Der Knopf verschwindet: Fokus auf den ersten Befund für den ganzen Mund.
+            requestAnimationFrame(() => document.getElementById(inhaltId)?.querySelector<HTMLElement>("button")?.focus());
+          }}
+          data-testid="ganzer-mund-auf"
+        >
+          <span>
+            Für den ganzen Mund <span className="font-normal text-slate-600">(Zahnstein, Parodontitis, Knirschen, Raucher, Bleaching)</span>
+          </span>
+          <span aria-hidden="true" className="inline-block text-brand-700">›</span>
+        </button>
+      )}
+      <div id={inhaltId} className={`space-y-3 ${zu ? "max-xl:hidden" : ""}`}>
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-slate-900">Für den ganzen Mund</h3>
+          <div className="flex flex-wrap gap-2">{GLOBAL_BEFUNDE.map(knopf)}</div>
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-slate-900">{wunschTitel}</h3>
+          <div className="flex flex-wrap gap-2">{knopf("bleaching")}</div>
+        </div>
       </div>
       <p className="text-[12.5px] text-slate-600" data-testid="auswahl-hinweis">{hinweis}</p>
     </div>

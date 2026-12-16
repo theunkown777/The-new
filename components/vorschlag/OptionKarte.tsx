@@ -1,12 +1,12 @@
 "use client";
 
+import { useId } from "react";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { useAppText } from "@/components/FachKontext";
 import { ANGETIPPT, ANGETIPPT_AN } from "@/components/vorschlag/BefundWahl";
 import {
   aufpreisText,
   formatEuro,
-  istBasis,
   isZahnersatz,
   money,
   typeLabelOf,
@@ -36,11 +36,11 @@ function befundText(befunde: string[]): string {
 }
 
 /** Nutzen-Kasten: Text vollständig und wörtlich, samt Quelle. Eigener Text der Praxis heißt „Hinweis der Praxis“. */
-function NutzenKasten({ o }: { o: ProposalOption }) {
+function NutzenKasten({ o, id }: { o: ProposalOption; id?: string }) {
   const ft = useAppText();
   if (!o.nutzen) return null;
   return (
-    <span className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700">
+    <span id={id} className="block rounded-lg bg-slate-50 px-2.5 py-2 text-[12.5px] leading-relaxed text-slate-700">
       <b className="font-semibold text-slate-800">{o.nutzenVonPraxis ? ft("Hinweis der Praxis") : "Nutzen"}:</b> {o.nutzen}
       <NutzenQuelleLink quelle={o.nutzenQuelle} link={false} />
     </span>
@@ -48,26 +48,36 @@ function NutzenKasten({ o }: { o: ProposalOption }) {
 }
 
 /** „Kasse: …“ (wann die Kasse doch zahlt) und die neutrale Einordnung, beide in slate-600. */
-function KasseUndEinordnung({ o, privat }: { o: ProposalOption; privat: boolean }) {
+function KasseUndEinordnung({ o, privat, ids }: { o: ProposalOption; privat: boolean; ids?: { hinweis: string; einordnung: string } }) {
   return (
     <>
-      {o.hinweis && <span className="block text-[12.5px] leading-snug text-slate-600">{privat ? "" : "Kasse: "}{o.hinweis}</span>}
-      {o.einordnung && <span className="block text-[12.5px] leading-snug text-slate-600" data-testid="einordnung">{o.einordnung}</span>}
+      {o.hinweis && <span id={ids?.hinweis} className="block text-[12.5px] leading-snug text-slate-600">{privat ? "" : "Kasse: "}{o.hinweis}</span>}
+      {o.einordnung && <span id={ids?.einordnung} className="block text-[12.5px] leading-snug text-slate-600" data-testid="einordnung">{o.einordnung}</span>}
     </>
   );
 }
 
 /** Art der Leistung im Gespräch in Patientensprache, sonst wie in der Praxis üblich. */
-const artText = (o: ProposalOption, privat: boolean, gespraech: boolean) =>
-  gespraech ? artImGespraech(o, privat) : typeLabelOf(o, privat ? "PKV" : "GKV");
+const artText = (o: ProposalOption, privat: boolean, gespraech: boolean, kasse: boolean) =>
+  gespraech ? artImGespraech(o, privat, kasse) : typeLabelOf(o, privat ? "PKV" : "GKV");
 
-/** Art der Leistung in normaler Schreibweise; Kasse und Regelversorgung (nur GKV) in Salbei mit Punkt. */
-export function ArtZeile({ o, privat, gespraech = false }: { o: ProposalOption; privat: boolean; gespraech?: boolean }) {
-  const kasse = !privat && istBasis(o);
+/** ids der Zeilen, die das Auswahlfeld beschreiben (aria-describedby); nur die, die es gibt. */
+function beschreibung(basis: string, teile: { aufpreis: boolean; hinweis: boolean; einordnung: boolean; nutzen: boolean }) {
+  const ids = { aufpreis: `${basis}-aufpreis`, hinweis: `${basis}-kasse`, einordnung: `${basis}-einordnung`, nutzen: `${basis}-nutzen` };
+  const liste = (Object.keys(ids) as (keyof typeof ids)[]).filter((k) => teile[k]).map((k) => ids[k]);
+  return { ids, describedBy: liste.length ? liste.join(" ") : undefined };
+}
+
+/**
+ * Art der Leistung in normaler Schreibweise. Salbei mit Punkt nur für die Kassenleistung des Punkts (nur GKV,
+ * `kasse` aus istKasseImPunkt()); eine weitere Regel-Option mit Aufpreis steht in slate-600.
+ */
+export function ArtZeile({ o, privat, kasse, gespraech = false }: { o: ProposalOption; privat: boolean; kasse: boolean; gespraech?: boolean }) {
+  const salbei = !privat && kasse;
   return (
-    <span className={`flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-semibold leading-snug ${kasse ? "text-salbei-700" : "text-slate-600"}`}>
-      {kasse && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 self-center rounded-full bg-salbei-500" />}
-      <span className="min-w-0">{artText(o, privat, gespraech)}</span>
+    <span className={`flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-semibold leading-snug ${salbei ? "text-salbei-700" : "text-slate-600"}`}>
+      {salbei && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 self-center rounded-full bg-salbei-500" />}
+      <span className="min-w-0">{artText(o, privat, gespraech, kasse)}</span>
     </span>
   );
 }
@@ -80,6 +90,9 @@ export function ArtZeile({ o, privat, gespraech = false }: { o: ProposalOption; 
 export function OptionKarte({
   o,
   name,
+  kasse,
+  ohneName = false,
+  breit = false,
   gewaehlt,
   onWahl,
   gesperrt,
@@ -93,6 +106,12 @@ export function OptionKarte({
   o: ProposalOption;
   /** Name der Radio-Gruppe (je Punkt). */
   name: string;
+  /** Kassen- bzw. Basisleistung des Punkts (istKasseImPunkt). */
+  kasse: boolean;
+  /** Name gleich dem Titel des Punkts: steht schon im Kopf, in der Karte nicht noch einmal. */
+  ohneName?: boolean;
+  /** Einzige Möglichkeit des Punkts: über beide Spalten. */
+  breit?: boolean;
   gewaehlt: boolean;
   onWahl: () => void;
   gesperrt: boolean;
@@ -111,13 +130,19 @@ export function OptionKarte({
   const m = money(o, factors);
   const geldWort = privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : `${person} zahlt selbst`;
   const andererJahr: ZuschussJahr = jahr === 2026 ? 2027 : 2026;
+  const { ids, describedBy } = beschreibung(useId(), {
+    aufpreis: !!aufpreis,
+    hinweis: !!o.hinweis,
+    einordnung: !!o.einordnung,
+    nutzen: !gespraech && !!o.nutzen,
+  });
   return (
     <label
-      className={`flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-3.5 text-left text-sm ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}
+      className={`flex h-full min-w-0 cursor-pointer flex-col gap-2 rounded-xl p-3.5 text-left text-sm ${breit ? "sm:col-span-2" : ""} ${gewaehlt ? ANGETIPPT_AN : ANGETIPPT} ${FOKUS} ${GESPERRT}`}
       data-option={o.id}
     >
       <span className="flex min-h-6 items-center justify-between gap-2">
-        <ArtZeile o={o} privat={privat} gespraech={gespraech} />
+        <ArtZeile o={o} privat={privat} kasse={kasse} gespraech={gespraech} />
         <span className="flex shrink-0 items-center gap-2">
           {gewaehlt && <span className="text-[13px] font-semibold text-brand-700">Gewählt</span>}
           <input
@@ -128,24 +153,25 @@ export function OptionKarte({
             disabled={gesperrt}
             onChange={onWahl}
             className="!h-6 !w-6"
-            aria-label={`${o.name}, ${artText(o, privat, gespraech)}, ${geldWort} ${formatEuro(m.eigen)}`}
+            aria-label={`${o.name}, ${artText(o, privat, gespraech, kasse)}, ${geldWort} ${formatEuro(m.eigen)}`}
+            aria-describedby={describedBy}
           />
         </span>
       </span>
-      <span className="block text-[15px] font-semibold leading-snug text-slate-900">{o.name}</span>
+      {!ohneName && <span className="block text-[15px] font-semibold leading-snug text-slate-900">{o.name}</span>}
       {o.benefits.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-4 text-[13px] leading-snug text-slate-600">
           {o.benefits.map((b) => <li key={b}>{b}</li>)}
         </ul>
       )}
-      <KasseUndEinordnung o={o} privat={privat} />
-      {!gespraech && <NutzenKasten o={o} />}
+      <KasseUndEinordnung o={o} privat={privat} ids={ids} />
+      {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       <span className="mt-auto block space-y-1 border-t border-slate-200 pt-2.5">
         <span className="flex items-baseline justify-between gap-3">
           <span className="text-[13px] text-slate-700">{geldWort}</span>
           <b className="text-lg font-bold tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
         </span>
-        {aufpreis && <span className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        {aufpreis && <span id={ids.aufpreis} className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
         {!gespraech && o.befunde && !privat && (
           <span className="block text-[12.5px] text-slate-600" data-testid="festzuschuss-befund">
             Festzuschuss Befund {befundText(o.befunde)}: {euro(m.kasse)}
@@ -204,6 +230,12 @@ export function ZusatzZeile({
 }) {
   const privat = factors.insurance === "PKV";
   const m = money(o, factors);
+  const { ids, describedBy } = beschreibung(useId(), {
+    aufpreis: !!aufpreis,
+    hinweis: !!o.hinweis,
+    einordnung: !!o.einordnung,
+    nutzen: !gespraech && !!o.nutzen,
+  });
   return (
     <label
       className={`flex min-h-[56px] cursor-pointer items-start gap-3 rounded-lg px-3.5 py-3 text-sm ${an ? "ring-2 ring-inset ring-brand-600" : ""} ${FOKUS} ${GESPERRT}`}
@@ -216,13 +248,14 @@ export function ZusatzZeile({
         disabled={gesperrt}
         onChange={(e) => onChange(e.target.checked)}
         aria-label={`${o.name}, zusätzlich, ${formatEuro(m.eigen)}`}
+        aria-describedby={describedBy}
       />
       <span className="grid min-w-0 flex-1 gap-1">
         <span className={`block leading-snug text-slate-900 ${an ? "font-semibold" : "font-medium"}`}>{o.name}</span>
         {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
-        {aufpreis && <span className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
-        <KasseUndEinordnung o={o} privat={privat} />
-        {!gespraech && <NutzenKasten o={o} />}
+        {aufpreis && <span id={ids.aufpreis} className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        <KasseUndEinordnung o={o} privat={privat} ids={ids} />
+        {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       </span>
       <b className="shrink-0 whitespace-nowrap tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
     </label>

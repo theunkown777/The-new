@@ -5,6 +5,8 @@ let ok = 0, fehl = 0; const pruef = (n, b, i = '') => { console.log(`${b ? 'OK  
   await p.goto(L + '/demo?fach=zahn'); await p.getByRole('button', { name: 'Demo-Praxis öffnen' }).click(); await p.waitForURL('**/dashboard', { timeout: 120000 });
   const ph = await p.goto(L + '/patients').then(() => p.locator('main a[href*="sel="]').first().getAttribute('href')); const pid = new URLSearchParams(ph.split('?')[1]).get('sel');
   await p.goto(L + '/proposals/new?patientId=' + pid); await p.waitForTimeout(1500);
+  // Seit Menü 2 steht das Alter beim Zahnvorschlag unter „Weitere Angaben“: erst aufklappen.
+  await p.getByTestId('weitere-angaben').click();
   await p.locator('main input[type="number"]').first().fill('52');
   for (const [z, f] of [['36', 'fehlt'], ['46', 'stift'], ['25', 'karies_gross'], ['14', 'teilkrone']]) { await p.locator(`button[aria-label^="Zahn ${z}"]:visible`).first().click(); await p.locator(`label[data-befund="${f}"]:visible`).first().click(); await p.waitForTimeout(300); }
   const praxis = await p.locator('main').innerText(); pruef('Praxis: neue Befunde Stiftaufbau und Teilkrone im Zahnschema wählbar und berechnet', /Krone mit Stiftaufbau, Regelversorgung/.test(praxis) && /Teilkrone aus Metall, Regelversorgung/.test(praxis));

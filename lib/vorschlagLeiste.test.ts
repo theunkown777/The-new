@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { ABGEWAEHLT, DEFAULT_PRICES, LEER_MEDIZIN, LEER_ZAHN, buildLetter, buildProposal, summarize, type ProposalInput } from "@/lib/proposals";
 import {
   alteWahlBehalten,
@@ -132,5 +133,19 @@ describe("Alte gespeicherte Vorschläge behalten ihre Wahl", () => {
     expect(schreibenMitOffenenPunkten(brief({}))).toBe(true);
     expect(schreibenMitOffenenPunkten(brief(alteWahlBehalten(items, {})))).toBe(false);
     expect(schreibenMitOffenenPunkten(null)).toBe(false);
+  });
+});
+
+describe("Editor: Fokus in Schritt 2 und „Nochmal versuchen“", () => {
+  const editor = readFileSync("components/ProposalEditor.tsx", "utf8");
+  it("sucht die Fokus-Ziele nacheinander (Zahn, Kachel, dann ein Feld), nicht mit einer Komma-Liste", () => {
+    expect(editor).not.toMatch(/querySelector[^(]*\(\s*'\[data-zahn-fokus\],/);
+    expect(editor).toMatch(/querySelector<HTMLElement>\("\[data-zahn-fokus\]"\) \?\?/);
+    expect(editor.match(/ersterInSchritt2\(/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+  it("„Nochmal versuchen“ nimmt die save() von jetzt, nicht die vom Zeitpunkt des Fehlers", () => {
+    expect(editor).toContain("saveRef.current = save;");
+    expect(editor).toContain("nochmalRef.current = () => void saveRef.current(nextStatus, choicesOverride);");
+    expect(editor).not.toContain("nochmalRef.current = () => void save(");
   });
 });

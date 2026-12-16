@@ -17,6 +17,11 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   person: string;
   /** „4 Punkte · 1 noch nicht entschieden“ */
   stand: string;
+  /**
+   * Unter 1280 px stehen die Möglichkeiten weit unten: Sprung zu Schritt 3, z. B. „3 Punkte ansehen“ (ab 640 px; ab 1280 px
+   * stehen sie rechts daneben und der Stand steht als Text da). null: nichts eingetragen.
+   */
+  sprung?: { text: string; ziel: string } | null;
   /** Nur wenn der Entwurf wirklich im Speicher dieses Browser-Tabs liegt. */
   entwurfGesichert: boolean;
   /** Uhrzeit der letzten Sicherung, z. B. „14:32“ */
@@ -26,7 +31,7 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   speichert: boolean;
   fehler: SpeicherFehler | null;
   onNochmal?: () => void;
-}>(function SummenLeiste({ summary, leer, privat, person, stand, entwurfGesichert, gesichertUm, knopf, speichert, fehler, onNochmal }, ref) {
+}>(function SummenLeiste({ summary, leer, privat, person, stand, sprung, entwurfGesichert, gesichertUm, knopf, speichert, fehler, onNochmal }, ref) {
   const label = privat ? "Gesamtbetrag, den die Praxis berechnet" : `${person} zahlt selbst`;
   const betrag = leer ? "–" : formatEuro(summary.eigen);
   const kasse = !privat && !leer && summary.kasse > 0.5;
@@ -76,6 +81,23 @@ export const SummenLeiste = forwardRef<HTMLElement, {
             <span className="text-[12.5px] text-salbei-700">Kasse zahlt</span>
             <span className="text-base font-semibold tabular-nums text-salbei-700">ca. {formatEuro(summary.kasse)}</span>
           </p>
+        )}
+        {sprung && (
+          <a
+            href={`#${sprung.ziel}`}
+            className="hidden min-h-[44px] shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-700 underline underline-offset-2 hover:bg-slate-50 sm:inline-flex xl:hidden"
+            onClick={(e) => {
+              // Sprung mit Fokus auf den Titel von Schritt 3 (für Tastatur und Screenreader), die Seite scrollt mit.
+              const z = document.getElementById(sprung.ziel);
+              if (!z) return;
+              e.preventDefault();
+              z.scrollIntoView({ block: "start" });
+              document.getElementById(`${sprung.ziel}-titel`)?.focus({ preventScroll: true });
+            }}
+            data-testid="leiste-sprung"
+          >
+            {sprung.text} <span aria-hidden="true">↓</span>
+          </a>
         )}
         <p className="hidden min-w-0 text-[12.5px] leading-snug text-slate-600 xl:block">
           {stand}

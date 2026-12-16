@@ -10,6 +10,10 @@ import {
   type ProposalItem,
   type ZuschussJahr,
 } from "@/lib/proposals";
+import { istKasseImPunkt } from "@/lib/vorschlagStand";
+
+/** Gleicher Name wie der Titel des Punkts (ohne Groß-/Kleinschreibung und Leerzeichen am Rand)? */
+const gleicherName = (a: string, b: string) => a.trim().toLocaleLowerCase("de-DE") === b.trim().toLocaleLowerCase("de-DE");
 
 export type PunktWoerter = {
   /** „Patient“ */
@@ -130,22 +134,29 @@ export function Punkt({
           <fieldset className="min-w-0">
             <legend className="sr-only">{titel}</legend>
             <div className="grid gap-3 sm:grid-cols-2">
-              {item.options.map((o) => (
-                <OptionKarte
-                  key={o.id}
-                  o={o}
-                  name={name}
-                  gewaehlt={chosen?.id === o.id}
-                  onWahl={() => onWahl(item.key, o.id)}
-                  gesperrt={gesperrt}
-                  factors={factors}
-                  aufpreis={aufpreisGegenBasis(item, o, factors, ctx)}
-                  person={woerter.person}
-                  gespraech={gespraech}
-                  jahr={jahr}
-                  zeigeVergleich={zeigeVergleich}
-                />
-              ))}
+              {item.options.map((o) => {
+                const aufpreis = aufpreisGegenBasis(item, o, factors, ctx);
+                const einzige = item.options.length === 1;
+                return (
+                  <OptionKarte
+                    key={o.id}
+                    o={o}
+                    name={name}
+                    kasse={istKasseImPunkt(item, o, aufpreis)}
+                    ohneName={einzige && gleicherName(o.name, item.title)}
+                    breit={einzige}
+                    gewaehlt={chosen?.id === o.id}
+                    onWahl={() => onWahl(item.key, o.id)}
+                    gesperrt={gesperrt}
+                    factors={factors}
+                    aufpreis={aufpreis}
+                    person={woerter.person}
+                    gespraech={gespraech}
+                    jahr={jahr}
+                    zeigeVergleich={zeigeVergleich}
+                  />
+                );
+              })}
               {(freiwillig || abgewaehlt) && (
                 <NichtGewuenscht
                   name={name}

@@ -74,10 +74,10 @@ const pruef = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n}${x ? 
     await p.waitForTimeout(800); await p.reload(); await p.waitForTimeout(1000);
     pruef('Entwurf: Hinweis nach dem Neuladen', await p.getByTestId('entwurf-hinweis').count() === 1);
     await p.getByTestId('entwurf-uebernehmen').click(); await p.waitForTimeout(400);
-    pruef('Entwurf: Auswahl ist wieder da', /Reise/.test(await p.locator('#schritt-3 section.card h3').first().innerText().catch(() => '')));
+    pruef('Entwurf: Auswahl ist wieder da', /Reise/.test(await p.locator('#schritt-3 h3').first().innerText().catch(() => '')));
     await p.goto(L + '/proposals/new?patientId=' + pat); await p.waitForTimeout(800); await p.getByTestId('entwurf-verwerfen').click().catch(() => {});
     await p.getByTestId('favorit-anwenden').first().click(); await p.waitForTimeout(400);
-    pruef('Favorit übernommen: Anlass und Optionen erscheinen', await p.locator('#schritt-3 section.card h3').count() >= 1);
+    pruef('Favorit übernommen: Anlass und Optionen erscheinen', await p.locator('#schritt-3 h3').count() >= 1);
     await p.screenshot({ path: D + '/07-favorit.png' });
     // 3.8/3.9/3.14 Eingang
     await p.goto(L + '/eingang'); await p.waitForTimeout(800); const titel = await p.title(); const offenVor = await p.getByTestId('eingang-eintrag').count();

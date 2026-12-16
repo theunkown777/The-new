@@ -8,6 +8,7 @@ import { zahnReihenfolge } from "@/lib/dentalFindings";
  * Favoriten in Schritt 2: „Schnell wählen“ mit „★ Name“-Knöpfen. Beim Zahn stehen die Zähne am Knopf
  * („★ Krone Seitenzahn · 36“), weil ein Favorit feste Zahnnummern trägt. Gelöscht wird nur über [Favoriten bearbeiten].
  * Gespeichert wird ein neuer Favorit am Ende von Schritt 3 („Aktuelle Auswahl als Favorit speichern“).
+ * Ohne Favoriten steht hier nichts (der Hinweis darauf steht am Knopf in Schritt 3), nur eine Meldung nach dem Löschen.
  */
 export function Favoriten({
   favoriten,
@@ -25,12 +26,11 @@ export function Favoriten({
 }) {
   const [bearbeiten, setBearbeiten] = useState(false);
   const zaehne = (f: Favorit) => zahnReihenfolge(Object.keys(f.teeth)).join(", ");
+  if (favoriten.length === 0 && !meldung) return null;
   const knopf = "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 hover:border-slate-500";
   return (
     <div className="space-y-2" data-testid="favoriten">
-      {favoriten.length === 0 ? (
-        <p className="text-[12.5px] text-slate-600">Häufige Kombinationen speichern Sie unten bei den Möglichkeiten.</p>
-      ) : (
+      {favoriten.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold text-slate-800">Schnell wählen:</span>
           {favoriten.map((f) => (
