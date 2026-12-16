@@ -9,14 +9,16 @@ import { ProposalEditor } from "@/components/ProposalEditor";
 import { schreibenMitOffenenPunkten } from "@/lib/vorschlagLeiste";
 import { PatientLinkPanel } from "@/components/PatientLinkPanel";
 import { patientLinkState } from "@/lib/patientLink";
+import { vorschlagStand } from "@/lib/vorschlagStand";
 
-export default async function EmbedProposalPage(props: { params: Promise<{ id: string }> }) {
+export default async function EmbedProposalPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string; gespeichert?: string }> }) {
   const params = await props.params;
+  const abfrage = await props.searchParams;
   const session = await getServerSession(authOptions);
   const proposal = await prisma.treatmentProposal.findFirst({
     where: { id: params.id, practiceId: session!.user.practiceId },
     include: {
-      patient: { select: { id: true, firstName: true, lastName: true, insuranceType: true, birthDate: true, geschlecht: true } },
+      patient: { select: { id: true, firstName: true, lastName: true, insuranceType: true, birthDate: true, geschlecht: true, ohneAkte: true } },
       practice: { select: { name: true, proposalPrices: true } },
     },
   });
@@ -32,7 +34,7 @@ export default async function EmbedProposalPage(props: { params: Promise<{ id: s
 
   return (
     <div className="space-y-3">
-      <Link href={`/embed/patient/${p.id}?view=verlauf`} className="text-sm text-brand-600 hover:underline">
+      <Link href={`/embed/patient/${p.id}?view=verlauf`} className="nicht-im-gespraech text-sm text-brand-600 hover:underline">
         ← Zurück zum Patienten
       </Link>
       {input.success && choices.success ? (
@@ -40,13 +42,16 @@ export default async function EmbedProposalPage(props: { params: Promise<{ id: s
           patients={[{ ...p, birthDate: p.birthDate?.toISOString() ?? null }]}
           prices={resolvePrices(proposal.practice.proposalPrices)}
           practiceName={proposal.practice.name}
-          existing={{ id: proposal.id, patientId: p.id, status: proposal.status, input: input.data, choices: choices.data, offenGespeichert: schreibenMitOffenenPunkten(proposal.letterText) }}
+          existing={{ id: proposal.id, patientId: p.id, status: proposal.status, input: input.data, choices: choices.data, offenGespeichert: schreibenMitOffenenPunkten(proposal.letterText), ohneAkte: p.ohneAkte }}
           savedHrefPrefix="/embed/proposal/"
+          linkKasten={{ state: linkState, sofort: abfrage.qr === "1" && !linkState.active, stand: vorschlagStand(proposal) }}
+          gespeichert={abfrage.gespeichert === "1"}
         />
       ) : (
         <div className="card text-sm text-red-700">Die gespeicherten Befunddaten sind ungültig.</div>
       )}
-      {input.success && <PatientLinkPanel proposalId={proposal.id} state={linkState} firstName={p.firstName} />}
+      {/* Link-Kasten und „Ergebnis des Gesprächs“ stellt der Editor; ohne Editor steht der Link hier. */}
+      {input.success && !choices.success && <PatientLinkPanel proposalId={proposal.id} state={linkState} firstName={p.firstName} hauptweg />}
     </div>
   );
 }

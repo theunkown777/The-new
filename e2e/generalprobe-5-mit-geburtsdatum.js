@@ -86,7 +86,8 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
 
   // Praxis: Wahl annehmen, ohne Neuladen stimmt die Ansicht
   await p.goto(L + '/proposals/' + propId); await p.getByTestId('patient-wahl').waitFor();
-  await p.getByTestId('annehmen-patientenwahl').click(); await p.waitForTimeout(2500);
+  // Angenommen hält den Vorschlag fest: erst die Rückfrage bestätigen.
+  await p.getByTestId('annehmen-patientenwahl').click(); await p.getByRole('alertdialog').getByRole('button', { name: 'Ja, abschließen' }).click(); await p.waitForTimeout(2500);
   const nachAnnahme = await p.locator('main').innerText();
   ok('Nach „Wahl des Patienten annehmen“ zeigt die Ansicht sofort die Wahl', !/Festgehalten ist eine andere Wahl/.test(nachAnnahme) && new RegExp(`zahlt selbst\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`, 'i').test(nachAnnahme), nachAnnahme.match(/zahlt selbst\s*[^\n]*/i)?.[0]);
   // Nachweis-PDF
@@ -113,7 +114,7 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   const pk = await p.locator('main').innerText();
   const pkTeil = pk.slice(pk.lastIndexOf('Befund an Zahn 36'), pk.indexOf('Beträge sind Schätzungen'));
   ok('Privat: keine Kassenwörter in den Optionen', /Vollkeramik-Krone/.test(pkTeil) && !/Festzuschuss|Kassenfüllung|Regelversorgung|Kassenkrone/.test(pkTeil), pkTeil);
-  await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().split('/').pop();
+  await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().match(/proposals\/(c[a-z0-9]+)/)[1];
   await p.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click(); await p.waitForTimeout(2000);
   const link2 = (await p.locator('main').innerHTML()).match(/https?:\/\/[^"<\s]*\/p\/[A-Za-z0-9_-]+/)[0].replace(/^https?:\/\/[^/]+/, L);
   await hp.goto(link2); await hp.waitForTimeout(1500); await hp.getByText('Vollkeramik-Krone').first().click(); await hp.getByRole('button', { name: 'Diese Auswahl besprechen' }).click(); await hp.waitForTimeout(2000);

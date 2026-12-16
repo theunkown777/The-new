@@ -1,6 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PatientLinkPanel } from "@/components/PatientLinkPanel";
+import { ErgebnisGespraech } from "@/components/vorschlag/ErgebnisGespraech";
+import type { PatientLinkState } from "@/lib/patientLink";
+import {
+  gespeichertSatz,
+  gespeichertTitel,
+  gespeichertZiel,
+  gespraechTitel,
+  patientWahlGueltig,
+  wahlWeichtAb as weichtAbVon,
+  zielHatLinkKasten,
+  type StandSchritt,
+} from "@/lib/vorschlagStand";
 import { useRouter } from "next/navigation";
 import { BefundDiktat } from "@/components/BefundDiktat";
 import { favoritenFuerFach, type Favorit } from "@/lib/favoriten";
@@ -17,7 +30,6 @@ import {
   auswahlHinweis,
   buildLetter,
   buildProposal,
-  chosenOption,
   defaultZuschussJahr,
   tageBisStichtag,
   vergleicheJahre,
@@ -87,6 +99,18 @@ export type ExistingProposal = {
   patientFirstName?: string;
   /** Das gespeicherte Schreiben nennt Punkte, die noch nicht entschieden waren (lib/vorschlagLeiste.ts schreibenMitOffenenPunkten). */
   offenGespeichert?: boolean;
+  /** Schnellvorschlag ohne Akte: Es gibt keinen Namen (Gespräch „Ihr Vorschlag“, nach dem Speichern „den QR-Code zeigen“). */
+  ohneAkte?: boolean;
+};
+
+/** Link-Kasten eines gespeicherten Vorschlags (components/PatientLinkPanel.tsx), vom Server vorbereitet. */
+export type LinkKastenDaten = {
+  state: PatientLinkState;
+  /** Schnellvorschlag (?qr=1): Link und QR-Code gleich erzeugen. */
+  sofort: boolean;
+  stand: StandSchritt[];
+  /** Hinweis auf Lese-Links für Vertrauenspersonen (lib/leseLink.ts), sonst null. */
+  vermerk?: string | null;
 };
 
 function defaultFactors(p: PatientOption | undefined): PatientFactors {
@@ -117,7 +141,13 @@ export function ProposalEditor({
   schnell,
   favoriten: favoritenStart = [],
   suche = false,
+  linkKasten,
+  gespeichert = false,
 }: {
+  /** Gespeicherter Vorschlag: Link-Kasten und „Ergebnis des Gesprächs“ stellt der Editor selbst, damit er sie ordnen kann. */
+  linkKasten?: LinkKastenDaten;
+  /** Gleich nach dem ersten Speichern (?gespeichert=1): Erfolg und Link oben, der Editor zugeklappt darunter. */
+  gespeichert?: boolean;
   /** Neuer Vorschlag mit der Liste der Praxis: Schritt 1 sucht nach Name oder Geburtsdatum, mit „Neu anlegen“ und „Ohne Akte weiter“. */
   suche?: boolean;
   /** Schnellvorschlag ohne Akte: statt eines Patienten nur ein Kürzel (kein Name, kein Geburtsdatum). */
@@ -187,8 +217,16 @@ export function ProposalEditor({
   // „Nochmal versuchen“ nach einem Netzfehler wiederholt genau den letzten Versuch.
   const nochmalRef = useRef<(() => void) | null>(null);
   const [kuerzel, setKuerzel] = useState(schnell?.vorschlag ?? "");
-  // „Patient schaut mit“: ruhige Ansicht für das Gespräch, ohne Praxiszahlen und ohne Eingabefelder.
+  // „Patient schaut mit“: ruhige Ansicht für das Gespräch, ohne Praxiszahlen, Eingabefelder und Praxis-Navigation.
   const [gespraech, setGespraech] = useState(false);
+  const schalterRef = useRef<HTMLButtonElement>(null);
+  // Fehler beim Statuswechsel stehen in der Karte „Ergebnis des Gesprächs“ (die Leiste kann zugeklappt sein).
+  const [statusFehler, setStatusFehler] = useState<SpeicherFehler | null>(null);
+  // Nach „Besprochen“: Status davor für [Rückgängig], bis zur nächsten Änderung.
+  const [statusRueck, setStatusRueck] = useState<string | null>(null);
+  // Nach dem ersten Speichern ist der Editor zugeklappt; aufgeklappt bleibt er auch beim Wechsel ins Gespräch und zurück.
+  const [editorOffen, setEditorOffen] = useState(false);
+  const erfolgRef = useRef<HTMLDivElement>(null);
   const [favoriten, setFavoriten] = useState<Favorit[]>(favoritenStart);
   const [favName, setFavName] = useState<string | null>(null);
   // Meldung beim Speichern eines Favoriten (am Ende von Schritt 3).
@@ -419,23 +457,39 @@ export function ProposalEditor({
   useEffect(() => {
     setRueck((r) => (r && r.nach !== standJetzt ? null : r));
   }, [standJetzt]);
+  // [Rückgängig] nach „Besprochen“ gilt bis zur nächsten Änderung an Befund, Anlass oder Wahl.
+  const standBeimStatus = useRef(standJetzt);
+  useEffect(() => {
+    if (standBeimStatus.current === standJetzt) return;
+    standBeimStatus.current = standJetzt;
+    setStatusRueck(null);
+  }, [standJetzt]);
+
+  // Gespräch: Seitenleiste, Kopfzeile und App-Leiste der Praxis sind ausgeblendet (app/globals.css, html[data-gespraech]).
+  useEffect(() => {
+    const html = document.documentElement;
+    if (gespraech) html.dataset.gespraech = "an";
+    else delete html.dataset.gespraech;
+    return () => { delete html.dataset.gespraech; };
+  }, [gespraech]);
+  function gespraechUmschalten() {
+    setGespraech((g) => !g);
+    // Der Schalter steht im Gespräch oben im Kopf, sonst im Kopf von Schritt 3: Fokus wandert mit.
+    requestAnimationFrame(() => {
+      if (!gespraech) window.scrollTo({ top: 0 });
+      schalterRef.current?.focus({ preventScroll: !gespraech });
+    });
+  }
   /** Zahn wählen und den Fokus auf ihn setzen (aus „Eingetragen“, „Im Modell markiert“). */
   function zahnWaehlen(n: number, fokus = true) {
     setSelected(n);
     if (fokus) requestAnimationFrame(() => document.querySelector<HTMLElement>(`#schritt-2 [data-zahn="${n}"]`)?.focus());
   }
 
-  // Wahl des Patienten (unterschrieben geht vor Rückmeldung), nur für Positionen, die es im Vorschlag gibt.
-  const patientWahl = (() => {
-    const w = existing?.agreedChoices ?? existing?.patientChoices;
-    if (!w) return null;
-    const gueltig = Object.fromEntries(
-      Object.entries(w).filter(([k, v]) => items.some((it) => it.key === k && (v === ABGEWAEHLT || it.options.some((o) => o.id === v)))),
-    );
-    return Object.keys(gueltig).length ? gueltig : null;
-  })();
+  // Wahl des Patienten (digital bestätigt geht vor Rückmeldung), nur für Positionen, die es im Vorschlag gibt.
+  const patientWahl = patientWahlGueltig(items, existing?.agreedChoices, existing?.patientChoices);
   const wahlUnterschrieben = !!existing?.agreedChoices;
-  const wahlWeichtAb = !!patientWahl && Object.entries(patientWahl).some(([k, v]) => (chosenOption(items.find((it) => it.key === k)!, choices)?.id ?? ABGEWAEHLT) !== v);
+  const wahlWeichtAb = weichtAbVon(items, choices, patientWahl);
   const wahlText = patientWahl
     ? Object.entries(patientWahl)
         .map(([k, v]) => {
@@ -492,16 +546,19 @@ export function ProposalEditor({
     });
   }
 
-  async function save(nextStatus?: string, choicesOverride?: Record<string, string>) {
-    if (saving) return;
+  async function save(nextStatus?: string, choicesOverride?: Record<string, string>): Promise<boolean> {
+    if (saving) return false;
+    // Ein Statuswechsel meldet sich in seiner Karte, das Speichern in der Leiste.
+    const melde = nextStatus ? setStatusFehler : setFehler;
     const hindernis = speicherHindernis({ schnell: ohneAkte, kuerzel, patientId, locked, eintraege: items.length, leerText: leerHinweis });
     if (hindernis) {
-      setFehler(hindernis);
-      if (hindernis.ziel) hinfuehren(hindernis.ziel);
-      return;
+      melde(hindernis);
+      if (hindernis.ziel) { setEditorOffen(true); hinfuehren(hindernis.ziel); }
+      return false;
     }
     setSaving(true);
     setFehler(null);
+    setStatusFehler(null);
     const wer = ohneAkte ? { schnell: { kuerzel: kuerzel.trim() } } : { patientId };
     const body = locked ? { status: nextStatus } : { ...wer, input, choices: choicesOverride ?? choices, status: nextStatus ?? status };
     let res: Response;
@@ -515,22 +572,38 @@ export function ProposalEditor({
       // Keine Verbindung: Der Knopf ist sofort wieder frei, „Nochmal versuchen“ wiederholt genau diesen Schritt.
       setSaving(false);
       nochmalRef.current = () => void save(nextStatus, choicesOverride);
-      setFehler(netzFehler(gesichertUm != null));
-      return;
+      melde(netzFehler(gesichertUm != null));
+      return false;
     }
     let data: { error?: string; proposal?: { id: string } } | null = null;
     try { data = await res.json(); } catch { data = null; }
     setSaving(false);
     if (!res.ok || (!existing && !data?.proposal?.id)) {
-      setFehler(serverFehler(data?.error));
-      return;
+      melde(serverFehler(data?.error));
+      return false;
     }
     // Übernommene Wahl auch in der Ansicht zeigen, nicht erst nach dem Neuladen.
     if (choicesOverride) setChoices(choicesOverride);
     if (entwurfKey) try { window.sessionStorage.removeItem(entwurfKey); setGesichertUm(null); } catch { /* egal */ }
-    if (existing) router.refresh();
-    // Schnellvorschlag: gleich den QR-Code zeigen, damit der Patient ihn am Stuhl scannen kann.
-    else router.push(`${savedHrefPrefix}${data!.proposal!.id}${schnell ? "?qr=1" : ""}`);
+    if (existing) {
+      // Nach der ersten Änderung gilt wieder die gewohnte Reihenfolge: ohne ?gespeichert=1 (die Seite lädt dabei neu).
+      if (gespeichert) {
+        const u = new URL(window.location.href);
+        u.searchParams.delete("gespeichert");
+        router.replace(`${u.pathname}${u.search}`, { scroll: false });
+      } else router.refresh();
+    } else {
+      // Ziel: der Link-Kasten oben (#patient-link) mit dem Erfolg-Kasten; beim Schnellvorschlag mit QR-Code (?qr=1).
+      router.push(gespeichertZiel({ prefix: savedHrefPrefix, id: data!.proposal!.id, schnell: !!schnell, mitLink: zielHatLinkKasten(savedHrefPrefix), gespeichert: true }));
+    }
+    return true;
+  }
+
+  /** Statuswechsel aus „Ergebnis des Gesprächs“. Nach „Besprochen“ bietet die Karte [Rückgängig] an. */
+  async function statusSetzen(s: string, mitPatientWahl = false) {
+    const vorher = status;
+    const ok = await save(s, mitPatientWahl && patientWahl ? { ...choices, ...patientWahl } : undefined);
+    if (ok) setStatusRueck(s === "BESPROCHEN" && vorher !== "BESPROCHEN" ? vorher : null);
   }
 
   async function copyLetter() {
@@ -704,7 +777,7 @@ export function ProposalEditor({
       {items.length === 0 ? (
         <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{leerMoeglichkeiten({ privat, kasse: kasseDa })}</p>
       ) : (
-        <div className="space-y-4" data-testid="moeglichkeiten">
+        <div className={gespraech ? "card space-y-4 p-4 sm:p-5" : "space-y-4"} data-testid="moeglichkeiten">
           {items
             .filter((it) => !it.zusatz || ohneHaupt(it))
             .map((item) => (
@@ -727,34 +800,18 @@ export function ProposalEditor({
         </div>
       )}
 
-      {gespraech && <p className="text-sm text-slate-600">{ft("Die Beträge sind Schätzungen. Verbindlich sind der Kostenplan und die Vereinbarung Ihrer Praxis.")}</p>}
+      {gespraech && (
+        <p className="text-sm text-slate-600">
+          {dental || isTherapie(spec)
+            ? ft("Die Beträge sind Schätzungen. Verbindlich sind der Kostenplan und die Vereinbarung Ihrer Praxis.")
+            : "Die Beträge sind Schätzungen. Verbindlich ist die schriftliche Vereinbarung Ihrer Praxis."}
+        </p>
+      )}
       <p className={gespraech ? "hidden" : "text-[12.5px] text-slate-600"}>
         {dental
           ? ft("Beträge sind Schätzungen aus der Preisliste Ihrer Praxis (Einstellungen → Vorschlagspreise). Vorausgewählt ist immer die Kassen- bzw. Regelleistung. Was Sie mit Ihrer Patientin oder Ihrem Patienten vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. HKP und Mehrkostenvereinbarung erstellen Sie wie gewohnt in Ihrer Praxissoftware.")
           : `Beträge sind Schätzungen nach Ihrer Preisliste (Einstellungen → Fachgebiet und Leistungen). ${bietetKasse(fach) ? "Vorausgewählt ist immer die Kassenleistung. " : ""}Was Sie im Gespräch vormerken, wählen Sie selbst; die fachliche Entscheidung trifft die behandelnde Person. ${isTherapie(spec) ? `Selbstzahlerleistungen vereinbaren Sie ${w.vorAbschluss} schriftlich.` : "Die schriftliche IGeL-Vereinbarung schließen Sie vor der Leistung."}`}
       </p>
-
-      {!compact && !gespraech && patientWahl && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm ${wahlWeichtAb && !locked ? "border-amber-300 bg-amber-50 text-amber-950" : "border-emerald-200 bg-emerald-50 text-emerald-950"}`}
-          data-testid="patient-wahl"
-        >
-          <p className="font-semibold">
-            {existing?.patientFirstName ?? w.derPerson} hat {wahlUnterschrieben ? "digital bestätigt" : "gewählt"}:
-          </p>
-          <p className="mt-0.5">{wahlText}</p>
-          {!locked && wahlWeichtAb && (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <span className="text-xs">Ihre Planung oben weicht davon ab.</span>
-              <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => setChoices((c) => ({ ...c, ...patientWahl }))} data-testid="wahl-uebernehmen">
-                Wahl {w.desPerson} übernehmen
-              </button>
-            </div>
-          )}
-          {!locked && !wahlWeichtAb && <p className="mt-1 text-xs">Ihre Planung entspricht dieser Wahl.</p>}
-          {locked && wahlWeichtAb && <p className="mt-1 text-xs">Festgehalten ist eine andere Wahl. Für die Wahl {w.desPerson} bitte einen neuen Vorschlag anlegen.</p>}
-        </div>
-      )}
 
       {/* Der Brief statt eines Reiters: zugeklappt, gespeichert wird er mit dem Vorschlag. */}
       {!compact && !gespraech && items.length > 0 && (
@@ -788,42 +845,82 @@ export function ProposalEditor({
     </>
   );
 
-  // Status bestehender Vorschläge: neben dem Speichern, aber ohne zweiten Hauptknopf.
-  const statusKnoepfe = existing && !compact && !gespraech && (
-    <div className="flex flex-wrap gap-2" data-testid="status-knoepfe">
-      {(["BESPROCHEN", "ANGENOMMEN", "ABGELEHNT"] as const)
-        .filter((s) => s !== status)
-        .map((s) =>
-          s === "ANGENOMMEN" && !locked && wahlWeichtAb && patientWahl ? (
-            <span key={s} className="contents">
-              <button type="button" aria-disabled={saving || undefined} onClick={() => save(s, { ...choices, ...patientWahl })} className="btn-secondary min-h-[44px]" data-testid="annehmen-patientenwahl">
-                Wahl {w.desPerson} annehmen
-              </button>
-              <button type="button" aria-disabled={saving || undefined} onClick={() => save(s)} className="btn-secondary min-h-[44px]">
-                Mit Ihrer Planung annehmen
-              </button>
-            </span>
-          ) : (
-            <button key={s} type="button" aria-disabled={saving || undefined} onClick={() => save(s)} className="btn-secondary min-h-[44px]">
-              Als „{PROPOSAL_STATUS_LABELS[s]}“ markieren
-            </button>
-          ),
-        )}
+  // Schalter „Patient schaut mit“: im Kopf von Schritt 3; im Gespräch derselbe Knopf als [Zurück zur Eingabe] oben.
+  const gespraechSchalter = !compact && (
+    <button
+      ref={schalterRef}
+      type="button"
+      className="btn-secondary min-h-[44px] shrink-0"
+      aria-pressed={gespraech}
+      onClick={gespraechUmschalten}
+      data-testid="gespraech-schalter"
+      data-hilfe="vorschlag-gespraech"
+    >
+      {gespraech ? "Zurück zur Eingabe" : `${w.person} schaut mit`}
+    </button>
+  );
+  // Name für das Gespräch und den Erfolg-Kasten: Vor- und Nachname, ohne Akte keiner.
+  const ohneName = ohneAkte || !!existing?.ohneAkte;
+  const anzeigeName = !ohneName && patient ? `${patient.firstName} ${patient.lastName}` : null;
+  const gespraechKopf = (
+    <div className="card flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
+      <div className="min-w-0 flex-[1_1_16rem]">
+        <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">{gespraechTitel(anzeigeName)}</h2>
+        <p className="mt-1 text-sm text-slate-600">{locked ? "So ist der Vorschlag festgehalten." : "Wählen Sie gemeinsam. Antippen ändert die Auswahl."}</p>
+      </div>
+      {gespraechSchalter}
     </div>
   );
 
+  // Nach dem ersten Speichern (?gespeichert=1, noch Entwurf): Erfolg und Link oben, der Editor zugeklappt darunter.
+  const erfolg = !!existing && !!linkKasten && gespeichert && status === "ENTWURF" && !compact;
+  useEffect(() => {
+    if (erfolg) requestAnimationFrame(() => erfolgRef.current?.focus());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const linkPanel = existing && linkKasten && (
+    <div>
+      <PatientLinkPanel
+        proposalId={existing.id}
+        state={linkKasten.state}
+        firstName={patient?.firstName ?? ""}
+        sofort={linkKasten.sofort}
+        stand={linkKasten.stand}
+        hauptweg={erfolg || locked}
+        imErfolg={erfolg}
+      />
+      {linkKasten.vermerk && <p className="mt-2 text-[12.5px] text-slate-600" data-testid="lese-link-vermerk">{linkKasten.vermerk}</p>}
+    </div>
+  );
+  const ergebnisKarte = existing && !compact && (
+    <ErgebnisGespraech
+      status={status}
+      locked={locked}
+      speichert={saving}
+      fehler={statusFehler}
+      derPerson={w.derPerson.charAt(0).toLowerCase() + w.derPerson.slice(1)}
+      desPerson={w.desPerson}
+      wahl={patientWahl ? { wer: existing.patientFirstName ?? w.derPerson, bestaetigt: wahlUnterschrieben, text: wahlText, weichtAb: wahlWeichtAb } : null}
+      rueckgaengig={statusRueck ? () => void save(statusRueck).then((ok) => { if (ok) setStatusRueck(null); }) : null}
+      onStatus={(st, mit) => void statusSetzen(st, mit)}
+      onWahlUebernehmen={() => setChoices((c) => ({ ...c, ...patientWahl }))}
+      onNochmal={() => nochmalRef.current?.()}
+    />
+  );
+  const zusammenfassung = `${stand} · ${privat ? "Gesamtbetrag" : `${w.person} zahlt selbst`} ${items.length ? formatEuro(summary.eigen) : "–"}`;
+
   const zweiSpalten = !gespraech;
 
-  return (
-    <div ref={editorRef} className="vorschlag-editor space-y-6">
-      {locked && (
+  // Der Editor selbst mit der Leiste: Die Leiste klebt unten, solange dieser Teil im Bild ist.
+  const editorTeil = (
+    <div className="space-y-6">
+      {locked && !gespraech && (
         <p className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600">
           Dieser Vorschlag ist abgeschlossen ({PROPOSAL_STATUS_LABELS[status]}) und dient als
           Aufklärungsnachweis. Befund und Wahl sind nicht mehr änderbar, nur der Status.
         </p>
       )}
 
-      {entwurf && (
+      {entwurf && !gespraech && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-800" data-testid="entwurf-hinweis">
           <span className="min-w-0 flex-[1_1_16rem]">
             Es gibt einen angefangenen Vorschlag von {zeitText(entwurf.zeit)} Uhr{" "}
@@ -838,16 +935,6 @@ export function ProposalEditor({
           </span>
           <button type="button" className="btn-secondary min-h-[44px]" onClick={entwurfUebernehmen} data-testid="entwurf-uebernehmen">Weiterarbeiten</button>
           <button type="button" className="btn-secondary min-h-[44px]" onClick={entwurfVerwerfen} data-testid="entwurf-verwerfen">Verwerfen</button>
-        </div>
-      )}
-      {!compact && (
-        <div className={`flex flex-wrap items-center justify-between gap-3 ${gespraech ? "rounded-xl bg-[#F5F2EE] px-4 py-3" : ""}`}>
-          <p className="text-sm text-slate-600">
-            {gespraech ? ft("Ansicht für das Gespräch: Praxiszahlen und Eingabefelder sind ausgeblendet.") : ft(`Drehen Sie den Bildschirm ${w.zurPerson}? Dann blendet diese Ansicht alles aus, was nur die Praxis betrifft.`)}
-          </p>
-          <button type="button" className={gespraech ? "btn-primary" : "btn-secondary"} aria-pressed={gespraech} onClick={() => setGespraech((g) => !g)} data-testid="gespraech-schalter" data-hilfe="vorschlag-gespraech">
-            {gespraech ? ft("Zurück zur Praxisansicht") : `${w.person} schaut mit`}
-          </button>
         </div>
       )}
 
@@ -890,13 +977,15 @@ export function ProposalEditor({
 
         <div className="min-w-0 space-y-4">
           {gespraech ? (
-            <div className="space-y-4">{schritt3}</div>
+            <div className="space-y-4">
+              {gespraechKopf}
+              {schritt3}
+            </div>
           ) : (
-            <SchrittKarte id="schritt-3" nr={compact ? undefined : 3} titel="Möglichkeiten" unter={schrittUnter(3, unterArgs)}>
+            <SchrittKarte id="schritt-3" nr={compact ? undefined : 3} titel="Möglichkeiten" unter={schrittUnter(3, unterArgs)} aktionen={gespraechSchalter}>
               {schritt3}
             </SchrittKarte>
           )}
-          {statusKnoepfe}
         </div>
       </div>
 
@@ -916,6 +1005,47 @@ export function ProposalEditor({
           onNochmal={() => nochmalRef.current?.()}
         />
       )}
+    </div>
+  );
+
+  return (
+    <div ref={editorRef} className="vorschlag-editor space-y-6">
+      {erfolg && !gespraech && (
+        // Erledigtes in Salbei; der Fokus steht hier, damit Screenreader die Meldung hören.
+        <div
+          ref={erfolgRef}
+          tabIndex={-1}
+          role="region"
+          aria-labelledby="erfolg-titel"
+          className="space-y-3 rounded-2xl border border-salbei-300 bg-salbei-50 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 sm:p-5"
+          data-testid="gespeichert-kasten"
+        >
+          <div className="flex items-start gap-3">
+            <span aria-hidden="true" className="mt-0.5 inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-salbei-600 text-sm font-semibold text-white">✓</span>
+            <div className="min-w-0">
+              <h2 id="erfolg-titel" className="text-lg font-semibold leading-tight text-slate-900">{gespeichertTitel(anzeigeName)}</h2>
+              <p className="mt-1 text-sm text-slate-700">{gespeichertSatz({ name: anzeigeName, geschlecht: patient?.geschlecht, derPerson: w.derPerson })}</p>
+            </div>
+          </div>
+          {linkPanel}
+        </div>
+      )}
+      {erfolg && !gespraech && ergebnisKarte}
+
+      {erfolg && !gespraech ? (
+        <details className="card p-0" open={editorOffen} onToggle={(e) => setEditorOffen((e.currentTarget as HTMLDetailsElement).open)} data-testid="vorschlag-zugeklappt">
+          <summary className="flex min-h-[44px] cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5">
+            <span className="font-medium text-slate-900">Vorschlag ansehen und ändern</span>
+            <span className="text-[13px] text-slate-600">{zusammenfassung}</span>
+          </summary>
+          <div className="border-t border-slate-200 p-3 sm:p-4">{editorOffen && editorTeil}</div>
+        </details>
+      ) : (
+        editorTeil
+      )}
+
+      {!erfolg && !gespraech && linkPanel}
+      {!erfolg && !gespraech && ergebnisKarte}
     </div>
   );
 }

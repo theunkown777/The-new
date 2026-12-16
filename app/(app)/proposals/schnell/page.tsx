@@ -26,11 +26,11 @@ export default async function SchnellPage() {
   ]);
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+      <div className="nicht-im-gespraech mb-2 flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="font-display text-3xl text-slate-900">Schnellvorschlag ohne Akte</h1>
         <Link href="/proposals/new" className="text-sm text-brand-700 underline">{ft("Vorschlag für einen Patienten aus der Liste")}</Link>
       </div>
-      <p className="mb-6 max-w-3xl text-sm text-slate-600" data-testid="schnell-erklaerung">
+      <p className="nicht-im-gespraech mb-6 max-w-3xl text-sm text-slate-600" data-testid="schnell-erklaerung">
         {ft("Sie brauchen weder Namen noch Geburtsdatum. Geben Sie ein Kürzel ein, wählen Sie aus, worum es geht, und speichern Sie. Danach erscheint ein QR-Code, den Ihre Patientin oder Ihr Patient mit dem Handy scannt. Die Bestätigung der Wahl und die Lastschrift sind ohne Akte nicht möglich. Dafür legen Sie später aus dem Kürzel eine Akte an.")}
       </p>
       <ProposalEditor

@@ -949,6 +949,10 @@ html:has(.praxis-app) body { background-color: #F5F2EE; }
   /* Bildschirm-Tastatur: Solange ein Textfeld im Editor den Fokus hat, ist die Leiste weg. Eine Fehlermeldung bleibt sichtbar. */
   .vorschlag-editor:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus) .summen-leiste:not(.mit-fehler) { display: none; }
 }
+/* Gespräch „Patient schaut mit“ (components/ProposalEditor.tsx setzt html[data-gespraech]): Der Patient sieht nur seinen Vorschlag.
+   Seitenleiste, Kopfzeile, App-Leiste, Frag Sorrida und alles mit .nicht-im-gespraech sind weg, die Seite ist einspaltig. */
+html[data-gespraech] :is(.praxis-leiste, .leiste-unten, .praxis-app > div > header, .frag-druck, .demo-fuehrung, .nicht-im-gespraech) { display: none !important; }
+html[data-gespraech] .praxis-app { --leiste-unten: 0px; grid-template-columns: minmax(0, 1fr); }
 /* Die Leiste selbst (components/UntereLeiste.tsx): fest am unteren Rand, mit Abstand für die Gestenleiste des Handys. */
 .leiste-unten {
   position: fixed;

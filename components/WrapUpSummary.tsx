@@ -140,7 +140,7 @@ export async function WrapUpSummary({
       </div>
 
       {proposal && items.some((i) => i.options.length > 0) && (
-        <PatientLinkPanel proposalId={proposal.id} state={patientLinkState(proposal, items)} firstName={report.patient.firstName} />
+        <PatientLinkPanel proposalId={proposal.id} state={patientLinkState(proposal, items)} firstName={report.patient.firstName} hauptweg />
       )}
 
       <Link href={links.patient} className="text-sm text-brand-600 hover:underline">← {zurPerson}</Link>

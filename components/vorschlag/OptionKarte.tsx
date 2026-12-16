@@ -15,6 +15,7 @@ import {
   type ProposalOption,
   type ZuschussJahr,
 } from "@/lib/proposals";
+import { artImGespraech } from "@/lib/vorschlagStand";
 
 /** Fokus der Karte: der vorhandene 2-px-Ring in Bordeaux, um die ganze Karte (nur bei Tastatur). */
 const FOKUS = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600";
@@ -56,13 +57,17 @@ function KasseUndEinordnung({ o, privat }: { o: ProposalOption; privat: boolean 
   );
 }
 
+/** Art der Leistung im Gespräch in Patientensprache, sonst wie in der Praxis üblich. */
+const artText = (o: ProposalOption, privat: boolean, gespraech: boolean) =>
+  gespraech ? artImGespraech(o, privat) : typeLabelOf(o, privat ? "PKV" : "GKV");
+
 /** Art der Leistung in normaler Schreibweise; Kasse und Regelversorgung (nur GKV) in Salbei mit Punkt. */
-export function ArtZeile({ o, privat }: { o: ProposalOption; privat: boolean }) {
+export function ArtZeile({ o, privat, gespraech = false }: { o: ProposalOption; privat: boolean; gespraech?: boolean }) {
   const kasse = !privat && istBasis(o);
   return (
     <span className={`flex min-w-0 items-baseline gap-1.5 text-[12.5px] font-semibold leading-snug ${kasse ? "text-salbei-700" : "text-slate-600"}`}>
       {kasse && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 self-center rounded-full bg-salbei-500" />}
-      <span className="min-w-0">{typeLabelOf(o, privat ? "PKV" : "GKV")}</span>
+      <span className="min-w-0">{artText(o, privat, gespraech)}</span>
     </span>
   );
 }
@@ -112,7 +117,7 @@ export function OptionKarte({
       data-option={o.id}
     >
       <span className="flex min-h-6 items-center justify-between gap-2">
-        <ArtZeile o={o} privat={privat} />
+        <ArtZeile o={o} privat={privat} gespraech={gespraech} />
         <span className="flex shrink-0 items-center gap-2">
           {gewaehlt && <span className="text-[13px] font-semibold text-brand-700">Gewählt</span>}
           <input
@@ -123,7 +128,7 @@ export function OptionKarte({
             disabled={gesperrt}
             onChange={onWahl}
             className="!h-6 !w-6"
-            aria-label={`${o.name}, ${typeLabelOf(o, factors.insurance)}, ${geldWort} ${formatEuro(m.eigen)}`}
+            aria-label={`${o.name}, ${artText(o, privat, gespraech)}, ${geldWort} ${formatEuro(m.eigen)}`}
           />
         </span>
       </span>

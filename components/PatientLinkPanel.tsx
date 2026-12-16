@@ -7,11 +7,33 @@ import { anrede } from "@/lib/ohneAkte";
 import { fachText } from "@/lib/fachText";
 
 import { useAppText } from "@/components/FachKontext";
+import { VorschlagStandZeile } from "@/components/VorschlagStandZeile";
+import type { StandSchritt } from "@/lib/vorschlagStand";
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Patienten-Link erzeugen, als QR zeigen und Rückmeldung des Patienten anzeigen.
-export function PatientLinkPanel({ proposalId, state, firstName, sofort = false }: { proposalId: string; state: PatientLinkState; firstName: string; /** Schnellvorschlag: Link und QR-Code gleich nach dem Speichern erzeugen */ sofort?: boolean }) {
+export function PatientLinkPanel({
+  proposalId,
+  state,
+  firstName,
+  sofort = false,
+  stand,
+  hauptweg = false,
+  imErfolg = false,
+}: {
+  proposalId: string;
+  state: PatientLinkState;
+  firstName: string;
+  /** Schnellvorschlag: Link und QR-Code gleich nach dem Speichern erzeugen */
+  sofort?: boolean;
+  /** Stand-Zeile „Gespeichert · Link erzeugt · …“ (lib/vorschlagStand.ts) */
+  stand?: StandSchritt[];
+  /** Der Link ist der nächste Schritt (nach dem Speichern, oder kein Speicher-Knopf auf der Seite): Hauptknopf. */
+  hauptweg?: boolean;
+  /** Im Erfolg-Kasten nach dem Speichern: Der Satz darüber erklärt den Link schon, hier steht nur der Hinweis zu den Daten. */
+  imErfolg?: boolean;
+}) {
   const ft = useAppText();
   const router = useRouter();
   const [link, setLink] = useState<{ url: string; qr: string; fach?: string | null } | null>(null);
@@ -44,8 +66,14 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
 
   async function revoke() {
     setBusy(true);
-    await fetch(`/api/proposals/${proposalId}/share`, { method: "DELETE" }).catch(() => null);
+    setError("");
+    const res = await fetch(`/api/proposals/${proposalId}/share`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
+    // Nicht verschlucken: Ist das Sperren fehlgeschlagen, gilt der Link weiter.
+    if (!res?.ok) {
+      setError("Der Link konnte nicht gesperrt werden. Er gilt noch. Bitte noch einmal versuchen.");
+      return;
+    }
     setLink(null);
     router.refresh();
   }
@@ -62,7 +90,7 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
     : "";
 
   return (
-    <div className="card space-y-3" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
+    <div id="patient-link" className="card scroll-mt-6 space-y-3" data-testid="patient-link-panel" data-hilfe="vorschlag-patientenlink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium text-slate-900">{ft("Patienten-Link")}</h2>
         {state.active && state.expiresAt && (
@@ -70,8 +98,11 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
         )}
       </div>
       <p className="text-sm text-slate-600">
-        {ft("Der Patient sieht seine Optionen mit Eigenanteil auf dem Handy, kann selbst vergleichen und meldet sich mit einem Tipp zurück. Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab.")}
+        {imErfolg
+          ? "Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab."
+          : ft("Der Patient sieht seine Optionen mit Eigenanteil auf dem Handy, kann selbst vergleichen und meldet sich mit einem Tipp zurück. Der Link enthält keine Patientendaten und läuft nach 30 Tagen ab.")}
       </p>
+      {stand && <VorschlagStandZeile schritte={stand} />}
 
       {state.response && (
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900" data-testid="patient-response">
@@ -99,20 +130,20 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
       {link && (
         <div className="flex flex-col gap-4 rounded-lg border border-slate-200 p-3 sm:flex-row sm:items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={link.qr} alt={ft("QR-Code zum Patienten-Link")} width={160} height={160} className="h-40 w-40 shrink-0" />
+          <img src={link.qr} alt={ft("QR-Code zum Patienten-Link")} width={220} height={220} className="h-[220px] w-[220px] shrink-0 self-center sm:self-auto" />
           <div className="min-w-0 space-y-2 text-sm">
             <p className="text-slate-600">Am Empfang zeigen oder abfotografieren lassen. Der Link wird nur jetzt angezeigt.</p>
             <code className="block break-all rounded bg-slate-100 p-2 text-xs" data-testid="patient-link-url">
               {link.url}
             </code>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn btn-secondary" onClick={copy}>
+              <button type="button" className="btn btn-secondary min-h-[44px]" onClick={copy}>
                 {copied ? "Kopiert" : "Link kopieren"}
               </button>
-              <a className="btn btn-secondary" href={`mailto:?subject=${encodeURIComponent(fachText(ft("Ihr Behandlungsvorschlag"), link.fach))}&body=${encodeURIComponent(smsText)}`}>
+              <a className="btn btn-secondary inline-flex min-h-[44px] items-center" href={`mailto:?subject=${encodeURIComponent(fachText(ft("Ihr Behandlungsvorschlag"), link.fach))}&body=${encodeURIComponent(smsText)}`}>
                 Per E-Mail
               </a>
-              <a className="btn btn-secondary" href={`sms:?&body=${encodeURIComponent(smsText)}`}>
+              <a className="btn btn-secondary inline-flex min-h-[44px] items-center" href={`sms:?&body=${encodeURIComponent(smsText)}`}>
                 Per SMS
               </a>
             </div>
@@ -120,17 +151,29 @@ export function PatientLinkPanel({ proposalId, state, firstName, sofort = false 
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn btn-primary" onClick={create} disabled={busy}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button
+          type="button"
+          className={`btn ${hauptweg && !state.active ? "btn-primary" : "btn-secondary"} min-h-[44px]`}
+          onClick={create}
+          disabled={busy}
+          aria-describedby={state.active ? "patient-link-neu-hinweis" : undefined}
+        >
           {state.active ? "Neuen Link erzeugen" : "Link und QR-Code erzeugen"}
         </button>
+        {/* app/api/proposals/[id]/share/route.ts: Ein neuer Link ersetzt den alten. */}
         {state.active && (
-          <button type="button" className="btn btn-secondary" onClick={revoke} disabled={busy}>
+          <span id="patient-link-neu-hinweis" className="text-[12.5px] text-slate-600" data-testid="patient-link-neu-hinweis">
+            Der bisherige Link gilt dann nicht mehr.
+          </span>
+        )}
+        {state.active && (
+          <button type="button" className="btn btn-secondary min-h-[44px]" onClick={revoke} disabled={busy}>
             Link sperren
           </button>
         )}
       </div>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700" data-testid="patient-link-fehler">{error}</p>}
     </div>
   );
 }

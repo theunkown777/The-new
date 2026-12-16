@@ -20,6 +20,7 @@ const DATEIEN = [
   ...alle("app/uebergabe"),
   "app/portal/[token]/vereinbarung/[id]/page.tsx",
   "app/(app)/proposals/[id]/page.tsx",
+  "components/vorschlag/ErgebnisGespraech.tsx",
   "app/(app)/patients/page.tsx",
   "lib/eingang.ts",
   "lib/journey.ts",

@@ -492,8 +492,8 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-gespraech",
     frage: "Wie zeige ich dem Patienten den Vorschlag am Bildschirm?",
-    antwort: "Im Vorschlag gibt es den Schalter „Patient schaut mit“. Dann blendet Sorrida Praxiszahlen und Eingabefelder aus. Mit „Zurück zur Praxisansicht“ sehen Sie wieder alles.",
-    pfad: "Vorschläge → Vorschlag → Patient schaut mit",
+    antwort: "Im Vorschlag steht bei den Möglichkeiten der Schalter „Patient schaut mit“. Dann blendet Sorrida Praxiszahlen, Eingabefelder und das Menü der Praxis aus. Mit „Zurück zur Eingabe“ sehen Sie wieder alles.",
+    pfad: "Vorschläge → Vorschlag → Möglichkeiten → Patient schaut mit",
     href: "/proposals/new",
     stichwoerter: ["Bildschirm", "zeigen", "Gespräch", "schaut mit", "Ansicht", "ausblenden", "drehen"],
     anker: "vorschlag-gespraech",
@@ -549,7 +549,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-link",
     frage: "Wie bekommt der Patient den Vorschlag?",
-    antwort: "Im gespeicherten Vorschlag erzeugen Sie unter „Patienten-Link“ einen persönlichen Link mit QR-Code. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
+    antwort: "Nach dem Speichern steht oben unter „Patienten-Link“ der Knopf „Link und QR-Code erzeugen“. Ein Tipp darauf zeigt einen persönlichen Link mit QR-Code. Sie geben ihn persönlich mit oder schicken ihn auf einem Weg, dem der Patient zugestimmt hat. Von selbst verschickt Sorrida nichts.",
     pfad: "Vorschläge → Vorschlag öffnen → Patienten-Link",
     href: "/proposals",
     stichwoerter: ["Link", "Patienten-Link", "schicken", "senden", "QR-Code", "weitergeben"],
@@ -559,7 +559,7 @@ export const BEDIENUNG: HilfeEintrag[] = [
   {
     id: "vorschlag-antwort",
     frage: "Wo sehe ich, wofür sich der Patient entschieden hat?",
-    antwort: "Im Vorschlag steht unter „Patienten-Link“, ob der Link geöffnet wurde und was der Patient gewählt oder geschrieben hat. Neue Rückmeldungen stehen außerdem im Eingang. Mit „Wahl des Patienten übernehmen“ tragen Sie die Wahl in den Vorschlag ein.",
+    antwort: "Im Vorschlag steht unter „Patienten-Link“, ob der Link geöffnet wurde und was der Patient gewählt oder geschrieben hat. Neue Rückmeldungen stehen außerdem im Eingang. Unter „Ergebnis des Gesprächs“ tragen Sie mit „Wahl des Patienten übernehmen“ die Wahl in den Vorschlag ein. Vor „Angenommen“ oder „Abgelehnt“ fragt Sorrida noch einmal nach.",
     pfad: "Vorschläge → Vorschlag öffnen → Patienten-Link",
     href: "/proposals",
     stichwoerter: ["entschieden", "Wahl", "Rückmeldung", "geöffnet", "gelesen", "angenommen", "abgelehnt"],

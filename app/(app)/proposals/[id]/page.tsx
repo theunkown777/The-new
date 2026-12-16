@@ -17,12 +17,16 @@ import { vereinbarungStand, vermerkZeit } from "@/lib/vereinbarung";
 import { VorschlagVermerk } from "@/components/VorschlagVermerk";
 import { VereinbarungDruckenLink } from "@/components/VereinbarungDruckenLink";
 import { modulAn } from "@/lib/module";
+import { vorschlagStand } from "@/lib/vorschlagStand";
 
 import { praxisText } from "@/lib/praxisFach";
-export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string }> }) {
+export default async function ProposalDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ qr?: string; gespeichert?: string }> }) {
   const ft = await praxisText();
   const params = await props.params;
-  const qrSofort = (await props.searchParams).qr === "1";
+  const abfrage = await props.searchParams;
+  const qrSofort = abfrage.qr === "1";
+  // Gleich nach dem ersten Speichern: Erfolg und Link oben (components/ProposalEditor.tsx, gespeichert).
+  const gespeichert = abfrage.gespeichert === "1";
   const session = await getServerSession(authOptions);
 
   const proposal = await prisma.treatmentProposal.findFirst({
@@ -55,9 +59,17 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
     input.success ? buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)) : [],
   );
 
+  const linkKasten = {
+    state: linkState,
+    sofort: qrSofort && !linkState.active,
+    stand: vorschlagStand(proposal),
+    vermerk: proposal.leseLinks.length > 0 ? leseLinkVermerk(proposal.leseLinks) : null,
+  };
+
   return (
     <div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      {/* Im Gespräch (Patient schaut mit) blendet app/globals.css alles mit nicht-im-gespraech aus: kein Weg in die Praxis. */}
+      <div className="nicht-im-gespraech mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl text-slate-900">
             {p.ohneAkte ? "Schnellvorschlag" : "Vorschlag für"}{" "}
@@ -90,18 +102,23 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
             agreedChoices: choicesSchema.safeParse(proposal.agreedChoices).data,
             patientFirstName: p.firstName,
             offenGespeichert: schreibenMitOffenenPunkten(proposal.letterText),
+            ohneAkte: p.ohneAkte,
           }}
+          linkKasten={input.success ? linkKasten : undefined}
+          gespeichert={gespeichert}
         />
       ) : (
         <div className="card text-sm text-red-700">Die gespeicherten Befunddaten sind ungültig.</div>
       )}
 
-      <div className="mt-6">
-        {input.success && <PatientLinkPanel proposalId={proposal.id} state={linkState} firstName={p.firstName} sofort={qrSofort && !linkState.active} />}
-        {proposal.leseLinks.length > 0 && (
-          <p className="mt-2 text-xs text-slate-500" data-testid="lese-link-vermerk">{leseLinkVermerk(proposal.leseLinks)}</p>
-        )}
-      </div>
+      {/* Link-Kasten und „Ergebnis des Gesprächs“ stellt der Editor; ohne Editor (ungültige Wahl) steht der Link hier. */}
+      {input.success && !choices.success && (
+        <div className="mt-6">
+          <PatientLinkPanel proposalId={proposal.id} state={linkState} firstName={p.firstName} sofort={linkKasten.sofort} stand={linkKasten.stand} hauptweg />
+        </div>
+      )}
+
+      <div className="nicht-im-gespraech">
 
       {input.success && (
         <section className="card mt-6 flex flex-wrap items-center justify-between gap-3" data-testid="nachweis">
@@ -251,6 +268,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
           </pre>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -13,7 +13,7 @@ export function DemoBanner({ expiresAt, role, userName, personPl = "Patienten" }
   const eigenePraxis = registrierungOffen() ? "Eigene Praxis registrieren" : "Pilotplatz anfragen";
   const geloescht = expiresAt.toLocaleString("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" });
   return (
-    <div className="border-b border-brand-200 bg-brand-50">
+    <div className="nicht-im-gespraech border-b border-brand-200 bg-brand-50">
       {/* Handy: eine Zeile, der Rest aufklappbar, damit der Hinweis nicht ein Viertel des Bildschirms belegt */}
       <details className="px-4 py-2 text-sm text-brand-800 sm:hidden" data-testid="demo-banner-handy">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
