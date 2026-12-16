@@ -17,7 +17,7 @@ import {
   type ZuschussJahr,
 } from "@/lib/proposals";
 import { artImGespraech } from "@/lib/vorschlagStand";
-import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
+import { aufpreisInDerPraxis, type AufpreisPraxis } from "@/lib/aufpreisSatz";
 
 /** Fokus der Karte: der vorhandene 2-px-Ring in Bordeaux, um die ganze Karte (nur bei Tastatur). */
 const FOKUS = "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600";
@@ -87,7 +87,7 @@ function NutzenKasten({ o, id }: { o: ProposalOption; id?: string }) {
 
 /**
  * „Kasse: …“ (wann die Kasse doch zahlt) und die neutrale Einordnung, beide in slate-600. `hinweis` ist o.hinweis ohne den
- * Tarif-Satz, wenn die Aufpreis-Zeile den Tarif schon nennt (hinweisNebenAufpreis).
+ * Tarif-Satz, wenn die Aufpreis-Zeile oder der Satz unter dem Betrag den Tarif schon nennt (aufpreisInDerPraxis).
  */
 function KasseUndEinordnung({ o, hinweis, privat, ids }: { o: ProposalOption; hinweis: string | undefined; privat: boolean; ids?: { hinweis: string; einordnung: string } }) {
   return (
@@ -124,8 +124,19 @@ export function ArtZeile({ o, privat, kasse, gespraech = false }: { o: ProposalO
 }
 
 /**
+ * Aufpreis-Zeile unter dem Betrag. Nennt sie dieselbe Zahl wie der Betrag, fällt sie weg; was sie sonst sagt (z. B. der
+ * Tarif-Hinweis), steht dann allein da (aufpreisInDerPraxis).
+ */
+function AufpreisZeile({ zeile, id }: { zeile: AufpreisPraxis; id: string }) {
+  const text = zeile.aufpreis ? aufpreisText(zeile.aufpreis) : zeile.satz;
+  if (!text) return null;
+  return <span id={id} className="block text-[13px] leading-snug text-slate-700" data-testid={zeile.aufpreis ? "aufpreis" : "aufpreis-satz"}>{text}</span>;
+}
+
+/**
  * Eine Möglichkeit als Karte: echtes Auswahlfeld (Radio) in einem label. Von oben nach unten: Art und Auswahlpunkt, Name und
- * Vorteile, „Kasse:“-Hinweis und Einordnung, Nutzen, dann das Geld mit der Aufpreis-Zeile direkt unter dem Betrag.
+ * Vorteile, „Kasse:“-Hinweis und Einordnung, Nutzen, dann das Geld mit der Aufpreis-Zeile direkt unter dem Betrag (nur, wenn
+ * sie eine andere Zahl nennt als der Betrag).
  * Gewählt: 2 px Bordeaux, keine Fläche, das Wort „Gewählt“.
  */
 export function OptionKarte({
@@ -157,7 +168,7 @@ export function OptionKarte({
   onWahl: () => void;
   gesperrt: boolean;
   factors: PatientFactors;
-  /** aufpreisGegenBasis(); null: keine Zeile. Steht nie in der Summe. */
+  /** aufpreisGegenBasis(); null: keine Zeile. Steht nie in der Summe. Doppelt zum Betrag: fällt weg (aufpreisInDerPraxis). */
   aufpreis: Aufpreis | null;
   /** „Patient“, „Klientin“ … (fachWoerter). */
   person: string;
@@ -171,11 +182,12 @@ export function OptionKarte({
   const m = money(o, factors);
   const geldWort = privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : `${person} zahlt selbst`;
   const andererJahr: ZuschussJahr = jahr === 2026 ? 2027 : 2026;
-  const hinweis = hinweisNebenAufpreis(o.hinweis, aufpreis);
+  const zeile = aufpreisInDerPraxis(aufpreis, m.eigen, o.hinweis);
+  const hinweis = zeile.hinweis;
   // „Gesamt“ nur, wenn es etwas anderes sagt als der Betrag darüber (bei Privat und ohne Kassenanteil dieselbe Zahl).
   const gesamtAnders = Math.abs(m.total - m.eigen) >= 0.5;
   const { ids, describedBy } = beschreibung(useId(), {
-    aufpreis: !!aufpreis,
+    aufpreis: !!(zeile.aufpreis || zeile.satz),
     hinweis: !!hinweis,
     einordnung: !!o.einordnung,
     nutzen: !gespraech && !!o.nutzen,
@@ -215,7 +227,7 @@ export function OptionKarte({
           <span className="text-[13px] text-slate-700">{geldWort}</span>
           <b className="text-lg font-bold tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
         </span>
-        {aufpreis && <span id={ids.aufpreis} className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        <AufpreisZeile zeile={zeile} id={ids.aufpreis} />
         {!gespraech && o.befunde && !privat && (
           <span className="block text-[12.5px] text-slate-600" data-testid="festzuschuss-befund">
             Festzuschuss Befund {befundText(o.befunde)}: {euro(m.kasse)}
@@ -252,7 +264,8 @@ export function NichtGewuenscht({ name, gewaehlt, onWahl, gesperrt, unter }: { n
 }
 
 /**
- * Eine Zusatzleistung als Zeile mit echtem Kästchen: Name, Aufpreis-Zeile, „Kasse: …“, Nutzen, Betrag rechts.
+ * Eine Zusatzleistung als Zeile mit echtem Kästchen: Name, Aufpreis-Zeile (nur mit anderer Zahl als der Betrag), „Kasse: …“,
+ * Nutzen, Betrag rechts.
  * data-testid="zusatz-hinweis" sitzt an jeder Zeile, damit es je Zusatz einmal zählt.
  */
 export function ZusatzZeile({
@@ -274,9 +287,10 @@ export function ZusatzZeile({
 }) {
   const privat = factors.insurance === "PKV";
   const m = money(o, factors);
-  const hinweis = hinweisNebenAufpreis(o.hinweis, aufpreis);
+  const zeile = aufpreisInDerPraxis(aufpreis, m.eigen, o.hinweis);
+  const hinweis = zeile.hinweis;
   const { ids, describedBy } = beschreibung(useId(), {
-    aufpreis: !!aufpreis,
+    aufpreis: !!(zeile.aufpreis || zeile.satz),
     hinweis: !!hinweis,
     einordnung: !!o.einordnung,
     nutzen: !gespraech && !!o.nutzen,
@@ -298,7 +312,7 @@ export function ZusatzZeile({
       <span className="grid min-w-0 flex-1 gap-1">
         <span className={`block leading-snug text-slate-900 ${an ? "font-semibold" : "font-medium"}`}>{o.name}</span>
         {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
-        {aufpreis && <span id={ids.aufpreis} className="block text-[13px] leading-snug text-slate-700" data-testid="aufpreis">{aufpreisText(aufpreis)}</span>}
+        <AufpreisZeile zeile={zeile} id={ids.aufpreis} />
         <KasseUndEinordnung o={o} hinweis={hinweis} privat={privat} ids={ids} />
         {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       </span>

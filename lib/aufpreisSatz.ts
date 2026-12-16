@@ -45,6 +45,48 @@ export function hinweisNebenAufpreis(hinweis: string | undefined, a: Aufpreis | 
 /** Zuzahlungs-Satz neben einer Leistung ohne Kassenanteil, wenn es dieselbe Leistung auf Verordnung gibt. */
 export const ZUZAHLUNG_HINWEIS = "Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.";
 
+/** Satz bei Privatversicherten, wenn keine Versicherung die Leistung erstattet (z. B. Bleaching). */
+export const OHNE_ERSTATTUNG = "Versicherungen erstatten das nicht.";
+
+/**
+ * Nennt die Aufpreis-Zeile dieselbe Zahl wie der Betrag der Karte? Verglichen wird, wie beide angezeigt werden: auf ganze Euro
+ * gerundet (formatEuro in lib/proposals.ts). Der feste Satz ohne Betrag ist nie doppelt.
+ */
+export function aufpreisDoppelt(a: Aufpreis | null | undefined, betragDerKarte: number): boolean {
+  if (!a || a.art === "fest") return false;
+  return Math.round(a.betrag) === Math.round(betragDerKarte);
+}
+
+/** Was die Aufpreis-Zeile außer der Zahl sagt und was die Karte sonst nicht zeigt; undefined: nichts. */
+function satzOhneZahl(a: AufpreisMitBetrag): string | undefined {
+  if (a.art === "tarif") return a.ohneErstattung ? OHNE_ERSTATTUNG : TARIF_HINWEIS;
+  if (a.art === "ohneKasse" && a.zuzahlungHinweis) return ZUZAHLUNG_HINWEIS;
+  return undefined;
+}
+
+/** Aufpreis-Zeile und Hinweise einer Karte in der Praxisansicht (aufpreisInDerPraxis). */
+export type AufpreisPraxis = {
+  /** Aufpreis-Zeile unter dem Betrag; null: keine Zeile (keine Zeile vorgesehen oder doppelt). */
+  aufpreis: Aufpreis | null;
+  /** Satz unter dem Betrag statt der doppelten Zeile, z. B. der Tarif-Hinweis. */
+  satz: string | undefined;
+  /** „Kasse: …“ bzw. Tarif-Hinweis an der Karte (hinweisNebenAufpreis). */
+  hinweis: string | undefined;
+};
+
+/**
+ * Nur Praxisansicht (Vorschlags-Editor, components/vorschlag/OptionKarte.tsx): Nennt die Aufpreis-Zeile dieselbe Zahl wie der
+ * Betrag der Karte („zahlt selbst“, „Gesamtbetrag“, Betrag der Zusatzzeile), ist sie doppelt und fällt weg. Was sie sonst noch
+ * sagt, steht dann allein unter dem Betrag: der Tarif-Hinweis (TARIF_HINWEIS), „Versicherungen erstatten das nicht.“ oder der
+ * Zuzahlungs-Satz. Den Tarif-Hinweis der Option gibt es dabei nur einmal. Patientenansicht, PDF, Vorlesen und Einwilligung
+ * zeigen die Zeile weiter (aufpreisText).
+ */
+export function aufpreisInDerPraxis(a: Aufpreis | null, betragDerKarte: number, hinweis: string | undefined): AufpreisPraxis {
+  if (!a || a.art === "fest" || !aufpreisDoppelt(a, betragDerKarte)) return { aufpreis: a, satz: undefined, hinweis: hinweisNebenAufpreis(hinweis, a) };
+  const satz = satzOhneZahl(a);
+  return { aufpreis: null, satz, hinweis: hinweis === satz ? undefined : hinweis };
+}
+
 /** Deutscher Satz zum Aufpreis; `betragText` formatiert den Betrag (z. B. „ca. 155 €“). */
 export function aufpreisSatz(a: Aufpreis, betragText: (n: number) => string): string {
   switch (a.art) {
@@ -56,7 +98,7 @@ export function aufpreisSatz(a: Aufpreis, betragText: (n: number) => string): st
       return `Ohne Kassenanteil: Sie zahlen ${betragText(a.betrag)} ganz selbst.${a.zuzahlungHinweis ? ` ${ZUZAHLUNG_HINWEIS}` : ""}`;
     case "tarif": {
       const satz = a.ohneErstattung
-        ? `Sie zahlen ${betragText(a.betrag)} selbst. Versicherungen erstatten das nicht.`
+        ? `Sie zahlen ${betragText(a.betrag)} selbst. ${OHNE_ERSTATTUNG}`
         : `Sie zahlen ${betragText(a.betrag)}. Ob Ihre Versicherung etwas erstattet, hängt von Ihrem Tarif ab.`;
       return a.zusatz ? `Zusätzlich: ${satz}` : satz;
     }

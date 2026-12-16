@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { AnlassPicker } from "@/components/AnlassPicker";
-import { ABGEWAEHLT, auswahlHinweis, buildProposal, DEFAULT_PRICES, type PatientFactors, type ProposalInput } from "@/lib/proposals";
+import { ABGEWAEHLT, auswahlHinweis, buildProposal, DEFAULT_PRICES, formatEuro, money, type PatientFactors, type ProposalInput } from "@/lib/proposals";
 import { Punkt } from "@/components/vorschlag/Punkt";
 import { specialty } from "@/lib/specialties";
 import type { PatientLang } from "@/lib/patientI18n";
@@ -87,7 +87,9 @@ describe("Hinweis unter der Auswahl", () => {
     // Aufpreis-Zeile und Einordnung stehen in der Optionskarte, die Ausschlüsse im Punkt (components/vorschlag/).
     const karte = readFileSync(join(__dirname, "../components/vorschlag/OptionKarte.tsx"), "utf8");
     const punkt = readFileSync(join(__dirname, "../components/vorschlag/Punkt.tsx"), "utf8");
-    expect(karte.match(/data-testid="aufpreis"/g)?.length).toBe(2);
+    // Je Karte und Zusatzzeile ein Baustein für die Zeile; doppelt zum Betrag fällt sie weg (lib/aufpreisSatz.ts aufpreisInDerPraxis).
+    expect(karte.match(/<AufpreisZeile zeile=\{zeile\} id=\{ids\.aufpreis\} \/>/g)?.length).toBe(2);
+    expect(karte).toContain('data-testid={zeile.aufpreis ? "aufpreis" : "aufpreis-satz"}');
     expect(karte).toContain('data-testid="einordnung"');
     expect(punkt).toContain("○ Ohne Möglichkeit mit Preis:");
     expect(t + karte + punkt).not.toContain("Nicht vorgeschlagen:");
@@ -107,7 +109,12 @@ describe("Hinweis unter der Auswahl", () => {
     expect(offen).toContain("Kommt nicht in den Vorschlag für den Patienten.");
     expect(offen).not.toMatch(/checked=""/);
     expect(offen).not.toContain("aria-pressed");
-    expect(offen.match(/data-testid="aufpreis"/g)?.length).toBe(reise.options.length);
+    // Reiseberatung: „Ohne Kassenanteil: Sie zahlen ca. 30 € ganz selbst.“ nennt dieselbe Zahl wie „Patient zahlt selbst“ und
+    // fällt in der Praxisansicht weg (aufpreisInDerPraxis). Der feste Satz der Reiseimpfung (dazu der Impfstoff) bleibt.
+    expect(offen.match(/data-testid="aufpreis"/g)?.length).toBe(1);
+    expect(offen).not.toContain("Ohne Kassenanteil");
+    expect(offen).toContain("dazu den Impfstoff");
+    for (const o of reise.options) expect(offen).toContain(`Patient zahlt selbst</span><b class="text-lg font-bold tabular-nums text-slate-900">${formatEuro(money(o, gkv).eigen)}</b>`);
     // Abgewählt: „Nicht gewünscht“ ist gewählt, das Etikett verschwindet.
     const ab = punkt({ a_reise: ABGEWAEHLT });
     expect(ab).not.toContain("Noch nicht entschieden");
