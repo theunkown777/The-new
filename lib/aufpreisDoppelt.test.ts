@@ -1,6 +1,7 @@
-// Entscheidung des Inhabers „Doppelte Zeile weg“: Nennt die Aufpreis-Zeile dieselbe Zahl wie der Betrag der Karte
-// („zahlt selbst“ bzw. „Gesamtbetrag“, Betrag der Zusatzzeile), fällt sie in der Praxisansicht weg (lib/aufpreisSatz.ts
-// aufpreisInDerPraxis). Der Tarif-Hinweis geht dabei nicht verloren. Patientenansicht, PDF, Vorlesen und Einwilligung bleiben.
+// Entscheidung des Inhabers „Doppelte Zeile weg“: Nennt bei Privatversicherten die Aufpreis-Zeile dieselbe Zahl wie der Betrag
+// der Karte („Gesamtbetrag“, Betrag der Zusatzzeile), fällt sie in der Praxisansicht weg (lib/aufpreisSatz.ts
+// aufpreisInDerPraxis). Der Tarif-Hinweis geht dabei nicht verloren. Bei Kassenpatienten bleibt die Zeile. Patientenansicht,
+// PDF, Vorlesen und Einwilligung bleiben.
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -56,7 +57,11 @@ describe("aufpreisDoppelt: dieselbe Zahl, wie sie angezeigt wird", () => {
     expect(formatEuro(199.6)).toBe(formatEuro(200.4));
     expect(aufpreisDoppelt(tarif(199.4), 199.6)).toBe(false);
     expect(aufpreisDoppelt({ art: "mehr", betrag: 350, bezug: "basisversorgung" }, 1030)).toBe(false);
-    expect(aufpreisDoppelt({ art: "zusaetzlich", betrag: 45, mitKasse: true }, 45)).toBe(true);
+    expect(aufpreisDoppelt({ art: "mehr", betrag: 85, bezug: "basisleistung" }, 85)).toBe(true);
+    // Kassenpatienten: nie doppelt, die Zeile sagt, womit verglichen wird
+    expect(aufpreisDoppelt({ art: "zusaetzlich", betrag: 45, mitKasse: true }, 45)).toBe(false);
+    expect(aufpreisDoppelt({ art: "ohneKasse", betrag: 30, zuzahlungHinweis: false }, 30)).toBe(false);
+    expect(aufpreisDoppelt({ art: "mehr", betrag: 155, bezug: "kassenfuellung" }, 155)).toBe(false);
     expect(aufpreisDoppelt({ art: "fest", text: "Sie zahlen ca. 15 € je Impfung selbst, dazu den Impfstoff." }, 15)).toBe(false);
     expect(aufpreisDoppelt(null, 0)).toBe(false);
   });
@@ -67,8 +72,10 @@ describe("aufpreisDoppelt: dieselbe Zahl, wie sie angezeigt wird", () => {
     expect(aufpreisInDerPraxis(tarif, 200, undefined)).toEqual({ aufpreis: null, satz: TARIF_HINWEIS, hinweis: undefined });
     expect(aufpreisInDerPraxis(tarif, 200, "Eigener Hinweis.")).toEqual({ aufpreis: null, satz: TARIF_HINWEIS, hinweis: "Eigener Hinweis." });
     expect(aufpreisInDerPraxis({ ...tarif, ohneErstattung: true }, 200, undefined)).toEqual({ aufpreis: null, satz: OHNE_ERSTATTUNG, hinweis: undefined });
-    expect(aufpreisInDerPraxis({ art: "ohneKasse", betrag: 35, zuzahlungHinweis: true }, 35, undefined)).toEqual({ aufpreis: null, satz: ZUZAHLUNG_HINWEIS, hinweis: undefined });
-    expect(aufpreisInDerPraxis({ art: "zusaetzlich", betrag: 45, mitKasse: true }, 45, "Bei Beschwerden Kassenleistung.")).toEqual({ aufpreis: null, satz: undefined, hinweis: "Bei Beschwerden Kassenleistung." });
+    const ohneKasse: Aufpreis = { art: "ohneKasse", betrag: 35, zuzahlungHinweis: true };
+    expect(aufpreisInDerPraxis(ohneKasse, 35, undefined)).toEqual({ aufpreis: ohneKasse, satz: undefined, hinweis: undefined });
+    const zusaetzlich: Aufpreis = { art: "zusaetzlich", betrag: 45, mitKasse: true };
+    expect(aufpreisInDerPraxis(zusaetzlich, 45, "Bei Beschwerden Kassenleistung.")).toEqual({ aufpreis: zusaetzlich, satz: undefined, hinweis: "Bei Beschwerden Kassenleistung." });
     // Andere Zahl: alles wie bisher (hinweisNebenAufpreis)
     const mehr: Aufpreis = { art: "mehr", betrag: 350, bezug: "basisversorgung" };
     expect(aufpreisInDerPraxis(mehr, 1030, TARIF_HINWEIS)).toEqual({ aufpreis: mehr, satz: undefined, hinweis: hinweisNebenAufpreis(TARIF_HINWEIS, mehr) });
@@ -120,7 +127,7 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     for (const [, html] of kronen) expect(html).toContain('data-testid="aufpreis"');
   });
 
-  it("GKV Hausarzt: „Zusätzlich zur Kassenleistung: Sie zahlen ca. 45 € selbst.“ neben 45 € ist doppelt und fällt weg, „Kasse: …“ bleibt", () => {
+  it("GKV Hausarzt: „Zusätzlich zur Kassenleistung: Sie zahlen ca. 45 € selbst.“ neben 45 € bleibt (Kassenpatient), „Kasse: …“ auch", () => {
     const items = vorschlag({ teeth: {}, globals: {}, fach: "hausarzt", anlaesse: ["checkup"] }, gkv);
     const zusatz = items.filter((i) => i.zusatz);
     expect(zusatz.length).toBeGreaterThan(0);
@@ -130,7 +137,7 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
       const a = aufpreisGegenBasis(z, o, gkv, { zahn: false, alle: items });
       expect(a?.art).toBe("zusaetzlich");
       const html = k.get(o.name)!;
-      expect(html, o.name).not.toContain(aufpreisText(a!));
+      expect(html, o.name).toContain(aufpreisText(a!));
       expect(html, o.name).toContain(formatEuro(money(o, gkv).eigen));
       if (o.hinweis) expect(html, o.name).toContain(`Kasse: ${o.hinweis}`);
       if (Math.round(money(o, gkv).eigen) === 45) mit45++;
@@ -138,12 +145,12 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     expect(mit45).toBe(1);
   });
 
-  it("GKV Zahn: dieselbe Zahl („155 € mehr als die Kassenfüllung“ bei „zahlt selbst 155 €“) weg, andere Zahl bleibt", () => {
+  it("GKV Zahn: „155 € mehr als die Kassenfüllung“ bei „zahlt selbst 155 €“ bleibt (Kassenpatient), andere Zahl auch", () => {
     const fuellung = vorschlag({ teeth: { "16": "karies_gross" }, globals: {} }, gkv);
     const k = karten(fuellung, gkv, true);
     const komposit = [...k].find(([, html]) => text(html).includes("Patient zahlt selbst 155 €"));
     expect(komposit).toBeDefined();
-    expect(komposit![1]).not.toContain("Aufpreis: ca. 155 €");
+    expect(komposit![1]).toContain("Aufpreis: ca. 155 € mehr als die Kassenfüllung.");
     // Zahnersatz mit Festzuschuss: Eigenanteil der Verblendkrone ist höher als ihr Aufpreis gegenüber der Regelversorgung
     const krone = vorschlag({ teeth: { "36": "zerstoert" }, globals: {} }, gkv);
     const kk = karten(krone, gkv, true);
@@ -152,12 +159,13 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     for (const [, html] of bleibt) expect(html).toContain('data-testid="aufpreis"');
   });
 
-  it("GKV Podologie: Zeile weg, der Satz zur Zuzahlung mit Verordnung bleibt", () => {
+  it("GKV Podologie: Zeile mit dem Satz zur Zuzahlung mit Verordnung bleibt (Kassenpatient)", () => {
     const items = vorschlag({ teeth: {}, globals: {}, fach: "podo", anlaesse: ["fuss"] }, gkv);
     const k = karten(items, gkv, false);
     const fuss = [...k].filter(([schluessel, html]) => schluessel.includes("/") && html.includes(ZUZAHLUNG_HINWEIS));
     expect(fuss.length).toBe(1);
-    expect(fuss[0][1]).not.toContain("Ohne Kassenanteil");
+    expect(fuss[0][1]).toContain("Ohne Kassenanteil");
+    expect(fuss[0][1]).toContain('data-testid="aufpreis"');
   });
 
   it("alle Fächer, GKV und PKV: keine Zeile mit derselben Zahl, keine mit anderer Zahl fehlt, Tarif-Hinweis immer einmal", () => {
@@ -180,6 +188,7 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
           const satz = aufpreisText(a);
           if (aufpreisDoppelt(a, money(o, p).eigen)) {
             weg++;
+            expect(p.insurance, `${o.name}`).toBe("PKV");
             expect(html, `${o.name}`).not.toContain(satz);
             if (a.art === "tarif" && !a.ohneErstattung) expect(zaehle(html, TARIF_HINWEIS), o.name).toBe(1);
           } else {

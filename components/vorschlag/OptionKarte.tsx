@@ -140,7 +140,7 @@ function OptionName({ o, gross, nurKlar = false }: { o: ProposalOption; gross: s
 }
 
 /**
- * Aufpreis-Zeile unter dem Betrag. Nennt sie dieselbe Zahl wie der Betrag, fällt sie weg; was sie sonst sagt (z. B. der
+ * Aufpreis-Zeile unter dem Betrag. Nennt sie bei Privatversicherten dieselbe Zahl wie der Betrag, fällt sie weg; was sie sonst sagt (z. B. der
  * Tarif-Hinweis), steht dann allein da (aufpreisInDerPraxis).
  */
 function AufpreisZeile({ zeile, id }: { zeile: AufpreisPraxis; id: string }) {
@@ -151,8 +151,8 @@ function AufpreisZeile({ zeile, id }: { zeile: AufpreisPraxis; id: string }) {
 
 /**
  * Eine Möglichkeit als Karte: echtes Auswahlfeld (Radio) in einem label. Von oben nach unten: Art und Auswahlpunkt, Name und
- * Vorteile, „Kasse:“-Hinweis und Einordnung, Nutzen, dann das Geld mit der Aufpreis-Zeile direkt unter dem Betrag (nur, wenn
- * sie eine andere Zahl nennt als der Betrag).
+ * Vorteile, „Kasse:“-Hinweis und Einordnung, Nutzen, dann das Geld mit der Aufpreis-Zeile direkt unter dem Betrag (privat nur,
+ * wenn sie eine andere Zahl nennt als der Betrag).
  * Gewählt: 2 px Bordeaux, keine Fläche, das Wort „Gewählt“.
  */
 export function OptionKarte({
@@ -184,7 +184,7 @@ export function OptionKarte({
   onWahl: () => void;
   gesperrt: boolean;
   factors: PatientFactors;
-  /** aufpreisGegenBasis(); null: keine Zeile. Steht nie in der Summe. Doppelt zum Betrag: fällt weg (aufpreisInDerPraxis). */
+  /** aufpreisGegenBasis(); null: keine Zeile. Steht nie in der Summe. Privat doppelt zum Betrag: fällt weg (aufpreisInDerPraxis). */
   aufpreis: Aufpreis | null;
   /** „Patient“, „Klientin“ … (fachWoerter). */
   person: string;
@@ -280,7 +280,7 @@ export function NichtGewuenscht({ name, gewaehlt, onWahl, gesperrt, unter }: { n
 }
 
 /**
- * Eine Zusatzleistung als Zeile mit echtem Kästchen: Name, Aufpreis-Zeile (nur mit anderer Zahl als der Betrag), „Kasse: …“,
+ * Eine Zusatzleistung als Zeile mit echtem Kästchen: Name, Aufpreis-Zeile (privat nur mit anderer Zahl als der Betrag), „Kasse: …“,
  * Nutzen, Betrag rechts.
  * data-testid="zusatz-hinweis" sitzt an jeder Zeile, damit es je Zusatz einmal zählt.
  */

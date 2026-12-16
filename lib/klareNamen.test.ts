@@ -86,19 +86,64 @@ describe("verständliche Namen: Wortlaut", () => {
     }
   });
 
+  it("alle Angaben in Klammern bleiben wie im Namen (z. B. „(Beleggeburt)“)", () => {
+    for (const { o } of OPTIONEN) {
+      if (!o.klar) continue;
+      for (const klammer of o.name.match(/\([^)]*\)/g) ?? []) {
+        // „(selbstadhäsiv)“ und „(verblendet)“ sind das Fachwort selbst; Glieder prüft der Test oben.
+        if (/selbstadhäsiv|verblendet|Glieder|Modellguss|DiGA|Noiser|Laktose|orale Impfung|Vitamin D/.test(klammer)) continue;
+        expect(o.klar, o.name).toContain(klammer);
+      }
+    }
+  });
+
+  it("der verständliche Name wiederholt keinen Stichpunkt der Karte", () => {
+    // Wörter ab 4 Buchstaben ohne Endung (-en, -er, -e, -n, -s) und ohne kleine Füllwörter; „gleich“: jedes Wort des
+    // verständlichen Namens steht auch im Stichpunkt.
+    const FUELL = new Set(["nach", "über", "durch", "ohne", "eine", "einen"]);
+    const woerter = (t: string) => new Set(t.toLocaleLowerCase("de-DE").replace(/\([^)]*\)/g, " ").split(/[^a-zäöüß]+/).filter((w) => w.length > 3 && !FUELL.has(w)).map((w) => w.replace(/(en|er|e|n|s)$/, "")));
+    const gleich = (klar: string, stichpunkt: string) => {
+      const k = [...woerter(klar)];
+      const st = woerter(stichpunkt);
+      return k.length > 0 && k.every((w) => st.has(w));
+    };
+    expect(gleich("Versiegelung der Kauflächen-Rillen", "Versiegelung der Rillen auf der Kaufläche")).toBe(true);
+    expect(gleich("Behandlung durch leitende Ärztinnen und Ärzte", "Behandlung durch die leitenden Ärztinnen und Ärzte")).toBe(true);
+    expect(gleich("Kunstnagel (je Nagel)", "Kunstnagel nach Nagelverlust")).toBe(true);
+    const treffer = new Set<string>();
+    for (const { o } of OPTIONEN) {
+      if (!o.klar) continue;
+      for (const b of o.benefits) if (gleich(o.klar, b)) treffer.add(`${o.klar} / ${b}`);
+    }
+    expect([...treffer]).toEqual([]);
+  });
+
+  it("ohne verständlichen Namen, wo der Stichpunkt das Fachwort schon erklärt oder die Bedeutung nicht sicher ist", () => {
+    for (const name of [
+      "Fissurenversiegelung", "Wahlärztliche Behandlung (geschätzt für den Aufenthalt)", "Sportphysiotherapie (je Sitzung)", "Zusätzlich OCT des Sehnervs",
+      "OCT zur Behandlung bei feuchter AMD oder diabetischem Makulaödem", "OCT der Netzhaut zur Früherkennung einer feuchten AMD",
+      "Lidkorrektur bei Einschränkung des Gesichtsfelds", "HPV-Test vor dem 35. Lebensjahr", "HPV-Impfung als Erwachsene (je Dosis)",
+      "HPV-Impfung nach STIKO (9 bis 14 Jahre, Nachholimpfung bis 17)", "Hyaluronsäure-Injektion ins Knie (je Spritze)",
+      "Augenlasern mit Lentikelextraktion (je Auge)", "Hirnleistungstraining (10 Einheiten)", "Nagelprothetik (je Nagel)",
+    ]) expect(klarerName({ id: "x", name }), name).toBeUndefined();
+    for (const k of Object.values(KLARE_NAMEN)) expect(k, k).not.toMatch(/ganzheitlich/i);
+  });
+
   it("Privatversicherte lesen kein Kassenwort im verständlichen Namen", () => {
     for (const { o, p } of OPTIONEN) if (p.insurance === "PKV" && o.klar) expect(o.klar, o.name).not.toMatch(/Kass/);
   });
 
   it("Beispiele aus allen Fächern", () => {
-    expect(klarerName({ id: "fk", name: "Kassenfüllung (selbstadhäsiv)" })).toBe("Kassenfüllung, zahnfarben, selbsthaftend");
+    expect(klarerName({ id: "fk", name: "Kassenfüllung (selbstadhäsiv)" })).toBe("Kassenfüllung, selbsthaftend");
     expect(klarerName({ id: "inlay", name: "Keramik-Inlay" })).toBe("Einlagefüllung aus Keramik");
-    expect(klarerName({ id: "krvmk", name: "Vollverblendete Metallkeramik-Krone mit Stiftaufbau" })).toBe("Metallkrone, ganz mit Keramik überzogen, mit Stift");
-    expect(klarerName({ id: "krgold", name: "Verblendete Krone auf Goldlegierung mit Stiftaufbau, Regelversorgung" })).toBe("Goldkrone mit Keramiküberzug und Stift, Regelversorgung");
+    expect(klarerName({ id: "krvmk", name: "Vollverblendete Metallkeramik-Krone mit Stiftaufbau" })).toBe("Metallkrone, rundum mit Keramik, mit Stift");
+    expect(klarerName({ id: "krgold", name: "Verblendete Krone auf Goldlegierung mit Stiftaufbau, Regelversorgung" })).toBe("Goldkrone mit Keramikschicht und Stift, Regelversorgung");
     expect(klarerName({ id: "kr", name: "Krone mit Stiftaufbau, Standardausführung" })).toBe("Krone mit Stift, Standardausführung");
-    expect(klarerName({ id: "brvmk", name: "Metallkeramik-Brücke (4 Glieder, verblendet)" })).toBe("Metallbrücke mit Keramiküberzug (4 Glieder)");
+    expect(klarerName({ id: "brvmk", name: "Metallkeramik-Brücke (4 Glieder, verblendet)" })).toBe("Metallbrücke mit Keramikschicht (4 Glieder)");
     expect(klarerName({ id: "impl", name: "3 Implantate mit Kronen" })).toBe("3 künstliche Zahnwurzeln mit Kronen");
-    expect(klarerName({ id: "osteopathie", name: "Osteopathie (je Sitzung)" })).toBe("Ganzheitliche Behandlung mit den Händen (je Sitzung)");
+    expect(klarerName({ id: "osteopathie", name: "Osteopathie (je Sitzung)" })).toBe("Behandlung mit den Händen (je Sitzung)");
+    expect(klarerName({ id: "mehrschicht", name: "Mehrschicht-Komposit, adhäsiv" })).toBe("Kunststofffüllung in Schichten, mit Haftvermittler");
+    expect(klarerName({ id: "he_rufb", name: "Rufbereitschaftspauschale (Beleggeburt)" })).toBe("Erreichbarkeit der Hebamme zur Geburt (Beleggeburt)");
     expect(klarerName({ id: "mammo_screening", name: "Mammographie-Screening" })).toBe("Röntgen der Brust zur Früherkennung");
     // Schon verständlich: kein verständlicher Name.
     for (const name of ["Krone, Regelversorgung", "Goldkrone, Regelversorgung", "Brücke, Regelversorgung", "Metallkeramik-Brücke", "Professionelle Zahnreinigung", "Wurzelbehandlung, Kassenleistung", "Krankengymnastik auf Verordnung (6 Einheiten)"]) {
@@ -154,6 +199,6 @@ describe("verständliche Namen: Anzeige im Vorschlags-Editor", () => {
       alreadyResponded: null, showJahresvergleich: false, tageBisStichtag: 16, expiresAt: "2027-01-15T10:00:00Z", installments: DEFAULT_INSTALLMENTS, lang: "de", dental: true,
     })));
     expect(ansicht).toContain("Keramik-Inlay");
-    for (const klar of ["Einlagefüllung aus Keramik", "Zahnaufhellung", "Kassenfüllung, zahnfarben, selbsthaftend", "Fachbegriff:"]) expect(ansicht, klar).not.toContain(klar);
+    for (const klar of ["Einlagefüllung aus Keramik", "Zahnaufhellung", "Kassenfüllung, selbsthaftend", "Fachbegriff:"]) expect(ansicht, klar).not.toContain(klar);
   });
 });

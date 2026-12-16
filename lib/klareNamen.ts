@@ -8,8 +8,12 @@
 // Regeln für einen verständlichen Namen:
 // - Nur Namen mit echtem Fachwort bekommen einen. Ein Name, der schon verständlich ist, bleibt ohne.
 // - Die Bedeutung folgt aus dem Katalog (Stichpunkte, Hinweise, Art der Leistung) oder aus dem feststehenden Wortsinn.
-// - Kurz, neutral, ohne Wertung. Mengen und Einheiten in Klammern („(je Sitzung)“) und die Kennzeichnung der Kasse
+// - Kurz, neutral, ohne Wertung. Angaben in Klammern („(je Sitzung)“, „(Beleggeburt)“) und die Kennzeichnung der Kasse
 //   („, Regelversorgung“) bleiben wie im Namen.
+// - Sagt schon ein Stichpunkt der Karte fast wörtlich, was das Fachwort heißt (z. B. Fissurenversiegelung: „Versiegelung
+//   der Rillen auf der Kaufläche“), bekommt die Option keinen verständlichen Namen. Sonst stünde dasselbe zweimal da.
+// - Ist die Bedeutung nicht sicher oder würde der Name die Bedingung der Kasse weiter fassen (z. B. OCT bei AMD,
+//   Lidkorrektur), bleibt die Option ohne verständlichen Namen.
 // Geprüft in lib/klareNamen.test.ts.
 
 import type { ProposalItem, ProposalOption } from "@/lib/proposals";
@@ -17,52 +21,43 @@ import type { ProposalItem, ProposalOption } from "@/lib/proposals";
 /** Name der Option (genau so, wie ihn der Katalog baut) → verständlicher Name. */
 export const KLARE_NAMEN: Record<string, string> = {
   // Zahnmedizin (lib/proposals.ts)
-  "Komposit-Füllung": "Zahnfarbene Kunststofffüllung",
-  "Kassenfüllung (selbstadhäsiv)": "Kassenfüllung, zahnfarben, selbsthaftend",
-  "Füllung (selbstadhäsiv)": "Zahnfarbene Füllung, selbsthaftend",
-  "Mehrschicht-Komposit, adhäsiv": "Kunststofffüllung in Schichten, geklebt",
+  "Komposit-Füllung": "Kunststofffüllung",
+  "Kassenfüllung (selbstadhäsiv)": "Kassenfüllung, selbsthaftend",
+  "Füllung (selbstadhäsiv)": "Füllung, selbsthaftend",
+  "Mehrschicht-Komposit, adhäsiv": "Kunststofffüllung in Schichten, mit Haftvermittler",
   "Keramik-Inlay": "Einlagefüllung aus Keramik",
   "Gold-Inlay": "Einlagefüllung aus Gold",
   "Wurzelbehandlung mit Endo-Zusatz": "Wurzelbehandlung mit Zusatzleistungen",
-  "Fissurenversiegelung": "Versiegelung der Kauflächen-Rillen",
   "Parodontitis-Behandlung mit Nachsorge": "Behandlung der Zahnfleischtaschen mit Nachsorge",
   "Bleaching": "Zahnaufhellung",
   "Teilprothese (Modellguss)": "Herausnehmbarer Teilersatz mit Metallgerüst",
-  "Totalprothese": "Herausnehmbarer Ersatz für alle Zähne",
+  "Totalprothese": "Herausnehmbarer Ersatz für den zahnlosen Kiefer",
   "Deckprothese über den verbliebenen Zähnen": "Herausnehmbarer Ersatz über den Restzähnen",
   "Implantat mit Krone": "Künstliche Zahnwurzel mit Krone",
 
   // Hausarzt
   "Erweitertes Labor ohne Beschwerden (Vitamin D und Schilddrüsenwerte)": "Zusätzliche Blutwerte ohne Beschwerden (Vitamin D und Schilddrüsenwerte)",
-  "Strukturiertes Behandlungsprogramm (DMP)": "Programm mit Kontrollen und Schulungen",
+  "Strukturiertes Behandlungsprogramm (DMP)": "Behandlungsprogramm bei chronischer Krankheit (DMP)",
   // Augen
-  "Glaukom-Vorsorge ohne Verdacht (Augendruck und Sehnerv)": "Früherkennung Grüner Star ohne Verdacht (Augendruck und Sehnerv)",
-  "Zusätzlich OCT des Sehnervs": "Zusätzlich Schichtaufnahme des Sehnervs",
-  "OCT zur Behandlung bei feuchter AMD oder diabetischem Makulaödem": "Netzhaut-Schichtaufnahme bei laufender Behandlung",
-  "OCT der Netzhaut zur Früherkennung einer feuchten AMD": "Netzhaut-Schichtaufnahme zur Früherkennung",
+  "Glaukom-Vorsorge ohne Verdacht (Augendruck und Sehnerv)": "Früherkennung von Grünem Star ohne Verdacht (Augendruck und Sehnerv)",
   "Operation mit torischer Linse bei Hornhautverkrümmung (je Auge)": "Operation mit Linse für Hornhautverkrümmung (je Auge)",
   "Operation mit Multifokallinse (je Auge)": "Operation mit Mehrstärkenlinse (je Auge)",
-  "Augenlasern mit Lentikelextraktion (je Auge)": "Augenlasern über kleinen Hornhautschnitt (je Auge)",
   // Haut
   "Hautkrebs-Screening": "Hautkrebs-Früherkennung",
-  "Auflichtmikroskopie auffälliger Muttermale": "Vergrößerte Ansicht auffälliger Muttermale",
+  "Auflichtmikroskopie auffälliger Muttermale": "Untersuchung auffälliger Muttermale mit Vergrößerung",
   "Digitale Videodermatoskopie mit Verlaufskontrolle": "Gespeicherte Hautbilder mit späterem Vergleich",
   "Trichogramm / Haaranalyse": "Haaranalyse",
   // Gynäkologie
-  "HPV-Test vor dem 35. Lebensjahr": "Test auf krebsauslösende Viren vor 35",
   "Vorsorge nach Mutterschafts-Richtlinien": "Vorsorge in der Schwangerschaft",
   "Hormonstatus ohne Beschwerden": "Hormon-Blutwerte ohne Beschwerden",
-  "HPV-Impfung nach STIKO (9 bis 14 Jahre, Nachholimpfung bis 17)": "Impfung gegen krebsauslösende Viren (9 bis 14 Jahre, Nachholimpfung bis 17)",
-  "HPV-Impfung als Erwachsene (je Dosis)": "Impfung gegen krebsauslösende Viren als Erwachsene (je Dosis)",
   // Urologie
-  "PSA-Test zur Früherkennung": "Bluttest zur Prostata-Früherkennung",
+  "PSA-Test zur Früherkennung": "Bluttest zur Prostatakrebs-Früherkennung",
   "Inkontinenzhilfsmittel auf Rezept": "Hilfsmittel bei Blasenschwäche auf Rezept",
   "Urinkultur und gezielte Behandlung": "Urintest auf Erreger, gezielte Behandlung",
   "Immunprophylaxe (orale Impfung gegen Harnwegsinfekte)": "Schluckimpfung gegen Harnwegsinfekte",
   "Testosteron-Bestimmung ohne Beschwerden": "Testosteron-Bluttest ohne Beschwerden",
-  "Vasektomie inklusive Kontrollspermiogramm": "Sterilisation beim Mann, mit Nachkontrolle",
+  "Vasektomie inklusive Kontrollspermiogramm": "Sterilisation beim Mann, mit Samentest danach",
   // Orthopädie
-  "Hyaluronsäure-Injektion ins Knie (je Spritze)": "Hyaluron-Spritze ins Knie (je Spritze)",
   "Präventionskurs Rücken": "Rückenkurs zur Vorbeugung",
   // HNO
   "Schlafuntersuchung bei Verdacht auf Schlafapnoe": "Schlafuntersuchung bei Verdacht auf Atemaussetzer",
@@ -88,17 +83,13 @@ export const KLARE_NAMEN: Record<string, string> = {
   "Glukosesensor ohne Insulintherapie (je Monat)": "Zuckersensor ohne Insulinbehandlung (je Monat)",
   // Chirurgie und Ästhetik
   "Entfernung bei medizinischer Indikation": "Entfernung aus medizinischem Grund",
-  "Lidkorrektur bei Einschränkung des Gesichtsfelds": "Lidkorrektur bei eingeschränkter Sicht",
   // Physiotherapie, Ergotherapie, Podologie
   "Manuelle Therapie auf Verordnung (6 Einheiten)": "Gelenkbehandlung mit den Händen auf Verordnung (6 Einheiten)",
-  "Osteopathie (je Sitzung)": "Ganzheitliche Behandlung mit den Händen (je Sitzung)",
-  "Sportphysiotherapie (je Sitzung)": "Physiotherapie für Sportlerinnen und Sportler (je Sitzung)",
+  "Osteopathie (je Sitzung)": "Behandlung mit den Händen (je Sitzung)",
   "Manuelle Lymphdrainage auf Verordnung": "Entstauende Massage auf Verordnung",
-  "Hirnleistungstraining (10 Einheiten)": "Gedächtnis- und Konzentrationstraining (10 Einheiten)",
   "Podologische Therapie auf Verordnung (6 Behandlungen)": "Medizinische Fußbehandlung auf Verordnung (6 Behandlungen)",
-  "Nagelprothetik (je Nagel)": "Kunstnagel (je Nagel)",
   // Hebamme und Pflege
-  "Rufbereitschaftspauschale (Beleggeburt)": "Erreichbarkeit rund um die Geburt",
+  "Rufbereitschaftspauschale (Beleggeburt)": "Erreichbarkeit der Hebamme zur Geburt (Beleggeburt)",
   "Pflegesachleistungen nach Pflegegrad": "Einsätze des Pflegedienstes nach Pflegegrad",
   "Behandlungspflege auf ärztliche Verordnung (z. B. Medikamente, Verbände)": "Medizinische Pflege auf ärztliche Verordnung (z. B. Medikamente, Verbände)",
   "Verhinderungs- oder Kurzzeitpflege": "Ersatz- oder Kurzzeitpflege",
@@ -116,15 +107,14 @@ export const KLARE_NAMEN: Record<string, string> = {
   "Tinnitus-Gerät (Noiser) auf HNO-Verordnung": "Rauschgerät bei Ohrgeräuschen auf HNO-Verordnung",
   "Bandage oder Orthese auf Rezept": "Bandage oder Stützschiene auf Rezept",
   "Ausführliche Erstanamnese": "Ausführliches Erstgespräch zur Vorgeschichte",
-  "Wahlärztliche Behandlung (geschätzt für den Aufenthalt)": "Behandlung durch leitende Ärztinnen und Ärzte (geschätzt für den Aufenthalt)",
 };
 
 /** Kronen (Zahnmedizin) ohne Stift und ohne Kennzeichnung der Kasse → verständlicher Name. Nur Namen mit Fachwort. */
 const KRONEN: Record<string, string> = {
-  "Verblendete Krone auf Goldlegierung": "Goldkrone mit Keramiküberzug",
-  "Verblendete Goldkrone": "Goldkrone mit Keramiküberzug",
-  "Vollverblendete Metallkeramik-Krone": "Metallkrone, ganz mit Keramik überzogen",
-  "Metallkeramik-Krone (verblendet)": "Metallkrone mit Keramiküberzug",
+  "Verblendete Krone auf Goldlegierung": "Goldkrone mit Keramikschicht",
+  "Verblendete Goldkrone": "Goldkrone mit Keramikschicht",
+  "Vollverblendete Metallkeramik-Krone": "Metallkrone, rundum mit Keramik",
+  "Metallkeramik-Krone (verblendet)": "Metallkrone mit Keramikschicht",
   "Vollkeramik-Krone": "Krone ganz aus Keramik",
 };
 /** Kronen, deren Name erst mit dem Stiftaufbau ein Fachwort trägt. */
@@ -132,8 +122,8 @@ const KRONEN_NUR_MIT_STIFT = new Set(["Krone", "Goldkrone"]);
 
 /** Brücken (Zahnmedizin) ohne Gliederzahl und ohne Kennzeichnung der Kasse. */
 const BRUECKEN: Record<string, string> = {
-  "Vollverblendete Metallkeramik-Brücke": "Metallbrücke, ganz mit Keramik überzogen",
-  "Metallkeramik-Brücke": "Metallbrücke mit Keramiküberzug",
+  "Vollverblendete Metallkeramik-Brücke": "Metallbrücke, rundum mit Keramik",
+  "Metallkeramik-Brücke": "Metallbrücke mit Keramikschicht",
   "Vollkeramik-Brücke": "Brücke ganz aus Keramik",
 };
 

@@ -109,10 +109,10 @@ describe("Hinweis unter der Auswahl", () => {
     expect(offen).toContain("Kommt nicht in den Vorschlag für den Patienten.");
     expect(offen).not.toMatch(/checked=""/);
     expect(offen).not.toContain("aria-pressed");
-    // Reiseberatung: „Ohne Kassenanteil: Sie zahlen ca. 30 € ganz selbst.“ nennt dieselbe Zahl wie „Patient zahlt selbst“ und
-    // fällt in der Praxisansicht weg (aufpreisInDerPraxis). Der feste Satz der Reiseimpfung (dazu der Impfstoff) bleibt.
-    expect(offen.match(/data-testid="aufpreis"/g)?.length).toBe(1);
-    expect(offen).not.toContain("Ohne Kassenanteil");
+    // Kassenpatient: Die Zeile bleibt auch mit derselben Zahl wie „Patient zahlt selbst“ (sie sagt „Ohne Kassenanteil“).
+    // Weg fällt sie nur bei Privatversicherten (lib/aufpreisSatz.ts aufpreisDoppelt).
+    expect(offen.match(/data-testid="aufpreis"/g)?.length).toBe(reise.options.length);
+    expect(offen).toContain("Ohne Kassenanteil");
     expect(offen).toContain("dazu den Impfstoff");
     for (const o of reise.options) expect(offen).toContain(`Patient zahlt selbst</span><b class="text-lg font-bold tabular-nums text-slate-900">${formatEuro(money(o, gkv).eigen)}</b>`);
     // Abgewählt: „Nicht gewünscht“ ist gewählt, das Etikett verschwindet.
