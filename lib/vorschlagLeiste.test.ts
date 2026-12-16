@@ -51,7 +51,7 @@ describe("Leiste: Stand", () => {
   it("leer, Zahn und Fach", () => {
     expect(leisteStand([], {}, true)).toBe("Noch nichts eingetragen");
     const z = buildProposal(zahn({ "36": "zerstoert", "16": "karies_gross" }), DEFAULT_PRICES);
-    expect(leisteStand(z, {}, true)).toBe(`${z.filter((i) => !i.zusatz).length} Punkte`);
+    expect(leisteStand(z, {}, true)).toBe(`${z.filter((i) => !i.zusatz).length} Behandlungen`);
     const h = buildProposal(fach("hausarzt", ["checkup"]), DEFAULT_PRICES);
     expect(leisteStand(h, {}, false)).toBe("1 Anlass");
   });

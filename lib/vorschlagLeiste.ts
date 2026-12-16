@@ -22,12 +22,12 @@ export function nochNichtEntschieden(items: ProposalItem[], choices: Record<stri
 
 const zahlWort = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
-/** Stand in der Leiste: „4 Punkte · 1 noch nicht entschieden“, „2 Anlässe“ oder „Noch nichts eingetragen“. */
+/** Stand in der Leiste: „4 Behandlungen · 1 noch nicht entschieden“, „2 Anlässe“ oder „Noch nichts eingetragen“. */
 export function leisteStand(items: ProposalItem[], choices: Record<string, string>, dental: boolean): string {
   const haupt = items.filter((it) => !it.zusatz).length;
   if (haupt === 0) return "Noch nichts eingetragen";
   const offen = nochNichtEntschieden(items, choices);
-  const teile = [dental ? zahlWort(haupt, "Punkt", "Punkte") : zahlWort(haupt, "Anlass", "Anlässe")];
+  const teile = [dental ? zahlWort(haupt, "Behandlung", "Behandlungen") : zahlWort(haupt, "Anlass", "Anlässe")];
   if (offen > 0) teile.push(`${offen} noch nicht entschieden`);
   return teile.join(" · ");
 }

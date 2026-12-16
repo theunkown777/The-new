@@ -15,7 +15,7 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   privat: boolean;
   /** „Patient“, „Klientin“ … (fachWoerter().person) */
   person: string;
-  /** „4 Punkte · 1 noch nicht entschieden“ */
+  /** „4 Behandlungen · 1 noch nicht entschieden“ */
   stand: string;
   /**
    * Unter 1280 px stehen die Möglichkeiten weit unten: Sprung zu Schritt 3, „Möglichkeiten ansehen ↓“ (am Handy kurz
