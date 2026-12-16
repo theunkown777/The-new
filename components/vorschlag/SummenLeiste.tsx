@@ -37,16 +37,32 @@ export const SummenLeiste = forwardRef<HTMLElement, {
   useImperativeHandle(ref, () => leisteRef.current as HTMLElement);
 
   // Höhe der Leiste als --summen-leiste-hoehe am Dokument: Der schwebende Knopf „Frag Sorrida“ steht darüber, nicht auf
-  // dem Speicher-Knopf (app/globals.css). Wächst die Leiste (Fehlermeldung), rückt er mit.
+  // dem Speicher-Knopf (app/globals.css). Wächst die Leiste (Fehlermeldung), rückt er mit. Am Seitenende steht die Leiste
+  // nicht mehr unten am Fenster, sondern etwas höher (Abstand unter dem Editor): Dieser Abstand zählt mit.
   useEffect(() => {
     const el = leisteRef.current;
     if (!el) return;
     const html = document.documentElement;
-    const setzen = () => html.style.setProperty("--summen-leiste-hoehe", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    const setzen = () => {
+      const r = el.getBoundingClientRect();
+      const ruhe = window.innerHeight - (parseFloat(getComputedStyle(el).bottom) || 0);
+      const abstand = r.height > 0 ? Math.max(0, ruhe - r.bottom) : 0;
+      html.style.setProperty("--summen-leiste-hoehe", `${Math.ceil(r.height + abstand)}px`);
+    };
+    let bild = 0;
+    const spaeter = () => { cancelAnimationFrame(bild); bild = requestAnimationFrame(setzen); };
     setzen();
     const ro = new ResizeObserver(setzen);
     ro.observe(el);
-    return () => { ro.disconnect(); html.style.removeProperty("--summen-leiste-hoehe"); };
+    window.addEventListener("scroll", spaeter, { passive: true });
+    window.addEventListener("resize", spaeter);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(bild);
+      window.removeEventListener("scroll", spaeter);
+      window.removeEventListener("resize", spaeter);
+      html.style.removeProperty("--summen-leiste-hoehe");
+    };
   }, []);
 
   // Sprung nur, solange Schritt 3 nicht im Bild über der Leiste steht.

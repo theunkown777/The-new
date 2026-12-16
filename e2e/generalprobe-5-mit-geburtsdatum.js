@@ -113,7 +113,9 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.goto(L + '/proposals/new?patientId=' + pid2); await p.waitForTimeout(1500);
   await p.locator(`button[aria-label^="Zahn 36"]:visible`).first().click(); await p.locator('label[data-befund="zerstoert"]:visible').first().click(); await p.waitForTimeout(500);
   const pk = await p.locator('main').innerText();
-  const pkTeil = pk.slice(pk.lastIndexOf('Befund an Zahn 36'), pk.indexOf('Beträge sind Schätzungen'));
+  // Nach dem Tipp auf den Befund klappt die Befund-Wahl zu einer Zeile zusammen („Zahn 36: Stark zerstört“).
+  const pkAnfang = pk.lastIndexOf('Befund an Zahn 36') >= 0 ? pk.lastIndexOf('Befund an Zahn 36') : pk.indexOf('Zahn 36: ');
+  const pkTeil = pk.slice(pkAnfang, pk.indexOf('Beträge sind Schätzungen'));
   ok('Privat: keine Kassenwörter in den Optionen', /Vollkeramik-Krone/.test(pkTeil) && !/Festzuschuss|Kassenfüllung|Regelversorgung|Kassenkrone/.test(pkTeil), pkTeil);
   await p.getByRole('button', { name: 'Vorschlag speichern' }).click(); await p.waitForURL(/proposals\/c/, { timeout: 20000 }); const prop2 = p.url().match(/proposals\/(c[a-z0-9]+)/)[1];
   await p.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click(); await p.waitForTimeout(2000);
