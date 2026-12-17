@@ -58,7 +58,7 @@ export default function AnderesFach() {
                   </span>
                   <span className="tabular-nums text-slate-600">{b.preis}</span>
                 </div>
-                {b.kasse && <p className="mt-1 text-green-800">Kasse zahlt: {b.kasse}</p>}
+                {b.kasse && <p className="mt-1 text-salbei-800">Kasse zahlt: {b.kasse}</p>}
                 {b.nutzen && <p className="mt-1 text-amber-800">Zum Nutzen: {b.nutzen}</p>}
               </li>
             ))}

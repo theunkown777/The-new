@@ -203,7 +203,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   )}
                   <ul className="mt-3 space-y-3">
                     {a.options.map((o) => (
-                      <li key={o.id} className={`rounded-xl border p-3 ${o.type === "kasse" ? "border-green-300 bg-green-50" : "border-slate-200"}`}>
+                      <li key={o.id} className={`rounded-xl border p-3 ${o.type === "kasse" ? "border-salbei-300 bg-salbei-50" : "border-slate-200"}`}>
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <span className="font-medium text-slate-900">{o.name}</span>
                           <span className="text-sm tabular-nums text-slate-700">
@@ -235,7 +235,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                           </p>
                         )}
                         {o.benefits.length > 0 && <p className="mt-1 text-sm text-slate-600">{o.benefits.join(" · ")}</p>}
-                        {o.kasseWenn && <p className="mt-1 text-sm text-green-800">Kasse zahlt: {o.kasseWenn}</p>}
+                        {o.kasseWenn && <p className="mt-1 text-sm text-salbei-800">Kasse zahlt: {o.kasseWenn}</p>}
                         {o.nutzen && (
                           <p className="mt-1 text-sm text-amber-800">
                             Zum Nutzen: {o.nutzen}
