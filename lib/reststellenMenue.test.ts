@@ -76,14 +76,14 @@ describe("Kurzfassung des Kastens „Nutzen“", () => {
   });
 });
 
-// C: Privat versichert, Physio „Rücken“: Krankengymnastik, Manuelle Therapie, Krankengymnastik am Gerät und Massage heißen
+// C: Privat versichert, Physio „Rücken“: Krankengymnastik, Manuelle Therapie, Krankengymnastik am Gerät, Massage und Gruppe heißen
 // alle „Basisleistung“ (alle auf Verordnung, alle Kassenleistung bei gesetzlich Versicherten, keine kostet einen Aufpreis
 // gegen die andere).
 describe("mehrere Basisleistungen in einem Punkt", () => {
   it("privat: ein Satz, warum es mehrere sind", () => {
     const it = punkt("physio", "ruecken", "PKV");
-    expect(it.options.filter(kasseJe(it, patient("PKV"))).map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept", "kgg_rezept", "kmt_rezept"]);
-    expect(basisHinweis(it, true, kasseJe(it, patient("PKV")))).toBe("Vier Basisleistungen zur Wahl. Keine davon ist eine Wahlleistung.");
+    expect(it.options.filter(kasseJe(it, patient("PKV"))).map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept", "kgg_rezept", "kmt_rezept", "kg_gruppe_rezept"]);
+    expect(basisHinweis(it, true, kasseJe(it, patient("PKV")))).toBe("Fünf Basisleistungen zur Wahl. Keine davon ist eine Wahlleistung.");
   });
   it("gesetzlich: kein Satz, nichts ändert sich", () => {
     const it = punkt("physio", "ruecken", "GKV");

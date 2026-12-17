@@ -346,6 +346,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "Does not replace an examination by a doctor.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "Ask your practice what speaks for and what speaks against this service in your situation.",
   "Mit neuer Verordnung wieder Kassenleistung.": "With a new prescription, covered by your insurer again.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "Temporary denture until the final restoration is possible (interim denture)",
+  "für die Zeit bis zur endgültigen Versorgung": "for the time until the final restoration",
+  "eigener Festzuschuss (nur GKV)": "separate fixed subsidy (Festzuschuss), statutory health insurance only",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "Your insurer pays a separate fixed subsidy (Festzuschuss) for this if the final restoration is not possible right away.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "Your practice decides whether a temporary denture is added.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "A temporary denture until the final restoration is also possible. Your practice states the price individually, so no amount is shown here.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "If you have an officially recognised care level or receive integration assistance for people with disabilities, your insurer pays for tartar removal once every calendar half-year.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "Oral health plan and guidance on oral care for people with a care level or integration assistance (oral health status and oral health education)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "assessment of your oral health status with a plan for oral care",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "guidance on cleaning teeth and dentures",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "Your insurer pays for this for insured people with a care level or integration assistance, once every calendar half-year.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "If someone helps you with oral care, your practice includes this carer or support person.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "Physiotherapy prescribed by your dental practice for problems with the jaw joint or chewing muscles (6 sessions)",
+  "bis zu 6 Termine je Verordnung": "up to 6 appointments per prescription",
+  "mit Anleitung zu Übungen für zu Hause": "with guidance on exercises to do at home",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "Your insurer pays for it if your dental practice finds a disorder of the jaw joint or chewing muscles and prescribes the treatment. Adults pay the statutory co-payment.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "The treatment is carried out by a physiotherapy practice. Your practice decides whether a therapy is prescribed and which one (physiotherapy or manual therapy).",
 };
 
 export const en: PatientLocale = {

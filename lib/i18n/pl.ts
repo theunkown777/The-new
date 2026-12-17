@@ -350,6 +350,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "Nie zastępuje badania lekarskiego.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "Proszę zapytać w gabinecie, co w Pani/Pana sytuacji przemawia za tą usługą, a co przeciw niej.",
   "Mit neuer Verordnung wieder Kassenleistung.": "Z nowym zleceniem lekarskim ponownie na koszt kasy chorych.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "Proteza tymczasowa do czasu, gdy możliwe będzie ostateczne uzupełnienie (proteza przejściowa)",
+  "für die Zeit bis zur endgültigen Versorgung": "na czas do ostatecznego uzupełnienia",
+  "eigener Festzuschuss (nur GKV)": "osobna stała dopłata (Festzuschuss), tylko w ustawowej kasie chorych",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "Kasa chorych daje na to osobną stałą dopłatę (Festzuschuss), jeśli ostateczne uzupełnienie nie jest możliwe od razu.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "O tym, czy dojdzie proteza tymczasowa, decyduje gabinet.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "Możliwa jest też proteza tymczasowa do czasu ostatecznego uzupełnienia. Gabinet podaje cenę indywidualnie, dlatego nie podajemy tu kwoty.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "Przy stopniu pielęgnacji lub pomocy integracyjnej kasa chorych płaci za usunięcie kamienia nazębnego raz na półrocze kalendarzowe.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "Plan zdrowia jamy ustnej i instruktaż higieny jamy ustnej przy stopniu pielęgnacji lub pomocy integracyjnej (ocena stanu zdrowia jamy ustnej i edukacja zdrowotna)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "ocena stanu zdrowia jamy ustnej z planem higieny jamy ustnej",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "instruktaż czyszczenia zębów i protez",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "Kasa chorych płaci za to ubezpieczonym ze stopniem pielęgnacji lub pomocą integracyjną, raz na półrocze kalendarzowe.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "Jeśli ktoś pomaga Państwu w higienie jamy ustnej, gabinet włącza tę osobę opiekującą się lub wspierającą.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "Fizjoterapia na zlecenie gabinetu stomatologicznego przy dolegliwościach stawu skroniowo-żuchwowego lub mięśni żucia (6 zabiegów)",
+  "bis zu 6 Termine je Verordnung": "do 6 wizyt na jedno zlecenie",
+  "mit Anleitung zu Übungen für zu Hause": "z instruktażem ćwiczeń do wykonywania w domu",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "Kasa chorych płaci za nią, jeśli gabinet stomatologiczny stwierdzi zaburzenie stawu skroniowo-żuchwowego lub mięśni żucia i zleci leczenie. Pełnoletni płacą ustawową dopłatę.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "Leczenie prowadzi gabinet fizjoterapii. O tym, czy i jaka terapia zostanie zlecona (fizjoterapia lub terapia manualna), decyduje gabinet.",
 };
 
 export const pl: PatientLocale = {

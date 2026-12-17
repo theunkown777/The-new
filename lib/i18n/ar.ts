@@ -360,6 +360,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "لا يغني عن الفحص الطبي.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "اسألوا عيادتكم عمّا يؤيّد هذه الخدمة وعمّا يعارضها في حالتكم.",
   "Mit neuer Verordnung wieder Kassenleistung.": "بوصفة طبية جديدة تعود على نفقة التأمين الصحي.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "طقم أسنان مؤقت إلى أن يصبح العلاج النهائي ممكنًا (طقم انتقالي)",
+  "für die Zeit bis zur endgültigen Versorgung": "للفترة حتى العلاج النهائي",
+  "eigener Festzuschuss (nur GKV)": "دعم ثابت مستقل (Festzuschuss)، للتأمين الصحي القانوني فقط",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "يمنح التأمين الصحي لذلك دعمًا ثابتًا مستقلًا (Festzuschuss) إذا لم يكن العلاج النهائي ممكنًا على الفور.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "تقرر عيادتكم ما إذا كان سيُضاف طقم أسنان مؤقت.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "طقم أسنان مؤقت حتى العلاج النهائي ممكن أيضًا. تذكر عيادتكم السعر بشكل فردي، لذلك لا يظهر هنا مبلغ.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "عند وجود درجة رعاية أو مساعدة اندماج، يدفع التأمين الصحي ثمن إزالة الجير مرة واحدة في كل نصف سنة تقويمية.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "خطة لصحة الفم وإرشاد للعناية بالفم عند وجود درجة رعاية أو مساعدة اندماج (فحص حالة صحة الفم والتوعية بصحة الفم)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "تقييم حالة صحة الفم مع خطة للعناية بالفم",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "إرشاد لتنظيف الأسنان وأطقم الأسنان",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "يدفع التأمين الصحي ثمن ذلك للمؤمَّن عليهم الذين لديهم درجة رعاية أو مساعدة اندماج، مرة واحدة في كل نصف سنة تقويمية.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "إذا كان أحد يساعدكم في العناية بالفم، تُشرك عيادتكم هذا الشخص المرافق أو المساعد.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "علاج طبيعي بوصفة من عيادة الأسنان عند وجود شكاوى في مفصل الفك أو عضلات المضغ (6 جلسات)",
+  "bis zu 6 Termine je Verordnung": "حتى 6 مواعيد لكل وصفة",
+  "mit Anleitung zu Übungen für zu Hause": "مع إرشاد لتمارين في المنزل",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "يدفع التأمين الصحي ثمنه إذا اكتشفت عيادة الأسنان اضطرابًا في مفصل الفك أو عضلات المضغ ووصفت العلاج. يدفع البالغون المساهمة القانونية.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "يقوم بالعلاج مركز للعلاج الطبيعي. تقرر عيادتكم ما إذا كان سيُوصف علاج وأي نوع منه (العلاج الطبيعي أو العلاج اليدوي).",
 };
 
 export const ar: PatientLocale = {

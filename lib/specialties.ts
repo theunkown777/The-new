@@ -69,7 +69,8 @@ export interface MedOption {
    * Beratung, Untersuchung und Verordnung bleiben in jedem Alter Kassenleistung (Abs. 1), deshalb wird daraus nie eine
    * IGeL. Typ "kasse" (Pille): bleibt Kassenleistung, heißt außerhalb der Grenze und bei PKV `nameOhneKassenrezept`.
    * Typ "igel" (Spirale, Stäbchen inklusive Einlage): bei GKV bis zur Grenze Kassenleistung ohne Betrag (der feste
-   * Satz nennt, was die Praxis klärt); sonst Selbstzahlerleistung.
+   * Satz nennt, was die Praxis klärt); sonst Selbstzahlerleistung. Mit `nameOhneKassenrezept` heißt auch sie außerhalb
+   * der Grenze, bei PKV und bei unbekanntem Alter anders (Dreimonatsspritze: „zzgl. Mittel aus der Apotheke“).
    */
   mittelKasseBisAlter?: number;
   nameOhneKassenrezept?: string;
@@ -175,9 +176,31 @@ const IGEL = {
   stosswelleKalkschulter: igelMonitor("Stoßwellentherapie der Kalkschulter", "stosswellentherapie-der-kalkschulter", NUTZEN_STAND, "unklar"),
   // Abruf am 15.12.2026: Die Seite bewertet die Behandlung von Sehnenreizungen (Tendinopathie), nicht von Gelenken.
   eigenblutSehne: igelMonitor("Eigenbluttherapie bei Tendinopathie", "eigenbluttherapie-bei-tendinopathie", "15.12.2026", "tendenziell negativ"),
+  // Abruf am 16.12.2026.
+  streptokokken: igelMonitor("Streptokokken-Test in der Schwangerschaft", "streptokokken-test-in-der-schwangerschaft", "16.12.2026", "unklar"),
+  prostataUltraschall: igelMonitor("Ultraschall zur Früherkennung von Prostatakrebs", "ultraschall-zur-frueherkennung-von-prostatakrebs", "16.12.2026", "tendenziell negativ"),
+  laserKrampfadern: igelMonitor("Laser-Behandlung von Krampfadern", "laser-behandlung-von-krampfadern", "16.12.2026", "unklar", "im Vergleich zur Operation"),
+  brustMrt: igelMonitor("MRT der Brust zur Krebsfrüherkennung", "mrt-der-brust-zur-krebsfrueherkennung", "16.12.2026", "unklar", "für erwachsene Frauen ohne erhöhtes Brustkrebs-Risiko"),
+  m2pk: igelMonitor("M2-PK-Test zur Früherkennung von Darmkrebs", "m2-pk-test-zur-frueherkennung-von-darmkrebs", "16.12.2026", "unklar", "für Menschen ab einem Alter von 50 Jahren ohne erhöhtes Darmkrebsrisiko"),
 };
 const NUTZEN_HALSSCHLAGADERN = "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Halsschlagadern zur Schlaganfallvorsorge“ für Menschen ohne Beschwerden mit „tendenziell negativ“.";
 const NUTZEN_BRUST = "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Brust zur Krebsfrüherkennung“ für erwachsene Frauen ohne erhöhtes Brustkrebs-Risiko mit „unklar“.";
+/**
+ * Lungenkrebs-Früherkennung mit Niedrigdosis-CT (hausarzt/checkup, pneumo/lunge). KBV
+ * (https://www.kbv.de/praxis/patientenversorgung/praevention/lungenkrebs-screening, Start 1. April 2026): Versicherte, „die das
+ * 50. Lebensjahr, aber noch nicht das 76. Lebensjahr vollendet haben“, mindestens 25 Jahre ohne lange Unterbrechung geraucht,
+ * „einen Zigarettenkonsum von mindestens 15 sogenannten „Packungsjahren““; KBV PraxisInfoSpezial Lungenkrebs-Früherkennung
+ * (https://www.kbv.de/documents/infothek/publikationen/praxisinfo/praxisinfospezial-lungenkrebs-frueherkennung.pdf): „Bei
+ * ehemaligen starken Raucherinnen und Rauchern sollte der Rauchstopp weniger als zehn Jahre zurückliegen.“ (Lungenkrebs-
+ * Früherkennungs-Verordnung); „aktiven und ehemaligen starken Raucherinnen und Rauchern“. Eignung durch Fachärzte für Allgemeinmedizin oder
+ * Innere Medizin (EBM 01876, 01875), das CT macht die Radiologie mit Genehmigung (EBM 01871). Programm der GKV: nurGkv.
+ */
+const LDCT_BERATUNG: Omit<MedOption, "id"> = {
+  nurGkv: true, zusatz: true, zeigenAbAlter: 50, zeigenBisAlter: 75, type: "kasse", price: 0,
+  name: "Beratung zur Lungenkrebs-Früherkennung mit Niedrigdosis-CT (für aktive und ehemalige starke Raucherinnen und Raucher)",
+  benefits: ["Prüfung, ob Sie teilnehmen können, und Überweisung", "das CT macht eine Radiologie-Praxis mit Genehmigung"],
+  kasseWenn: "Nur von 50 bis 75 Jahren, wenn Sie mindestens 25 Jahre ohne lange Unterbrechung geraucht haben, auf mindestens 15 Packungsjahre kommen und noch rauchen oder vor weniger als zehn Jahren aufgehört haben. Alle zwölf Monate möglich.",
+};
 
 export const ALLE_SPECIALTIES: Specialty[] = [
   {
@@ -199,6 +222,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "checkup35", name: "Gesundheits-Check-up", type: "kasse", price: 70, kasseAbAlter: 18, benefits: ["Kassenleistung: von 18 bis 34 einmal, ab 35 alle drei Jahre", "Blutdruck, Blutzucker, Cholesterin, Urin"] },
           { id: "labor_plus", zusatz: true, name: "Erweitertes Labor ohne Beschwerden (Vitamin D und Schilddrüsenwerte)", type: "igel", price: 45, benefits: ["auf Wunsch, ohne Anlass"], kasseWenn: "Bei Beschwerden oder begründetem Verdacht Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Früherkennungsuntersuchung auf Vitamin-D-Mangel“ für Erwachsene ohne Anzeichen eines Mangels mit „unklar“ und die IGeL „Blutuntersuchung zur Früherkennung von Schilddrüsenfunktionsstörungen“ für nicht-schwangere Erwachsene ohne Beschwerden mit „tendenziell negativ“.", nutzenQuelle: [IGEL.vitaminD, IGEL.schilddrueseBlut] },
           { id: "us_abdomen", zusatz: true, name: "Ultraschall der Bauchorgane ohne Beschwerden", type: "igel", price: 50, benefits: ["ohne Strahlung"], kasseWenn: "Bei Beschwerden Kassenleistung.", nutzen: NUTZEN_FRAGEN },
+          // KBV (https://www.kbv.de/praxis/patientenversorgung/praevention/hautkrebs-frueherkennung): „Ab dem Alter von 35 Jahren
+          // haben gesetzlich Krankenversicherte Anspruch auf eine Früherkennungsuntersuchung auf Hautkrebs.“, „Alle zwei Jahre kann
+          // diese Untersuchung wiederholt werden.“; mit dem Check-up zusammen EBM 01732 + 01746, nur mit Genehmigung der KV.
+          { id: "ha_hks_checkup", nurGkv: true, zusatz: true, zeigenAbAlter: 35, name: "Hautkrebs-Früherkennung zusammen mit dem Check-up", type: "kasse", price: 0, benefits: ["Untersuchung der gesamten Haut", "Kassenleistung ab 35 alle zwei Jahre"], kasseWenn: "Nur in Praxen mit Genehmigung der Kassenärztlichen Vereinigung.", einordnung: "Kann im selben Termin wie der Check-up stattfinden." },
+          { id: "ha_lungenkrebs_ldct", ...LDCT_BERATUNG },
         ],
       },
       {
@@ -208,6 +236,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "reiseberatung", name: "Reisemedizinische Beratung", type: "igel", price: 30, benefits: ["Impfplan und Malariaschutz für Ihr Reiseziel"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
           { id: "reiseimpfung", name: "Reiseimpfungen nach Plan (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, aufpreisFest: REISEIMPFUNG_SATZ, benefits: ["Impfschutz passend zum Reiseziel"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
+          // test.de (https://www.test.de/Reiseimpfungen-Wie-viel-die-Krankenkasse-zahlt-1858473-0/): „Hier lohnt ein Blick in den
+          // Impfpass.“ und zu den Standardimpfungen „Solche Impfungen werden als gesetzliche Leistung von allen Krankenkassen
+          // vollständig übernommen.“ Schutzimpfungs-Richtlinie, für Versicherte 0 €.
+          { id: "ha_reise_standard", nurGkv: true, zusatz: true, name: "Fällige Standardimpfungen vor der Reise (z. B. Tetanus, Diphtherie, Masern)", type: "kasse", price: 0, benefits: ["Kontrolle des Impfpasses", "Kassenleistung, auch vor einer Reise"], kasseWenn: "Gilt für Standardimpfungen nach Impfkalender. Impfungen nur für das Reiseziel zahlen manche Kassen freiwillig." },
         ],
       },
       {
@@ -218,6 +250,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "sportcheck", name: "Sportmedizinische Untersuchung mit Belastungs-EKG", type: "igel", price: 120, benefits: ["vor Wettkampf, Marathon oder Neubeginn"], kasseWenn: "Bei Herzbeschwerden Kassenleistung." },
           // Leistungskatalog: impfungen-reisemedizin-tauchtauglichkeit (Selbstzahler, GOÄ)
           { id: "tauchtauglichkeit", name: "Tauchtauglichkeits-Untersuchung", type: "igel", price: 90, benefits: ["Untersuchung vor dem Tauchen, mit Bescheinigung"] },
+          // Wie kardio/ka_sport_kasse. krankenkassen.de (https://www.krankenkassen.de/gesetzliche-krankenkassen/leistungen-gesetzliche-krankenkassen/vorsorge-beim-arzt/sportmedizinisch/):
+          // „Gibt es auffällige Befunde, werden weitere Untersuchungen vorgeschlagen.“ und „Die Kosten solcher Untersuchungen aus
+          // medizinischen Gründen übernimmt dann die Krankenkasse.“
+          { id: "ha_sport_kasse", nurGkv: true, zusatz: true, name: "Weitere Untersuchung bei auffälligem Befund oder Beschwerden", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden, Vorerkrankung oder auffälligem Befund"], kasseWenn: "Die Kasse zahlt Untersuchungen aus medizinischem Grund." },
         ],
       },
     ],
@@ -250,6 +286,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "oct_kasse", name: "OCT zur Behandlung bei feuchter AMD oder diabetischem Makulaödem", type: "kasse", price: 80, benefits: ["Kassenleistung zur Steuerung der Behandlung"] },
           { id: "oct_igel", name: "OCT der Netzhaut zur Früherkennung einer feuchten AMD", type: "igel", price: 80, benefits: ["Schichtaufnahme der Netzhaut"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „OCT zur Früherkennung einer feuchten, altersbedingten Makuladegeneration (nAMD)“ mit „tendenziell negativ“.", nutzenQuelle: IGEL.amdOct },
+          // IGeL-Monitor, Merkblatt (https://igel-monitor.de/fileadmin/user_upload/Merkblatt_OCT_Makula.pdf): „Das bezahlen die
+          // Krankenkassen (GKV): OCT-Untersuchung, wenn ein Verdacht auf eine nAMD besteht; OCT-Untersuchung während einer
+          // Behandlung einer nAMD; keine Früherkennung.“ Bedingte Kassenleistung: Zusatz, nurGkv.
+          { id: "oct_verdacht", nurGkv: true, zusatz: true, name: "OCT der Netzhaut bei Verdacht auf feuchte AMD", type: "kasse", price: 0, benefits: ["Kassenleistung bei Verdacht auf eine feuchte AMD", "Schichtaufnahme der Netzhaut"], kasseWenn: "Die Kasse zahlt die OCT bei Verdacht auf eine feuchte AMD und während der Behandlung. Zur Früherkennung ohne Verdacht zahlt sie nicht." },
         ],
       },
       {
@@ -290,6 +330,27 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "kat_standard", name: "Operation mit Standardlinse (je Auge)", type: "kasse", price: 1500, benefits: ["Kassenleistung", "die getrübte Linse wird ersetzt"] },
           { id: "kat_torisch", name: "Operation mit torischer Linse bei Hornhautverkrümmung (je Auge)", type: "igel", price: 2200, kasseAnteil: 1500, benefits: ["Linse für Augen mit Hornhautverkrümmung", "Kasse zahlt die Operation und den Preis der Standardlinse"] },
           { id: "kat_multifokal", name: "Operation mit Multifokallinse (je Auge)", type: "igel", price: 2900, kasseAnteil: 1500, benefits: ["Linse mit mehreren Brennpunkten für Nähe und Ferne", "Kasse zahlt die Operation und den Preis der Standardlinse"] },
+          // Verbraucherzentrale (https://www.verbraucherzentrale.de/wissen/gesundheit-pflege/aerztinnen-und-kliniken/grauer-star-was-die-krankenkasse-zahlt-und-was-praxen-privat-abrechnen-duerfen-12878):
+          // „Zum Einsatz kommen ebenfalls sogennannte Blaufilter-Linsen und EDoF-Linsen.“, „Diese sind teurer als Monofokal-Linsen.“,
+          // „Selbst tragen müssen Versicherte nur die Mehrkosten der Sonderlinse“; § 33 Abs. 9 SGB V. Kein amtlicher Betrag: ohneBetrag,
+          // kasseAnteil wie kat_torisch, damit nach dem Preis der Praxis nur die Differenz als Eigenanteil erscheint.
+          {
+            id: "kat_edof", name: "Operation mit EDOF-Linse (erweiterte Tiefenschärfe, je Auge)", type: "igel", price: 0, kasseAnteil: 1500,
+            benefits: ["Linse mit erweiterter Tiefenschärfe (EDOF)", "Kasse zahlt die Operation und den Preis der Standardlinse"],
+            kasseWenn: "Die Kasse zahlt die Operation und den Preis der Standardlinse. Die Mehrkosten der Linse zahlen Sie selbst (§ 33 Abs. 9 SGB V).",
+            ohneBetrag: "Eine EDOF-Linse kostet mehr als die Standardlinse. Die Kasse zahlt die Operation. Die Mehrkosten der Linse zahlen Sie selbst. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Eine EDOF-Linse kostet mehr als die Standardlinse. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+          },
+          // Verbraucherzentrale (Seite oben): „Auch Leistungen, die unabhängig von der Operation anfallen, dürfen privat berechnet
+          // werden, zum Beispiel die optische Biometrie zur Berechnung der Linsenstärke.“, „IGeL wie die optische Biometrie (Laser)
+          // … sind freiwillig.“; Kassenleistung ist die „akustische Biometrie“. Keine eigene Ziffer in goae.json: ohneBetrag.
+          {
+            id: "kat_biometrie", zusatz: true, name: "Optische Messung des Auges zur Berechnung der Linse (optische Biometrie)", type: "igel", price: 0,
+            benefits: ["Messung des Auges mit Licht statt Ultraschall"],
+            kasseWenn: "Die Kasse zahlt die Messung mit Ultraschall (akustische Biometrie). Die optische Messung ist freiwillig.",
+            ohneBetrag: "Die optische Messung zur Berechnung der Linse ist freiwillig. Die Kasse zahlt die Messung mit Ultraschall. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für die optische Messung zur Berechnung der Linse einzeln, deshalb steht hier kein Betrag.",
+          },
         ],
         notes: ["Die Kasse zahlt die Operation mit einer Standardlinse. Bei einer Sonderlinse zahlen Sie die Mehrkosten der Linse selbst (§ 33 Abs. 9 SGB V). Zusätzliche Untersuchungen dafür rechnet die Praxis privat ab."],
       },
@@ -325,6 +386,28 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "peeling", name: "Chemisches Peeling", type: "igel", price: 120, benefits: ["Peeling der oberen Hautschicht"] },
           { id: "laser_gefaesse", name: "Laserbehandlung kleiner Gefäße", type: "igel", price: 150, benefits: ["für Besenreiser und Äderchen im Gesicht"] },
+          // S1-Leitlinie DDG/BVDD (https://derma.de/fileadmin/derma/1_derma.de_WebRoot/Aerzte/Leitlinien/Kurzpraesentationen/AEsthetische_Botulinumtoxin_Therapie_Praesentation.pdf):
+          // „Zulassung für die kombinierte Behandlung von Glabellafalten, Stirnfalten und Krähenfüße haben folgende Produkte …“.
+          // Kasse: Anlage II AM-RL, „Verbesserung des Aussehens“: „Clostridium botulinum Toxin Typ A“ (apotheke adhoc,
+          // https://www.apotheke-adhoc.de/rubriken/detail/apo-tipp/lifestyle-arzneimittel-zu-lasten-der-gkv-anlage-ii-am-rl/).
+          // Kein hergeleiteter Betrag: ohneBetrag.
+          {
+            id: "haut_botulinum", name: "Faltenbehandlung mit Botulinum (Stirn, Zornesfalte oder Krähenfüße)", type: "igel", price: 0,
+            benefits: ["Spritzen in die Gesichtsmuskulatur"], kasseWenn: "Die Kasse zahlt nicht.",
+            ohneBetrag: "Die Faltenbehandlung mit Botulinum zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für die Faltenbehandlung mit Botulinum einzeln, deshalb steht hier kein Betrag.",
+          },
+          // Ärzte Zeitung, 29.10.2021 (https://www.aerztezeitung.de/Medizin/Sinnvoller-Arztvorbehalt-bei-Hyaluron-Filler-424071.html):
+          // NiSV, „Damit sind Betreiber entsprechender Studios bei der Entfernung von Tätowierungen und Permanent-Makeup außen vor.“
+          // krankenkasseninfo.de, 17.04.2024 (https://www.krankenkasseninfo.de/ratgeber/magazin/61860/tattoos-entfernen-zahlt-das-meine-krankenkasse.html):
+          // „Da der Eingriff ästhetisch motiviert ist, wird er in der Regel nicht von den Krankenkassen übernommen.“ Keine Ziffer: ohneBetrag.
+          {
+            id: "haut_tattoo", name: "Entfernung einer Tätowierung oder von Permanent-Make-up (je Sitzung)", type: "igel", price: 0,
+            benefits: ["Behandlung in mehreren Sitzungen"],
+            kasseWenn: "Die Kasse zahlt in der Regel nicht. Die Entfernung mit Laser darf seit 2021 nur eine Ärztin oder ein Arzt machen (NiSV).",
+            ohneBetrag: "Die Entfernung einer Tätowierung oder von Permanent-Make-up zahlt die Kasse in der Regel nicht. Ihre Praxis nennt den Preis je Sitzung einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für die Entfernung einer Tätowierung oder von Permanent-Make-up je Sitzung einzeln, deshalb steht hier kein Betrag.",
+          },
         ],
       },
     ],
@@ -365,6 +448,20 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "brust_tast", name: "Tastuntersuchung der Brust", type: "kasse", price: 20, kasseAbAlter: 30, benefits: ["Kassenleistung ab 30 jährlich"] },
           { id: "brust_us", zusatz: true, name: "Ultraschall der Brust ohne Befund", type: "igel", price: 50, benefits: ["ohne Strahlung"], kasseWenn: "Bei Tastbefund oder Verdacht Kassenleistung.", nutzen: NUTZEN_BRUST, nutzenQuelle: IGEL.brust },
+          // krankenkassen.de (https://www.krankenkassen.de/gesetzliche-krankenkassen/leistungen-gesetzliche-krankenkassen/vorsorge-beim-arzt/discovering-hands/):
+          // „Die taktile Brustuntersuchung dauert zwischen 30 und 60 Minuten.“, Auswertung „im Anschluss direkt von einem Facharzt“;
+          // DAK (https://www.dak.de/dak/leistungen/krebsvorsorge/discovering-hands_45078): Erstattung bei Risikofaktoren. Kein belegter
+          // aktueller Betrag: ohneBetrag.
+          {
+            id: "brust_mtu", zusatz: true, name: "Tastuntersuchung der Brust durch eine Medizinische Tastuntersucherin (MTU, 30 bis 60 Minuten)", type: "igel", price: 0,
+            benefits: ["Tastuntersuchung durch blinde oder sehbehinderte, dafür ausgebildete Frauen", "Auswertung durch eine Fachärztin oder einen Facharzt"],
+            kasseWenn: "Manche Krankenkassen zahlen sie als freiwillige Leistung, einige nur bei Risikofaktoren (z. B. Brustkrebs in der Familie). Bitte vorher bei der Kasse fragen.",
+            einordnung: "Zusätzlich zur Tastuntersuchung durch die Ärztin oder den Arzt, kein Ersatz dafür.",
+            // Satz nennt die Leistung: Er steht allein am Punkt, neben der Kassen-Tastuntersuchung (wie au_fs_gutachten).
+            ohneBetrag: "Eine Tastuntersuchung der Brust durch eine Medizinische Tastuntersucherin (MTU) ist zusätzlich möglich. Manche Krankenkassen zahlen sie. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Eine Tastuntersuchung der Brust durch eine Medizinische Tastuntersucherin (MTU) ist zusätzlich möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            nutzen: NUTZEN_FRAGEN,
+          },
         ],
       },
       {
@@ -379,6 +476,27 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // Ultraschall zu nichtmedizinischen Zwecken (§ 2 Abs. 2 Nr. 1 NiSV) einen Fötus zu exponieren;
           // Ordnungswidrigkeit nach § 12 Nr. 10 NiSV. Das frühere Angebot „Zusätzlicher Ultraschall (auch 3D)
           // auf Wunsch“ ist deshalb entfernt.
+          // G-BA, FAQ NIPT (https://www.g-ba.de/themen/methodenbewertung/schwangerschaft-mutterschaft/faqs-nipt/): „kann zulasten der
+          // gesetzlichen Krankenkasse angewendet werden“, wenn „die Ungewissheit für die Schwangere eine unzumutbare Belastung
+          // darstellt“; Versicherteninformation (g-ba.de/downloads/40-268-7478/): „Vor einem NIPT muss eine ausführliche ärztliche
+          // Beratung stattfinden.“, „Der NIPT wird ab der 10. Schwangerschaftswoche angeboten.“
+          { id: "nipt_kasse", nurGkv: true, zusatz: true, name: "Bluttest auf Trisomie 13, 18 und 21 (nicht-invasiver Pränataltest, NIPT) im begründeten Einzelfall", type: "kasse", price: 0, benefits: ["Blutentnahme bei der Schwangeren, ab der 10. Schwangerschaftswoche", "mit ärztlicher Beratung und der Versicherteninformation des G-BA"], kasseWenn: "Nur wenn sich in der Schwangerenbetreuung die Frage nach einer Trisomie stellt und die Ungewissheit für Sie eine unzumutbare Belastung ist.", einordnung: "Vor dem Test berät Sie Ihre Ärztin oder Ihr Arzt ausführlich." },
+          // IGeL-Monitor (Seite streptokokken-test-in-der-schwangerschaft): „Er kostet in der Regel zwischen 10 und 30 Euro.“, Mitte
+          // 20 €. krankenkassen.de (https://www.krankenkassen.de/gesetzliche-krankenkassen/leistungen-gesetzliche-krankenkassen/geburt-kinder/b-streptokokken-test/):
+          // Kassenleistung „bei einem Verdacht auf eine Infektion und anderen Risikofaktoren“ und „wenn eine Frühgeburt droht“.
+          { id: "gbs_test", zusatz: true, name: "Test auf B-Streptokokken vor der Geburt", type: "igel", price: 20, benefits: ["Abstrich aus Scheide und Enddarm zwischen der 35. und 37. Schwangerschaftswoche"], kasseWenn: "Bei Verdacht auf eine Infektion, anderen Risikofaktoren oder drohender Frühgeburt Kassenleistung. Manche Kassen zahlen ihn als Satzungsleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Streptokokken-Test in der Schwangerschaft“ mit „unklar“.", nutzenQuelle: IGEL.streptokokken },
+          // TK (https://www.tk.de/techniker/versicherung/tk-leistungen/schwangerschaft-und-familie/leistungen-schwangerschaft-geburt/untersuchungen-leistungen-schwangerschaft/nackenfaltenmessung-zusaetzliche-untersuchungen-schwangerschaft-2007818):
+          // „Nein, sogenannte individuelle Gesundheitsleistungen ("IGeL") wie die Nackenfaltenmessung zahlen wir nicht.“ G-BA,
+          // Versicherteninformation: „zwischen der 12. und 14. Schwangerschaftswoche“, Ultraschall und Blutabnahme, schätzt „die
+          // Wahrscheinlichkeit für bestimmte Trisomien“ ab. Preise widersprechen sich, GOÄ-Ultraschall fehlt in goae.json: ohneBetrag.
+          {
+            id: "nackenfalte", zusatz: true, name: "Ersttrimester-Screening mit Messung der Nackenfalte (Ultraschall und Blutentnahme)", type: "igel", price: 0,
+            benefits: ["Ultraschall und Blutentnahme zwischen der 12. und 14. Schwangerschaftswoche"],
+            einordnung: "Das Ergebnis schätzt die Wahrscheinlichkeit für bestimmte Trisomien ab, es ist keine Diagnose.",
+            ohneBetrag: "Ein Ersttrimester-Screening mit Messung der Nackenfalte zahlt die Kasse in der Regel nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für ein Ersttrimester-Screening mit Messung der Nackenfalte einzeln, deshalb steht hier kein Betrag.",
+            nutzen: NUTZEN_FRAGEN,
+          },
         ],
       },
     ],
@@ -403,6 +521,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "prostata_tast", name: "Tastuntersuchung der Prostata", type: "kasse", price: 20, kasseAbAlter: 45, benefits: ["Kassenleistung ab 45 jährlich"] },
           { id: "psa", zusatz: true, name: "PSA-Test zur Früherkennung", type: "igel", price: 30, benefits: ["Bluttest auf das prostataspezifische Antigen"], kasseWenn: "Bei Beschwerden, Verdacht oder zur Verlaufskontrolle Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „PSA-Test zur Früherkennung von Prostatakrebs“ mit „tendenziell negativ“.", nutzenQuelle: IGEL.psa },
           { id: "us_uro", zusatz: true, name: "Ultraschall von Nieren und Blase ohne Beschwerden", type: "igel", price: 45, benefits: ["ohne Strahlung"], kasseWenn: "Bei Beschwerden Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall der Nieren zur Früherkennung von Nierenkrebs“ für Erwachsene ohne Beschwerden und ohne beruflich oder familiär erhöhtes Risiko und die IGeL „Ultraschall der Blase zur Früherkennung von Harnblasenkrebs“ für Erwachsene ohne Beschwerden und ohne beruflich oder genetisch erhöhtes Risiko jeweils mit „tendenziell negativ“.", nutzenQuelle: [IGEL.nieren, IGEL.blase] },
+          // IGeL-Monitor, Merkblatt (https://igel-monitor.de/fileadmin/user_upload/Merkblatt_US_Prostata.pdf): „transrektale Ultraschall
+          // (TRUS) als IGeL“, „Kosten: etwa 20 bis 60 Euro.“ (Mitte 40 €), Kasse „bei auffälligem Tastbefund auch PSA-Test und Ultraschall“.
+          { id: "uro_trus", zusatz: true, name: "Ultraschall der Prostata über den Enddarm ohne Beschwerden (transrektaler Ultraschall, TRUS)", type: "igel", price: 40, benefits: ["ohne Strahlung"], kasseWenn: "Bei auffälligem Tastbefund Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Ultraschall zur Früherkennung von Prostatakrebs“ mit „tendenziell negativ“.", nutzenQuelle: IGEL.prostataUltraschall },
         ],
       },
     ],
@@ -424,11 +545,21 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Schmerztherapie",
         options: [
           { id: "ortho_kasse", name: "Behandlung nach Leitlinie (z. B. Physiotherapie, Medikamente)", type: "kasse", price: 0, benefits: [] },
-          { id: "eswt", zusatz: true, name: "Stoßwellentherapie (je Sitzung)", type: "igel", price: 80, benefits: ["ohne Operation, meist 3–5 Sitzungen"], kasseWenn: "Bei Fersenschmerz (Plantarfasziitis) nach erfolgloser Vorbehandlung Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Stoßwellentherapie beim Tennisarm“ und die IGeL „Stoßwellentherapie der Kalkschulter“ jeweils mit „unklar“.", nutzenQuelle: [IGEL.stosswelleTennisarm, IGEL.stosswelleKalkschulter] },
+          { id: "eswt", zusatz: true, name: "Stoßwellentherapie (je Sitzung)", type: "igel", price: 80, benefits: ["ohne Operation, in der Regel 3 bis 5 Sitzungen"], kasseWenn: "Bei Fersenschmerz (Plantarfasziitis) nach erfolgloser Vorbehandlung Kassenleistung.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Stoßwellentherapie beim Tennisarm“ und die IGeL „Stoßwellentherapie der Kalkschulter“ jeweils mit „unklar“.", nutzenQuelle: [IGEL.stosswelleTennisarm, IGEL.stosswelleKalkschulter] },
           { id: "hyaluron", zusatz: true, name: "Hyaluronsäure-Injektion ins Knie (je Spritze)", type: "igel", price: 90, benefits: ["Spritze in das Kniegelenk"], nutzen: NUTZEN_FRAGEN },
           { id: "akupunktur", zusatz: true, name: "Akupunktur", type: "igel", price: 40, benefits: ["Ergänzung zur Schmerztherapie"], kasseWenn: "Bei chronischen Rücken- oder Knieschmerzen Kassenleistung." },
           // Leistungskatalog: orthopaedie-unfallchirurgie-eigenbluttherapie-gelenk (ACP/PRP, Selbstzahler)
           { id: "prp_sehne", zusatz: true, name: "Eigenbluttherapie (PRP) bei Sehnenbeschwerden (je Spritze)", type: "igel", price: 150, benefits: ["Spritze mit aufbereitetem eigenem Blut an die Sehne"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Eigenbluttherapie bei Tendinopathie“ mit „tendenziell negativ“.", nutzenQuelle: IGEL.eigenblutSehne },
+          // Zweitmeinungs-Richtlinie (https://www.g-ba.de/downloads/62-492-4256/Zm-RL_2026-08-20_iK_2026-11-11.pdf): Eingriffe Knie-TEP,
+          // Hüft-TEP und Schulterarthroskopie, Orthopädie als Zweitmeiner; „Die Zweitmeinung ist … Bestandteil der vertragsärztlichen
+          // Versorgung.“; nicht dort, „durch die oder durch den der Eingriff durchgeführt“ wird; Aufklärung „in der Regel mindestens 10
+          // Tage vor dem geplanten Eingriff“; Kosten der Befundunterlagen „trägt die Krankenkasse“. Zweitmeiner auch in Kliniken (§ 7),
+          // Untersuchung nur, falls erforderlich (§ 8 Abs. 2).
+          { id: "or_zweitmeinung_gelenk", nurGkv: true, zusatz: true, name: "Ärztliche Zweitmeinung vor einer geplanten Gelenk-Operation (Knie- oder Hüftgelenkersatz, Schulterspiegelung)", type: "kasse", price: 0, benefits: ["Kassenleistung: Beratung durch eine zweite Fachärztin oder einen zweiten Facharzt, mit Untersuchung, falls erforderlich", "Befundunterlagen auf Wunsch, die Kosten trägt die Kasse"], kasseWenn: "Nur wenn Ihnen eine Ärztin oder ein Arzt zu dieser Operation rät. Die zweite Meinung gibt eine Ärztin oder ein Arzt mit Genehmigung der Kassenärztlichen Vereinigung, in einer Praxis oder Klinik, aber nicht dort, wo operiert werden soll.", einordnung: "Die Praxis, die zur Operation rät, informiert Sie in der Regel mindestens 10 Tage vorher über dieses Recht." },
+          // betanet (https://www.betanet.de/reha-sport-und-funktionstraining.html): „Funktionstraining: In der Regel etwa 12 Monate“,
+          // „Reha-Sport: In der Regel etwa 50 Übungseinheiten in 18 Monaten“; vdek (Seite bei osteoporose/or_osteo_rehasport): nach
+          // Verordnung und Bewilligung der Kasse.
+          { id: "or_gelenk_rehasport", nurGkv: true, zusatz: true, name: "Funktionstraining oder Rehasport auf Verordnung", type: "kasse", price: 0, benefits: ["Training in der Gruppe", "Antrag mit Verordnung der Ärztin oder des Arztes (Muster 56)"], kasseWenn: "Die Krankenkasse muss vorher zustimmen.", einordnung: "Funktionstraining in der Regel etwa 12 Monate, Rehasport etwa 50 Übungseinheiten in 18 Monaten." },
         ],
       },
       {
@@ -455,6 +586,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // „verordnen bei medizinischer Notwendigkeit Rehabilitationssport bzw. Funktionstraining“, die Kassen zahlen „nach
           // Bewilligung“. KVWL-Merkblatt: „Funktionstraining oder Rehabilitationssport vor langfristigen Einsatz von Physiotherapie!“
           { id: "or_osteo_rehasport", nurGkv: true, zusatz: true, name: "Rehasport oder Funktionstraining auf Verordnung", type: "kasse", price: 0, benefits: ["Training in der Gruppe", "Antrag mit Verordnung der Ärztin oder des Arztes (Muster 56)"], kasseWenn: "Die Krankenkasse muss vorher zustimmen." },
+          // AM-RL Anlage I Nr. 11 (https://www.g-ba.de/downloads/83-691-869/AM-RL-I-OTC-2024-01-20.pdf): Calcium und Vitamin D „nur zur
+          // Behandlung der manifesten Osteoporose“, „nur zeitgleich zur Steroidtherapie … mindestens sechsmonatigen Steroidtherapie in
+          // einer Dosis von wenigstens 7,5 mg Prednisolonäquivalent“ oder bei Bisphosphonaten, Denosumab u. a., „wenn gemäß
+          // Fachinformation des Hauptarzneimittels“ vorausgesetzt. Zuzahlung je Packung.
+          { id: "or_osteo_calcium_vitd", nurGkv: true, zusatz: true, name: "Calcium und Vitamin D auf Kassenrezept bei Osteoporose", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept, Zuzahlung je Packung in der Apotheke"], kasseWenn: "Nur bei festgestellter Osteoporose, während einer Kortison-Behandlung über voraussichtlich mindestens sechs Monate (mindestens 7,5 mg Prednisolon oder eine vergleichbare Dosis am Tag) oder wenn ein Osteoporose-Medikament laut Fachinformation diese Begleitmittel voraussetzt. Sonst zahlen Sie die rezeptfreien Präparate selbst.", einordnung: "Nicht zur Abklärung." },
         ],
       },
     ],
@@ -477,6 +613,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "audio_kasse", name: "Hörtest bei Beschwerden", type: "kasse", price: 30, benefits: ["Kassenleistung bei Hörminderung, Ohrgeräuschen oder Schwindel"] },
           { id: "audio_igel", name: "Hörtest zur Vorsorge ohne Beschwerden", type: "igel", price: 30, benefits: ["Ausgangswert für spätere Vergleiche"] },
+          // Hilfsmittel-Richtlinie (https://www.g-ba.de/downloads/62-492-3815/HilfsM-RL_2025-02-20_iK-2025-05-16.pdf): Grenzwerte für
+          // Hörverlust und Sprachverstehen; „Die erstmalige Abgabe von Hörhilfen … setzt eine Verordnung … voraus“. § 33 Abs. 1 SGB V:
+          // „Wählen Versicherte Hilfsmittel …, die über das Maß des Notwendigen hinausgehen, haben sie die Mehrkosten … selbst zu tragen.“
+          { id: "audio_hoergeraet", nurGkv: true, zusatz: true, name: "Verordnung von Hörgeräten auf Kassenrezept, wenn der Hörtest die Grenzwerte erreicht", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept mit gesetzlicher Zuzahlung"], kasseWenn: "Die Kasse zahlt Hörgeräte, wenn Hörverlust und Sprachverstehen die Grenzwerte der Hilfsmittel-Richtlinie erreichen. Wählen Sie beim Hörakustiker ein Gerät über das Maß des Notwendigen hinaus, zahlen Sie die Mehrkosten selbst.", einordnung: "Das Gerät passt ein Hörakustiker an." },
         ],
       },
       {
@@ -486,6 +626,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "polygraphie", name: "Schlafuntersuchung bei Verdacht auf Schlafapnoe", type: "kasse", price: 150, benefits: ["Kassenleistung bei Atemaussetzern, Tagesmüdigkeit"] },
           { id: "schnarch_igel", name: "Schnarch-Diagnostik ohne Verdacht auf Schlafapnoe", type: "igel", price: 120, benefits: ["Ursachensuche, Beratung zu Schienen und Maßnahmen"] },
+          // G-BA, Pressemitteilung 911 (https://www.g-ba.de/presse/pressemitteilungen-meldungen/911/): „Führt die Überdrucktherapie
+          // nicht zum Behandlungserfolg, ist zukünftig auch die Unterkiefer-Protrusionsschiene zulasten der gesetzlichen
+          // Krankenversicherung einsetzbar“; Nr. 954 (…/954/): „Nach diesem Modell wird die Schiene von Zahntechnikerinnen und
+          // Zahntechnikern angefertigt.“ Kein Betrag in der HNO-Praxis: nurGkv, Preis 0.
+          { id: "schnarch_ups", nurGkv: true, zusatz: true, name: "Schiene für den Unterkiefer bei Schlafapnoe, wenn die Behandlung mit Atemmaske nicht gelingt (Unterkiefer-Protrusionsschiene)", type: "kasse", price: 0, benefits: ["Kassenleistung bei Schlafapnoe nach erfolgloser Maskentherapie"], kasseWenn: "Die Kasse zahlt die Schiene bei Schlafapnoe, wenn die Behandlung mit Atemmaske nicht gelingt.", einordnung: "Die Schiene bekommen Sie in einer Zahnarztpraxis, angefertigt wird sie im zahntechnischen Labor." },
         ],
       },
     ],
@@ -518,6 +663,13 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "sporttaugl", name: "Sporttauglichkeits-Bescheinigung", type: "igel", price: 30, benefits: ["für Verein oder Wettkampf"] },
           { id: "reiseimpf_kind", name: "Reiseimpfungen (je Impfung, zzgl. Impfstoff)", type: "igel", price: 15, aufpreisFest: REISEIMPFUNG_SATZ, benefits: ["Schutz für das Reiseland"], kasseWenn: "Manche Krankenkassen erstatten Reiseimpfungen als Satzungsleistung. Bitte vorher bei der Kasse fragen." },
+          // Aufklärungsbogen einer Kinder- und Jugendarztpraxis auf kinderaerzte-im-netz.de
+          // (https://www.kinderaerzte-im-netz.de/media/6963b28ab49d38d33e74f36e/source/reiseimpfberatung-pdf..pdf): „Eine solche
+          // Reiseimpfberatung ist keine Regelleistung der Krankenkassen.“, „Die Kosten dafür betragen 25,00 Euro (nach
+          // Gebührenordnung für Ärzte – GOÄ).“ Gegenprobe GOÄ 3: 150 Pkt × 0,0582873 € × 2,3 = 20,11 €.
+          { id: "ki_reiseberatung", zusatz: true, name: "Reisemedizinische Beratung für Kinder (Reiseimpfberatung)", type: "igel", price: 25, benefits: ["Impfplan für Reiseziel, Reiseart und Reisezeit", "schriftliche Zusammenfassung"], kasseWenn: "Manche Krankenkassen erstatten die Beratung. Bitte vorher bei der Kasse fragen." },
+          // Quelle wie hausarzt/ha_reise_standard (test.de, Reiseimpfungen).
+          { id: "ki_reise_standard", nurGkv: true, zusatz: true, name: "Fällige Impfungen nach Impfkalender vor der Reise", type: "kasse", price: 0, benefits: ["Kontrolle des Impfpasses", "Kassenleistung, auch vor einer Reise"], kasseWenn: "Gilt für Impfungen nach Impfkalender. Impfungen nur für das Reiseziel zahlen manche Kassen freiwillig." },
         ],
       },
     ],
@@ -541,6 +693,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "kardio_kasse", name: "Abklärung bei Beschwerden oder Risikofaktoren", type: "kasse", price: 0, benefits: [] },
           { id: "ergometrie", name: "Belastungs-EKG ohne Beschwerden", type: "igel", price: 70, benefits: ["zeigt die Belastbarkeit des Herzens"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „EKG zur Früherkennung einer koronaren Herzerkrankung“ für Menschen ohne Beschwerden mit „tendenziell negativ“.", nutzenQuelle: IGEL.ekg },
           { id: "carotis", name: "Ultraschall der Halsschlagadern ohne Beschwerden", type: "igel", price: 60, benefits: ["sucht nach Ablagerungen"], nutzen: NUTZEN_HALSSCHLAGADERN, nutzenQuelle: IGEL.halsschlagadern },
+          // praktischArzt (https://www.praktischarzt.de/untersuchungen/echokardiographie/): Kasse „nur, wenn ein Verdacht auf eine
+          // Krankheit des Herzens vorliegt“, sonst IGeL, „zwischen 40 und 80 Euro“ (Mitte 60 €). GOÄ-Ultraschall fehlt in goae.json.
+          { id: "echo_igel", name: "Herzultraschall ohne Beschwerden (Echokardiographie)", type: "igel", price: 60, benefits: ["ohne Strahlung"], kasseWenn: "Bei Verdacht auf eine Herzerkrankung Kassenleistung.", nutzen: NUTZEN_FRAGEN },
         ],
       },
     ],
@@ -567,6 +722,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "mrt_kasse", name: "MRT mit Überweisung bei medizinischer Indikation", type: "kasse", price: 450, benefits: ["Kassenleistung mit Überweisung"] },
           { id: "mrt_igel", name: "MRT ohne Indikation (je Körperregion)", type: "igel", price: 450, benefits: ["ohne Strahlung"], nutzen: NUTZEN_FRAGEN },
           { id: "ganzkoerper_mrt", name: "Ganzkörper-MRT zur Vorsorge", type: "igel", price: 950, benefits: ["Übersicht über viele Organe"], nutzen: NUTZEN_FRAGEN },
+          // GOÄ 5731 „Ergänzende Serie(n)“ (data/amtlich/goae.json): 1000 Pkt × 0,0582873 € × 1,8 = 104,92 €, gerundet 105 €; je
+          // Sitzung nur einmal berechnungsfähig, ohne Kontrastmittel.
+          { id: "mrt_zusatzserie", zusatz: true, name: "Zusätzliche Aufnahmeserie(n) zum MRT ohne Indikation, z. B. mit Kontrastmittel oder Darstellung der Gefäße (einmal je Untersuchung)", type: "igel", price: 105, benefits: ["zusätzliche Bilder nach der ersten Serie"], einordnung: "Ob zusätzliche Aufnahmen dazukommen, entscheidet die Radiologin oder der Radiologe. Der Betrag enthält das Kontrastmittel nicht.", nutzen: NUTZEN_FRAGEN },
         ],
       },
       {
@@ -585,6 +743,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
             ausserhalbSatzPkv: "Die Mammographie zur Früherkennung gibt es im Screening-Programm von 50 bis 75 Jahren mit Einladung. Frauen von 45 bis 49 Jahren können sich voraussichtlich ab August 2027 selbst anmelden. Außerhalb dieses Programms entscheidet Ihre Ärztin bei Beschwerden oder Verdacht.",
           },
           { id: "mamma_us", zusatz: true, name: "Ultraschall der Brust ergänzend", type: "igel", price: 60, benefits: ["ohne Strahlung"], kasseWenn: "Bei Tastbefund oder Verdacht Kassenleistung.", nutzen: NUTZEN_BRUST, nutzenQuelle: IGEL.brust },
+          // IGeL-Monitor (Seite mrt-der-brust-zur-krebsfrueherkennung, gelesen 16.12.2026): „Kassen bezahlen die MRT als
+          // Früherkennungsuntersuchung nicht.“ Preis: GOÄ 5721 (4000 Pkt) + 5731 (1000 Pkt) = 5000 Pkt × 0,0582873 € × 1,8 = 524,59 €,
+          // gerundet 525 €, ohne Kontrastmittel (Spanne des IGeL-Monitors 230 bis 600 €). Ohne Röntgen: § 84 StrlSchG gilt nicht.
+          { id: "mamma_mrt", zusatz: true, name: "MRT der Brust zur Früherkennung", type: "igel", price: 525, benefits: ["ohne Strahlung", "mit Kontrastmittel über die Vene"], kasseWenn: "Als Früherkennung zahlt die Kasse die MRT der Brust nicht.", einordnung: "Der Betrag enthält das Kontrastmittel nicht.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „MRT der Brust zur Krebsfrüherkennung“ für erwachsene Frauen ohne erhöhtes Brustkrebs-Risiko mit „unklar“.", nutzenQuelle: IGEL.brustMrt },
         ],
       },
       {
@@ -617,6 +779,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "demenz_kasse", name: "Abklärung bei Beschwerden oder Verdacht", type: "kasse", price: 0, benefits: [] },
           { id: "demenz_check", name: "Gedächtnis-Check ohne Beschwerden", type: "igel", price: 80, benefits: ["Tests zu Gedächtnis und Aufmerksamkeit"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Hirnleistungs-Check zur Früherkennung einer Demenz“ für Menschen unter 70 Jahren ohne Anzeichen einer Demenz mit „tendenziell negativ“.", nutzenQuelle: IGEL.demenz },
+          // HeilM-RL (https://www.g-ba.de/downloads/62-492-3865/HeilM-RL_2025-05-15_iK-2025-08-05.pdf), PS4 Dementielle Syndrome:
+          // „Hirnleistungstraining/ neuro-psychologisch orientierte Behandlung“, „bis zu 10x/VO“, „Verordnung nur aufgrund einer
+          // psychiatrischen, neurologischen oder neuropsychologischen Eingangsdiagnostik.“ Preis: X4104 = 59,27 € × 10 = 592,70 €
+          // (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 593 €.
+          { id: "neuro_ergo_hirnleistung", zusatz: true, name: "Hirnleistungstraining in der Ergotherapie auf Verordnung bei Demenz (10 Einheiten à 45 Minuten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen zu Gedächtnis, Aufmerksamkeit und Orientierung"], kasseWenn: "Nur bei festgestellter Demenz, nach Untersuchung in der neurologischen, psychiatrischen oder neuropsychologischen Praxis.", einordnung: "Die Behandlung macht eine Ergotherapie-Praxis." },
         ],
       },
       {
@@ -669,6 +836,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
             einordnung: "Bei einer akuten psychischen Krise, nach der Sprechstunde. Die Termine werden auf eine spätere Kurz- oder Langzeittherapie angerechnet.",
           },
           { id: "selbstzahler_sitzung", name: "Selbstzahler-Sitzung (je 50 Minuten)", type: "igel", price: 110, benefits: ["auf eigene Rechnung, ohne Kassenplatz"], kasseWenn: "Bei langer Wartezeit kann die Kasse die Kosten einer Privatpraxis erstatten (Kostenerstattung nach § 13 Abs. 3 SGB V). Vorher bei der Kasse beantragen." },
+          // KBV (https://www.kbv.de/praxis/verordnungen/diga): „Ärzte und Psychotherapeuten können eine DiGA verordnen …“, „Eine
+          // Zuzahlungspflicht für Versicherte besteht nicht.“; Verlaufskontrolle z. B. „elona therapy Depression“ (GOP 01479), „somnio“.
+          { id: "psych_diga", nurGkv: true, zusatz: true, name: "App auf Rezept (digitale Gesundheitsanwendung, DiGA), z. B. bei Depression, Angst- oder Schlafstörung, falls gelistet", type: "kasse", price: 0, benefits: ["Verordnung auf Kassenrezept, ohne Zuzahlung", "nur Apps aus dem Verzeichnis des BfArM"], kasseWenn: "Nur für Erkrankungen, für die eine App im Verzeichnis des BfArM steht. Manche Apps gibt es nur ergänzend zu einer Psychotherapie." },
         ],
       },
       {
@@ -704,6 +874,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "koloskopie", name: "Vorsorge-Darmspiegelung", type: "kasse", price: 300, kasseAbAlter: 50, benefits: ["Kassenleistung ab 50 Jahren"] },
           // Ab 50 Kassenleistung (Krebsfrüherkennungs-Richtlinie), davor Selbstzahlerleistung mit Hinweis.
           { id: "ifobt", name: "Stuhltest auf verstecktes Blut", type: "kasse", price: 30, kasseAbAlter: 50, benefits: ["Test zu Hause"] },
+          // IGeL-Monitor (Seite m2-pk-test-zur-frueherkennung-von-darmkrebs, gelesen 16.12.2026): „kostet in der Regel zwischen 30
+          // und 45 Euro“, Mitte 37,50 €, gerundet 38 €. Keine Kassenleistung.
+          { id: "ga_m2pk", zusatz: true, name: "M2-PK-Stuhltest auf Wunsch (Enzymtest im Stuhl)", type: "igel", price: 38, benefits: ["Stuhlprobe zu Hause", "Selbstzahlerleistung"], kasseWenn: "Die Kasse zahlt den Test auf verstecktes Blut, nicht diesen Test.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „M2-PK-Test zur Früherkennung von Darmkrebs“ für Menschen ab einem Alter von 50 Jahren ohne erhöhtes Darmkrebsrisiko mit „unklar“.", nutzenQuelle: IGEL.m2pk },
         ],
         notes: ["Bei Beschwerden oder familiärer Belastung ist die Darmspiegelung auch vor 50 Kassenleistung."],
       },
@@ -737,6 +910,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "lufu_kasse", name: "Lungenfunktion bei Beschwerden", type: "kasse", price: 40, benefits: ["Kassenleistung bei Husten, Atemnot"] },
           { id: "lufu_igel", name: "Lungenfunktion ohne Beschwerden (z. B. Raucher-Check)", type: "igel", price: 40, benefits: ["Ausgangswert für spätere Vergleiche"], nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Spirometrie zur Überprüfung der Lungenfunktion“ für Menschen ohne Atembeschwerden mit „tendenziell negativ“.", nutzenQuelle: IGEL.spirometrie },
+          // Eignung stellen auch Fachärztinnen und Fachärzte der Inneren Medizin fest (KBV, siehe LDCT_BERATUNG).
+          { id: "pn_lungenkrebs_ldct", ...LDCT_BERATUNG },
         ],
       },
       {
@@ -800,6 +975,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // die Ernährung, die Glukosekontrolle und viele weitere Themen.“ KBV (https://www.kbv.de/praxis/patientenversorgung/dmp).
           // Schulungsziffern regional (z. B. KV Baden-Württemberg 99227, data/amtlich/kv_regional.json): kein Privatpreis.
           { id: "ernaehrung_dmp_schulung", nurGkv: true, zusatz: true, name: "Diabetes-Schulung im Behandlungsprogramm (DMP)", type: "kasse", price: 0, benefits: ["Schulung zu Diabetes, Ernährung und Zuckerkontrolle", "freiwillige Teilnahme"], kasseWenn: "Nur bei Diabetes und Teilnahme am Behandlungsprogramm (DMP)." },
+          // PTAheute, 04.03.2026 (https://www.ptaheute.de/aktuelles/2026/03/04/diga-bei-adipositas-lebensstilintervention-mit-evidenz):
+          // „Die beiden Adipositas-Apps Oviva und zanadio haben mittlerweile eine dauerhafte Listung im DiGA-Verzeichnis des BfArM“.
+          // DiGA nach § 33a SGB V: nurGkv, „falls gelistet“ wie hausarzt/ha_diga.
+          { id: "endo_adipositas_diga", nurGkv: true, zusatz: true, name: "App auf Rezept bei Adipositas (digitale Gesundheitsanwendung, DiGA), falls gelistet", type: "kasse", price: 0, benefits: ["Programm zu Ernährung und Bewegung als App", "Verordnung auf Kassenrezept"], kasseWenn: "Nur bei Adipositas und nur für Apps, die im Verzeichnis des BfArM dafür gelistet sind." },
         ],
       },
     ],
@@ -823,6 +1002,12 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "venen_kasse", name: "Behandlung von Krampfadern bei Beschwerden", type: "kasse", price: 0, benefits: [] },
           { id: "besenreiser", zusatz: true, name: "Verödung von Besenreisern (je Sitzung)", type: "igel", price: 120, benefits: ["Behandlung aus kosmetischem Wunsch"], nutzen: "Behandlung aus kosmetischem Wunsch, keine Kassenleistung." },
+          // IGeL-Monitor (Seite laser-behandlung-von-krampfadern, gelesen 16.12.2026): „Richtwert um die 1350 Euro, üblich sind einige
+          // hundert bis einige tausend Euro“; „eine sehr dünne Lasersonde in die Vene eingeschoben“; Kasse bei Beschwerden: Operation
+          // (Stripping). Einzelne Kassen über Verträge (TK, https://www.tk.de/techniker/versicherung/tk-leistungen/weitere-leistungen/igv-vertraege/krampfadernbehandlung-mittels-kathetergestutzen-verfahren-2089978).
+          { id: "venen_laser", name: "Laser-Behandlung von Krampfadern (endovenöse Laserablation)", type: "igel", price: 1350, benefits: ["Eine dünne Lasersonde verschließt die Vene von innen, ambulant und mit Ultraschall überwacht"], kasseWenn: "Einige Krankenkassen zahlen über besondere Verträge bei teilnehmenden Praxen. Bitte vorher bei der Kasse fragen.", einordnung: "Selbstzahler-Alternative zur Operation, die die Kasse bei Beschwerden zahlt.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Laser-Behandlung von Krampfadern“ im Vergleich zur Operation mit „unklar“.", nutzenQuelle: IGEL.laserKrampfadern },
+          // Hilfsmittelverzeichnis Produktgruppe 17.06 (z. B. 17.06.01.1 Wadenstrümpfe KKL II, data/amtlich/hilfsmittel.json).
+          { id: "venen_kompression", nurGkv: true, zusatz: true, name: "Kompressionsstrümpfe auf Rezept", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Anmessen im Sanitätshaus oder in der Apotheke"], kasseWenn: "Mit ärztlicher Verordnung als Hilfsmittel." },
         ],
       },
       {
@@ -856,6 +1041,25 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "botulinum", name: "Faltenbehandlung mit Botulinum (Stirn)", type: "igel", price: 300, benefits: ["Spritzen in die Stirnmuskulatur"] },
           { id: "filler", name: "Hyaluron-Unterspritzung (je Spritze)", type: "igel", price: 350, benefits: ["Unterspritzung mit Hyaluronsäure"] },
+          // Leitlinie wie haut/haut_botulinum (derma.de): „Zulassung für die Behandlung der Glabellafalten …“ und „… der Krähenfüße
+          // …“; Kasse: Anlage II AM-RL (apotheke adhoc, Seite bei haut_botulinum). Kein hergeleiteter Betrag: ohneBetrag.
+          {
+            id: "botulinum_augen", zusatz: true, name: "Faltenbehandlung mit Botulinum (Zornesfalte und Krähenfüße)", type: "igel", price: 0,
+            benefits: ["Spritzen zwischen den Augenbrauen und seitlich der Augen"], kasseWenn: "Die Kasse zahlt nicht.",
+            ohneBetrag: "Die Faltenbehandlung mit Botulinum zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für die Faltenbehandlung mit Botulinum einzeln, deshalb steht hier kein Betrag.",
+          },
+          // DGÄPC, Presseinfo 14.11.2025 (https://presseportal.de/pm/167299/6158359): „Auf Platz 4 liegen Gesichts- und Halsliftings“.
+          // Verbraucherzentrale (https://www.verbraucherzentrale.de/wissen/gesundheit-pflege/aerztinnen-und-kliniken/schoenheitsoperationen-krankenkassen-uebernehmen-nur-selten-die-kosten-13852):
+          // „übernehmen die gesetzlichen Krankenkassen keine Kosten“, bei Komplikationen „hat die gesetzliche Krankenkasse die
+          // Versicherten in angemessener Höhe an den Kosten zu beteiligen“ (§ 52 Abs. 2 SGB V). Keine Ziffer: ohneBetrag.
+          {
+            id: "facelift", name: "Gesichts- und Halsstraffung (Facelift)", type: "igel", price: 0,
+            benefits: ["Operation an Gesicht und Hals"],
+            kasseWenn: "Die Kasse zahlt nicht. Muss eine Komplikation nach dem Eingriff behandelt werden, beteiligt die Kasse Sie an diesen Kosten (§ 52 Abs. 2 SGB V).",
+            ohneBetrag: "Eine Gesichts- und Halsstraffung zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für eine Gesichts- und Halsstraffung einzeln, deshalb steht hier kein Betrag.",
+          },
         ],
       },
       {
@@ -865,6 +1069,15 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         options: [
           { id: "lider_kasse", name: "Lidkorrektur bei Einschränkung des Gesichtsfelds", type: "kasse", price: 0, benefits: ["Kassenleistung nach Prüfung und Kostenzusage"] },
           { id: "lider_aesthetik", name: "Lidstraffung aus ästhetischen Gründen", type: "igel", price: 2500, benefits: ["ambulant, örtliche Betäubung"] },
+          // Uniklinik Aachen (https://www.ukaachen.de/fileadmin/files/klinik-plastische-chirurgie/Infoblatt_Lidstraffung.pdf): „Mit der
+          // Lidplastik wird die überschüssige Haut an Ober- und/oder Unterlidern entfernt.“ Aus ästhetischen Gründen keine
+          // Kassenleistung (Verbraucherzentrale, Seite bei aesthetik/facelift). GOÄ 1311 deckt nur einen Teil: ohneBetrag.
+          {
+            id: "lider_unterlid", zusatz: true, name: "Unterlidstraffung bei Tränensäcken aus ästhetischen Gründen", type: "igel", price: 0,
+            benefits: ["Entfernung überschüssiger Haut am Unterlid"], kasseWenn: "Die Kasse zahlt nicht, wenn der Eingriff aus ästhetischen Gründen erfolgt.",
+            ohneBetrag: "Eine Unterlidstraffung aus ästhetischen Gründen zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Ihre Praxis nennt den Preis für eine Unterlidstraffung einzeln, deshalb steht hier kein Betrag.",
+          },
         ],
       },
     ],
@@ -907,6 +1120,21 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
           { id: "kg_selbst", zusatz: true, name: "Weitere Krankengymnastik als Selbstzahler (6 Einheiten)", type: "igel", price: 270, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 90, benefits: ["manuelle Behandlung"], kasseWenn: "Manche Krankenkassen erstatten einen Teil als Zusatzleistung, teils nur mit ärztlicher Bescheinigung. Bitte vorher bei der Kasse fragen.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL.osteopathie },
+          // HeilM-RL WS (Quelle oben; aktuelle Fassung 62-492-3865 inhaltlich gleich): „Vorrangige Heilmittel: - KG - KG Gruppe“,
+          // „bis zu 6x/VO“. Preis: X0601 KG Gruppe (2-5 Patienten) = 13,26 € × 6 = 79,56 € (data/amtlich/heilmittel.json, Stand
+          // 01.01.2026), gerundet 80 €. Weitere Kassenleistung hinter kg_rezept (bleibt vorgewählt).
+          { id: "kg_gruppe_rezept", name: "Krankengymnastik in der Gruppe auf Verordnung (2 bis 5 Personen, 6 Einheiten)", type: "kasse", price: 80, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+          // HeilM-RL WS „Ergänzende Heilmittel: … Elektrotherapie“; „maximal ein … ergänzendes Heilmittel“. Preis: X1302 = 8,43 € × 6 =
+          // 50,58 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 51 €.
+          { id: "elektro_rezept", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden auf der Haut"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel, also Wärme oder Elektrotherapie." },
+          // KV Sachsen, Preisliste Physiotherapie ab 01/2026 (https://www.kvsachsen.de/fileadmin/KV-Sachsen_Website/01_Praxen/Verordnungen/Heilmittel/251222_Preisliste_Physiotherapie_ab_01_2026_Blanko.pdf):
+          // „Hausbesuch inkl. Wegegeld X9950 22,78 €“, in einer sozialen Einrichtung X9951 13,09 € je Person; gerundet 23 €.
+          // HeilM-RL § 11: Hausbesuch nur, wenn die Patientin die Praxis aus medizinischen Gründen nicht aufsuchen kann.
+          { id: "ph_hb", zusatz: true, name: "Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person." },
+          // AOK, Handout Videobehandlung Physiotherapie (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Physiotherapie/Handouts_Videobehandlung_Physio_BF.pdf):
+          // erste Behandlung „immer als Präsenztermin“, X0521 „bis zur Hälfte der verordneten Behandlungseinheiten“, vom Verordner
+          // ausschließbar. X0521 = X0501: zählt zu den verordneten Einheiten, kein zusätzlicher Betrag (wie ergo_video).
+          { id: "ph_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Bei Krankengymnastik bis zur Hälfte der Einheiten, bei Manueller Therapie eine Einheit." },
         ],
       },
       {
@@ -949,6 +1177,24 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "ergo_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Nicht für Wärme- oder Kälteanwendungen, Schienen und verordnete Hausbesuche." },
           { id: "ergo_selbst", zusatz: true, name: "Weitere Einheiten als Selbstzahler (je Einheit)", type: "igel", price: 55, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "hirnleistung", zusatz: true, name: "Hirnleistungstraining (10 Einheiten)", type: "igel", price: 450, benefits: ["Gedächtnis und Konzentration üben"] },
+          // HeilM-RL (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf; Fassung 62-492-3865 inhaltlich
+          // gleich) § 36 Abs. 4: „Die Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden.“ Preis: X4209 (3-6 Patienten)
+          // = 20,75 € × 10 = 207,50 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 208 €. Hinter ergo_rezept.
+          { id: "ergo_gruppe", name: "Ergotherapie in der Gruppe auf Verordnung (3 bis 6 Personen, 10 Einheiten)", type: "kasse", price: 208, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung in einer kleinen Gruppe"] },
+          // HeilM-RL: „Thermotherapie (Wärme- oder Kältetherapie) nach § 24 ist zusätzlich zu einer motorisch-funktionellen oder
+          // sensomotorisch-perzeptiven Behandlung als ergänzendes Heilmittel“ verordnungsfähig; nicht per Video (KV BW, Quelle bei
+          // ergo_video). Preis: X4301 = 8,86 € × 10 = 88,60 €, gerundet 89 €.
+          { id: "ergo_thermisch", zusatz: true, name: "Wärme- oder Kälteanwendung zusätzlich auf Verordnung (thermische Anwendung, 10 Einheiten)", type: "kasse", price: 89, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung"], kasseWenn: "Nur wenn die Wärme- oder Kälteanwendung auf der Verordnung steht.", einordnung: "Nicht per Video." },
+          // HeilM-RL: temporäre ergotherapeutische Schienen „können … zusammen mit dem Heilmittel auf demselben Vordruck“ verordnet
+          // werden. X4405 (bis 400 €) und X4406 (nach Kostenvoranschlag) ohne festen Betrag: ohneBetrag.
+          {
+            id: "ergo_schiene", zusatz: true, name: "Schiene für die Behandlung auf Verordnung (temporäre ergotherapeutische Schiene)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz",
+            benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Schiene zum Lagern oder Unterstützen, in der Praxis angepasst"],
+            kasseWenn: "Nur wenn die Schiene auf der Verordnung steht.", einordnung: "Nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung. Nicht per Video.",
+            // Kassenleistung ohne Betrag: Der Satz nennt Leistung und Kassenregel (Zuzahlung 10 % wie "heilmittelZusatz", Kinder frei).
+            ohneBetrag: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Dann ist sie Kassenleistung mit gesetzlicher Zuzahlung von 10 Prozent der Kosten, für Kinder ohne Zuzahlung. Die Kosten hängen von der Schiene ab. Ihre Praxis nennt sie einzeln, deshalb steht hier kein Betrag.",
+            ohneBetragPkv: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Die Kosten hängen von der Schiene ab. Ihre Praxis nennt sie einzeln, deshalb steht hier kein Betrag.",
+          },
         ],
       },
     ],
@@ -983,6 +1229,13 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // aktuellen Vertrag abgleichen.
           { id: "logo_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Die erste Einheit und die Diagnostik finden in der Praxis statt. Video nur, wenn Sie und die Praxis schriftlich zustimmen.", einordnung: "Nicht bei Gefahr des Verschluckens, Tonlosigkeit, nicht ausgeglichener Hörminderung, stark schwankenden Beschwerden, bei Kindern unter 4 und bei Kindern unter 14, die in ihrer Fördereinrichtung behandelt werden." },
           { id: "stimmtraining", zusatz: true, name: "Stimmtraining für Sprechberufe (5 Einheiten)", type: "igel", price: 300, benefits: ["für Lehrkräfte, Vortragende, Callcenter"], nutzen: "Training ohne Krankheitswert, keine Kassenleistung." },
+          // 39901 Hausbesuch, Einsatzpauschale inkl. Wegegeld = 23,06 € je Besuch (data/amtlich/heilmittel.json, gültig ab 01.07.2026),
+          // gerundet 23 €, wie logo/lo_schluck_hb. HeilM-RL § 11: nur bei ärztlich verordnetem Hausbesuch; nicht per Video (§ 7a).
+          { id: "logo_hb", zusatz: true, name: "Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn die Ärztin oder der Arzt den Hausbesuch auf der Verordnung angekreuzt hat.", einordnung: "Nicht per Video." },
+          // HeilM-RL: „Ferner ist eine Verordnung als Gruppentherapie als 45- und 90-minütige Behandlung möglich.“ (SP1 „bis zu
+          // 10x/VO“). Preis: 33222 Gruppe 3-5 Patienten, 45 Minuten = 34,24 € × 10 = 342,40 € (data/amtlich/heilmittel.json, gültig
+          // ab 01.07.2026), gerundet 342 €. Hinter logo_rezept.
+          { id: "logo_gruppe", name: "Logopädie in der Gruppe auf Verordnung (3 bis 5 Personen, 10 Einheiten à 45 Minuten)", type: "kasse", price: 342, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Therapie in einer kleinen Gruppe"] },
         ],
       },
     ],

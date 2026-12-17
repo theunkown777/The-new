@@ -350,6 +350,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "Не заменяет осмотра врача.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "Спросите в Вашей практике, что в Вашей ситуации говорит за эту услугу, а что против неё.",
   "Mit neuer Verordnung wieder Kassenleistung.": "По новому назначению врача снова оплачивает больничная касса.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "Временный протез, пока не станет возможным окончательное протезирование (промежуточный протез)",
+  "für die Zeit bis zur endgültigen Versorgung": "на время до окончательного протезирования",
+  "eigener Festzuschuss (nur GKV)": "отдельная фиксированная субсидия (Festzuschuss), только для больничной кассы",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "Больничная касса даёт на это отдельную фиксированную субсидию (Festzuschuss), если окончательное протезирование невозможно сразу.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "Добавится ли временный протез, решает Ваша практика.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "Временный протез до окончательного протезирования тоже возможен. Ваша практика называет цену отдельно, поэтому суммы здесь нет.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "При наличии степени ухода или помощи по интеграции больничная касса оплачивает снятие зубного камня один раз в календарное полугодие.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "План здоровья полости рта и обучение уходу за полостью рта при степени ухода или помощи по интеграции (состояние здоровья полости рта и разъяснение)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "оценка состояния здоровья полости рта с планом ухода",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "обучение чистке зубов и зубных протезов",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "Больничная касса оплачивает это застрахованным со степенью ухода или помощью по интеграции, один раз в календарное полугодие.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "Если Вам кто-то помогает с уходом за полостью рта, Ваша практика привлекает этого ухаживающего или помогающего человека.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "Лечебная физкультура по назначению Вашей стоматологической практики при жалобах на височно-нижнечелюстной сустав или жевательные мышцы (6 сеансов)",
+  "bis zu 6 Termine je Verordnung": "до 6 сеансов по одному назначению",
+  "mit Anleitung zu Übungen für zu Hause": "с обучением упражнениям для дома",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "Больничная касса оплачивает её, если Ваша стоматологическая практика выявляет нарушение височно-нижнечелюстного сустава или жевательных мышц и назначает лечение. Для совершеннолетних действует установленная законом доплата.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "Лечение проводит практика физиотерапии. Будет ли назначена терапия и какая именно (лечебная физкультура или мануальная терапия), решает Ваша практика.",
 };
 
 const einheiten = (n: number) => slawischerPlural(n, "единица", "единицы", "единиц");

@@ -74,7 +74,9 @@ export function dentalShowcase(jahr: ZuschussJahr = defaultZuschussJahr()): Show
   const aufpreis: Record<string, Record<string, string>> = {};
   const einordnung: Record<string, Record<string, string>> = {};
   for (const b of BEISPIELE) {
-    const items = buildProposal({ teeth: b.teeth, globals: b.globals, patient }, DEFAULT_PRICES).map(kasseZuerst);
+    // Ohne Zusatz-Positionen (z. B. Übergangsprothese, Mundpflege bei Pflegegrad): Sie sind eigene Leistungen mit Bedingung,
+    // keine Möglichkeit des Beispielbefunds, und ihr Kassenanteil passt nicht in die Karte „Kassenleistung zuerst“.
+    const items = buildProposal({ teeth: b.teeth, globals: b.globals, patient }, DEFAULT_PRICES).filter((i) => !i.zusatz).map(kasseZuerst);
     const options: MedOption[] = [];
     const zeilen: Record<string, string> = {};
     const saetze: Record<string, string> = {};

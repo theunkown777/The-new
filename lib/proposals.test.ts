@@ -124,7 +124,8 @@ describe("Zahn fehlt", () => {
   });
   it("plans two adjacent missing teeth as one bridge (finding 2.2), not as two entries", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "35": "fehlt" } }), DEFAULT_PRICES);
-    expect(items.map((i) => i.key)).toEqual(["l35-36"]);
+    // Dazu die Übergangsprothese des Kiefers als eigene Zusatz-Position (lib/klarplanVorschlaege.test.ts)
+    expect(items.map((i) => i.key)).toEqual(["l35-36", "l35-36__interim"]);
     expect(items[0].options.map((o) => o.id)).toEqual(["br", "brvmk", "brvk", "impl"]);
     expect(opt(items[0], "brvmk").name).toBe("Metallkeramik-Brücke (4 Glieder, verblendet)");
     expect(items[0].options[0].befunde).toEqual(["2.2", "2.7"]);
@@ -132,7 +133,7 @@ describe("Zahn fehlt", () => {
   });
   it("offers a partial denture once per jaw when the last tooth of the row is missing", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "37": "fehlt" } }), DEFAULT_PRICES);
-    expect(items.map((i) => i.key)).toEqual(["kUK"]);
+    expect(items.map((i) => i.key)).toEqual(["kUK", "kUK__interim"]);
     expect(items[0].options.map((o) => o.id)).toEqual(["tp", "impl"]);
     // Statt Ausschluss: Sätze für den Patienten
     expect(items[0].excluded).toEqual([]);
@@ -527,7 +528,8 @@ describe("Lücken je Kiefer (Festzuschuss-Befunde)", () => {
     expect(fz(F(18, 28, 38, 48), H)).toEqual([]);
   });
   it("erzeugt je Lücke genau einen Eintrag und behält den Schlüssel der Einzelzahnlücke", () => {
-    const keys = (t: Record<string, "fehlt">) => buildProposal(input({ teeth: t }), DEFAULT_PRICES).map((i) => i.key);
+    // Ohne die Zusatz-Position Übergangsprothese je Kiefer (eigener Test in lib/klarplanVorschlaege.test.ts)
+    const keys = (t: Record<string, "fehlt">) => buildProposal(input({ teeth: t }), DEFAULT_PRICES).filter((i) => !i.zusatz).map((i) => i.key);
     expect(keys(F(36))).toEqual(["t36"]);
     expect(keys(F(24, 26))).toEqual(["l24-26"]);
     expect(keys(F(36, 46))).toEqual(["t46", "t36"]);
@@ -688,7 +690,7 @@ describe("Zahn: weitere Optionen aus der Prüfung", () => {
 
   it("Beispielpreise sind ganze Euro (Preisfeld mit Schritt 1); ohne belegbaren Betrag steht 0", () => {
     for (const d of PRICE_DEFS) expect(Number.isInteger(d.default), d.key).toBe(true);
-    expect(PRICE_DEFS.filter((d) => d.default === 0).map((d) => d.key).sort()).toEqual(["bleaching_intern", "bleaching_praxis", "funktionsanalyse_instr", "klebebruecke", "schiene_privat"]);
+    expect(PRICE_DEFS.filter((d) => d.default === 0).map((d) => d.key).sort()).toEqual(["bleaching_intern", "bleaching_praxis", "funktionsanalyse_instr", "interim_privat", "klebebruecke", "schiene_privat"]);
     expect(priceOverridesSchema.safeParse(DEFAULT_PRICES).success).toBe(true);
     expect(DEFAULT_PRICES).toMatchObject({ funktionsanalyse: 65, ext_ein: 24, ext_mehr: 30, ext_ein_privat: 17, ext_mehr_privat: 22, bleaching_home: 300, bleaching_praxis: 0, bleaching_power: 700 });
   });

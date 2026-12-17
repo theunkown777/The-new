@@ -136,6 +136,8 @@ describe("Praxisansicht: doppelte Aufpreis-Zeile weg", () => {
     let mit45 = 0;
     for (const z of zusatz) for (const o of z.options) {
       const a = aufpreisGegenBasis(z, o, gkv, { zahn: false, alle: items });
+      // Kassen-Zusätze ohne Eigenanteil (z. B. Hautkrebs-Früherkennung zum Check-up): keine Aufpreis-Zeile.
+      if (o.type === "kasse" && money(o, gkv).eigen < 0.5) { expect(a?.art).toBeUndefined(); continue; }
       expect(a?.art).toBe("zusaetzlich");
       const html = k.get(o.name)!;
       expect(html, o.name).toContain(aufpreisText(a!));

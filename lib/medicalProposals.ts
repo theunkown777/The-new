@@ -65,9 +65,10 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   let name = o.name;
   // Verhütungsmittel (§ 24a SGB V): nie eine IGeL aus der Kassenleistung der Praxis.
   const mittelAufKasse = o.mittelKasseBisAlter != null && !pkv && age != null && age <= o.mittelKasseBisAlter;
-  if (o.mittelKasseBisAlter != null && o.type === "kasse" && o.nameOhneKassenrezept && (pkv || (age != null && !mittelAufKasse))) name = o.nameOhneKassenrezept;
+  // Name ohne Kassenrezept: Typ "kasse" nur bei bekanntem Alter oder PKV; Typ "igel" immer, wenn die Kasse das Mittel nicht zahlt.
+  if (o.mittelKasseBisAlter != null && o.nameOhneKassenrezept && !mittelAufKasse && (o.type === "igel" || pkv || age != null)) name = o.nameOhneKassenrezept;
   if (o.mittelKasseBisAlter != null && o.type === "igel" && mittelAufKasse) {
-    // Die Kasse zahlt das Mittel; ob für das Einsetzen etwas dazukommt, nennt der feste Satz. Kein Betrag, keine Summe.
+    // Die Kasse zahlt das Mittel; ob für das Einsetzen oder Setzen etwas dazukommt, nennt der feste Satz. Kein Betrag, keine Summe.
     type = "kasse";
     price = 0;
     hinweis = undefined;

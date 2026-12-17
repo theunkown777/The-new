@@ -12,7 +12,12 @@ import { NUTZEN_FRAGEN, igelMonitor } from "@/lib/nutzenQuelle";
  * Fester Satz bei Spirale und Stäbchen unter 22 (GKV): Die Kasse zahlt das Mittel (§ 24a Abs. 2 SGB V). Ob für das
  * Einsetzen etwas dazukommt, klärt die Praxis; deshalb steht dort kein Betrag (lib/medicalProposals.ts toOption).
  */
+/** IGeL-Monitor, Abruf 17.11.2026 (wie IGEL.osteopathie in lib/specialties.ts; die Datei hier kann sie nicht einbinden). */
+const IGEL_OSTEOPATHIE = igelMonitor("Osteopathie bei unspezifischen Kreuzschmerzen", "osteopathie-bei-unspezifischen-kreuzschmerzen", "17.11.2026", "unklar");
+
 const VERHUETUNG_UNTER_22 = "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Ob für das Einsetzen etwas dazukommt, sagt Ihnen Ihre Praxis.";
+/** Wie VERHUETUNG_UNTER_22, für die Dreimonatsspritze (gesetzt, nicht eingesetzt). */
+const SPRITZE_UNTER_22 = "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel. Ob für das Setzen der Spritze etwas dazukommt, sagt Ihnen Ihre Praxis.";
 
 export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
   kardio: [
@@ -55,6 +60,10 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // X4108 (182,51 €), X4109 oder X4112 (je 158,05 €). Eine Einheit der Verordnung neben er_hb (Zusatz, keine Alternative):
         // Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
         { id: "er_hb_beratung", zusatz: true, name: "Beratung zu Hause zum Alltag in Wohnung und Umfeld (Beratung zur Integration in das häusliche und soziale Umfeld, 120 Minuten)", type: "kasse", price: 187, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "einmal im Verordnungsfall, ohne eigene Verordnung"], kasseWenn: "Zählt als eine der verordneten Einheiten, nicht als zusätzliche Einheit." },
+        // X9952 Hausbesuch inkl. Wegegeld = 28,69 € je Besuch (data/amtlich/heilmittel.json, Stand 29.06.2026; KVSH,
+        // https://www.kvsh.de/fileadmin/user_upload/dokumente/Praxis/Verordnungen/Heilmittel/Heilmittelpreise_1.7.2026.pdf), gerundet
+        // 29 €; in einer sozialen Einrichtung 18,71 € je Person. In er_hb_beratung schon enthalten.
+        { id: "er_hb_pauschale", zusatz: true, name: "Anfahrt zum Hausbesuch auf Verordnung (Einsatzpauschale inkl. Wegegeld, je Besuch)", type: "kasse", price: 29, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "je Hausbesuchstermin"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person. Beim Beratungstermin zu Hause ist die Pauschale im Betrag schon enthalten." },
       ],
     },
     {
@@ -62,6 +71,9 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "er_lern", name: "Konzentrations- und Lerntraining (Kind)", type: "igel", price: 55, benefits: ["Einzelstunde"] },
         { id: "er_hand", name: "Handtherapie ohne Verordnung", type: "igel", price: 60, benefits: ["nach Verletzung oder Überlastung"] },
+        // HeilM-RL SB 1 (u. a. „traumatischen Gelenkerkrankungen/ Operationsfolgen“), vorrangig motorisch-funktionelle Behandlung,
+        // „bis zu 10x/VO“. Preis: X4102 = 59,27 € × 10 = 592,70 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 593 €.
+        { id: "er_hand_kasse", zusatz: true, name: "Handtherapie auf Verordnung (motorisch-funktionelle Behandlung, 10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "wenn Ärztin oder Arzt eine Erkrankung oder Verletzung an Hand oder Gelenken feststellt"], kasseWenn: "Ohne Verordnung bleibt Handtherapie eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung." },
       ],
     },
   ],
@@ -125,6 +137,9 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "uro_inko_bb", name: "Beckenbodentraining in der Physiotherapie", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["Heilmittel auf Verordnung"] },
         { id: "uro_inko_hm", name: "Inkontinenzhilfsmittel auf Rezept", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit Zuzahlung"] },
         { id: "uro_inko_magnet", zusatz: true, name: "Magnetstimulation des Beckenbodens", type: "igel", price: 40, benefits: ["ohne Ausziehen, im Sitzen"], nutzen: NUTZEN_FRAGEN },
+        // Hilfsmittelverzeichnis 09.37.03.0 „Inkontinenztherapiegeräte mit Therapiespeicher“ und 09.37.03.1 „… mit Biofeedback“
+        // (data/amtlich/hilfsmittel.json); andere Produktgruppe als uro_inko_hm (PG 15).
+        { id: "uro_inko_estim", nurGkv: true, zusatz: true, name: "Gerät zur Elektrostimulation des Beckenbodens für zu Hause auf Rezept (Inkontinenztherapiegerät)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "auch mit Biofeedback"], kasseWenn: "Mit ärztlicher Verordnung als Hilfsmittel." },
       ],
     },
     {
@@ -132,6 +147,10 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "uro_hwi_kultur", name: "Urinkultur und gezielte Behandlung", type: "kasse", price: 0, benefits: [] },
         { id: "uro_hwi_immun", zusatz: true, name: "Immunprophylaxe (orale Impfung gegen Harnwegsinfekte)", type: "igel", price: 60, benefits: ["Kapseln zum Einnehmen"], kasseWenn: "Manche Kassen erstatten auf Antrag." },
+        // TK (https://www.tk.de/techniker/krankheit-und-behandlungen/erkrankungen/behandlungen-und-medizin/gynaekologische-und-urologische-erkrankungen/blasenentzuendungen-vorbeugen-2017340):
+        // „Frauen, die immer wieder Blasenentzündungen haben, können Antibiotika in einer niedrigen Dosierung vorbeugend einnehmen.“
+        // „… häufig über 3 bis 6 Monate.“ Arzneimittel auf Kassenrezept, Zuzahlung je Packung.
+        { id: "uro_hwi_ab", nurGkv: true, zusatz: true, name: "Vorbeugende Antibiotika in niedriger Dosis über mehrere Monate auf Kassenrezept", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung je Packung", "Einnahme häufig über 3 bis 6 Monate"], einordnung: "Beschrieben für Frauen mit immer wiederkehrenden Blasenentzündungen." },
       ],
     },
     {
@@ -141,6 +160,18 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "uro_ed_swt", zusatz: true, name: "Stoßwellentherapie bei Erektionsstörung (je Sitzung)", type: "igel", price: 150, benefits: ["ohne Medikamente"], nutzen: NUTZEN_FRAGEN },
         // Leistungskatalog: urologie-andrologie-testosteron-check (Kasse nur bei medizinischer Indikation, sonst Selbstzahler)
         { id: "uro_testosteron", zusatz: true, name: "Testosteron-Bestimmung ohne Beschwerden", type: "igel", price: 30, benefits: ["Blutwert"], kasseWenn: "Bei Beschwerden oder Verdacht Kassenleistung.", nutzen: NUTZEN_FRAGEN },
+        // betanet (https://www.betanet.de/erektile-dysfunktion.html): „Die Krankenkassen zahlen deshalb keine Medikamente zur
+        // Behandlung einer ED.“ (§ 34 Abs. 1 SGB V). Bezahlt wird in der Apotheke: ohneBetrag. Für Privatversicherte keine Aussage
+        // in der Quelle, deshalb kein ohneErstattung.
+        {
+          id: "uro_ed_tabletten", zusatz: true, name: "Tabletten gegen Erektionsstörung auf Privatrezept", type: "igel", price: 0,
+          benefits: ["Beratung und Verordnung"],
+          ohneBetrag: "Tabletten gegen Erektionsstörung zahlt die Kasse nicht. Den Preis nennt die Apotheke, deshalb steht hier kein Betrag.",
+          ohneBetragPkv: "Den Preis für Tabletten gegen Erektionsstörung nennt die Apotheke, deshalb steht hier kein Betrag.",
+        },
+        // betanet (Seite oben): „Die Vakuumerektionshilfe ist im GKV-Hilfsmittelverzeichnis gelistet“, „Voraussetzung ist eine ärztliche
+        // Verordnung.“ Hilfsmittelverzeichnis 99.27.02.0 „Vakuum-Erektionssysteme“ (data/amtlich/hilfsmittel.json).
+        { id: "uro_ed_vakuum", nurGkv: true, zusatz: true, name: "Vakuumpumpe als Erektionshilfe auf Rezept (Vakuum-Erektionssystem)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "ohne Medikamente"], kasseWenn: "Mit ärztlicher Verordnung als Hilfsmittel." },
       ],
     },
     {
@@ -163,6 +194,14 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
           benefits: ["Beratung, Untersuchung und Verordnung"], kasseWenn: "Bis zum 22. Geburtstag gibt es das Mittel auf Kassenrezept, ab 18 mit Zuzahlung.",
           aufpreisFest: "Das Mittel zahlen Sie in der Apotheke selbst.", aufpreisFestAbAlter: 22,
         },
+        // Barmer (https://www.barmer.de/unsere-leistungen/leistungen-a-z/familie/empfaengnisverhuetung-1055564): „hormonhaltige Verhütungspflaster oder Spirale für Versicherte unter 22 Jahren“, auch Verhütungsringe.
+        // Aufbau wie gyn_pille; weitere Kassenleistung hinter der Pille (die bleibt vorgewählt).
+        {
+          id: "gyn_ring_pflaster", name: "Verhütungsring oder Verhütungspflaster auf Kassenrezept", type: "kasse", price: 0, mittelKasseBisAlter: 21,
+          nameOhneKassenrezept: "Beratung und Verordnung von Verhütungsring oder Verhütungspflaster (Privatrezept)",
+          benefits: ["Beratung, Untersuchung und Verordnung"], kasseWenn: "Bis zum 22. Geburtstag gibt es das Mittel auf Kassenrezept, ab 18 mit Zuzahlung.",
+          aufpreisFest: "Das Mittel zahlen Sie in der Apotheke selbst.", aufpreisFestAbAlter: 22, einordnung: "Alternative zur Pille, gleiche Kassenregel.",
+        },
         {
           id: "gyn_spirale", name: "Hormon- oder Kupferspirale inklusive Einlage", type: "igel", price: 350, mittelKasseBisAlter: 21, benefits: ["Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
           aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
@@ -172,6 +211,16 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
           id: "gyn_staebchen", name: "Verhütungsstäbchen inklusive Einlage", type: "igel", price: 300, mittelKasseBisAlter: 21, benefits: ["Hormonstäbchen im Oberarm, Verhütung über mehrere Jahre"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
           aufpreisFest: VERHUETUNG_UNTER_22, aufpreisFestBisAlter: 21,
         },
+        // DAK (https://www.dak.de/dak/gesundheit/familie-leben/sexualitaet/verhuetung/dreimonatsspritze_155790): Mittel „etwa 20 bis 50
+        // Euro“, dazu für das Setzen der Injektion eine Gebühr „von etwa 15 Euro“; Folgeinjektion spätestens nach 14 Wochen. Mittel bis
+        // zum 22. Geburtstag auf Kassenrezept (§ 24a Abs. 2 SGB V; Barmer, Quelle bei gyn_ring_pflaster).
+        // Aufbau wie gyn_spirale.
+        {
+          // Bis 21 (GKV) zahlt die Kasse das Mittel: neutraler Name, sonst nameOhneKassenrezept mit dem Mittel aus der Apotheke.
+          id: "gyn_spritze", name: "Dreimonatsspritze (je Spritze)", nameOhneKassenrezept: "Dreimonatsspritze (je Spritze, zzgl. Mittel aus der Apotheke)",
+          type: "igel", price: 15, mittelKasseBisAlter: 21, benefits: ["Spritze in der Praxis, die nächste spätestens nach 14 Wochen"], kasseWenn: "Bis zum 22. Geburtstag zahlt die Kasse das Verhütungsmittel auf Kassenrezept.",
+          aufpreisFest: SPRITZE_UNTER_22, aufpreisFestBisAlter: 21,
+        },
       ],
     },
     {
@@ -179,6 +228,18 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "gyn_wj_ber", name: "Beratung und Behandlung bei Beschwerden", type: "kasse", price: 0, benefits: [] },
         { id: "gyn_wj_horm", name: "Hormonstatus ohne Beschwerden", type: "igel", price: 60, benefits: ["Blutwerte"], nutzen: NUTZEN_FRAGEN },
+        // Mobil Krankenkasse (https://mobil-krankenkasse.de/unsere-leistungen/krankheiten-und-behandlungen/therapien/lasertherapie-vaginale-Erkrankungen.html):
+        // „Wir übernehmen die Kosten für die Lasertherapie bei den Erkrankungen Lichen sclerosus und vulvovaginale Atrophie.“, in
+        // teilnehmenden Praxen; Magazin 04-2024: „In der Regel sind drei Anwendungen im Abstand von vier bis sechs Wochen …“. Kein
+        // belegter Betrag: ohneBetrag.
+        {
+          id: "gyn_wj_laser", zusatz: true, name: "Lasertherapie der Scheide bei Trockenheit in den Wechseljahren (vaginale Lasertherapie, je Sitzung)", type: "igel", price: 0,
+          benefits: ["Laser-Applikator in der Scheide", "in der Regel drei Sitzungen im Abstand von vier bis sechs Wochen"],
+          kasseWenn: "Einzelne Krankenkassen zahlen bei vulvovaginaler Atrophie oder Lichen sclerosus in teilnehmenden Praxen.",
+          ohneBetrag: "Eine Lasertherapie der Scheide bei Trockenheit ist auch möglich. Einzelne Krankenkassen zahlen sie in teilnehmenden Praxen. Ihre Praxis nennt den Preis je Sitzung einzeln, deshalb steht hier kein Betrag.",
+          ohneBetragPkv: "Eine Lasertherapie der Scheide bei Trockenheit ist auch möglich. Ihre Praxis nennt den Preis je Sitzung einzeln, deshalb steht hier kein Betrag.",
+          nutzen: NUTZEN_FRAGEN,
+        },
       ],
     },
     {
@@ -199,6 +260,12 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // zusätzlich zu den übrigen Impfungen, auch als Kassenleistung (lib/medicalProposals.ts); zwischen 50 und 59 ohne
         // erhöhtes Risiko Selbstzahlerleistung. Preis: Beispiel für zwei Impfdosen (Privatversicherte, Selbstzahler).
         { id: "ha_impf_gs", zusatz: true, name: "Gürtelrose-Impfung (zwei Impfdosen)", type: "kasse", price: 460, kasseAbAlter: 60, zeigenAbAlter: 50, kasseWenn: "Bei erhöhtem Risiko ab 50 Kassenleistung.", benefits: ["Kassenleistung ab 60, bei erhöhtem Risiko ab 50"] },
+        // G-BA, Pressemitteilung 1203 (https://www.g-ba.de/presse/pressemitteilungen-meldungen/1203/): „alle gesetzlich
+        // Versicherten ab einem Alter von 75 Jahren“, „Versicherte mit deutlich erhöhtem Risiko für einen schweren
+        // RSV-Erkrankungsverlauf ab einem Alter von 60 Jahren“, auch „bei Bewohnerinnen und Bewohnern von Pflegeinrichtungen“.
+        // Preis: Arexvy 1 Stück, „Verkaufspreis: 230,56 €“ (DocMorris, abgerufen 16.12.2026), gerundet 231 €; die Impfung selbst
+        // berechnet die Praxis nach GOÄ dazu (Ziffer nicht in data/amtlich/goae.json). Aufbau wie ha_impf_gs.
+        { id: "ha_impf_rsv", zusatz: true, name: "RSV-Impfung für Ältere (eine Impfdosis)", type: "kasse", price: 231, kasseAbAlter: 75, zeigenAbAlter: 60, kasseWenn: "Ab 60 Kassenleistung bei deutlich erhöhtem Risiko für einen schweren Verlauf und im Pflegeheim.", benefits: ["einmalige Impfung", "Kassenleistung ab 75, mit erhöhtem Risiko ab 60"], einordnung: "Der Betrag ist der Preis des Impfstoffs. Die Impfung selbst berechnet die Praxis dazu." },
       ],
     },
     {
@@ -212,6 +279,10 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // „Diese DiGA kann nicht-insulinpflichtigen Patienten mit Typ-2-Diabetes für drei Monate verordnet werden“,
         // „Erstattungsfähigkeit zulasten der Gesetzlichen Krankenversicherung.“ Für KHK, Asthma, COPD nicht geprüft: „falls gelistet“.
         { id: "ha_diga", nurGkv: true, zusatz: true, name: "App auf Rezept (digitale Gesundheitsanwendung, DiGA), falls für die Erkrankung eine gelistet ist", type: "kasse", price: 0, benefits: ["Verordnung auf Kassenrezept", "nur Apps aus dem Verzeichnis des BfArM"], kasseWenn: "Beispiel: Für Typ-2-Diabetes ohne Insulin gibt es eine dauerhaft gelistete App, die für drei Monate verordnet werden kann." },
+        // § 31a SGB V (https://www.gesetze-im-internet.de/sgb_5/__31a.html, gelesen bei https://dejure.org/gesetze/SGB_V/31a.html):
+        // „Versicherte, die gleichzeitig mindestens drei verordnete Arzneimittel anwenden, haben Anspruch auf Erstellung und
+        // Aushändigung eines Medikationsplans in Papierform“; elektronischer Medikationsplan nach § 334 SGB V.
+        { id: "ha_medikationsplan", nurGkv: true, zusatz: true, name: "Medikationsplan auf Papier und elektronisch (ab drei verordneten Arzneimitteln)", type: "kasse", price: 0, benefits: ["Liste aller Medikamente mit Einnahme", "auf Papier und in der elektronischen Patientenakte"], kasseWenn: "Nur wenn Sie gleichzeitig mindestens drei verordnete Arzneimittel anwenden." },
       ],
     },
   ],
@@ -221,6 +292,16 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "haut_haar_diag", name: "Abklärung der Ursache", type: "kasse", price: 0, benefits: ["Kassenleistung bei krankhaftem Haarausfall"] },
         { id: "haut_trichogramm", zusatz: true, name: "Trichogramm / Haaranalyse", type: "igel", price: 45, benefits: ["Zählung der Haarwachstumsphasen"] },
+        // § 34 Abs. 1 SGB V (https://www.gesetze-im-internet.de/sgb_5/__34.html): ausgeschlossen sind Arzneimittel, die überwiegend
+        // „… zur Verbesserung des Haarwuchses dienen.“ Bezahlt wird in der Apotheke, Preis je Mittel: ohneBetrag, ohneErstattung.
+        // Patiententexte sagen „für den Haarwuchs“ (ohne das Wort „besser“).
+        {
+          id: "haut_haar_mittel", zusatz: true, ohneErstattung: true, name: "Mittel für den Haarwuchs auf Privatrezept", type: "igel", price: 0,
+          benefits: ["Rezept, das Sie in der Apotheke selbst bezahlen"],
+          kasseWenn: "Arzneimittel, die überwiegend dem Haarwuchs dienen, zahlt die Kasse nicht (§ 34 Abs. 1 SGB V). Die Abklärung der Ursache bleibt Kassenleistung.",
+          ohneBetrag: "Mittel für den Haarwuchs zahlt die Kasse nicht. Sie bezahlen sie in der Apotheke. Der Preis hängt vom Mittel ab, deshalb steht hier kein Betrag.",
+          ohneBetragPkv: "Mittel für den Haarwuchs bezahlen Sie in der Apotheke. Der Preis hängt vom Mittel ab, deshalb steht hier kein Betrag.",
+        },
       ],
     },
     {
@@ -237,6 +318,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "au_trocken_kasse", name: "Untersuchung und Behandlung", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden"] },
         { id: "au_ipl", zusatz: true, name: "Lidrandbehandlung mit Lichtimpulsen (IPL, je Sitzung)", type: "igel", price: 120, benefits: ["bei Funktionsstörung der Liddrüsen"], nutzen: NUTZEN_FRAGEN },
+        // AM-RL Anlage I Nr. 41 (https://www.g-ba.de/downloads/83-691-869/AM-RL-I-OTC-2024-01-20.pdf) und Anlage V, Fassung vom
+        // 08.12.2026 (https://www.g-ba.de/downloads/83-691-1146/AM-RL-V_2026-12-08.pdf, z. B. HYLO-GEL): „Synthetische
+        // Tränenflüssigkeit bei Autoimmun-Erkrankungen (Sjögren-Syndrom …), Fehlen oder Schädigung der Tränendrüse, Fazialisparese
+        // oder bei Lagophthalmus.“ Zuzahlung je Packung nach § 61 SGB V ("hilfsmittel").
+        { id: "au_traenenersatz", nurGkv: true, zusatz: true, name: "Tränenersatzmittel auf Kassenrezept bei bestimmten Erkrankungen (z. B. Sjögren-Syndrom, Fazialisparese)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept mit gesetzlicher Zuzahlung je Packung"], kasseWenn: "Tränenersatzmittel zahlt die Kasse nur bei bestimmten Erkrankungen, zum Beispiel Sjögren-Syndrom, Fazialisparese oder fehlender Tränendrüse, und nur für Mittel, die dafür zugelassen sind." },
       ],
     },
     {
@@ -248,6 +334,15 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "au_lasik", name: "Augenlasern mit LASIK (je Auge)", type: "igel", price: 1800, benefits: ["Laserbehandlung der Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
         { id: "au_lentikel", name: "Augenlasern mit Lentikelextraktion (je Auge)", type: "igel", price: 2300, benefits: ["Laserbehandlung über einen kleinen Schnitt in der Hornhaut"], kasseWenn: "Die Kasse zahlt nicht." },
         { id: "au_linsentausch", name: "Linsentausch auf Wunsch (je Auge)", type: "igel", price: 2800, benefits: ["Kunstlinse bei starker Fehlsichtigkeit"], kasseWenn: "Bei Grauem Star zahlt die Kasse die Operation mit einer Standardlinse." },
+        // Augenklinik (https://www.augenklinik.de/behandlung/sehen-ohne-brille.html): Linse, „die bei starker Fehlsichtigkeit zusätzlich
+        // zur natürlichen Augenlinse in das Auge implantiert werden kann“. Leistungskatalog: weitere-selbstzahler-eingriffe-linsentausch
+        // („Selbstzahler (keine Kassenleistung)“). Keine eigene Ziffer in goae.json: ohneBetrag.
+        {
+          id: "au_phake", name: "Zusatzlinse im Auge bei starker Fehlsichtigkeit (phake Linse, je Auge)", type: "igel", price: 0,
+          benefits: ["Kunstlinse zusätzlich zur eigenen Linse"], kasseWenn: "Die Kasse zahlt nicht.", einordnung: "Die eigene Linse bleibt im Auge.",
+          ohneBetrag: "Eine Zusatzlinse bei starker Fehlsichtigkeit zahlt die Kasse nicht. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+          ohneBetragPkv: "Ihre Praxis nennt den Preis für eine Zusatzlinse bei starker Fehlsichtigkeit einzeln, deshalb steht hier kein Betrag.",
+        },
       ],
     },
   ],
@@ -257,6 +352,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "hno_tin_diag", name: "Hördiagnostik und Abklärung", type: "kasse", price: 0, benefits: [] },
         { id: "hno_tin_app", name: "Digitale Gesundheitsanwendung (DiGA) auf Rezept, falls gelistet", type: "kasse", price: 0, benefits: ["Kassenleistung auf Verordnung"] },
+        // Hilfsmittel-Richtlinie § 24 (https://www.g-ba.de/downloads/62-492-3815/HilfsM-RL_2025-02-20_iK-2025-05-16.pdf): Tinnitusgerät
+        // bei chronischem Tinnitus „nach durchgeführter Bestimmung der Tinnitusfrequenz“; kombiniertes Gerät nur, „wenn die
+        // Hörgeräteversorgung allein zur Minderung der Tinnitus…“ nicht reicht; Kontrolle „nach einer Erprobungsphase von mindestens
+        // vier Wochen“ (Abs. 2). Vgl. hoerakustik/hk_noiser.
+        { id: "hno_tin_geraet", nurGkv: true, zusatz: true, name: "Tinnitusgerät (Rauschgerät) auf Kassenrezept bei chronischem Tinnitus", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept mit gesetzlicher Zuzahlung", "Kontrolle nach einer Erprobungsphase von mindestens vier Wochen"], kasseWenn: "Die Kasse zahlt das Gerät bei chronischem Tinnitus nach Messung der Tinnitusfrequenz. Bei gleichzeitiger Hörminderung zahlt sie ein kombiniertes Gerät nur, wenn ein Hörgerät allein nicht reicht." },
       ],
     },
     {
@@ -264,6 +364,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "hno_allergietest", name: "Allergietest", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden"] },
         { id: "hno_hypo", name: "Hyposensibilisierung", type: "kasse", price: 0, benefits: ["Kassenleistung, über 3 Jahre"] },
+        // TK (https://www.tk.de/techniker/gesundheit-und-medizin/behandlungen-und-medizin/allergien-und-unvertraeglichkeiten/hyposensibilisierung-bei-heuschnupfen-2107794):
+        // „nehmen Sie das Extrakt in Form von Tropfen oder Tabletten selbstständig zu Hause ein.“, „Beide Behandlungsmethoden dauern
+        // etwa drei Jahre.“ Barmer (https://www.barmer.de/unsere-leistungen/leistungen-a-z/vorsorge/hyposensibilisierung-1055534):
+        // Kassenleistung. Weitere Kassenleistung hinter dem Allergietest (bleibt vorgewählt), Zuzahlung je Packung.
+        { id: "hno_slit", name: "Hyposensibilisierung mit Tropfen oder Tabletten zu Hause (sublinguale Immuntherapie)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung, über etwa 3 Jahre", "Tropfen oder Tabletten unter die Zunge statt Spritzen"] },
       ],
     },
   ],
@@ -274,6 +379,22 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "or_ruecken_kasse", name: "Untersuchung, Physiotherapie auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["Physiotherapie auf Verordnung der Ärztin oder des Arztes"] },
         { id: "or_akupunktur", name: "Akupunktur bei chronischem Kreuzschmerz", type: "kasse", price: 0, benefits: ["Kassenleistung bei mindestens 6 Monaten Beschwerden"] },
         { id: "or_rueckenkurs", zusatz: true, name: "Präventionskurs Rücken", type: "igel", price: 120, benefits: ["Kasse bezuschusst zertifizierte Kurse"] },
+        // Zweitmeinungs-Richtlinie (Quelle bei gelenkschmerz/or_zweitmeinung_gelenk), Eingriff Wirbelsäule: Osteosynthese,
+        // Spondylodese, Dekompression, Bandscheibe; „Nicht umfasst sind Eingriffe, die aufgrund von akuten traumatischen Ereignissen
+        // oder aufgrund von akut auftretenden neurologischen Komplikationen notwendig sind.“, auch nicht bei Tumorerkrankungen.
+        { id: "or_zweitmeinung_ws", nurGkv: true, zusatz: true, name: "Ärztliche Zweitmeinung vor einer geplanten Operation an der Wirbelsäule", type: "kasse", price: 0, benefits: ["Kassenleistung: Beratung durch eine zweite Fachärztin oder einen zweiten Facharzt, mit Untersuchung, falls erforderlich", "Befundunterlagen auf Wunsch, die Kosten trägt die Kasse"], kasseWenn: "Nur wenn Ihnen eine Ärztin oder ein Arzt zu dieser Operation rät, zum Beispiel an der Bandscheibe oder zur Versteifung. Die zweite Meinung gibt eine Ärztin oder ein Arzt mit Genehmigung der Kassenärztlichen Vereinigung, in einer Praxis oder Klinik, aber nicht dort, wo operiert werden soll.", einordnung: "Nicht bei Operationen nach einem Unfall, bei plötzlichen Nervenausfällen oder bei Tumoren." },
+        // betanet und vdek wie ortho/or_gelenk_rehasport.
+        { id: "or_ruecken_rehasport", nurGkv: true, zusatz: true, name: "Funktionstraining oder Rehasport auf Verordnung", type: "kasse", price: 0, benefits: ["Training in der Gruppe", "Antrag mit Verordnung der Ärztin oder des Arztes (Muster 56)"], kasseWenn: "Die Krankenkasse muss vorher zustimmen.", einordnung: "Funktionstraining in der Regel etwa 12 Monate, Rehasport etwa 50 Übungseinheiten in 18 Monaten." },
+        // IGeL-Monitor (Seite osteopathie-bei-unspezifischen-kreuzschmerzen): „Die gesetzlichen Krankenkassen übernehmen die Kosten für
+        // osteopathische Behandlungen nicht.“, „Allerdings erhalten manche Patientinnen und Patienten von ihrer Krankenkasse einen
+        // Zuschuss.“, Kosten „zwischen 80 und 150 Euro pro Behandlungseinheit“ (kein amtlicher Betrag, keine GOÄ-Ziffer): ohneBetrag.
+        {
+          id: "or_osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 0,
+          benefits: ["manuelle Behandlung durch die Ärztin oder den Arzt mit Zusatzausbildung"],
+          ohneBetrag: "Osteopathie zahlt die Kasse nicht, manche Krankenkassen geben einen Zuschuss. Ihre Praxis nennt den Preis je Sitzung, deshalb steht hier kein Betrag.",
+          ohneBetragPkv: "Ihre Praxis nennt den Preis für Osteopathie je Sitzung einzeln, deshalb steht hier kein Betrag.",
+          nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL_OSTEOPATHIE,
+        },
       ],
     },
     {
@@ -301,6 +422,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // 24 Monate mit hohem Risiko auch in der zweiten Saison, deshalb sichtbar bis 1 Jahr. Ärztliche Leistung GOP 01941
         // (data/amtlich/kv_regional.json, z. B. HB 01941 „RSV-Prophylaxe“). Kein Privat-Beispielpreis (Preis des Mittels nicht belegt).
         { id: "ki_rsv", zusatz: true, zeigenBisAlter: 1, name: "Antikörper gegen RSV für Säuglinge (RSV-Prophylaxe)", type: "kasse", price: 0, benefits: ["einmalige Gabe in der ersten RSV-Saison", "Antikörper, keine Impfung"], kasseWenn: "Kassenleistung bis zum 1. Geburtstag. Kinder mit hohem Risiko bekommen sie auch in der zweiten RSV-Saison auf Kasse." },
+        // DAK (https://www.dak.de/dak/leistungen/praevention-und-vorsorge/impfungen/meningokokken-b-impfung-kinder_233366): „Die STIKO
+        // empfiehlt die Nachholimpfung bis zum fünften Geburtstag.“ und „Bei der DAK-Gesundheit kannst du die Meningokokken-B-Impfung
+        // bis zum 18. Geburtstag deines Kindes nachholen.“ Preis: Bexsero 1X0,5 ml, „Verkaufspreis: 120,24 €“ (DocMorris, abgerufen
+        // 16.12.2026), gerundet 120 € je Dosis; die Impfung selbst berechnet die Praxis nach GOÄ dazu.
+        { id: "ki_menb_ab5", zusatz: true, zeigenAbAlter: 5, name: "Meningokokken-B-Impfung ab dem 5. Geburtstag (je Impfdosis, zzgl. Impfung)", type: "igel", price: 120, benefits: ["Impfung gegen Meningokokken der Gruppe B"], kasseWenn: "Bis zum 5. Geburtstag Kassenleistung (Impfkalender). Danach erstatten manche Krankenkassen sie bis zum 18. Geburtstag. Bitte vorher bei der Kasse fragen.", einordnung: "Der Betrag ist der Preis des Impfstoffs je Dosis. Die Impfung selbst berechnet die Praxis dazu." },
       ],
     },
     {
@@ -315,6 +441,10 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       id: "atemtest", label: "Unverträglichkeit und Reizdarm", bereich: "Darm",
       options: [
         { id: "ga_atemtest", name: "H2-Atemtest (Laktose, Fruktose)", type: "kasse", price: 0, benefits: ["Kassenleistung bei Beschwerden"] },
+        // Monitor Versorgungsforschung (https://www.monitor-versorgungsforschung.de/?p=69304): „„Cara Care für IBS“ wird seit
+        // November 2023 von allen gesetzlichen Krankenkassen in Deutschland dauerhaft erstattet“; PTAheute, 19.02.2025
+        // (https://www.ptaheute.de/aktuelles/2025/02/19/cara-care-r-erste-diga-bei-reizdarm). Ob heute noch gelistet: „falls gelistet“.
+        { id: "ga_reizdarm_diga", nurGkv: true, zusatz: true, name: "App auf Rezept bei Reizdarm (digitale Gesundheitsanwendung, DiGA), falls gelistet", type: "kasse", price: 0, benefits: ["Verordnung auf Kassenrezept", "nur Apps aus dem Verzeichnis des BfArM"], kasseWenn: "Nur bei Reizdarm und nur für Apps, die im Verzeichnis des BfArM dafür gelistet sind." },
       ],
     },
   ],
@@ -332,6 +462,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // (data/amtlich/heilmittel.json, Stand 2026), gerundet 23 €; bei zwei Extremitäten zweimal. Auf derselben Verordnung wie
         // die MLD: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
         { id: "ph_mld_kompr", zusatz: true, name: "Kompressionsverband nach der Lymphdrainage auf Verordnung (Kompressionsbandagierung, je Arm oder Bein)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Verband direkt im Anschluss an die Lymphdrainage"], kasseWenn: "Die Binden verordnet die Ärztin oder der Arzt gesondert als Verbandmittel.", einordnung: "Nur zusammen mit der Lymphdrainage und nur, wenn der Verband mit verordnet ist." },
+        // HeilM-RL LY (Quelle oben): „Ergänzende Heilmittel: - Wärmetherapie (insbesondere heiße Rolle)“, „maximal ein … ergänzendes
+        // Heilmittel“. Preis: X1530 Heiße Rolle = 13,47 € × 6 = 80,82 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 81 €.
+        { id: "ph_mld_waerme", zusatz: true, name: "Wärme mit heißer Rolle zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 81, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit der Lymphdrainage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel." },
+        // Hausbesuch X9950 = 22,78 € je Besuch (KV Sachsen, Quelle bei physio/ph_hb), gerundet 23 €.
+        { id: "ph_mld_hb", zusatz: true, name: "Lymphdrainage als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person." },
       ],
     },
     {
@@ -339,6 +474,13 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
       options: [
         { id: "ph_bb", name: "Beckenbodentraining auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["Heilmittel"] },
         { id: "ph_bb_kurs", zusatz: true, name: "Beckenbodenkurs (Gruppe)", type: "igel", price: 110, benefits: ["Kasse bezuschusst zertifizierte Präventionskurse"] },
+        // HeilM-RL SO2 (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Vorrangige Heilmittel: - KG -
+        // KG Gruppe“, „bis zu 6x/VO“, „Ergänzende Heilmittel: - Elektrotherapie“. Preise (data/amtlich/heilmittel.json, Stand
+        // 01.01.2026): X0601 = 13,26 € × 6 = 79,56 €, gerundet 80 €; X1302 = 8,43 € × 6 = 50,58 €, gerundet 51 €. Gruppe hinter ph_bb.
+        { id: "ph_bb_gruppe", name: "Beckenbodentraining in der Gruppe auf Verordnung (Krankengymnastik in der Gruppe, 6 Einheiten)", type: "kasse", price: 80, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+        { id: "ph_bb_elektro", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht." },
+        // AOK-Handout Videobehandlung (Quelle bei physio/ph_video): X0521 bis zur Hälfte der Einheiten, erster Termin in Präsenz.
+        { id: "ph_bb_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Bis zur Hälfte der verordneten Einheiten." },
       ],
     },
   ],

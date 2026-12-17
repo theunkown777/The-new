@@ -5,6 +5,7 @@ import {
   ABGEWAEHLT,
   aufpreisGegenBasis,
   festzuschuss2027Amtlich,
+  geringsteWahl,
   istFreiwillig,
   isZahnersatz,
   money,
@@ -150,13 +151,8 @@ export function PatientProposalView(props: Props) {
     return { kasse: pa.kasse, zusatz: pa.erstattet };
   }, [chosenItems, choices, patient]);
   // Varianten für die Kontrolle: Empfehlung und geringster Eigenanteil je Position.
-  const lowChoices = useMemo(
-    () =>
-      Object.fromEntries(
-        items.map((i) => [i.key, [...i.options].sort((a, b) => money(a, patient).eigen - money(b, patient).eigen)[0]?.id ?? ""]),
-      ),
-    [items, patient],
-  );
+  // Freiwillige Positionen (Zusätze) bleiben dabei abgewählt (lib/proposals.ts geringsteWahl).
+  const lowChoices = useMemo(() => geringsteWahl(items, patient), [items, patient]);
   // Hinweis "Bitte wählen Sie noch" verschwindet, sobald alles gewählt ist.
   useEffect(() => {
     if (state === "error" && offen.length === 0) {

@@ -349,6 +349,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "Hekim muayenesinin yerini tutmaz.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "Sizin durumunuzda bu hizmetin lehine ve aleyhine neler olduğunu muayenehanenize sorun.",
   "Mit neuer Verordnung wieder Kassenleistung.": "Yeni bir hekim reçetesiyle yeniden sağlık sigortası kapsamındadır.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "Kalıcı tedavi mümkün olana kadar geçici protez (ara protez)",
+  "für die Zeit bis zur endgültigen Versorgung": "kalıcı tedaviye kadar geçen süre için",
+  "eigener Festzuschuss (nur GKV)": "ayrı sabit katkı (Festzuschuss), yalnızca yasal sağlık sigortasında",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "Kalıcı tedavi hemen mümkün değilse sağlık sigortası bunun için ayrı bir sabit katkı (Festzuschuss) verir.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "Geçici bir protezin eklenip eklenmeyeceğine muayenehaneniz karar verir.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "Kalıcı tedaviye kadar geçici bir protez de mümkündür. Muayenehaneniz fiyatı ayrıca bildirir, bu yüzden burada tutar gösterilmez.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "Bakım derecesi veya entegrasyon yardımı varsa sağlık sigortası diş taşı temizliğini her takvim yarıyılında bir kez öder.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "Bakım derecesi veya entegrasyon yardımı olanlar için ağız sağlığı planı ve ağız bakımı eğitimi (ağız sağlığı durumu ve ağız sağlığı bilgilendirmesi)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "ağız bakımı planıyla birlikte ağız sağlığı durumunun belirlenmesi",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "dişlerin ve protezlerin temizlenmesi için yönlendirme",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "Sağlık sigortası bunu bakım derecesi veya entegrasyon yardımı olan sigortalılar için her takvim yarıyılında bir kez öder.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "Ağız bakımında size biri yardım ediyorsa, muayenehaneniz bu bakım veya destek kişisini de sürece dahil eder.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "Çene eklemi veya çiğneme kaslarındaki şikâyetlerde diş hekiminizin reçetesiyle fizyoterapi (6 seans)",
+  "bis zu 6 Termine je Verordnung": "reçete başına en fazla 6 randevu",
+  "mit Anleitung zu Übungen für zu Hause": "evde yapılacak egzersizler için yönlendirme ile",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "Diş hekiminiz çene eklemi veya çiğneme kaslarında bir bozukluk tespit eder ve tedaviyi reçete ederse sağlık sigortası bunu öder. Reşit olanlar için yasal katkı payı geçerlidir.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "Tedaviyi bir fizyoterapi muayenehanesi yapar. Bir tedavinin reçete edilip edilmeyeceğine ve hangisinin olacağına (fizyoterapi veya manuel terapi) muayenehaneniz karar verir.",
 };
 
 export const tr: PatientLocale = {

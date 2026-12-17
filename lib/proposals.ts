@@ -99,6 +99,17 @@ export const PRICE_DEFS = [
   { key: "bleaching_praxis", label: "Aufhellen in der Praxis (In-Office-Bleaching), Preis für die ganze Behandlung (0 = nur Hinweis ohne Betrag)", default: 0 },
   { key: "bleaching_power", label: "Aufhellen in der Praxis mit Lampe (Power-Bleaching)", default: 700 },
   { key: "bleaching_intern", label: "Aufhellen eines wurzelbehandelten Zahns von innen, je Zahn (0 = nur Hinweis ohne Betrag)", default: 0 },
+  // Mundgesundheitsstatus und -plan (BEMA 174a, 20 P.) und Mundgesundheitsaufklärung (BEMA 174b, 26 P.) bei Pflegegrad oder
+  // Eingliederungshilfe (G-BA-Richtlinie nach § 22a SGB V, §§ 1, 4 bis 6). Punktwert für IP/FU und BEMA 174 (KZV Berlin,
+  // Vergütungsvereinbarung vdek 2026: „sowie für die Bema-Nrn. 174 (PBa, PBb)“), Beispiel KZV Nordrhein vdek I/2026: 1,5213 €.
+  // 46 P. × 1,5213 € = 69,98 €, gerundet 70 €. Der Punktwert ist je KZV und Kasse verschieden.
+  { key: "pflege_praev", label: "Mundgesundheitsplan und Mundpflege-Anleitung bei Pflegegrad (Kasse)", default: 70 },
+  // Krankengymnastik auf zahnärztliche Verordnung bei CMD (HeilM-RL ZÄ, Diagnosegruppe CD1: bis zu 6 Einheiten je Verordnung).
+  // X0501 29,63 € × 6 = 177,78 €, gerundet 178 € (data/amtlich/heilmittel.json). Manuelle Therapie X1201: 35,59 € × 6 = 214 €.
+  { key: "kg_cmd", label: "Krankengymnastik bei CMD auf zahnärztliche Verordnung, 6 Einheiten (Kasse)", default: 178 },
+  // Interimsprothese (Befunde 5.1 bis 5.4 der Festzuschuss-Richtlinie). Privat: Honorar z. B. GOZ 5200 (90,55 € bei 2,3)
+  // plus Labor, das nicht in data/amtlich steht. Kein belegbarer Gesamtbetrag.
+  { key: "interim_privat", label: "Übergangsprothese je Kiefer (nur Privatpatienten; 0 = nur Hinweis ohne Betrag)", default: 0 },
 ] as const;
 export type PriceKey = (typeof PRICE_DEFS)[number]["key"];
 export type Prices = Record<PriceKey, number>;
@@ -310,6 +321,21 @@ export const ZAHN_TEXTE = {
   blPraxisOhneBetrag: "Die Zähne können auch in der Praxis aufgehellt werden (In-Office-Bleaching). Der Preis hängt davon ab, wie viele Zähne aufgehellt werden. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
   blIntern: "Nur für einzelne Zähne, die nach einer Wurzelbehandlung dunkel geworden sind. Ob es in Frage kommt, prüft Ihre Praxis.",
   blInternOhneBetrag: "Ein Zahn, der nach einer Wurzelbehandlung dunkel geworden ist, kann auch von innen aufgehellt werden (internes Bleaching). Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
+  // Pflegebedürftige (G-BA-Richtlinie nach § 22a SGB V: https://www.g-ba.de/downloads/62-492-3062/RL_Pflegebeduerftige-Zahn-22a-SGV_2022-12-15_iK-2023-02-15.pdf):
+  // § 7 „Die Entfernung harter Zahnbeläge erfolgt einmal im Kalenderhalbjahr.“; § 6 Abs. 6 „einmal im Kalenderhalbjahr“;
+  // § 6 Abs. 2 Einbeziehung der Pflege- oder Unterstützungsperson. BEMA 107a (15 P.).
+  zstPflege: "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.",
+  pflegeKasse: "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.",
+  pflegePerson: "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.",
+  // Heilmittel auf zahnärztliche Verordnung (G-BA: https://www.g-ba.de/themen/veranlasste-leistungen/heilmittel/verordnung-heilmittel-vertragszahnaerztliche-versorgung/?id=154;
+  // HeilM-RL ZÄ, CD1: „vorrangige Heilmittel: Krankengymnastik, Manuelle Therapie“, „bis zu 6 x/VO“, Ziel „Erlernen eines Eigenübungsprogramms“).
+  kgCmdKasse: "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.",
+  kgCmd: "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.",
+  // Interimsprothese, Befunde 5.1 bis 5.4 (FZ-RL: https://www.g-ba.de/downloads/62-492-4045/FZ-RL_2025-12-05_iK-2026-01-01.pdf):
+  // „Lückengebiss nach Zahnverlust in Fällen, in denen eine endgültige Versorgung nicht sofort möglich ist“.
+  interimKasse: "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.",
+  interim: "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.",
+  interimOhneBetrag: "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.",
 } as const;
 
 /** Preis der Praxis für eine Option ohne belegbaren Beispielbetrag (PRICE_DEFS mit 0): erst mit Betrag eine Karte. */
@@ -487,7 +513,8 @@ function globalItem(code: GlobalCode, input: ProposalInput, P: Prices): Proposal
   const r = emptyItem(`g${code}`, "Allgemein", GLOBAL_FINDINGS[code]);
   switch (code) {
     case "zahnstein":
-      r.options.push({ id: "zst", type: "kasse", name: "Zahnsteinentfernung", total: P.zst, benefits: ["einmal im Kalenderjahr Kassenleistung", "entfernt harte Beläge"] });
+      // Bei Pflegegrad oder Eingliederungshilfe zweimal im Jahr (BEMA 107a, ZAHN_TEXTE.zstPflege); nur Kassenpatienten.
+      r.options.push({ id: "zst", type: "kasse", name: "Zahnsteinentfernung", total: P.zst, hinweis: gkv ? ZAHN_TEXTE.zstPflege : undefined, benefits: ["einmal im Kalenderjahr Kassenleistung", "entfernt harte Beläge"] });
       // PZR immer sichtbar; bei Parodontitis mit dem Satz, dass die Praxis die Reihenfolge festlegt.
       r.options.push({
         id: "pzr",
@@ -583,6 +610,21 @@ function globalZusaetze(code: GlobalCode, input: ProposalInput, P: Prices): Prop
     zusatz: true,
     hauptKey: `g${code}`,
   });
+  if (code === "zahnstein" && gkv) {
+    // Mundgesundheitsstatus, Mundgesundheitsplan und Mundgesundheitsaufklärung (BEMA 174a/174b, Preis in PRICE_DEFS) bei
+    // Pflegegrad oder Eingliederungshilfe, Quelle in ZAHN_TEXTE. Kassenleistung mit Bedingung: eigene Position, nie vorgewählt.
+    out.push(
+      zusatz("pflege_praev", {
+        id: "pflege_praev",
+        type: "kasse",
+        name: "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)",
+        total: P.pflege_praev,
+        hinweis: ZAHN_TEXTE.pflegeKasse,
+        einordnung: ZAHN_TEXTE.pflegePerson,
+        benefits: ["Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege", "Anleitung zur Reinigung von Zähnen und Zahnersatz", "Kassenleistung"],
+      })
+    );
+  }
   if (code === "bruxismus") {
     // Klinische Funktionsanalyse, GOZ 8000 (Preis in PRICE_DEFS). Laut Gesetz nie Kassenleistung, § 28 Abs. 2 SGB V
     // (https://www.gesetze-im-internet.de/sgb_5/__28.html): „Ebenso gehören funktionsanalytische und funktionstherapeutische
@@ -611,6 +653,21 @@ function globalZusaetze(code: GlobalCode, input: ProposalInput, P: Prices): Prop
           hinweis: gkv ? ZAHN_TEXTE.funktionsanalyseKasse : undefined,
           einordnung: ZAHN_TEXTE.funktionsanalyseInstr,
           benefits: ["zum Beispiel elektronische Aufzeichnung der Unterkieferbewegungen"],
+        })
+      );
+    // Krankengymnastik auf zahnärztliche Verordnung (HeilM-RL ZÄ, CD1; Preis in PRICE_DEFS, Quelle in ZAHN_TEXTE). Nur
+    // Kassenpatienten; eigene Verordnung mit Pauschale, deshalb zuzahlung "heilmittel".
+    if (gkv)
+      out.push(
+        zusatz("kg_cmd", {
+          id: "kg_cmd",
+          type: "kasse",
+          name: "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)",
+          total: P.kg_cmd,
+          zuzahlung: "heilmittel",
+          hinweis: ZAHN_TEXTE.kgCmdKasse,
+          einordnung: ZAHN_TEXTE.kgCmd,
+          benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "bis zu 6 Termine je Verordnung", "mit Anleitung zu Übungen für zu Hause"],
         })
       );
   }
@@ -784,6 +841,41 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
   return r;
 }
 
+/**
+ * Übergangsprothese je Kiefer (Befunde 5.1 bis 5.4 der Festzuschuss-Richtlinie, Quelle in ZAHN_TEXTE): „Die Zahl der fehlenden
+ * Zähne ist ausschlaggebend für den Befund nach den Nummern 5.1 bis 5.3, in dem zu versorgenden Gebiet. Befund Nummer 5.4 ist
+ * nur ansetzbar bei zahnlosem Kiefer.“ Gezählt werden alle fehlenden Zähne des Kiefers ohne Weisheitszähne (wie planKiefer).
+ * Zusatz-Position zur ersten Lücken-Position des Kiefers, nie vorgewählt: Die Bedingung ist „nicht sofort möglich“.
+ * Privatpatienten: Karte nur mit Preis der Praxis, sonst ein Satz ohne Betrag an der Lücken-Position.
+ */
+export function interimBefund(gruppen: LueckenGruppe[]): string | null {
+  const fehlend = gruppen.reduce((n, g) => n + g.zaehne.length, 0);
+  if (!fehlend) return null;
+  if (gruppen.some((g) => g.befunde[0] === "4.2" || g.befunde[0] === "4.4")) return "5.4";
+  return fehlend <= 4 ? "5.1" : fehlend <= 8 ? "5.2" : "5.3";
+}
+
+function interimItem(haupt: ProposalItem, gruppen: LueckenGruppe[], input: ProposalInput, P: Prices): ProposalItem | null {
+  const befund = interimBefund(gruppen);
+  if (!befund) return null;
+  const gkv = input.patient.insurance === "GKV";
+  const name = "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)";
+  const benefits = ["herausnehmbar", "für die Zeit bis zur endgültigen Versorgung"];
+  let o: ProposalOption;
+  if (gkv) {
+    const total = regelKosten([befund], regelJahr(input.patient));
+    o = { id: "interim", type: "regel", name, total, regel: total, befunde: [befund], hinweis: ZAHN_TEXTE.interimKasse, einordnung: ZAHN_TEXTE.interim, benefits: [...benefits, "eigener Festzuschuss (nur GKV)"] };
+  } else if (mitBetrag(P.interim_privat)) {
+    o = { id: "interim", type: "privat", name, total: P.interim_privat, einordnung: ZAHN_TEXTE.interim, benefits };
+  } else {
+    haupt.notes.push({ kind: "info", text: ZAHN_TEXTE.interimOhneBetrag });
+    return null;
+  }
+  // Gilt für den ganzen Kiefer: bei mehreren Lücken den Kiefer nennen statt nur die erste Lücke.
+  const where = gruppen.length > 1 ? (gruppen[0].kiefer === "OK" ? "Oberkiefer" : "Unterkiefer") : haupt.where;
+  return { ...emptyItem(`${haupt.key}__interim`, where, haupt.title), options: [o], zusatz: true, hauptKey: haupt.key };
+}
+
 export function buildProposal(input: ProposalInput, prices: Prices): ProposalItem[] {
   const privat = input.patient.insurance === "PKV";
   if (!istZahnVorschlag(input.fach)) return mitKlarenNamen(buildMedicalProposal(input).map(kasseZuerst), privat);
@@ -791,15 +883,25 @@ export function buildProposal(input: ProposalInput, prices: Prices): ProposalIte
   const gruppen = [...planKiefer(UPPER_TEETH, input.teeth), ...planKiefer(LOWER_TEETH, input.teeth)];
   const lueckeBei = new Map<number, ProposalItem>();
   const ankerVon = new Map<number, { where: string; bruecke: boolean }>();
+  const ersteImKiefer = new Map<"OK" | "UK", ProposalItem>();
   for (const g of gruppen) {
     const item = lueckenItem(g, input, prices);
     lueckeBei.set(ALL_TEETH.find((n) => g.zaehne.includes(n))!, item);
     for (const a of g.anker) ankerVon.set(a, { where: item.where, bruecke: item.recommended === "br" });
+    if (!ersteImKiefer.has(g.kiefer)) ersteImKiefer.set(g.kiefer, item);
+  }
+  // Übergangsprothese je Kiefer direkt hinter der ersten Lücken-Position des Kiefers (interimItem).
+  const interimNach = new Map<ProposalItem, ProposalItem>();
+  for (const [kiefer, haupt] of ersteImKiefer) {
+    const it = interimItem(haupt, gruppen.filter((g) => g.kiefer === kiefer), input, prices);
+    if (it) interimNach.set(haupt, it);
   }
   const items: ProposalItem[] = [];
   for (const n of ALL_TEETH) {
     const luecke = lueckeBei.get(n);
     if (luecke) items.push(luecke);
+    const interim = luecke && interimNach.get(luecke);
+    if (interim) items.push(interim);
     const f = input.teeth[String(n)];
     if (!f || !(f in FINDINGS)) continue;
     if (f === "fehlt" && pos(n) !== 8) continue;
@@ -995,6 +1097,12 @@ export const FESTZUSCHUSS_BEFUNDE: Record<string, { name: string; euro: number }
   "4.2": { name: "Zahnloser Oberkiefer", euro: 960.74 },
   "4.3": { name: "Restzahnbestand bis 3 Zähne, Unterkiefer", euro: 1027.99 },
   "4.4": { name: "Zahnloser Unterkiefer", euro: 1029.54 },
+  // Befundgruppe 5 (Interimsversorgung), Spalte 100 % der FZ-RL ab 1.1.2026 (Quelle in ZAHN_TEXTE.interimKasse):
+  // 5.1 82,28 € + 249,64 € = 331,92 €; 5.2 455,94 €; 5.3 591,32 €; 5.4 809,73 €.
+  "5.1": { name: "Übergangsprothese, bis 4 fehlende Zähne je Kiefer", euro: 331.92 },
+  "5.2": { name: "Übergangsprothese, 5 bis 8 fehlende Zähne je Kiefer", euro: 455.94 },
+  "5.3": { name: "Übergangsprothese, über 8 fehlende Zähne je Kiefer", euro: 591.32 },
+  "5.4": { name: "Übergangsprothese, zahnloser Kiefer", euro: 809.73 },
 };
 
 /**
@@ -1145,6 +1253,20 @@ export const LEER_MEDIZIN = "Bitte zuerst ankreuzen, worum es geht.";
 /** Freiwillig ist ein Punkt ohne Kassen- bzw. Basisleistung (oder eine Zusatz-Position): Der Patient kann ihn weglassen. */
 export const istFreiwillig = (item: ProposalItem) =>
   !!item.zusatz || (item.options.length > 0 && !item.options.some(istBasis));
+
+/**
+ * Wahl für die Variante „geringster Eigenanteil“ (Patientenansicht, Zweitmeinungs-Vergleich): je Pflicht-Position die
+ * Option mit dem geringsten Eigenanteil; freiwillige Positionen (Zusätze, Punkte ohne Kassen- bzw. Basisleistung) bleiben
+ * abgewählt. Sonst zählte jeder Zusatz mit und der „geringste“ Wert läge über der reinen Kassenvariante.
+ */
+export function geringsteWahl(items: ProposalItem[], p: PatientFactors): Record<string, string> {
+  return Object.fromEntries(
+    items.map((i) => [
+      i.key,
+      istFreiwillig(i) ? ABGEWAEHLT : ([...i.options].sort((a, b) => money(a, p).eigen - money(b, p).eigen)[0]?.id ?? ""),
+    ]),
+  );
+}
 
 export function chosenOption(item: ProposalItem, choices: Record<string, string>): ProposalOption | null {
   if (!item.options.length) return null;

@@ -350,6 +350,24 @@ const content: Record<string, string> = {
   "Ersetzt keine ärztliche Untersuchung.": "Не замінює огляду лікаря.",
   "Fragen Sie in der Praxis, was in Ihrer Situation für und was gegen diese Leistung spricht.": "Запитайте у Вашій практиці, що у Вашій ситуації говорить за цю послугу, а що проти неї.",
   "Mit neuer Verordnung wieder Kassenleistung.": "За новим призначенням лікаря знову оплачує лікарняна каса.",
+  // Zahn: Übergangsprothese, Pflegegrad, Krankengymnastik bei CMD (lib/proposals.ts, ZAHN_TEXTE)
+  "Übergangsprothese, bis die endgültige Versorgung möglich ist (Interimsprothese)": "Тимчасовий протез, доки не стане можливим остаточне протезування (проміжний протез)",
+  "für die Zeit bis zur endgültigen Versorgung": "на час до остаточного протезування",
+  "eigener Festzuschuss (nur GKV)": "окрема фіксована субсидія (Festzuschuss), лише для лікарняної каси",
+  "Die Kasse gibt dafür einen eigenen Festzuschuss, wenn die endgültige Versorgung nicht sofort möglich ist.": "Лікарняна каса дає на це окрему фіксовану субсидію (Festzuschuss), якщо остаточне протезування неможливе одразу.",
+  "Ob eine Übergangsprothese dazukommt, entscheidet Ihre Praxis.": "Чи додається тимчасовий протез, вирішує Ваша практика.",
+  "Eine Übergangsprothese bis zur endgültigen Versorgung ist auch möglich. Ihre Praxis nennt den Preis einzeln, deshalb steht hier kein Betrag.": "Тимчасовий протез до остаточного протезування також можливий. Ваша практика називає ціну окремо, тому суми тут немає.",
+  "Bei Pflegegrad oder Eingliederungshilfe zahlt die Kasse die Zahnsteinentfernung einmal im Kalenderhalbjahr.": "За наявності ступеня догляду або допомоги з інтеграції лікарняна каса оплачує зняття зубного каменю один раз на календарне півріччя.",
+  "Mundgesundheitsplan und Anleitung zur Mundpflege bei Pflegegrad oder Eingliederungshilfe (Mundgesundheitsstatus und Mundgesundheitsaufklärung)": "План здоров'я ротової порожнини та інструктаж з догляду за ротовою порожниною за наявності ступеня догляду або допомоги з інтеграції (стан здоров'я ротової порожнини та роз'яснення)",
+  "Erhebung des Mundgesundheitsstatus mit einem Plan zur Mundpflege": "оцінка стану здоров'я ротової порожнини з планом догляду",
+  "Anleitung zur Reinigung von Zähnen und Zahnersatz": "інструктаж з чищення зубів і зубних протезів",
+  "Die Kasse zahlt das bei Versicherten mit Pflegegrad oder Eingliederungshilfe, einmal im Kalenderhalbjahr.": "Лікарняна каса оплачує це застрахованим зі ступенем догляду або допомогою з інтеграції, один раз на календарне півріччя.",
+  "Unterstützt Sie jemand bei der Mundpflege, bezieht Ihre Praxis diese Pflege- oder Unterstützungsperson mit ein.": "Якщо Вам хтось допомагає з доглядом за ротовою порожниною, Ваша практика залучає цю особу, що доглядає або підтримує.",
+  "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)": "Лікувальна фізкультура за призначенням Вашої стоматологічної практики при скаргах на скронево-нижньощелепний суглоб або жувальні м'язи (6 сеансів)",
+  "bis zu 6 Termine je Verordnung": "до 6 сеансів за одним призначенням",
+  "mit Anleitung zu Übungen für zu Hause": "з інструктажем щодо вправ для дому",
+  "Die Kasse zahlt sie, wenn Ihre Zahnarztpraxis eine Störung von Kiefergelenk oder Kaumuskeln feststellt und die Behandlung verordnet. Für Volljährige gilt die gesetzliche Zuzahlung.": "Лікарняна каса оплачує її, якщо Ваша стоматологічна практика виявляє порушення скронево-нижньощелепного суглоба або жувальних м'язів і призначає лікування. Для повнолітніх діє встановлена законом доплата.",
+  "Die Behandlung macht eine Physiotherapiepraxis. Ob und welches Heilmittel verordnet wird (Krankengymnastik oder Manuelle Therapie), entscheidet Ihre Praxis.": "Лікування проводить практика фізіотерапії. Чи буде призначено терапію і яку саме (лікувальна фізкультура або мануальна терапія), вирішує Ваша практика.",
 };
 
 const einheiten = (n: number) => slawischerPlural(n, "одиниця", "одиниці", "одиниць");

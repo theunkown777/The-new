@@ -248,15 +248,15 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
 
   it("neue Optionen stehen in ihrem Anlass, mit Beispielpreis", () => {
     const ids = (fach: string, anlass: string) => vorschlag(fach, anlass).flatMap((i) => i.options.map((o) => o.id));
-    expect(ids("hausarzt", "sport")).toEqual(["sportcheck", "tauchtauglichkeit"]);
+    expect(ids("hausarzt", "sport")).toEqual(["sportcheck", "tauchtauglichkeit", "ha_sport_kasse"]);
     expect(ids("augen", "lasern")).toEqual(["au_vorunters", "au_prk", "au_lasik", "au_lentikel", "au_linsentausch"]);
-    expect(ids("gyn", "verhuetung")).toEqual(["gyn_pille", "gyn_spirale", "gyn_staebchen"]);
+    expect(ids("gyn", "verhuetung")).toEqual(["gyn_pille", "gyn_ring_pflaster", "gyn_spirale", "gyn_staebchen", "gyn_spritze"]);
     expect(ids("uro", "maennergesundheit")).toContain("uro_testosteron");
     expect(ids("ortho", "gelenkschmerz")).toContain("prp_sehne");
     expect(ids("psych", "coaching")).toEqual(["coaching_sitzung", "paartherapie"]);
     // Manuelle Therapie ist Kassenleistung und steht direkt nach der Krankengymnastik, dahinter die weiteren vorrangigen
     // Heilmittel des Katalogs (KG-Gerät, Massage); die Krankengymnastik bleibt vorgewählt.
-    expect(vorschlag("physio", "ruecken")[0].options.map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept", "kgg_rezept", "kmt_rezept"]);
+    expect(vorschlag("physio", "ruecken")[0].options.map((o) => o.id)).toEqual(["kg_rezept", "mt_rezept", "kgg_rezept", "kmt_rezept", "kg_gruppe_rezept"]);
     expect(vorschlag("physio", "ruecken")[0].recommended).toBe("kg_rezept");
     expect(ids("physio", "praevention")).toEqual(["kgg_karte", "rueckenkurs", "sportphysio"]);
     expect(ids("podo", "fusspflege")).toEqual(["po_fusspflege", "po_nagelprothetik"]);
@@ -325,7 +325,7 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
   it("Gürtelrose mit 60: eigener Punkt neben den Standardimpfungen, beide zusammen wählbar", () => {
     const p = patient(60);
     const items = vorschlag("hausarzt", "impfen", p);
-    expect(items.map((i) => i.key)).toEqual(["a_impfen", "a_impfen__ha_impf_gs"]);
+    expect(items.map((i) => i.key)).toEqual(["a_impfen", "a_impfen__ha_impf_gs", "a_impfen__ha_impf_rsv"]);
     const [haupt, gs] = items;
     expect(haupt.options.map((o) => o.id)).toEqual(["ha_impf_stiko"]);
     expect(gs).toMatchObject({ zusatz: true, hauptKey: "a_impfen" });
@@ -346,11 +346,11 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
 
   it("Mammographie nur 50 bis 75 als Kassenleistung, sonst ein Satz statt Selbstzahler-Röntgen", () => {
     const m = (age: number) => vorschlag("radiologie", "mamma", patient(age));
-    expect(m(49)[0].options.map((o) => o.id)).toEqual(["mamma_us"]);
+    expect(m(49)[0].options.map((o) => o.id)).toEqual(["mamma_us", "mamma_mrt"]);
     expect(m(49)[0].notes[0].text).toMatch(/^Das Mammographie-Screening gibt es als Kassenleistung von 50 bis 75 Jahren/);
     expect(m(50)[0].options[0]).toMatchObject({ id: "mammo_screening", type: "kasse" });
     expect(m(75)[0].options[0].id).toBe("mammo_screening");
-    expect(m(76)[0].options.map((o) => o.id)).toEqual(["mamma_us"]);
+    expect(m(76)[0].options.map((o) => o.id)).toEqual(["mamma_us", "mamma_mrt"]);
     expect(m(76)[0].notes.map((n) => n.text).join(" ")).not.toMatch(/IGeL/);
     // Krebsfrüherkennung beim Frauenarzt ab 20
     const k19 = vorschlag("gyn", "krebsvorsorge", patient(19));
@@ -374,6 +374,7 @@ describe("Alle Fächer: fehlende Alternativen, Altersgrenzen, Grauer Star (Plan 
     expect(websiteAufpreise("gastro", "darm")).toEqual({
       koloskopie: "Jünger als 50 Jahre? Ohne Kassenanteil: Sie zahlen ca. 300 € ganz selbst.",
       ifobt: "Jünger als 50 Jahre? Ohne Kassenanteil: Sie zahlen ca. 30 € ganz selbst.",
+      ga_m2pk: "Zusätzlich zur Kassenleistung: Sie zahlen ca. 38 € selbst.",
     });
     expect(websiteAufpreise("gyn", "verhuetung").gyn_pille).toBe("Älter als 21 Jahre? Das Mittel zahlen Sie in der Apotheke selbst.");
     expect(websiteAufpreise("hausarzt", "impfen").ha_impf_gs).toBe("Mit 50 bis 59 Jahren? Zusätzlich zur Kassenleistung: Sie zahlen ca. 460 € selbst.");
