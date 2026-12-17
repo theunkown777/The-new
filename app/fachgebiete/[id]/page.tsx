@@ -78,9 +78,15 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
   return (
     <PublicShell full>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
-        {/* Seitenleiste: auf dem Desktop fest, auf dem Handy oben */}
-        <aside className="mb-8 lg:sticky lg:top-6 lg:mb-0 lg:self-start" data-testid="fach-aside">
+      <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-x-12">
+        {/* Kopf des Fachs: am Handy zuerst, am Desktop rechts neben der Seitenleiste */}
+        <div className="mb-8 min-w-0 lg:col-start-2 lg:row-start-1 lg:mb-0" data-testid="fach-kopf">
+          <p className="text-sm font-semibold text-brand-700">Sorrida für die {s.kurz}</p>
+          <h1 className="font-display mt-2 max-w-4xl text-3xl leading-tight text-slate-900 sm:text-4xl">{s.marketing.headline}</h1>
+          <p className="mt-4 max-w-3xl text-lg text-slate-600">{s.marketing.problem}</p>
+        </div>
+        {/* Seitenleiste: auf dem Desktop fest, auf dem Handy unter dem Kopf */}
+        <aside className="lg:sticky lg:top-6 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start" data-testid="fach-aside">
           <div className="rounded-3xl bg-white p-5">
             <div className="flex items-center gap-3">
               <span className="grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-white">
@@ -132,11 +138,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
           </div>
         </aside>
 
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-brand-700">Sorrida für die {s.kurz}</p>
-          <h1 className="font-display mt-2 max-w-4xl text-3xl leading-tight text-slate-900 sm:text-4xl">{s.marketing.headline}</h1>
-          <p className="mt-4 max-w-3xl text-lg text-slate-600">{s.marketing.problem}</p>
-
+        <div className="min-w-0 lg:col-start-2 lg:row-start-2">
           <section id="beispiel" className="mt-12 scroll-mt-6">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
