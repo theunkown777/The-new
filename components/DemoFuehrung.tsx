@@ -126,8 +126,8 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
       <div ref={platz ? undefined : leiste} className="demo-fuehrung border-b border-slate-200 bg-white" data-testid={tid("demo-fuehrung")}>
         <div className="flex items-center gap-3 px-4 py-1.5 text-sm sm:px-6 lg:px-10">
           {/* Sind alle Schritte erledigt, macht der Vorspann Platz: So bleibt die Leiste mit dem Knopf eine Zeile. */}
-          {!fertig && <p className="hidden shrink-0 text-slate-500 md:block" aria-hidden="true">In vier Schritten ausprobieren</p>}
-          <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1" aria-label="Führung im Gastzugang: in vier Schritten ausprobieren">
+          {!fertig && <p className="hidden shrink-0 text-slate-500 md:block xl:hidden 2xl:block" aria-hidden="true">In vier Schritten ausprobieren</p>}
+          <ol className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1 xl:grid xl:grid-cols-2 xl:gap-x-4" aria-label="Führung im Gastzugang: in vier Schritten ausprobieren">
             {FUEHRUNG_SCHRITTE.map((s) => {
               const erledigt = z.erledigt.includes(s.nr);
               const ziel = fuehrungZiel(s, pfad);
@@ -147,7 +147,7 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
               return (
                 // Am Handy steht nur der aktuelle Schritt da, damit die Leiste eine Zeile bleibt.
                 <li key={s.nr} className={`${dran ? "flex" : "hidden sm:flex"} items-center`} aria-current={dran ? "step" : undefined} data-testid={tid(`demo-schritt-${s.nr}`)} data-erledigt={erledigt ? "ja" : "nein"}>
-                  {s.nr > 1 && <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>}
+                  {s.nr > 1 && <span className="mr-1 hidden text-slate-400 sm:inline xl:hidden" aria-hidden="true">→</span>}
                   {ziel ? (
                     <Link href={ziel} className={klasse}>{inhalt}</Link>
                   ) : (
@@ -160,7 +160,7 @@ export function DemoFuehrung({ ueberblick }: { ueberblick?: number }) {
             {fertig && <li className="text-slate-600 sm:hidden">Alle 4 Schritte erledigt</li>}
             {fertig && (
               <li className="flex items-center">
-                <span className="mr-1 hidden text-slate-400 sm:inline" aria-hidden="true">→</span>
+                <span className="mr-1 hidden text-slate-400 sm:inline xl:hidden" aria-hidden="true">→</span>
                 <Link href={PILOT_ZIEL} className="ziel rounded-md bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800" data-testid={tid("demo-fuehrung-pilot")}>Pilotplatz anfragen</Link>
               </li>
             )}
