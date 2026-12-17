@@ -1,14 +1,18 @@
 # Sorrida
 
-_Vormals „Zahnarzt Berichte“._ Software für Zahnarztpraxen: nach der Behandlung
-mit einem Klick Leistungserfassung, KI-Bericht, Behandlungsvorschlag,
-Patientenschreiben und To-dos – auch als Fenster direkt aus der Praxissoftware.
+_Vormals „Zahnarzt Berichte“._ Software für Praxen aller Fachrichtungen
+(Zahnmedizin, ärztliche Fächer, Therapie): Vor der Behandlung sehen Praxis und
+Patient jede Möglichkeit, die Kassenleistung zuerst, dazu die Aufzahlung je
+Möglichkeit in Worten. Nach der Behandlung entstehen Leistungserfassung, Berichtsentwurf,
+Patientenschreiben und To-dos. Sorrida läuft neben der Praxissoftware; der Start
+als Fenster aus der Praxissoftware ist gebaut und mit echter Praxissoftware noch
+nicht erprobt.
 
-Web-Anwendung für Zahnarztpraxen, um aus einer lückenlosen Leistungserfassung
+Web-Anwendung für Praxen, um aus einer lückenlosen Leistungserfassung
 professionelle Berichte zu erstellen – z. B. Befund-/Behandlungsberichte für
 die Patientenakte oder Berichte an Krankenkassen. Die Texte werden von Claude
 (Anthropic) auf Basis der erfassten Leistungen formuliert und müssen vor dem
-Versand von einer approbierten Zahnärztin / einem approbierten Zahnarzt
+Versand von der behandelnden Person
 geprüft und freigegeben werden.
 
 ## Funktionen
