@@ -25,6 +25,7 @@ import { ErinnernBlock, TeilenBlock, VorlesenKnopf, type LeseLinkZeile } from "@
 import { ZweitmeinungVergleich, type ZweitmeinungProps } from "@/components/ZweitmeinungVergleich";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
+import { istKasseImPunkt } from "@/lib/vorschlagStand";
 
 type Props = {
   token: string;
@@ -323,11 +324,13 @@ export function PatientProposalView(props: Props) {
                   const m = money(o, patient);
                   const selected = current?.id === o.id;
                   const aufpreis = aufpreisGegenBasis(item, o, patient, aufpreisCtx);
+                  // Kassenleistung der Behandlung: Salbei mit Punkt, wie im Menü der Praxis (istKasseImPunkt, nur gesetzlich versichert).
+                  const kasseHier = gkv && istKasseImPunkt(item, o, aufpreis);
                   return (
                     <label
                       key={o.id}
                       className={`block rounded-xl border p-4 transition ${readOnly ? "" : "cursor-pointer"} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700 ${
-                        selected ? "border-brand-600 bg-brand-50 ring-1 ring-brand-600" : "border-slate-200 hover:border-slate-300"
+                        selected ? "border-salbei-600 bg-salbei-50 ring-1 ring-salbei-600" : "border-slate-200 hover:border-slate-300"
                       }`}
                     >
                       <input
@@ -350,8 +353,9 @@ export function PatientProposalView(props: Props) {
                               <Rt text={o.name} lang={lang} z={zusatz} />
                             </span>
                           </div>
-                          <span className="text-xs text-slate-500">
-                            <Rt text={typeLabelOf(o, patient.insurance)} lang={lang} z={zusatz} />
+                          <span className={`flex items-center gap-1.5 text-xs ${kasseHier ? "font-semibold text-salbei-700" : "text-slate-500"}`} data-testid={kasseHier ? "art-kasse" : undefined}>
+                            {kasseHier && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-salbei-500" />}
+                            <span><Rt text={typeLabelOf(o, patient.insurance)} lang={lang} z={zusatz} /></span>
                           </span>
                         </div>
                         <div className="text-end">
