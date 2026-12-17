@@ -203,8 +203,14 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                       ))}
                     </p>
                   )}
+                  {/* Hauptoptionen, Kassenleistungen zuerst, sonst in Katalog-Reihenfolge. Zusätze, auch Kassenleistungen mit Bedingung, stehen
+                      wie im Vorschlag als eigener Block darunter, darin Kassenleistungen zuerst. */}
+                  {[false, true].map((z) => { const l = a.options.filter((o) => !!o.zusatz === z); return [...l.filter((o) => o.type === "kasse"), ...l.filter((o) => o.type !== "kasse")]; }).map((liste, bi) =>
+                    liste.length === 0 ? null : (
+                  <div key={bi}>
+                  {bi === 1 && <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500" data-testid="zusatz-block">Zusätzlich möglich</p>}
                   <ul className="mt-3 space-y-3">
-                    {a.options.map((o) => (
+                    {liste.map((o) => (
                       <li key={o.id} className={`rounded-xl border p-3 ${o.type === "kasse" ? "border-salbei-300 bg-salbei-50" : "border-slate-200"}`}>
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <span className="font-medium text-slate-900">{o.name}</span>
@@ -247,6 +253,8 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                       </li>
                     ))}
                   </ul>
+                  </div>
+                    ))}
                   {a.notes?.map((n) => (
                     <p key={n} className="mt-3 text-sm text-slate-600">
                       {n}
