@@ -56,8 +56,9 @@ const SALBEI_RAND = 'rgb(85, 115, 80)';
     pruef(`${fach}: markierte Kassenleistung steht zuerst`, lage.zuerst, `${lage.anzahl} markiert`);
     if (lage.anzahl) pruef(`${fach}: Punkt ist Salbei`, lage.farbe === SALBEI_PUNKT, lage.farbe);
     pruef(`${fach}: 360 px ohne Überlauf`, lage.ueberlauf <= 0, `${lage.ueberlauf} px`);
-    const kopf = await hp.evaluate(() => ({ bogen: !!document.querySelector('[data-testid="kopf-bogen"]'), schrift: getComputedStyle(document.querySelector('[data-testid="ueberschrift"]')).fontFamily }));
-    pruef(`${fach}: Kopf mit Salbei-Bogen und Serifenschrift`, kopf.bogen && /Cormorant/i.test(kopf.schrift), JSON.stringify(kopf));
+    const kopf = await hp.evaluate(() => { const g = document.querySelector('[data-testid="kopf-bogen"]'); const r = g ? g.getBoundingClientRect() : null; const c = g ? getComputedStyle(g) : null; return { bogen: !!g, hoehe: r ? Math.round(r.height - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) : 0, schrift: getComputedStyle(document.querySelector('[data-testid="ueberschrift"]')).fontFamily }; });
+    pruef(`${fach}: Kopf mit sichtbarem Salbei-Bogen und Serifenschrift`, kopf.bogen && kopf.hoehe >= 8 && /Cormorant/i.test(kopf.schrift), JSON.stringify(kopf));
+    await hp.screenshot({ path: `${D}/bot-patientenansicht-${fach}-kopf.png` });
 
     const karte = hp.locator('fieldset label').first();
     await karte.click();

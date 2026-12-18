@@ -247,7 +247,7 @@ export function PatientProposalView(props: Props) {
         </div>
         {/* Kopf im Ton der Startseite: Salbei-Bogen wie ein Lächeln, Begrüßung in der Serifenschrift. Die Serifenschrift
             ist nur für lateinische Schrift geladen; Kyrillisch und Arabisch bleiben in der Grundschrift. */}
-        <svg viewBox="0 0 40 10" className="block h-2.5 w-10 pt-2" aria-hidden="true" data-testid="kopf-bogen">
+        <svg viewBox="0 0 40 10" className="mt-3 block h-2.5 w-10" aria-hidden="true" data-testid="kopf-bogen">
           <path d="M2 2 Q20 12 38 2" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-salbei-500" />
         </svg>
         <h1
