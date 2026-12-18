@@ -27,6 +27,9 @@ import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
 import { istKasseImPunkt } from "@/lib/vorschlagStand";
 
+/** Sprachen in lateinischer Schrift: Nur für sie ist die Serifenschrift der Überschriften geladen (app/layout.tsx). */
+const SERIFE_SPRACHEN = new Set<string>(["de", "en", "tr", "pl"]);
+
 type Props = {
   token: string;
   /** Abweichende Adresse für die Rückmeldung (Patientenportal). */
@@ -242,7 +245,17 @@ export function PatientProposalView(props: Props) {
             </button>
           )}
         </div>
-        <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl" data-testid="ueberschrift">{ueberschrift}</h1>
+        {/* Kopf im Ton der Startseite: Salbei-Bogen wie ein Lächeln, Begrüßung in der Serifenschrift. Die Serifenschrift
+            ist nur für lateinische Schrift geladen; Kyrillisch und Arabisch bleiben in der Grundschrift. */}
+        <svg viewBox="0 0 40 10" className="block h-2.5 w-10 pt-2" aria-hidden="true" data-testid="kopf-bogen">
+          <path d="M2 2 Q20 12 38 2" fill="none" strokeWidth="2.4" strokeLinecap="round" className="stroke-salbei-500" />
+        </svg>
+        <h1
+          className={`text-slate-900 ${SERIFE_SPRACHEN.has(lang) ? "font-display text-3xl leading-tight sm:text-4xl" : "text-2xl font-semibold sm:text-3xl"}`}
+          data-testid="ueberschrift"
+        >
+          {ueberschrift}
+        </h1>
         {readOnly ? (
           <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-slate-800" role="note" data-testid="mitlesen-hinweis">
             {t.readOnlyNote}

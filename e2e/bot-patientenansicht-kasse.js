@@ -56,6 +56,8 @@ const SALBEI_RAND = 'rgb(85, 115, 80)';
     pruef(`${fach}: markierte Kassenleistung steht zuerst`, lage.zuerst, `${lage.anzahl} markiert`);
     if (lage.anzahl) pruef(`${fach}: Punkt ist Salbei`, lage.farbe === SALBEI_PUNKT, lage.farbe);
     pruef(`${fach}: 360 px ohne Überlauf`, lage.ueberlauf <= 0, `${lage.ueberlauf} px`);
+    const kopf = await hp.evaluate(() => ({ bogen: !!document.querySelector('[data-testid="kopf-bogen"]'), schrift: getComputedStyle(document.querySelector('[data-testid="ueberschrift"]')).fontFamily }));
+    pruef(`${fach}: Kopf mit Salbei-Bogen und Serifenschrift`, kopf.bogen && /Cormorant/i.test(kopf.schrift), JSON.stringify(kopf));
 
     const karte = hp.locator('fieldset label').first();
     await karte.click();
@@ -65,8 +67,9 @@ const SALBEI_RAND = 'rgb(85, 115, 80)';
     await hp.screenshot({ path: `${D}/bot-patientenansicht-${fach}.png` });
 
     await hp.goto(link + '?lang=ar', { waitUntil: 'networkidle' });
-    const ar = await hp.evaluate(() => ({ dir: document.querySelector('main').getAttribute('dir'), anzahl: document.querySelectorAll('[data-testid="art-kasse"]').length, ueberlauf: document.documentElement.scrollWidth - window.innerWidth }));
-    pruef(`${fach}: Arabisch von rechts nach links, Markierung bleibt, kein Überlauf`, ar.dir === 'rtl' && ar.anzahl === lage.anzahl && ar.ueberlauf <= 0, JSON.stringify(ar));
+    const ar = await hp.evaluate(() => ({ dir: document.querySelector('main').getAttribute('dir'), anzahl: document.querySelectorAll('[data-testid="art-kasse"]').length, ueberlauf: document.documentElement.scrollWidth - window.innerWidth, serife: /Cormorant/i.test(getComputedStyle(document.querySelector('[data-testid="ueberschrift"]')).fontFamily) }));
+    pruef(`${fach}: Arabisch von rechts nach links, Markierung bleibt, kein Überlauf, Grundschrift`, ar.dir === 'rtl' && ar.anzahl === lage.anzahl && ar.ueberlauf <= 0 && !ar.serife, JSON.stringify(ar));
+    await hp.screenshot({ path: `${D}/bot-patientenansicht-${fach}-ar.png` });
     pruef(`${fach}: keine Seitenfehler`, fehler.length === 0, fehler.join(' | '));
     await hk.close();
     await k.close();
