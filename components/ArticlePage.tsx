@@ -27,7 +27,7 @@ export function ArticlePage({ slug, children }: { slug: RatgeberSlug; children: 
     <JournalRahmen>
     <main className="mx-auto max-w-2xl px-5 py-12 sm:px-8 sm:py-16">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Link prefetch={false} href="/ratgeber" className="j-link text-[15px] text-tinte-2">
+      <Link prefetch={false} href="/ratgeber" className="j-link inline-flex min-h-[36px] items-center text-[15px] text-tinte-2">
         ← Alle Ratgeber
       </Link>
       <article className="mt-10">

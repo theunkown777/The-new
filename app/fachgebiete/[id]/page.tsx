@@ -132,7 +132,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                 ))}
               </ul>
             </nav>
-            <Link prefetch={false} href="/#fach" className="mt-4 block text-xs text-slate-500 underline">
+            <Link prefetch={false} href="/#fach" className="mt-3 flex min-h-[36px] items-center text-xs text-slate-500 underline lg:min-h-[24px]">
               Fach wechseln
             </Link>
           </div>
@@ -145,7 +145,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                 <h2 className="font-display text-4xl text-slate-900">So sieht es Ihr Patient</h2>
                 <p className="mt-1 max-w-3xl text-slate-600">{s.marketing.beispiel} Beispielpreise, in den Einstellungen anpassbar.</p>
               </div>
-              <Link prefetch={false} href={`/vorschau?fach=${s.id}`} className="text-sm text-brand-700 underline">
+              <Link prefetch={false} href={`/vorschau?fach=${s.id}`} className="inline-flex min-h-[36px] items-center text-sm text-brand-700 underline lg:min-h-[24px]">
                 Interaktive Vorschau öffnen
               </Link>
             </div>
