@@ -373,7 +373,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   </li>
                 ))}
               </ul>
-              <Link prefetch={false} href="/ratgeber" className="mt-3 inline-block text-sm text-brand-700 underline">
+              <Link prefetch={false} href="/ratgeber" className="mt-3 inline-flex min-h-[36px] items-center text-sm text-brand-700 underline">
                 Alle Ratgeber
               </Link>
             </section>
