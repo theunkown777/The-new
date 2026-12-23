@@ -15,6 +15,7 @@ import { ZweiAnsichten } from "@/components/ZweiAnsichten";
 import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
 import { PatientenKarte } from "@/components/start/PatientenKarte";
+import { NachweisBlatt } from "@/components/start/NachweisBlatt";
 import { LaechelnZitat } from "@/components/start/LaechelnZitat";
 import { Laechelbogen } from "@/components/Behandlungsweg";
 import { websiteBasis } from "@/lib/betreiber";
@@ -295,6 +296,9 @@ export default async function Start() {
                 </Link>
               </p>
             </div>
+
+            {/* Was die Praxis zu jedem Vorschlag in der Akte hat: der „Nachweis für die Karteikarte“ aus der App, als Blatt gezeigt. */}
+            <NachweisBlatt />
           </div>
         </section>
 
