@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SPECIALTIES, isTherapie, specialty } from "@/lib/specialties";
 import { PublicShell } from "@/components/PublicShell";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
+import { FachHandy } from "@/components/start/FachHandy";
 import { PilotProgram } from "@/components/PilotProgram";
 import { Entlastung } from "@/components/Entlastung";
 import { systemGruppe } from "@/lib/fachprofile";
@@ -67,6 +68,12 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
   const anzahl = s.anlaesse.reduce((n, a) => n + a.options.length, 0);
   // Ratgeber-Artikel, die zum Fach passen (lib/ratgeber.ts); Versorger gehören zu keiner Ratgeber-Gruppe.
   const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 6);
+  // Handy-Bild des Fachs: der erste Anlass mit einer Kassenleistung und einer weiteren Möglichkeit, so wie der Patient
+  // ihn im persönlichen Link sieht. Der Aufpreis-Satz kommt fertig aus derselben Quelle wie die Karten darunter.
+  const handyAnlass = s.anlaesse.find((a) => a.options.some((o) => o.type === "kasse" && !o.zusatz) && a.options.some((o) => o.type !== "kasse")) ?? s.anlaesse[0];
+  const handyKasse = handyAnlass?.options.find((o) => o.type === "kasse" && !o.zusatz) ?? null;
+  const handyWahl = handyAnlass?.options.find((o) => o.type !== "kasse") ?? null;
+  const handySatz: Record<string, string> = handyAnlass ? (dental ? DENTAL_SHOWCASE_AUFPREIS[handyAnlass.id] ?? {} : websiteAufpreise(s.id, handyAnlass.id)) : {};
   const nav: [string, string][] = [
     ["#beispiel", "So sieht es Ihr Patient"],
     ["#automatisch", "Was nach dem Gespräch entsteht"],
@@ -149,6 +156,22 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                 Interaktive Vorschau öffnen
               </Link>
             </div>
+            {handyAnlass && (handyKasse || handyWahl) && (
+              <div className="mt-8 grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_300px]" data-testid="fach-handy-bereich">
+                <div className="max-w-xl">
+                  <p className="font-hand -rotate-2 text-2xl text-brand-700">Auf dem Handy Ihres Patienten <span className="md:hidden">↓</span><span className="hidden md:inline">→</span></p>
+                  <p className="mt-3 text-slate-700">
+                    {handyAnlass.label}: Die {dental ? "Leistung der Kasse" : "Kassenleistung"} steht oben und ist gewählt. Jede weitere Möglichkeit steht darunter, mit einem Satz, was sie mehr kostet. Ihr Patient sieht das auf dem eigenen Handy, in Ruhe zu Hause.
+                  </p>
+                </div>
+                <FachHandy
+                  praxis={`${s.kurz} am Markt`}
+                  anlass={handyAnlass.label}
+                  kasse={handyKasse ? { name: handyKasse.name, art: "Kassenleistung", hinweis: handyKasse.benefits[0] ?? null } : null}
+                  wahl={handyWahl ? { name: handyWahl.name, art: dental ? "Privatleistung" : "Selbstzahlerleistung", aufpreis: handySatz[handyWahl.id] ?? null, hinweis: handyWahl.kasseWenn ?? null } : null}
+                />
+              </div>
+            )}
             {dental ? (
               <p className="mt-3 rounded-lg bg-[#F5F2EE] px-3 py-2 text-sm text-slate-700">
                 Auszug: Im Programm wählen Sie den Befund je Zahn am Zahnschema. Das Regelwerk deckt Füllung, Endo, Zahnersatz, Prophylaxe und PAR ab,
