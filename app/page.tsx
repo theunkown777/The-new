@@ -16,6 +16,7 @@ import { JournalFuss, JournalKopf } from "@/components/start/JournalKopf";
 import { WebsiteHilfe } from "@/components/WebsiteHilfe";
 import { PatientenKarte } from "@/components/start/PatientenKarte";
 import { NachweisBlatt } from "@/components/start/NachweisBlatt";
+import { PapierVergleich } from "@/components/start/PapierVergleich";
 import { LaechelnZitat } from "@/components/start/LaechelnZitat";
 import { Laechelbogen } from "@/components/Behandlungsweg";
 import { websiteBasis } from "@/lib/betreiber";
@@ -249,6 +250,9 @@ export default async function Start() {
                 </li>
               ))}
             </ol>
+
+            {/* Derselbe Weg zweimal, heute auf Papier und mit Sorrida, ohne Zahlen (Idee I-010). */}
+            <PapierVergleich />
 
             <div id="fuer-patienten" className="mt-24 scroll-mt-6" data-testid="fuer-patienten">
               <h3 className="j-titel text-[2.2rem] text-tinte">
