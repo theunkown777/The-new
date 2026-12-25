@@ -2,6 +2,7 @@
 // Jede Zeile rechts beschreibt nur, was Sorrida heute kann: Kasse zuerst mit jeder Möglichkeit (Vorschlag), persönlicher
 // Link nach Hause mit Sprachen und Rückmeldung (Patientenansicht), Vereinbarung zum Drucken, „Offen“ bis der Papier-Vermerk
 // gesetzt ist, Verlauf für die Akte (Nachweis für die Karteikarte).
+// Listen als <ul>: Der Rundgang (e2e/rundgang.js, Station „ablauf“) prüft „#ablauf ol > li“ als Kernelement der vier Schritte darüber.
 
 export const PAPIER_HEUTE: string[] = [
   "Am Empfang werden die Kosten mündlich erklärt. Zu Hause weiß der Patient nicht mehr genau, was er gehört hat.",
@@ -27,25 +28,25 @@ export function PapierVergleich() {
       <div className="mt-10 grid gap-4 md:grid-cols-2">
         <div className="rounded-[6px] border border-linie p-6" data-testid="papier-links">
           <p className="j-marke text-tinte-2">Heute auf Papier</p>
-          <ol className="mt-4 space-y-4">
+          <ul className="mt-4 space-y-4">
             {PAPIER_HEUTE.map((t, i) => (
               <li key={t} className="flex gap-4">
                 <span className="j-ziffer w-6 shrink-0 text-2xl text-tinte-2">{i + 1}</span>
                 <p className="j-text text-[15px]">{t}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
         <div className="rounded-[6px] border border-linie bg-[#FFFDFB] p-6" data-testid="papier-rechts">
           <p className="j-marke text-brand-700">Mit Sorrida</p>
-          <ol className="mt-4 space-y-4">
+          <ul className="mt-4 space-y-4">
             {MIT_SORRIDA.map((t, i) => (
               <li key={t} className="flex gap-4">
                 <span className="j-ziffer w-6 shrink-0 text-2xl text-brand-700">{i + 1}</span>
                 <p className="j-text text-[15px] text-tinte">{t}</p>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </div>
     </div>
