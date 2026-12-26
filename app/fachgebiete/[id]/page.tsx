@@ -6,6 +6,8 @@ import { SPECIALTIES, isTherapie, specialty } from "@/lib/specialties";
 import { PublicShell } from "@/components/PublicShell";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
 import { FachHandy } from "@/components/start/FachHandy";
+import { PapierVergleich } from "@/components/start/PapierVergleich";
+import { personFuer } from "@/lib/fachWoerter";
 import { PilotProgram } from "@/components/PilotProgram";
 import { Entlastung } from "@/components/Entlastung";
 import { systemGruppe } from "@/lib/fachprofile";
@@ -369,6 +371,9 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
               </p>
             </div>
           </section>
+
+          {/* Derselbe Weg zweimal, wie auf der Startseite, mit dem Personenwort des Fachs (Idee I-010, Stufe 3). */}
+          <PapierVergleich person={personFuer(s.id).sg} />
 
           {/* Ziel des Inhaltsverzeichnisses ist die Überschrift im Baustein (id="entlastung"); hier keine zweite id. */}
           <Entlastung gruppe={dental ? "zahn" : therapie ? "therapie" : systemGruppe(s.id) === "arzt" ? "arzt" : "andere"} />
