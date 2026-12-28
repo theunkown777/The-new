@@ -87,3 +87,17 @@ export function faktorenNachWechsel(alt: PatientFactors, akte: { age: number | n
   if (alt.insurance === akte.insurance) return { factors: { ...alt, age: akte.age }, zurueckgesetzt: false };
   return { factors: { ...alt, age: akte.age, insurance: akte.insurance, bonusYears: 0, haertefall: false, erstattungProzent: 0 }, zurueckgesetzt: true };
 }
+
+/** So viele Einträge zeigt die Liste, wenn das Suchfeld noch leer ist und die Akte lang ist. */
+export const LEER_VORSCHAU = 8;
+
+/**
+ * Liste unter dem noch leeren Suchfeld (components/PatientSuche.tsx). Bis AUSWAHL_GRENZE Einträge stehen alle da.
+ * Bei einer längeren Akte stehen die ersten LEER_VORSCHAU in der Reihenfolge der Seite (nach Nachnamen), dazu die Zahl
+ * der übrigen. So sieht man beim ersten Klick ins Feld, wie die Liste aussieht, statt einer leeren Fläche. Das hilft
+ * auch im Gastzugang, wo niemand die erfundenen Namen kennt.
+ */
+export function leereAuswahl<T>(patients: readonly T[]): { liste: T[]; weitere: number } {
+  if (patients.length <= AUSWAHL_GRENZE) return { liste: patients.slice(), weitere: 0 };
+  return { liste: patients.slice(0, LEER_VORSCHAU), weitere: patients.length - LEER_VORSCHAU };
+}

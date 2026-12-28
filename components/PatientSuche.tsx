@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { AUSWAHL_GRENZE, geburtsdatumText, patientenFiltern } from "@/lib/patientAuswahl";
+import { geburtsdatumText, leereAuswahl, patientenFiltern } from "@/lib/patientAuswahl";
 
 type Person = { id: string; firstName: string; lastName: string; birthDate?: string | null; insuranceType?: string | null };
 
@@ -60,8 +60,8 @@ export function PatientSuche<T extends Person>({
   }, [markieren]);
 
   const suche = text.trim();
-  const alleZeigen = !suche && patients.length <= AUSWAHL_GRENZE;
-  const { liste, weitere } = suche ? patientenFiltern(patients, suche, "", TREFFER_MAX) : { liste: alleZeigen ? patients.slice() : [], weitere: 0 };
+  // Leeres Feld: bei kurzer Akte alle, sonst die ersten Einträge und die Zahl der übrigen (lib/patientAuswahl.ts).
+  const { liste, weitere } = suche ? patientenFiltern(patients, suche, "", TREFFER_MAX) : leereAuswahl(patients);
   const zeigeListe = offen && liste.length > 0;
   const keinTreffer = !!suche && liste.length === 0;
   const anzahl = liste.length + weitere;
@@ -155,7 +155,11 @@ export function PatientSuche<T extends Person>({
                   </li>
                 );
               })}
-              {weitere > 0 && <li role="presentation" className="px-3 py-2 text-[13px] text-slate-600">Weitere {weitere} Treffer: bitte genauer tippen.</li>}
+              {weitere > 0 && (
+                <li role="presentation" className="px-3 py-2 text-[13px] text-slate-600" data-testid="patient-suche-weitere">
+                  {suche ? `Weitere ${weitere} Treffer: bitte genauer tippen.` : `Weitere ${weitere} in der Akte: Name oder Geburtsdatum tippen.`}
+                </li>
+              )}
             </ul>
           )}
         </div>
