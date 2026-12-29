@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { betragCent, mehrbetragCent, pruefeFaktor } from "./gebuehren";
+
+afterEach(() => vi.useRealTimers());
 
 describe("Gebührenrechner", () => {
   it("GOÄ: Beratung Nr. 1 (80 Punkte) zum 2,3-fachen = 10,72 €", () => {
@@ -12,6 +14,8 @@ describe("Gebührenrechner", () => {
     expect(betragCent({ werk: "EBM", punkte: 100, punktwertCent: 12.3934, faktor: 3 })).toBe(1239);
   });
   it("EBM 2026: Versorgungspauschale 03000 (114 Punkte) = 14,52 €", () => {
+    // Ohne Angabe gilt der Orientierungswert des Tages (ebmOrientierungswert), darum hier ein Tag in 2026
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-29T12:00:00Z") });
     expect(betragCent({ werk: "EBM", punkte: 114 })).toBe(1452);
   });
   it("UV-GOÄ rechnet Eurobeträge", () => {

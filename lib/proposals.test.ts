@@ -36,7 +36,8 @@ import {
   type PatientFactors,
 } from "./proposals";
 
-const GKV10: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0 };
+// Festes Jahr: Die erwarteten Beträge sind die Festzuschüsse 2026. Ohne Angabe gälte ab 1.1.2027 das Jahr 2027 (defaultZuschussJahr).
+const GKV10: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
 
 function input(partial: Partial<ProposalInput>): ProposalInput {
   return { teeth: {}, globals: {}, patient: GKV10, ...partial };
