@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { chosenOption, formatEuro, money, typeLabelOf, summarize } from "@/lib/proposals";
+import { chosenOption, formatEuro, money, nurZuzahlung, summeOhneZuzahlung, typeLabelOf, summarize } from "@/lib/proposals";
 import { buildNextSteps } from "@/lib/nextSteps";
 import { DENTAL_ID, specialty } from "@/lib/specialties";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
@@ -149,13 +149,20 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                               </span>
                             )}
                           </span>
-                          <b className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</b>
+                          {nurZuzahlung(o, PATIENT) ? (
+                            <b className="max-w-[5.5rem] text-right">gesetzliche Zuzahlung</b>
+                          ) : (
+                            <b className="shrink-0 tabular-nums">{formatEuro(money(o, PATIENT).netto)}</b>
+                          )}
                         </button>
                       ))}
                     </div>
                   </div>
                 );
               })}
+              {blaetter.kosteninfo.zuzahlung && (
+                <p className="rounded-xl bg-amber-50 p-2 text-[11px] leading-snug text-slate-800" data-testid="vorschau-zuzahlung">{blaetter.kosteninfo.zuzahlung.regel}</p>
+              )}
               <button
                 type="button"
                 onClick={() => setRecOpen(!recOpen)}
@@ -187,8 +194,12 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
                 {sent ? "Gesendet ✓" : "Diese Auswahl besprechen"}
               </button>
             </div>
-            <div className="flex items-baseline justify-between border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500">
-              Ihr Eigenanteil <b className="text-base tabular-nums text-slate-900" data-testid="vorschau-summe">{formatEuro(sum.netto)}</b>
+            <div className="border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500">
+              <p className="flex items-baseline justify-between">
+                Ihr Eigenanteil <b className="text-base tabular-nums text-slate-900" data-testid="vorschau-summe">{formatEuro(sum.netto)}</b>
+              </p>
+              {summeOhneZuzahlung(items, choices, PATIENT) && <p className="text-right">+ gesetzliche Zuzahlung</p>}
+              {blaetter.kosteninfo.zuzahlung?.spaeter && <p className="text-right text-slate-600" data-testid="vorschau-zuzahlung-summe">{blaetter.kosteninfo.zuzahlung.spaeter}</p>}
             </div>
           </div>
           <p className="mt-3 text-center text-xs text-slate-500">Tippen Sie eine Option an.</p>
@@ -231,12 +242,12 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
         <h2 id="v4" className="mt-1 font-semibold text-tinte">Kosteninformation und Vereinbarung zum Unterschreiben</h2>
         <p className="mt-1 text-sm text-slate-600">So sehen die Blätter aus, die die Praxis druckt. Muster mit erfundenen Daten.</p>
         <div className="mt-5 grid gap-6 rounded-xl bg-papier-2 p-4 sm:p-6 xl:grid-cols-2">
-          {/* Blatt A: Kosteninformation. Auf dem Handy ohne festes Seitenformat, damit jede Möglichkeit sichtbar bleibt. */}
-          <article className="flex flex-col border sm:aspect-[210/297] sm:overflow-hidden border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
+          {/* Blatt A: Kosteninformation. Auf dem Handy ohne festes Seitenformat, sonst mindestens A4 und bei vielen Leistungen länger, damit jede Möglichkeit sichtbar bleibt. */}
+          <article className="flex flex-col border sm:aspect-[210/297] border-linie bg-white p-5 text-[11px] leading-snug text-tinte shadow-sm sm:p-7 sm:text-xs" aria-label="Muster: Kosteninformation" data-testid="vorschau-blatt-kosteninfo">
             <p className="font-serif text-base text-brand-700 sm:text-lg">{blaetter.kosteninfo.praxis}</p>
             <h3 className="mt-2 font-serif text-lg text-tinte sm:text-xl">{blaetter.kosteninfo.titel}</h3>
             <p className="mt-1 text-slate-600">{blaetter.kosteninfo.kopf}</p>
-            <div className="mt-3 flex-1 space-y-2 border-t border-linie pt-3 sm:overflow-hidden">
+            <div className="mt-3 flex-1 space-y-2 border-t border-linie pt-3">
               {blaetter.kosteninfo.befunde.map((b, n) => (
                 <div key={n}>
                   <p className="font-semibold">
@@ -255,6 +266,11 @@ export function VorschauDemo({ startFach, gastzugang = false }: { startFach?: st
               ))}
             </div>
             <p className="mt-3 border-t border-linie pt-2 font-semibold">{blaetter.kosteninfo.summe}</p>
+            {blaetter.kosteninfo.zuzahlung && (
+              <p className="mt-1 text-[10px]">
+                {blaetter.kosteninfo.zuzahlung.regel} {blaetter.kosteninfo.zuzahlung.spaeter}
+              </p>
+            )}
             <p className="mt-2 text-[10px] text-slate-600">{blaetter.kosteninfo.fuss}</p>
           </article>
 

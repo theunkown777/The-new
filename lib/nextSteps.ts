@@ -8,8 +8,6 @@
 // gewählte Option und sagen das auch.
 
 import {
-  heilmittelZuzahlungText,
-  hilfsmittelZuzahlungText,
   chosenOption,
   formatEuro,
   isZahnersatz,
@@ -17,11 +15,13 @@ import {
   showsJahresvergleich,
   tageBisStichtag,
   wort2027,
+  zahltZu,
   type PatientFactors,
   type ProposalItem,
 } from "@/lib/proposals";
 import { isTherapie, specialty } from "@/lib/specialties";
 import { fachWoerter, systemGruppe } from "@/lib/fachprofile";
+import { zuzahlungArten, zuzahlungKurz } from "@/lib/zuzahlung";
 
 export type StepOwner = "Rezeption" | "Behandler";
 
@@ -174,13 +174,14 @@ export function buildNextSteps(args: {
             : ["Schriftliche Vereinbarung über Selbstzahlerleistungen (IGeL) vor der Leistung unterschreiben lassen", `${liste}. Gilt, falls ${wer} diese Leistung wählt. Kosten nach GOÄ, ausreichende Bedenkzeit (§ 18 Abs. 8 BMV-Ä).`];
     steps.push({ id: "igel", owner: "Rezeption", text, detail });
   }
-  const zz = items.map((i) => chosenOption(i, choices)?.zuzahlung).find(Boolean);
-  if (zz && gkv && (patient.age == null || patient.age >= 18)) {
+  // Betrag nach dem Fall des Vorschlags (erste Behandlung, Abgabe, Einlösung), am Jahreswechsel mit dem anderen Fall dazu
+  const zz = zahltZu(patient) ? zuzahlungArten(items.map((i) => chosenOption(i, choices)?.zuzahlung)) : [];
+  if (zz.length) {
     steps.push({
       id: "zuzahlung",
       owner: "Rezeption",
       text: "Gesetzliche Zuzahlung kassieren oder Befreiungsbescheid prüfen",
-      detail: zz === "hilfsmittel" ? hilfsmittelZuzahlungText(today) : heilmittelZuzahlungText(today),
+      detail: zz.map((a) => zuzahlungKurz(a, today, patient.zuzahlungJahr)).join(" · "),
     });
   }
   if (termine.length) {

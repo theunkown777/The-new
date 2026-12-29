@@ -132,6 +132,30 @@ const ui: Ui = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027, deutsche Fassung in lib/zuzahlung.ts
+  zuzahlungTitel: "Ustawowa dopłata zmienia się od nowego roku",
+  zuzahlungRegel: ({ art }) =>
+    art === "heilmittel"
+      ? "Przy leczeniu na zlecenie lekarza liczy się dzień pierwszej sesji. Jeśli przypada najpóźniej 31.12.2026, dopłata wynosi 10% kosztów plus 10\u00a0€ za każde zlecenie. Jeśli przypada 1.1.2027 lub później, dopłata wynosi 10% kosztów plus 15\u00a0€ za każde zlecenie."
+      : `${art === "hilfsmittel" ? "Przy środku pomocniczym liczy się dzień jego odbioru." : "Przy leku liczy się dzień realizacji recepty w aptece."} Jeśli przypada najpóźniej 31.12.2026, dopłata wynosi 10% ceny, co najmniej 5\u00a0€, najwyżej 10\u00a0€. Jeśli przypada 1.1.2027 lub później, dopłata wynosi 10% ceny, co najmniej 7,50\u00a0€, najwyżej 15\u00a0€.`,
+  zuzahlungGilt: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "najpóźniej 31.12.2026" : "1.1.2027 lub później";
+    return {
+      heilmittel: `Podane tu kwoty obowiązują, jeśli pierwsza sesja przypada ${wann}.`,
+      hilfsmittel: `Podane tu kwoty obowiązują przy odbiorze środka pomocniczego ${wann}.`,
+      arzneimittel: `Podane tu kwoty obowiązują przy realizacji recepty ${wann}.`,
+      gemischt: `Podane tu kwoty obowiązują ${jahr === 2026 ? "do 31.12.2026 włącznie" : "od 1.1.2027"}.`,
+    }[art];
+  },
+  zuzahlungAnders: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "najpóźniej 31.12.2026" : "1.1.2027 lub później";
+    return {
+      heilmittel: `Pierwsza sesja ${wann}:`,
+      hilfsmittel: `Odbiór środka pomocniczego ${wann}:`,
+      arzneimittel: `Realizacja recepty ${wann}:`,
+      gemischt: jahr === 2026 ? "Do 31.12.2026 włącznie:" : "Od 1.1.2027:",
+    }[art];
+  },
 };
 
 const content: Record<string, string> = {
@@ -344,6 +368,7 @@ const content: Record<string, string> = {
   "Leistung der Praxis": "Świadczenie gabinetu",
   "Kassenleistung bei Beschwerden": "przy dolegliwościach na koszt kasy chorych",
   "Kassenleistung mit gesetzlicher Zuzahlung": "na koszt kasy chorych, z ustawową dopłatą",
+  "Kassenleistung ohne gesetzliche Zuzahlung": "na koszt kasy chorych, bez ustawowej dopłaty",
   "Bei Beschwerden Kassenleistung.": "Przy dolegliwościach na koszt kasy chorych.",
   "Manche privaten Zusatzversicherungen übernehmen das. Bitte vorher dort fragen.": "Niektóre prywatne ubezpieczenia dodatkowe to pokrywają. Prosimy wcześniej zapytać ubezpieczyciela.",
   "Manche privaten Zusatzversicherungen erstatten einen Teil. Bitte vorher dort fragen.": "Niektóre prywatne ubezpieczenia dodatkowe zwracają część kosztów. Prosimy wcześniej zapytać ubezpieczyciela.",

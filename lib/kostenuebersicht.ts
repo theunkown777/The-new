@@ -1,4 +1,23 @@
-import { ABGEWAEHLT, aufpreisGegenBasis, aufpreisText, formatEuro, istFreiwillig, money, typeLabelOf, type PatientFactors, type ProposalItem, type ProposalOption } from "@/lib/proposals";
+import {
+  ABGEWAEHLT,
+  PLUS_ZUZAHLUNG,
+  aufpreisGegenBasis,
+  aufpreisText,
+  eigenSpaeter,
+  formatEuro,
+  istFreiwillig,
+  mitZuzahlungJahr,
+  money,
+  nurZuzahlung,
+  typeLabelOf,
+  zuzahlungHinweisText,
+  zuzahlungLage,
+  zuzahlungSummeText,
+  type PatientFactors,
+  type ProposalItem,
+  type ProposalOption,
+} from "@/lib/proposals";
+import { ZUZAHLUNG_TITEL } from "@/lib/zuzahlung";
 import { empfehlungJe, kostenHinweis, uiFuer } from "@/lib/patientI18n";
 import { fachText } from "@/lib/fachText";
 import type { Stammdaten } from "@/lib/praxisStammdaten";
@@ -29,6 +48,8 @@ export interface KostenOption {
   zusatz: string;
   /** Betrag, den die Praxis berechnet (PKV: Gesamtbetrag) */
   eigen: string;
+  /** Gesetzliche Zuzahlung, für 2026 gerechnet: der höhere Betrag („bei erster Behandlung ab 1.1.2027 …“); sonst leer. */
+  eigenSpaeter: string;
   /** „Ihre Wahl“, „von Ihrer Praxis vorgemerkt“ oder leer. */
   markierung: string;
   /** Was die Möglichkeit gegenüber der Kassen- bzw. Basisleistung kostet („Aufpreis: ca. 155 € mehr als die Kassenfüllung.“); leer bei der Basis. */
@@ -55,6 +76,8 @@ export interface Kostenuebersicht {
   positionen: KostenPosition[];
   summeText: string;
   summe: string;
+  /** Dieselbe Summe bei erster Behandlung ab 1.1.2027, solange für 2026 gerechnet ist; sonst leer (zuzahlungSummeText). */
+  summeSpaeter: string;
   /** Wort für den Betrag je Möglichkeit: „Eigenanteil“ bzw. bei PKV „Gesamtbetrag“ */
   eigenWort: string;
   /** Nur GKV; bei PKV leer (dann keine Zeile) */
@@ -64,6 +87,8 @@ export interface Kostenuebersicht {
   zusatzText: string;
   /** Geschätzte Erstattung für dieselbe Auswahl; leer ohne eingetragenen Satz. */
   zusatzSumme: string;
+  /** Gesetzliche Zuzahlung am Jahreswechsel: welcher Tag zählt und wofür die Beträge gelten; leer, wenn es nichts zu sagen gibt. */
+  zuzahlung: string;
   hinweis: string;
   einreichen: string;
   /** Letzte Zeile des Blatts (fussText). */
@@ -95,7 +120,9 @@ export function kostenuebersicht(a: {
 }): Kostenuebersicht {
   const ft = (s: string) => fachText(s, a.fach);
   const items = a.items.filter((i) => i.options.length > 0);
-  const gkv = a.patient.insurance === "GKV";
+  const now = a.now ?? new Date();
+  const patient = mitZuzahlungJahr(a.patient, now);
+  const gkv = patient.insurance === "GKV";
   const falls = gkv ? "Falls Ihre Zusatzversicherung zahlt, zurück ca." : "Falls Ihr Tarif zahlt, zurück ca.";
   const vorgemerkt = empfehlungJe(items, a.praxisWahl);
   const gesendet = a.patientWahl && Object.keys(a.patientWahl).length > 0 ? a.patientWahl : null;
@@ -111,16 +138,18 @@ export function kostenuebersicht(a: {
   };
 
   const ctx = { zahn: a.dental, alle: items };
-  let summe = 0, kasseSumme = 0, zusatzSumme = 0;
+  let summe = 0, kasseSumme = 0, zusatzSumme = 0, summe2027 = 0, plus = "";
   const aufpreisZeile = (i: ProposalItem, o: ProposalOption) => {
-    const x = aufpreisGegenBasis(i, o, a.patient, ctx);
+    const x = aufpreisGegenBasis(i, o, patient, ctx);
     return x ? ft(aufpreisText(x)) : "";
   };
   const positionen = items.map((i) => {
     const g = gerechnet(i);
     if (g) {
-      const m = money(g, a.patient);
+      const m = money(g, patient);
       summe += m.eigen;
+      summe2027 += money(g, { ...patient, zuzahlungJahr: 2027 }).eigen;
+      if (nurZuzahlung(g, patient)) plus = PLUS_ZUZAHLUNG;
       kasseSumme += m.kasse;
       zusatzSumme += m.erstattet;
     }
@@ -129,15 +158,17 @@ export function kostenuebersicht(a: {
       titel: i.title,
       abgewaehlt: gesendet?.[i.key] === ABGEWAEHLT,
       optionen: i.options.map((o) => {
-        const m = money(o, a.patient);
-        const ohnePreis = o.type === "kasse" && o.total === 0 && !!o.zuzahlung;
+        const m = money(o, patient);
+        const ohnePreis = nurZuzahlung(o, patient);
+        const spaeter = eigenSpaeter(o, patient);
         return {
           name: o.name,
-          art: typeLabelOf(o, a.patient.insurance),
+          art: typeLabelOf(o, patient.insurance),
           gesamt: ohnePreis ? "" : formatEuro(m.total),
           kasse: gkv && !ohnePreis && m.kasse > 0 ? `Kasse ca. ${formatEuro(m.kasse)}` : "",
           zusatz: !ohnePreis && m.erstattet > 0 ? `${falls} ${formatEuro(m.erstattet)}` : "",
           eigen: ohnePreis ? "gesetzliche Zuzahlung" : `ca. ${formatEuro(m.eigen)}`,
+          eigenSpaeter: spaeter ? `${spaeter.bei} ca. ${formatEuro(spaeter.eigen)}` : "",
           markierung: gesendet ? (gesendet[i.key] === o.id ? "Ihre Wahl" : "") : vorgemerkt[i.key] === o.id ? ft("von Ihrer Praxis vorgemerkt") : "",
           aufpreis: aufpreisZeile(i, o),
           einordnung: o.einordnung ? ft(o.einordnung) : "",
@@ -146,10 +177,14 @@ export function kostenuebersicht(a: {
     };
   });
 
+  // Gesetzliche Zuzahlung am Jahreswechsel, wie in Ansicht und Schreiben; die Summen zu genau der Auswahl von oben
+  const lage = zuzahlungLage(items, {}, patient, now);
+  const zz = lage && { ...lage, summe: { 2026: summe, 2027: summe2027 } };
+
   return {
     praxis: a.praxis,
     praxisZeilen: a.stammdaten ? [a.stammdaten.strasse, a.stammdaten.plzOrt, a.stammdaten.telefon ? `Telefon ${a.stammdaten.telefon}` : ""].map((x) => x.trim()).filter(Boolean) : [],
-    datum: (a.now ?? new Date()).toLocaleDateString("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" }),
+    datum: now.toLocaleDateString("de-DE", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" }),
     grundlage,
     positionen,
     summeText:
@@ -159,12 +194,14 @@ export function kostenuebersicht(a: {
           ? ft(`${gkv ? "Ihr Eigenanteil" : "Gesamtbetrag"} nach Vormerkung Ihrer Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet`)
           : `${gkv ? "Ihr Eigenanteil" : "Gesamtbetrag"} mit der ${gkv ? "Kassen- bzw. Regelleistung" : "jeweils ersten Möglichkeit"} gerechnet (noch keine Wahl gesendet)`,
     titel: ft("Kostenübersicht zum Behandlungsvorschlag"),
-    summe: `ca. ${formatEuro(summe)}`,
+    summe: `ca. ${formatEuro(summe)}${plus}`,
+    summeSpaeter: zuzahlungSummeText(zz, plus),
     eigenWort: gkv ? "Eigenanteil" : "Gesamtbetrag",
     kasseText: gkv ? "Das übernimmt Ihre Kasse voraussichtlich" : "",
     kasseSumme: gkv ? `ca. ${formatEuro(kasseSumme)}` : "",
     zusatzText: falls,
     zusatzSumme: zusatzSumme > 0 ? formatEuro(zusatzSumme) : "",
+    zuzahlung: zz ? `${ZUZAHLUNG_TITEL}: ${zuzahlungHinweisText(zz)}` : "",
     hinweis: hinweisText({ gkv, dental: a.dental, therapie: a.therapie, fach: a.fach }),
     einreichen: ft(einreichenText(a.dental)),
     fuss: ft(fussText(a.dental)),

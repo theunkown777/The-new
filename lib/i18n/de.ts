@@ -2,6 +2,7 @@ import type { PatientLocale, Ui } from "./types";
 import { gruppiert } from "./format";
 import { PATTERN_IDS } from "./patterns";
 import { aufpreisSatz } from "../aufpreisSatz";
+import { ZUZAHLUNG_TITEL, zuzahlungAnders, zuzahlungGilt, zuzahlungRegel } from "../zuzahlung";
 
 // Deutsch ist die maßgebliche Fassung: Die Regeltexte bleiben, wie sie das
 // Regelwerk erzeugt (leeres Wörterbuch, Muster geben den Text unverändert zurück).
@@ -114,6 +115,11 @@ const ui: Ui = {
   stepSelf: "Das zahlen Sie selbst",
   // Derselbe Satz wie im Schreiben und in der Praxisansicht (lib/aufpreisSatz.ts), Betrag mit „ca.“
   aufpreis: (a, betrag) => aufpreisSatz(a, (n) => `ca. ${betrag(n)}`),
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel: dieselben Sätze wie im Schreiben und im PDF (lib/zuzahlung.ts)
+  zuzahlungTitel: ZUZAHLUNG_TITEL,
+  zuzahlungRegel: ({ art }) => zuzahlungRegel(art),
+  zuzahlungGilt,
+  zuzahlungAnders,
 };
 
 export const de: PatientLocale = {

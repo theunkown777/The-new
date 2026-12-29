@@ -20,8 +20,8 @@ import { Behandlungsweg, Laechelbogen } from "@/components/Behandlungsweg";
 import { KassenSockel } from "@/components/KassenSockel";
 import { moduleSet } from "@/lib/module";
 import { PORTAL_SCHRITT, journey } from "@/lib/journey";
-import { buildProposal, patientAnteile, resolvePrices } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { buildProposal, patientAnteile, resolvePrices, zuzahlungLage, type ZuzahlungLage } from "@/lib/proposals";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { praxisKennzeichen } from "@/lib/praxisKennung";
 import { portalKennung, portalSymbole } from "@/lib/portalKopf";
 import { darfAufGeraetMerken } from "@/lib/meinePraxenSchutz";
@@ -30,7 +30,7 @@ import { PraxisMerken } from "@/components/PraxisMerken";
 import { PortalUngueltig } from "@/components/PortalUngueltig";
 import { datumDE } from "@/lib/datum";
 // Privat versichert: „Gesamt“ statt „Ihr Anteil“ (F2). Den Schlüssel gibt es schon übersetzt in der Patientenansicht.
-import { UI } from "@/lib/patientI18n";
+import { UI, euro } from "@/lib/patientI18n";
 
 export const dynamic = "force-dynamic";
 // Tab-Titel, Titel der Web-App auf dem iPhone und Symbol tragen Praxisname und Gruppe (lib/praxisKennung.ts), damit
@@ -165,13 +165,18 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
   const weg = journey({ proposal: current, invoices: rechnungen, anamnesisSubmitted: false, rechnungenAn: mitRechnungen }, now);
   let split: { kasse: number; eigen: number } | null = null;
   let privat = false;
+  // Gesetzliche Zuzahlung am Jahreswechsel: Regel und Fall stehen unter den Beträgen, wenn der Eigenanteil davon abhängt
+  let zz: ZuzahlungLage | null = null;
   if (current) {
-    const input = proposalInputSchema.safeParse(current.input);
+    const input = vorschlagLesen(current);
     // Angenommen: die vereinbarte Wahl. Sonst die Wahl des Patienten, wenn er schon geantwortet hat.
     const wahl = choicesSchema.safeParse(current.status === "ANGENOMMEN" ? current.choices : current.patientChoices ?? current.choices);
     if (input.success) {
       privat = input.data.patient.insurance === "PKV";
-      split = patientAnteile(buildProposal(input.data, resolvePrices(practice.proposalPrices)).filter((i) => i.options.length), wahl.success ? wahl.data : {}, input.data.patient);
+      const positionen = buildProposal(input.data, resolvePrices(practice.proposalPrices)).filter((i) => i.options.length);
+      const gewaehlt = wahl.success ? wahl.data : {};
+      split = patientAnteile(positionen, gewaehlt, input.data.patient);
+      zz = zuzahlungLage(positionen, gewaehlt, input.data.patient, now);
     }
   }
 
@@ -247,7 +252,20 @@ export default async function PortalPage(props: { params: Promise<{ token: strin
             </div>
           )}
           {split && split.kasse + split.eigen > 0 && current?.status !== "ABGELEHNT" && (
-            <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: privat ? UI[lang].total : t.yourShare }} />
+            <>
+              <KassenSockel className="mt-4 text-start" kasse={split.kasse} eigen={split.eigen} kasseZeigen={!privat} labels={{ kasse: t.kassePays, eigen: privat ? UI[lang].total : t.yourShare }} />
+              {zz && zz.summe[2027] - zz.summe[2026] >= 0.5 && (
+                <p className="mt-2 text-start text-xs leading-relaxed text-slate-600" role="note" data-testid="portal-zuzahlung">
+                  {zz.arten.map((art) => UI[lang].zuzahlungRegel({ art })).join(" ")} {UI[lang].zuzahlungGilt(zz.fall)}
+                  {zz.fall.jahr === 2026 && (
+                    <>
+                      {" "}
+                      {UI[lang].zuzahlungAnders(zz.anders)} <b className="whitespace-nowrap tabular-nums text-slate-900">{euro(zz.summe[2027], lang)}</b>
+                    </>
+                  )}
+                </p>
+              )}
+            </>
           )}
           {/* Offener Betrag, wenn es Rechnungen gibt. „Alles erledigt“ sagt die Karte darüber selbst, und nur, wenn nichts mehr aussteht. */}
           {mitRechnungen && open.length > 0 && (

@@ -4,9 +4,30 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildKosteninfoPdf } from "@/lib/pdf";
 import { pdfDateiname } from "@/lib/pdfDatei";
-import { ABGEWAEHLT, PROPOSAL_STATUS_LABELS, aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, erstattungFalls, formatEuro, money, resolvePrices, summarize, typeLabelOf } from "@/lib/proposals";
+import {
+  ABGEWAEHLT,
+  PLUS_ZUZAHLUNG,
+  PROPOSAL_STATUS_LABELS,
+  aufpreisGegenBasis,
+  aufpreisText,
+  buildProposal,
+  chosenOption,
+  eigenSpaeter,
+  erstattungFalls,
+  formatEuro,
+  money,
+  nurZuzahlung,
+  resolvePrices,
+  summarize,
+  summeOhneZuzahlung,
+  typeLabelOf,
+  zuzahlungHinweisText,
+  zuzahlungLage,
+  zuzahlungSummeText,
+} from "@/lib/proposals";
+import { ZUZAHLUNG_TITEL } from "@/lib/zuzahlung";
 import { istZahnVorschlag } from "@/lib/specialties";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { pruefVermerk } from "@/lib/portalPruefung";
 import { istOhneAkte } from "@/lib/ohneAkte";
 
@@ -27,7 +48,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     include: { patient: true, practice: { select: { name: true, proposalPrices: true } } },
   });
   if (!p) return NextResponse.json({ error: "Vorschlag nicht gefunden" }, { status: 404 });
-  const input = proposalInputSchema.safeParse(p.input);
+  const input = vorschlagLesen(p);
   const choices = choicesSchema.safeParse(p.choices);
   if (!input.success || !choices.success) return NextResponse.json({ error: "Die gespeicherten Befunddaten sind ungültig." }, { status: 422 });
 
@@ -49,6 +70,11 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     const a = aufpreisGegenBasis(it, o, pat, ctx);
     return a ? aufpreisText(a) : undefined;
   };
+  // Gesetzliche Zuzahlung, für 2026 gerechnet: der höhere Betrag ab 1.1.2027 steht daneben
+  const spaeter = (o: (typeof items)[number]["options"][number]) => {
+    const s = eigenSpaeter(o, pat);
+    return s ? `${s.bei} ca. ${formatEuro(s.eigen)}` : undefined;
+  };
   const punkte = items
     .filter((it) => it.options.length)
     .map((it) => {
@@ -59,7 +85,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
         optionen: it.options.map((o) => ({
           name: o.name,
           art: typeLabelOf(o, pat.insurance),
-          eigen: formatEuro(money(o, pat).eigen),
+          eigen: nurZuzahlung(o, pat) ? "" : formatEuro(money(o, pat).eigen),
+          eigenSpaeter: spaeter(o),
           wort,
           aufpreis: aufpreis(it, o),
           einordnung: o.einordnung,
@@ -81,6 +108,8 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   ].filter((x): x is { was: string; wann: string } => !!x);
 
   const summe = summarize(items, choices.data, pat);
+  const plus = summeOhneZuzahlung(items, choices.data, pat) ? PLUS_ZUZAHLUNG : "";
+  const zz = zuzahlungLage(items, choices.data, pat);
   const pdf = await buildKosteninfoPdf({
     practiceName: p.practice.name,
     patientName: istOhneAkte(p.patient) ? `Kürzel ${p.patient.lastName} (ohne Akte)` : `${p.patient.firstName} ${p.patient.lastName}`,
@@ -88,7 +117,9 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
     proposalDate: p.createdAt.toLocaleDateString("de-DE", { timeZone: TZ }),
     status: PROPOSAL_STATUS_LABELS[p.status] ?? p.status,
     punkte,
-    summe: formatEuro(summe.eigen),
+    summe: `${formatEuro(summe.eigen)}${plus}`,
+    summeSpaeter: zuzahlungSummeText(zz, plus),
+    zuzahlungHinweis: zz && `${ZUZAHLUNG_TITEL}: ${zuzahlungHinweisText(zz)}`,
     summeHinweis: entschieden ? `${wort} der vereinbarten Versorgung` : `${wort} nach Planung der Praxis; wo nichts vorgemerkt ist, mit der Kassen- bzw. Regelleistung gerechnet`,
     erstattungHinweis: erstattungFalls(pat, summe.erstattet) ?? (privat ? "Wie viel die Versicherung erstattet, hängt vom Tarif ab." : null),
     berechnetHinweis: berechnetHinweis(new Date()),

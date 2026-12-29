@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -140,6 +140,27 @@ describe("Vorschau: Muster-Blätter", () => {
     for (const befund of b.kosteninfo.befunde) for (const m of befund.moeglichkeiten) expect(m.text).toMatch(/^.+ \(.+\): Eigenanteil ca\. /);
   });
 
+  // Die Vorschau hat einen festen Stand (November 2026): Ihre Beträge dürfen am 1.1.2027 nicht wechseln.
+  it("Zuzahlung: Regel und Betrag ab 1.1.2027 stehen dabei, die Beträge hängen nicht vom Tag ab", () => {
+    for (const heute of ["2026-12-29T10:00:00Z", "2027-01-05T10:00:00Z", "2027-07-05T10:00:00Z"]) {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(heute) });
+      try {
+        // Zweiter Anlass ohne hinterlegten Preis (Hausbesuch, Schlucken, Nagelspange): Seine Zuzahlung kommt zu beiden Summen dazu.
+        const plus = " zuzüglich gesetzlicher Zuzahlung";
+        for (const [fach, alt, neu, zusatz] of [["physio", 28, 33, ""], ["ergo", 55, 60, plus], ["logo", 60, 65, plus], ["podo", 34, 39, plus]] as const) {
+          const { b } = blaetter(fach);
+          expect(b.kosteninfo.summe, fach).toBe(`Ihr Eigenanteil nach Ihrer Auswahl: ca. ${alt} €${zusatz}`);
+          expect(b.kosteninfo.zuzahlung?.spaeter, fach).toBe(`Erste Behandlung ab 1.1.2027: ca. ${neu} €${zusatz}`);
+          expect(b.kosteninfo.zuzahlung?.regel, fach).toContain("Die Beträge hier gelten für eine erste Behandlung bis 31.12.2026.");
+        }
+        // Fächer ohne Leistung auf Verordnung: kein Hinweis
+        for (const fach of ["zahn", "hausarzt", "haut"]) expect(blaetter(fach).b.kosteninfo.zuzahlung, fach).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  });
+
   it("„von der Patientin gewählt“ erst nach dem Senden, und nur bei der gewählten Möglichkeit", () => {
     const vorher = blaetter("haut", { waehlen: true });
     expect(vorher.b.kosteninfo.befunde.flatMap((x) => x.moeglichkeiten).some((m) => m.gewaehlt)).toBe(false);
@@ -229,6 +250,10 @@ describe("Vorschau: Muster-Blätter", () => {
       expect(b).toContain("sm:aspect-[210/297]");
       expect(b).not.toMatch(/(^|[" ])(aspect-\[210\/297\]|overflow-hidden)/);
     }
+    // Die Kosteninformation wird bei vielen Leistungen länger als A4, statt Leistungen abzuschneiden.
+    const kosteninfo = k.slice(k.indexOf("Blatt A: Kosteninformation"), k.indexOf("Blatt B: Vereinbarung"));
+    expect(kosteninfo).toContain('data-testid="vorschau-blatt-kosteninfo"');
+    expect(kosteninfo).not.toContain("overflow-hidden");
     expect(k).not.toMatch(/emerald|salbei|automatisch/);
     expect(k).not.toMatch(/localStorage|sessionStorage/);
   });

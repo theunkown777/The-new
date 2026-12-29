@@ -319,11 +319,30 @@ export interface KosteninfoPdfInput {
   proposalDate: string;
   status: string;
   /** Befunde mit allen gezeigten Optionen und dem Betrag, den die Praxis berechnet (wort: „Eigenanteil“ bzw. „Gesamtbetrag“). */
-  punkte: { wo: string; titel: string; optionen: { name: string; art: string; eigen: string; wort?: string; markierung: string; aufpreis?: string; einordnung?: string }[] }[];
+  punkte: {
+    wo: string;
+    titel: string;
+    optionen: {
+      name: string;
+      art: string;
+      /** Betrag ohne „ca.“; leer, wenn kein Preis hinterlegt ist und nur die gesetzliche Zuzahlung anfällt. */
+      eigen: string;
+      /** Gesetzliche Zuzahlung, für 2026 gerechnet: der höhere Betrag, z. B. „bei erster Behandlung ab 1.1.2027 …“. */
+      eigenSpaeter?: string;
+      wort?: string;
+      markierung: string;
+      aufpreis?: string;
+      einordnung?: string;
+    }[];
+  }[];
   /** „Berechnet am … nach den heutigen Regeln und Preisen der Praxis. …“: Die Beträge entstehen beim Erstellen neu. */
   berechnetHinweis?: string;
   summe: string;
   summeHinweis: string;
+  /** Dieselbe Summe bei erster Behandlung ab 1.1.2027 (zuzahlungSummeText); leer = nichts */
+  summeSpaeter?: string;
+  /** Gesetzliche Zuzahlung am Jahreswechsel: welcher Tag zählt und wofür die Beträge gelten; leer = nichts */
+  zuzahlungHinweis?: string | null;
   /** „Falls Ihr Tarif … erstattet …“ bzw. Hinweis auf den Tarif; leer = nichts */
   erstattungHinweis?: string | null;
   /** Verlauf: was wann passiert ist (Link erzeugt, geöffnet, Rückmeldung, Unterschrift). */
@@ -355,7 +374,8 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
     doc.font(SCHRIFT.fett).text(`${p.wo}: ${p.titel}`, { width: breite });
     doc.font(SCHRIFT.text);
     for (const o of p.optionen) {
-      doc.text(`   ${o.name} (${o.art}): ${o.wort ?? "Eigenanteil"} ca. ${o.eigen}${o.aufpreis ? ` · ${o.aufpreis}` : ""}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
+      const betrag = `${o.wort ?? "Eigenanteil"} ${o.eigen ? `ca. ${o.eigen}` : "gesetzliche Zuzahlung"}${o.eigenSpaeter ? `, ${o.eigenSpaeter}` : ""}`;
+      doc.text(`   ${o.name} (${o.art}): ${betrag}${o.aufpreis ? ` · ${o.aufpreis}` : ""}${o.markierung ? `   ${o.markierung}` : ""}`, { width: breite });
       // Neutraler Satz zur Einordnung, wie in Kostenübersicht, Schreiben und Patientenansicht
       if (o.einordnung) doc.text(`      ${o.einordnung}`, { width: breite });
     }
@@ -363,6 +383,8 @@ export async function buildKosteninfoPdf(input: KosteninfoPdfInput): Promise<Buf
   }
   doc.font(SCHRIFT.fett).text(`${input.summeHinweis}: ca. ${input.summe}`);
   doc.font(SCHRIFT.text);
+  if (input.summeSpaeter) doc.text(input.summeSpaeter, { width: breite });
+  if (input.zuzahlungHinweis) doc.text(input.zuzahlungHinweis, { width: breite });
   if (input.erstattungHinweis) doc.text(input.erstattungHinweis, { width: breite });
   if (input.berechnetHinweis) doc.fontSize(9).fillColor(PDF_FARBEN.tinte2).text(input.berechnetHinweis, { width: breite }).fillColor(PDF_FARBEN.tinte).fontSize(10);
 
@@ -485,7 +507,7 @@ export async function buildKostenuebersichtPdf(k: import("@/lib/kostenuebersicht
       platz(34);
       doc.font(o.markierung ? SCHRIFT.fett : SCHRIFT.text).text(`${o.name}${o.markierung ? `  (${o.markierung})` : ""}`, links + 12, doc.y, { width: breite - 12 });
       doc.font(SCHRIFT.text).fillColor(PDF_FARBEN.tinte2);
-      const teile = [o.art, o.gesamt ? `Gesamt ${o.gesamt}` : "", o.kasse, `${k.eigenWort} ${o.eigen}`, o.zusatz].filter(Boolean);
+      const teile = [o.art, o.gesamt ? `Gesamt ${o.gesamt}` : "", o.kasse, `${k.eigenWort} ${o.eigen}`, o.eigenSpaeter, o.zusatz].filter(Boolean);
       doc.text(teile.join("  ·  "), links + 12, doc.y, { width: breite - 12 });
       // Aufpreis gegenüber der Kassen- bzw. Basisleistung und ein neutraler Satz zur Einordnung (lib/kostenuebersicht.ts)
       if (o.aufpreis) doc.fillColor(PDF_FARBEN.tinte).text(o.aufpreis, links + 12, doc.y, { width: breite - 12 });
@@ -502,8 +524,14 @@ export async function buildKostenuebersichtPdf(k: import("@/lib/kostenuebersicht
   doc.moveDown(0.3);
   doc.font(SCHRIFT.fett).fontSize(11).text(`${k.summeText}: ${k.summe}`, links, doc.y, { width: breite });
   doc.font(SCHRIFT.text).fontSize(10);
+  if (k.summeSpaeter) doc.text(k.summeSpaeter, { width: breite });
   if (k.kasseText) doc.text(`${k.kasseText}: ${k.kasseSumme}`, { width: breite });
   if (k.zusatzSumme) doc.text(`${k.zusatzText} ${k.zusatzSumme}`, { width: breite });
+  if (k.zuzahlung) {
+    doc.moveDown(0.6);
+    platz(60);
+    doc.text(k.zuzahlung, links, doc.y, { width: breite, lineGap: 1.5 });
+  }
   doc.moveDown(1);
   platz(80);
   doc.fontSize(9).fillColor(PDF_FARBEN.tinte2).text(k.hinweis, { width: breite, lineGap: 1.5 });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { buildKostenuebersichtPdf } from "@/lib/pdf";
 import { kostenuebersicht } from "@/lib/kostenuebersicht";
 import { buildProposal, resolvePrices } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { leseStammdaten } from "@/lib/praxisStammdaten";
 import { isTherapie, istZahnVorschlag, specialty } from "@/lib/specialties";
 import { consumeAttempt } from "@/lib/rateLimit";
@@ -20,12 +20,14 @@ export async function pdfErlaubt(req: Request): Promise<boolean> {
 /** Kostenübersicht eines Vorschlags als PDF-Antwort (Patienten-Link und Portal teilen sich diese Funktion). */
 export async function kostenuebersichtAntwort(p: {
   input: unknown;
+  /** Tag, an dem der Vorschlag erstellt wurde (Fall für die gesetzliche Zuzahlung, vorschlagLesen) */
+  createdAt: Date;
   choices: unknown;
   patientChoices: unknown;
   patientResponse: string | null;
   practice: { name: string; proposalPrices: unknown; stammdaten: unknown };
 }): Promise<NextResponse> {
-  const input = proposalInputSchema.safeParse(p.input);
+  const input = vorschlagLesen(p);
   if (!input.success) return pdfFehler("Die Kostenübersicht kann gerade nicht erzeugt werden. Bitte fragen Sie in Ihrer Praxis nach.", 422);
   const items = buildProposal(input.data, resolvePrices(p.practice.proposalPrices)).filter((i) => i.options.length > 0);
   const gesendet = p.patientResponse ? choicesSchema.safeParse(p.patientChoices).data ?? null : null;

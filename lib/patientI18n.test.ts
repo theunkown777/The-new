@@ -174,6 +174,8 @@ const AUFPREIS_BEISPIELE: AufpreisMitBetrag[] = [
 ];
 
 // Beispielwerte für die Funktionen der Oberfläche; was hier steht, muss im Satz wieder vorkommen.
+const ZUZAHLUNG_ARTEN = ["heilmittel", "hilfsmittel", "arzneimittel"] as const;
+const ZUZAHLUNG_FAELLE = [...ZUZAHLUNG_ARTEN, "gemischt" as const].flatMap((art) => ([2026, 2027] as const).map((jahr) => ({ art, jahr })));
 const UI_ARGS: Record<string, unknown[][]> = {
   hello: [["Zofia"]],
   intro: [[undefined], [undefined, true], ["Ihrer Hautärztin oder Ihrem Hautarzt"]],
@@ -191,6 +193,10 @@ const UI_ARGS: Record<string, unknown[][]> = {
   stepItems: [[1], [3], [12]],
   // Aufpreis-Zeile: je Art und Bezug ein Beispiel (der feste Satz ist ein Regeltext, siehe aufpreisAnzeige)
   aufpreis: AUFPREIS_BEISPIELE.map((a) => [a, (n: number) => `${n} €`]),
+  // Gesetzliche Zuzahlung am Jahreswechsel: je Art und Fall ein Beispiel
+  zuzahlungRegel: ZUZAHLUNG_ARTEN.map((art) => [{ art }]),
+  zuzahlungGilt: ZUZAHLUNG_FAELLE.map((f) => [f]),
+  zuzahlungAnders: ZUZAHLUNG_FAELLE.map((f) => [f]),
 };
 const BEISPIELE = new Set(["Zofia", "Qwertz", "Asdf", "Medipay"]);
 

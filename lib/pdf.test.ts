@@ -75,8 +75,9 @@ function lesen(pdf: Buffer | string): { text: string; glyph0: number } {
     const t = new Map<number, string>();
     if (tu) {
       for (const [, von, liste] of objekt(tu).matchAll(/<([0-9a-fA-F]{4})>\s*<[0-9a-fA-F]{4}>\s*\[([^\]]*)\]/g)) {
-        [...liste.matchAll(/<([0-9a-fA-F]+)>/g)].forEach((h, i) =>
-          t.set(parseInt(von, 16) + i, String.fromCharCode(...h[1].match(/.{4}/g)!.map((x) => parseInt(x, 16)))),
+        // Ligaturen („fl“ in „Pflegeheim“) stehen mit Leerzeichen da: <0066 006c>
+        [...liste.matchAll(/<([0-9a-fA-F ]+)>/g)].forEach((h, i) =>
+          t.set(parseInt(von, 16) + i, String.fromCharCode(...h[1].match(/[0-9a-fA-F]{4}/g)!.map((x) => parseInt(x, 16)))),
         );
       }
     }
@@ -334,6 +335,47 @@ describe("PDF: Nachweis mit Aufpreis-Zeile und Einordnung", () => {
     const text = textAus(pdf).replace(/\s+/g, " ");
     expect(text).toContain("Ohne Kassenanteil: Sie zahlen ca. 650 € ganz selbst.");
     expect(text).toContain("Nur wenn die Kasse die Wurzelbehandlung an diesem Zahn nicht übernimmt. Das prüft Ihre Praxis.");
+  });
+});
+
+// Gesetzliche Zuzahlung am Jahreswechsel: Regel und beide Beträge müssen auch auf dem Papier stehen (lib/zuzahlung.ts).
+describe("PDF: Zuzahlung am Jahreswechsel", () => {
+  const REGEL = "Ist sie bis 31.12.2026, sind es 10 % der Kosten plus 10 € je Verordnung. Ist sie ab 1.1.2027, sind es 10 % der Kosten plus 15 € je Verordnung.";
+  const flach = (pdf: Buffer) => textAus(pdf).replace(/\s+/g, " ");
+
+  it("Kostenübersicht: Betrag je Leistung, Summe ab 1.1.2027 und die Regel", async () => {
+    const blatt = async (zuzahlungJahr: 2026 | 2027) => {
+      const patient = { age: 45, insurance: "GKV" as const, bonusYears: 0 as const, haertefall: false, erstattungProzent: 0, zuzahlungJahr };
+      const items = buildProposal({ teeth: {}, globals: {}, patient, fach: "physio", anlaesse: ["ruecken"] } as ProposalInput, DEFAULT_PRICES);
+      return flach(await buildKostenuebersichtPdf(kostenuebersicht({ praxis: "Praxis", items, patient, praxisWahl: {}, patientWahl: null, dental: false, therapie: true, fach: "physio", now: new Date("2027-01-05T10:00:00Z") })));
+    };
+    const alt = await blatt(2026);
+    expect(alt).toContain("Eigenanteil ca. 28 € · bei erster Behandlung ab 1.1.2027 ca. 33 €");
+    expect(alt).toContain("Erste Behandlung ab 1.1.2027: ca. 33 €");
+    expect(alt).toContain(REGEL);
+    expect(alt).toContain("Die Beträge hier gelten für eine erste Behandlung bis 31.12.2026.");
+    const neu = await blatt(2027);
+    expect(neu).toContain("Eigenanteil ca. 33 €");
+    expect(neu).not.toContain("bei erster Behandlung ab 1.1.2027 ca.");
+    expect(neu).toContain("Die Beträge hier gelten für eine erste Behandlung ab 1.1.2027.");
+  });
+
+  it("Nachweis: zweiter Betrag hinter dem Eigenanteil, ohne Preis das Wort statt „ca. 0 €“", async () => {
+    const text = flach(
+      await buildKosteninfoPdf({
+        ...KOSTENINFO,
+        punkte: [{ wo: "Behandlung", titel: "Behandlung auf Verordnung", optionen: [
+          { name: "Krankengymnastik auf Verordnung", art: "Kassenleistung mit Zuzahlung", eigen: "28 €", eigenSpaeter: "bei erster Behandlung ab 1.1.2027 ca. 33 €", markierung: "" },
+          { name: "Einheiten per Video", art: "Kassenleistung mit Zuzahlung", eigen: "", markierung: "" },
+        ] }],
+        summeSpaeter: "Erste Behandlung ab 1.1.2027: ca. 33 €",
+        zuzahlungHinweis: `Gesetzliche Zuzahlung zum Jahreswechsel: ${REGEL}`,
+      }),
+    );
+    expect(text).toContain("Eigenanteil ca. 28 €, bei erster Behandlung ab 1.1.2027 ca. 33 €");
+    expect(text).toContain("Einheiten per Video (Kassenleistung mit Zuzahlung): Eigenanteil gesetzliche Zuzahlung");
+    expect(text).toContain("Erste Behandlung ab 1.1.2027: ca. 33 €");
+    expect(text).toContain(REGEL);
   });
 });
 

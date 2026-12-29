@@ -132,6 +132,30 @@ const ui: Ui = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027, deutsche Fassung in lib/zuzahlung.ts
+  zuzahlungTitel: "Доплата, встановлена законом, змінюється з нового року",
+  zuzahlungRegel: ({ art }) =>
+    art === "heilmittel"
+      ? "Для лікування за призначенням лікаря вирішальним є день першого сеансу. Якщо він не пізніше 31.12.2026, доплата становить 10\u00a0% вартості плюс 10\u00a0€ за кожне призначення. Якщо він 1.1.2027 або пізніше, доплата становить 10\u00a0% вартості плюс 15\u00a0€ за кожне призначення."
+      : `${art === "hilfsmittel" ? "Для допоміжного медичного засобу вирішальним є день, коли Ви його отримуєте." : "Для ліків вирішальним є день, коли Ви подаєте рецепт в аптеці."} Якщо це не пізніше 31.12.2026, доплата становить 10\u00a0% ціни, щонайменше 5\u00a0€, щонайбільше 10\u00a0€. Якщо це 1.1.2027 або пізніше, доплата становить 10\u00a0% ціни, щонайменше 7,50\u00a0€, щонайбільше 15\u00a0€.`,
+  zuzahlungGilt: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "не пізніше 31.12.2026" : "1.1.2027 або пізніше";
+    return {
+      heilmittel: `Наведені тут суми дійсні для першого сеансу ${wann}.`,
+      hilfsmittel: `Наведені тут суми дійсні, якщо Ви отримуєте допоміжний засіб ${wann}.`,
+      arzneimittel: `Наведені тут суми дійсні, якщо Ви подаєте рецепт в аптеці ${wann}.`,
+      gemischt: `Наведені тут суми дійсні ${jahr === 2026 ? "до 31.12.2026 включно" : "з 1.1.2027"}.`,
+    }[art];
+  },
+  zuzahlungAnders: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "не пізніше 31.12.2026" : "1.1.2027 або пізніше";
+    return {
+      heilmittel: `Перший сеанс ${wann}:`,
+      hilfsmittel: `Отримання допоміжного засобу ${wann}:`,
+      arzneimittel: `Рецепт подано в аптеці ${wann}:`,
+      gemischt: jahr === 2026 ? "До 31.12.2026 включно:" : "З 1.1.2027:",
+    }[art];
+  },
 };
 
 const content: Record<string, string> = {
@@ -344,6 +368,7 @@ const content: Record<string, string> = {
   "Leistung der Praxis": "Послуга практики",
   "Kassenleistung bei Beschwerden": "за наявності скарг оплачує лікарняна каса",
   "Kassenleistung mit gesetzlicher Zuzahlung": "оплачує лікарняна каса, з доплатою, встановленою законом",
+  "Kassenleistung ohne gesetzliche Zuzahlung": "оплачує лікарняна каса, без доплати, встановленої законом",
   "Bei Beschwerden Kassenleistung.": "За наявності скарг оплачує лікарняна каса.",
   "Manche privaten Zusatzversicherungen übernehmen das. Bitte vorher dort fragen.": "Деякі приватні додаткові страховки це покривають. Будь ласка, заздалегідь запитайте у страховика.",
   "Manche privaten Zusatzversicherungen erstatten einen Teil. Bitte vorher dort fragen.": "Деякі приватні додаткові страховки відшкодовують частину витрат. Будь ласка, заздалегідь запитайте у страховика.",

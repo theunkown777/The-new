@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticlePage } from "@/components/ArticlePage";
 import { ratgeber } from "@/lib/ratgeber";
+import { ZUZAHLUNG_QUELLEN } from "@/lib/zuzahlung";
 
 const a = ratgeber("heilmittel-zuzahlung");
 export const metadata: Metadata = { title: `${a.title} – Sorrida`, description: a.description };
@@ -13,20 +14,30 @@ const EINHEITEN = 6;
 const KOSTEN = PREIS * EINHEITEN;
 const euro = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €`;
 
+/** Welcher Tag für den festen Betrag zählt: die vier Verträge und die Vergütungsvereinbarung, die die 15 € nennt. */
+const VERTRAEGE = [
+  { quelle: ZUZAHLUNG_QUELLEN.physio, wofuer: "erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.physio2027, wofuer: "erster Behandlungstag, 15 € je Verordnung ab 1.1.2027, neue Preise für Behandlungen ab 1.1.2027" },
+  { quelle: ZUZAHLUNG_QUELLEN.ergo, wofuer: "erster Behandlungstag; keine Zuzahlung für Schiene und Therapiebericht" },
+  { quelle: ZUZAHLUNG_QUELLEN.logo, wofuer: "erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.podo, wofuer: "erster Behandlungstag" },
+];
+
 export default function Page() {
   return (
     <ArticlePage slug="heilmittel-zuzahlung">
       <h2>Die Regel in einem Satz</h2>
       <p>
         Gesetzlich Versicherte ab 18 Jahren zahlen zu jedem Heilmittel 10 % der Kosten und zusätzlich einen festen Betrag je Verordnung
-        (§ 32 Abs. 2 und § 61 Satz 3 SGB V). Das gilt für Physiotherapie, Ergotherapie, Logopädie und Podologie gleichermaßen.
+        (§ 32 Abs. 2 und § 61 Satz 3 SGB V). Das gilt für Physiotherapie, Ergotherapie, Logopädie und Podologie gleichermaßen. Für den
+        festen Betrag zählt der Tag der ersten Behandlung.
       </p>
       <table>
         <thead>
           <tr>
             <th></th>
-            <th>bis 31.12.2026</th>
-            <th>ab 1.1.2027</th>
+            <th>erste Behandlung bis 31.12.2026</th>
+            <th>erste Behandlung ab 1.1.2027</th>
           </tr>
         </thead>
         <tbody>
@@ -48,8 +59,8 @@ export default function Page() {
         <thead>
           <tr>
             <th></th>
-            <th>2026</th>
-            <th>2027</th>
+            <th>erste Behandlung bis 31.12.2026</th>
+            <th>erste Behandlung ab 1.1.2027</th>
           </tr>
         </thead>
         <tbody>
@@ -70,6 +81,10 @@ export default function Page() {
         <li>Schwangere, wenn das Heilmittel wegen Schwangerschaftsbeschwerden oder im Zusammenhang mit der Entbindung verordnet ist (§ 24e SGB V).</li>
         <li>Privatversicherte und Selbstzahler: Für sie gibt es keine gesetzliche Zuzahlung, sie erhalten eine Rechnung über den vereinbarten Preis.</li>
       </ul>
+      <p>
+        In der Ergotherapie gibt es zwei Leistungen ohne Zuzahlung: die ergotherapeutische Schiene und den Therapiebericht (Vertrag
+        Ergotherapie, § 8 Abs. 1).
+      </p>
 
       <h2>Einzug, Quittung, Nichtzahler</h2>
       <ol>
@@ -84,10 +99,20 @@ export default function Page() {
 
       <h2>Verordnungen über den Jahreswechsel 2026/2027</h2>
       <p>
-        Das Gesetz enthält für die Zuzahlung keine eigene Übergangsregel, es nennt nur das Inkrafttreten am 1. Januar 2027. Ob für eine
-        Verordnung aus dem Dezember, die im Januar begonnen oder fortgesetzt wird, 10 € oder 15 € gelten, richtet sich nach den
-        Umsetzungshinweisen der Kassen und der Verbände. Prüfen Sie das vor dem Jahreswechsel und sagen Sie Patienten im Dezember
-        lieber, dass sich der Betrag ändern kann.
+        Für den festen Betrag zählt der erste Behandlungstag der Verordnung, nicht das Datum auf der Verordnung. So steht es in allen
+        vier Verträgen nach § 125 Abs. 1 SGB V, jeweils in § 8. Dort heißt der feste Betrag „Verordnungsblattgebühr“.
+      </p>
+      <ul>
+        <li>Erste Behandlung bis 31. Dezember 2026: 10 €, auch wenn die Behandlung im Januar weitergeht.</li>
+        <li>Erste Behandlung ab 1. Januar 2027: 15 €, auch wenn die Verordnung aus dem Dezember stammt.</li>
+        <li>
+          Für die 10 % zählt der Tag jeder einzelnen Behandlung. Gilt ab Januar ein neuer Preis, sind es für die Behandlungen ab Januar
+          10 % des neuen Preises.
+        </li>
+      </ul>
+      <p>
+        Das Gesetz selbst nennt nur das Inkrafttreten am 1. Januar 2027. Für die Physiotherapie wiederholt die Vergütungsvereinbarung ab
+        1. Januar 2027 die Regel und nennt dabei die 15 €.
       </p>
 
       <h2>In drei Sätzen erklärt</h2>
@@ -96,8 +121,9 @@ export default function Page() {
         bei Ihrer Verordnung sind das zusammen [Betrag]. Wenn Sie eine Befreiung Ihrer Kasse haben, bringen Sie sie bitte mit.“
       </blockquote>
       <p>
-        Sorrida rechnet die Zuzahlung für Erwachsene mit dem Betrag, der zum Datum gehört, lässt sie bei Kindern und Jugendlichen weg
-        und legt für das Team die Aufgabe an, die Zuzahlung zu kassieren oder die Befreiung zu prüfen.
+        In Sorrida wählt die Praxis im Vorschlag, ob die erste Behandlung bis 31.12.2026 oder ab 1.1.2027 ist. Danach richtet sich die
+        Zuzahlung für Erwachsene, und die Regel steht für den Patienten dabei. Bei Kindern und Jugendlichen lässt Sorrida die Zuzahlung
+        weg. Für das Team entsteht die Aufgabe, die Zuzahlung zu kassieren oder die Befreiung zu prüfen.
       </p>
 
       <h2>Quellen</h2>
@@ -120,6 +146,14 @@ export default function Page() {
           </a>{" "}
           (Artikel 1 Nr. 23: neuer § 61 SGB V ab 1.1.2027)
         </li>
+        {VERTRAEGE.map(({ quelle, wofuer }) => (
+          <li key={quelle.url}>
+            <a href={quelle.url} rel="noopener">
+              {quelle.name}
+            </a>{" "}
+            ({wofuer})
+          </li>
+        ))}
         <li>
           <a href="https://www.gesetze-im-internet.de/sgb_5/__43c.html" rel="noopener">
             § 43c SGB V

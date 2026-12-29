@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { buildProposal, resolvePrices } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { ProposalEditor } from "@/components/ProposalEditor";
 import { schreibenMitOffenenPunkten } from "@/lib/vorschlagLeiste";
 import { PatientLinkPanel } from "@/components/PatientLinkPanel";
@@ -24,7 +24,7 @@ export default async function EmbedProposalPage(props: { params: Promise<{ id: s
   });
   if (!proposal) notFound();
 
-  const input = proposalInputSchema.safeParse(proposal.input);
+  const input = vorschlagLesen(proposal);
   const choices = choicesSchema.safeParse(proposal.choices);
   const p = proposal.patient;
   const linkState = patientLinkState(

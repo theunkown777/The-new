@@ -11,6 +11,7 @@ import {
   buildProposal,
   isValidTooth,
   istFreiwillig,
+  mitZuzahlungJahr,
   summarize,
   type FindingCode,
   type GlobalCode,
@@ -52,6 +53,8 @@ export const proposalInputSchema = z.object({
     haertefall: z.boolean(),
     erstattungProzent: z.number().min(0).max(100),
     zuschussJahr: z.union([z.literal(2026), z.literal(2027)]).optional(),
+    /** Gesetzliche Zuzahlung: erste Behandlung (Hilfsmittel: Abgabe, Arzneimittel: Einlösung) bis 31.12.2026 oder ab 1.1.2027. */
+    zuzahlungJahr: z.union([z.literal(2026), z.literal(2027)]).optional(),
   }),
   fach: z.enum(SPECIALTY_IDS as unknown as [string, ...string[]]).optional(),
   anlaesse: z.array(z.string().max(60)).max(50).optional(),
@@ -62,6 +65,22 @@ export const proposalInputSchema = z.object({
     })
     .optional(),
 });
+
+/**
+ * Fester Fall für die gesetzliche Zuzahlung (lib/zuzahlung.ts): der gewählte bleibt, sonst gilt der Tag. Beim Anlegen ist das
+ * heute, beim Lesen und Ändern der Tag, an dem der Vorschlag erstellt wurde.
+ */
+export const mitZuzahlungsfall = <T extends ProposalInput>(input: T, tag: Date): T => ({ ...input, patient: mitZuzahlungJahr(input.patient, tag) });
+
+/**
+ * Gespeicherten Vorschlag lesen, wie proposalInputSchema.safeParse. Fehlt der Fall für die Zuzahlung (Vorschläge von vor dem
+ * 29.12.2026), gilt der Tag, an dem der Vorschlag erstellt wurde: Ein Vorschlag aus dem Dezember zeigt so auch im Januar die
+ * Beträge für eine erste Behandlung bis 31.12.2026, zusammen mit der Regel (zuzahlungLage), und nicht still 15 statt 10 €.
+ */
+export function vorschlagLesen(p: { input: unknown; createdAt: Date }) {
+  const r = proposalInputSchema.safeParse(p.input);
+  return r.success ? { ...r, data: mitZuzahlungsfall(r.data, p.createdAt) } : r;
+}
 
 /**
  * Fach eines neuen Vorschlags kommt vom Server, nicht vom Browser: das Fach der Praxis. Zahnvorschläge speichern wie
@@ -111,6 +130,8 @@ export function computeProposal(args: {
   practiceName: string;
   date: Date;
 }) {
+  // Fall der gesetzlichen Zuzahlung: der gewählte, sonst der Tag des Schreibens; so passen Summe und Text zusammen
+  const patient = mitZuzahlungJahr(args.input.patient, args.date);
   const items = buildProposal(args.input, args.prices);
   // Nur Wahlen für tatsächlich vorhandene Befunde/Optionen übernehmen.
   const choices: Record<string, string> = {};
@@ -120,7 +141,7 @@ export function computeProposal(args: {
     // „Nicht gewünscht“ bei freiwilligen Leistungen bleibt erhalten, sonst zählte die Leistung wieder mit.
     else if (c === ABGEWAEHLT && istFreiwillig(item)) choices[item.key] = c;
   }
-  const s = summarize(items, choices, args.input.patient);
+  const s = summarize(items, choices, patient);
   return {
     choices,
     baseTotalCent: Math.round(s.baseTotal * 100),
@@ -129,7 +150,7 @@ export function computeProposal(args: {
     letterText: buildLetter({
       items,
       choices,
-      patient: args.input.patient,
+      patient,
       patientName: args.patientName,
       practiceName: args.practiceName,
       fach: args.input.fach,

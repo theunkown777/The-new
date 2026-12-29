@@ -142,6 +142,33 @@ const ui: Ui = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027, deutsche Fassung in lib/zuzahlung.ts
+  zuzahlungTitel: "المساهمة القانونية تتغير مع بداية السنة الجديدة",
+  zuzahlungRegel: ({ art }) => {
+    const [b5, b750, b10, b15] = ["5", "7.50", "10", "15"].map((n) => ltr(`${n}${NBSP}€`));
+    const zehn = ltr("10%");
+    if (art === "heilmittel")
+      return `في العلاج بوصفة طبية، المعيار هو يوم جلسة العلاج الأولى. إذا كانت في 31.12.2026 أو قبله، تبلغ المساهمة ${zehn} من التكاليف زائد ${b10} لكل وصفة. وإذا كانت في 1.1.2027 أو بعده، تبلغ المساهمة ${zehn} من التكاليف زائد ${b15} لكل وصفة.`;
+    return `${art === "hilfsmittel" ? "بالنسبة إلى الوسيلة الطبية المساعدة، المعيار هو اليوم الذي تستلمونها فيه." : "بالنسبة إلى الدواء، المعيار هو اليوم الذي تصرفون فيه الوصفة في الصيدلية."} إذا كان في 31.12.2026 أو قبله، تبلغ المساهمة ${zehn} من السعر، بحد أدنى ${b5} وبحد أقصى ${b10}. وإذا كان في 1.1.2027 أو بعده، تبلغ المساهمة ${zehn} من السعر، بحد أدنى ${b750} وبحد أقصى ${b15}.`;
+  },
+  zuzahlungGilt: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "في 31.12.2026 أو قبله" : "في 1.1.2027 أو بعده";
+    return {
+      heilmittel: `تسري المبالغ المذكورة هنا إذا كانت جلسة العلاج الأولى ${wann}.`,
+      hilfsmittel: `تسري المبالغ المذكورة هنا إذا استلمتم الوسيلة المساعدة ${wann}.`,
+      arzneimittel: `تسري المبالغ المذكورة هنا إذا صرفتم الوصفة ${wann}.`,
+      gemischt: `تسري المبالغ المذكورة هنا ${jahr === 2026 ? "حتى 31.12.2026" : "اعتبارًا من 1.1.2027"}.`,
+    }[art];
+  },
+  zuzahlungAnders: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "في 31.12.2026 أو قبله" : "في 1.1.2027 أو بعده";
+    return {
+      heilmittel: `جلسة العلاج الأولى ${wann}:`,
+      hilfsmittel: `استلام الوسيلة المساعدة ${wann}:`,
+      arzneimittel: `صرف الوصفة ${wann}:`,
+      gemischt: jahr === 2026 ? "حتى 31.12.2026:" : "اعتبارًا من 1.1.2027:",
+    }[art];
+  },
 };
 
 const content: Record<string, string> = {
@@ -354,6 +381,7 @@ const content: Record<string, string> = {
   "Leistung der Praxis": "خدمة تقدمها العيادة",
   "Kassenleistung bei Beschwerden": "على نفقة التأمين الصحي عند وجود أعراض",
   "Kassenleistung mit gesetzlicher Zuzahlung": "على نفقة التأمين الصحي، مع المساهمة القانونية",
+  "Kassenleistung ohne gesetzliche Zuzahlung": "على نفقة التأمين الصحي، دون المساهمة القانونية",
   "Bei Beschwerden Kassenleistung.": "عند وجود أعراض تكون على نفقة التأمين الصحي.",
   "Manche privaten Zusatzversicherungen übernehmen das. Bitte vorher dort fragen.": "بعض التأمينات الإضافية الخاصة تغطي ذلك. يُرجى السؤال لديها مسبقًا.",
   "Manche privaten Zusatzversicherungen erstatten einen Teil. Bitte vorher dort fragen.": "بعض التأمينات الإضافية الخاصة تعوّض جزءًا من التكلفة. يُرجى السؤال لديها مسبقًا.",

@@ -40,6 +40,11 @@ import {
   LEER_MEDIZIN,
   LEER_ZAHN,
   summarize,
+  PLUS_ZUZAHLUNG,
+  summeOhneZuzahlung,
+  zuzahlungHinweisText,
+  zuzahlungLage,
+  zuzahlungSummeText,
   erstattungSatz,
   type FindingCode,
   type GlobalCode,
@@ -59,6 +64,7 @@ import { AusModell } from "@/components/vorschlag/AusModell";
 import { Favoriten } from "@/components/vorschlag/Favoriten";
 import { Punkt } from "@/components/vorschlag/Punkt";
 import { FristZeile } from "@/components/vorschlag/FristZeile";
+import { ZuzahlungZeile } from "@/components/vorschlag/ZuzahlungZeile";
 import {
   alteWahlBehalten,
   entwurfInhalt,
@@ -844,6 +850,11 @@ export function ProposalEditor({
   const punktWoerter = { person: w.person, mitPerson: w.mitPerson, fuerPerson: w.fuerPerson };
   const waehle = (key: string, wert: string) => setChoices((c) => ({ ...c, [key]: wert }));
   const fristGreift = zeigeVergleich && jv.betroffen;
+  // Gesetzliche Zuzahlung am Jahreswechsel: die Praxis wählt, ob die erste Behandlung bis 31.12.2026 oder ab 1.1.2027 ist.
+  // Bei einem Vorschlag aus 2026 bleibt die Auswahl stehen, auch wenn die Praxis auf 2027 umschaltet.
+  const zuzahlung = zuzahlungLage(items, choices, factors, new Date(), existing?.input.patient.zuzahlungJahr === 2026);
+  // Eine gewählte Leistung ohne hinterlegten Preis: Ihre Zuzahlung fehlt in der Summe, das steht in beiden Ansichten dabei.
+  const ohneBetrag = summeOhneZuzahlung(items, choices, factors);
   const schritt3 = (
     <>
       {gespraech && gespraechSummen}
@@ -866,6 +877,24 @@ export function ProposalEditor({
         <p className="rounded-xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200">
           Bewilligt Ihre Krankenkasse erst 2027, zahlen Sie bei dieser Auswahl {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.
         </p>
+      )}
+      {zuzahlung && !gespraech && (
+        <ZuzahlungZeile
+          lage={zuzahlung}
+          person={w.person}
+          fach={fach}
+          ohneBetrag={ohneBetrag}
+          gesperrt={locked}
+          onJahr={(zuzahlungJahr) => setFactors((f) => ({ ...f, zuzahlungJahr }))}
+        />
+      )}
+      {zuzahlung && gespraech && (
+        <div className="space-y-1 rounded-xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200" data-testid="gespraech-zuzahlung">
+          <p>
+            {zuzahlungHinweisText(zuzahlung)} {zuzahlungSummeText(zuzahlung, ohneBetrag ? PLUS_ZUZAHLUNG : "")}
+          </p>
+          {ohneBetrag && <p>Für eine gewählte Leistung ist kein Preis hinterlegt. Die gesetzliche Zuzahlung dafür kommt zur Summe dazu.</p>}
+        </div>
       )}
 
       {items.length === 0 ? (

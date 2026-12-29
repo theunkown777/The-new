@@ -7,9 +7,11 @@ import { useAppText } from "@/components/FachKontext";
 import { ANGETIPPT, ANGETIPPT_AN } from "@/components/vorschlag/BefundWahl";
 import {
   aufpreisText,
+  eigenSpaeter,
   formatEuro,
   isZahnersatz,
   money,
+  nurZuzahlung,
   typeLabelOf,
   type Aufpreis,
   type PatientFactors,
@@ -102,6 +104,9 @@ function KasseUndEinordnung({ o, hinweis, privat, ids }: { o: ProposalOption; hi
 /** Art der Leistung im Gespräch in Patientensprache, sonst wie in der Praxis üblich. */
 const artText = (o: ProposalOption, privat: boolean, gespraech: boolean, kasse: boolean) =>
   gespraech ? artImGespraech(o, privat, kasse) : typeLabelOf(o, privat ? "PKV" : "GKV");
+
+/** Betrag für den Patienten. Kassenleistung ohne hinterlegten Preis: die gesetzliche Zuzahlung in Worten statt „0 €“. */
+const eigenText = (o: ProposalOption, factors: PatientFactors, eigen: number) => (nurZuzahlung(o, factors) ? "gesetzliche Zuzahlung" : formatEuro(eigen));
 
 /** ids der Zeilen, die das Auswahlfeld beschreiben (aria-describedby); nur die, die es gibt. */
 function beschreibung(basis: string, teile: { aufpreis: boolean; hinweis: boolean; einordnung: boolean; nutzen: boolean }) {
@@ -196,6 +201,9 @@ export function OptionKarte({
 }) {
   const privat = factors.insurance === "PKV";
   const m = money(o, factors);
+  const ohnePreis = nurZuzahlung(o, factors);
+  // Gesetzliche Zuzahlung, für 2026 gerechnet: der höhere Betrag bei erster Behandlung ab 1.1.2027
+  const spaeter = eigenSpaeter(o, factors);
   const geldWort = privat ? "Gesamtbetrag" : gespraech ? "Ihr Eigenanteil" : `${person} zahlt selbst`;
   const andererJahr: ZuschussJahr = jahr === 2026 ? 2027 : 2026;
   const zeile = aufpreisInDerPraxis(aufpreis, m.eigen, o.hinweis);
@@ -225,7 +233,7 @@ export function OptionKarte({
             disabled={gesperrt}
             onChange={onWahl}
             className="!h-6 !w-6"
-            aria-label={`${nameFuerScreenreader(o)}, ${artText(o, privat, gespraech, kasse)}, ${geldWort} ${formatEuro(m.eigen)}`}
+            aria-label={`${nameFuerScreenreader(o)}, ${artText(o, privat, gespraech, kasse)}, ${geldWort} ${eigenText(o, factors, m.eigen)}`}
             aria-describedby={describedBy}
           />
         </span>
@@ -241,7 +249,7 @@ export function OptionKarte({
       <span className="mt-auto block space-y-1 border-t border-slate-200 pt-2.5">
         <span className="flex items-baseline justify-between gap-3">
           <span className="text-[13px] text-slate-700">{geldWort}</span>
-          <b className="text-lg font-bold tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
+          <b className={ohnePreis ? "text-right text-sm font-bold text-slate-900" : "text-lg font-bold tabular-nums text-slate-900"}>{eigenText(o, factors, m.eigen)}</b>
         </span>
         <AufpreisZeile zeile={zeile} id={ids.aufpreis} />
         {!gespraech && o.befunde && !privat && (
@@ -258,6 +266,12 @@ export function OptionKarte({
           <span className="flex justify-between gap-3 text-[12.5px] text-slate-600">
             {jahr === 2026 ? "Eigenanteil, wenn erst 2027 bewilligt" : "Eigenanteil, wenn bis 31.12.2026 bewilligt"}
             <span className="tabular-nums">{formatEuro(money(o, factors, andererJahr).eigen)}</span>
+          </span>
+        )}
+        {spaeter && (
+          <span className="flex justify-between gap-3 text-[12.5px] text-slate-600" data-testid="zuzahlung-spaeter">
+            Eigenanteil {spaeter.bei}
+            <span className="shrink-0 whitespace-nowrap tabular-nums">{formatEuro(spaeter.eigen)}</span>
           </span>
         )}
       </span>
@@ -303,6 +317,8 @@ export function ZusatzZeile({
 }) {
   const privat = factors.insurance === "PKV";
   const m = money(o, factors);
+  const ohnePreis = nurZuzahlung(o, factors);
+  const spaeter = eigenSpaeter(o, factors);
   const zeile = aufpreisInDerPraxis(aufpreis, m.eigen, o.hinweis);
   const hinweis = zeile.hinweis;
   const { ids, describedBy } = beschreibung(useId(), {
@@ -322,17 +338,18 @@ export function ZusatzZeile({
         checked={an}
         disabled={gesperrt}
         onChange={(e) => onChange(e.target.checked)}
-        aria-label={`${nameFuerScreenreader(o)}, zusätzlich, ${formatEuro(m.eigen)}`}
+        aria-label={`${nameFuerScreenreader(o)}, zusätzlich, ${eigenText(o, factors, m.eigen)}`}
         aria-describedby={describedBy}
       />
       <span className="grid min-w-0 flex-1 gap-1">
         <OptionName o={o} gross={an ? "font-semibold" : "font-medium"} />
         {o.benefits.length > 0 && <span className="block text-[12.5px] leading-snug text-slate-600">{o.benefits.join(" · ")}</span>}
         <AufpreisZeile zeile={zeile} id={ids.aufpreis} />
+        {spaeter && <span className="block text-[12.5px] leading-snug text-slate-600" data-testid="zuzahlung-spaeter">Eigenanteil {spaeter.bei}: {formatEuro(spaeter.eigen)}</span>}
         <KasseUndEinordnung o={o} hinweis={hinweis} privat={privat} ids={ids} />
         {!gespraech && <NutzenKasten o={o} id={ids.nutzen} />}
       </span>
-      <b className="shrink-0 whitespace-nowrap tabular-nums text-slate-900">{formatEuro(m.eigen)}</b>
+      <b className={ohnePreis ? "max-w-[7rem] text-right text-[13px] text-slate-900" : "shrink-0 whitespace-nowrap tabular-nums text-slate-900"}>{eigenText(o, factors, m.eigen)}</b>
     </label>
   );
 }

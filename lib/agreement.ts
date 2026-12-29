@@ -40,17 +40,28 @@ export function agreementText(a: {
   privat?: boolean;
   /** Eine Zusatzversicherung ist eingetragen (nur GKV) */
   zusatz?: boolean;
+  /**
+   * Gesetzliche Zuzahlung am Jahreswechsel: wofür die Beträge gelten („bei erster Behandlung bis 31.12.2026“) und, wenn für
+   * 2026 gerechnet ist, der höhere Betrag ab 1.1.2027. null, wenn die Wahl davon nicht abhängt.
+   */
+  zuzahlung?: { gilt: string; spaeter: { bei: string; eigen: number } | null } | null;
+  /** Für eine gewählte Leistung ist kein Preis hinterlegt: Zum Betrag kommt ihre gesetzliche Zuzahlung (summeOhneZuzahlung). */
+  plusZuzahlung?: boolean;
   fach?: string | null;
 }): string {
   const eur = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
   const ft = (s: string) => fachText(s, a.fach);
+  const plus = a.plusZuzahlung ? " zuzüglich der gesetzlichen Zuzahlung" : "";
+  const spaeter = a.zuzahlung?.spaeter;
   return [
     `${ft("Ich habe den Behandlungsvorschlag von")} ${a.practiceName} vom ${a.date} gelesen.`,
     a.choices.length ? `Ich wähle: ${a.choices.join("; ")}.` : "",
     // Zuerst der Betrag, den die Praxis berechnet. Eine Erstattung ist nicht Teil der Bestätigung (F2).
     a.privat
       ? ft(`Mir ist bekannt, dass die Praxis mir voraussichtlich ${eur(a.eigen)} berechnet. Ob und wie viel meine Versicherung erstattet, hängt von meinem Tarif ab. Das ist nicht Teil dieser Bestätigung.`)
-      : ft(`Mir ist bekannt, dass meine Krankenkasse voraussichtlich ${eur(a.kasse)} übernimmt und die Praxis mir voraussichtlich ${eur(a.eigen)} berechnet.`),
+      : ft(`Mir ist bekannt, dass meine Krankenkasse voraussichtlich ${eur(a.kasse)} übernimmt und die Praxis mir voraussichtlich ${eur(a.eigen)}${plus} berechnet.`),
+    a.zuzahlung ? `Diese Beträge gelten ${a.zuzahlung.gilt}.` : "",
+    spaeter ? ft(`${spaeter.bei.charAt(0).toUpperCase()}${spaeter.bei.slice(1)} berechnet mir die Praxis voraussichtlich ${eur(spaeter.eigen)}${plus}.`) : "",
     !a.privat && a.zusatz ? "Ob meine Zusatzversicherung davon etwas erstattet, kläre ich selbst mit ihr." : "",
     ft("Die schriftliche Vereinbarung unterschreibe ich vor der Behandlung in der Praxis. Ich kann meine Entscheidung bis dahin jederzeit ändern."),
   ]

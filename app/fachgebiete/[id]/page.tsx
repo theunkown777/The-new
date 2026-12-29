@@ -15,7 +15,8 @@ import { PraxisFaq } from "@/components/PraxisFaq";
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { DENTAL_SHOWCASE, DENTAL_SHOWCASE_AUFPREIS, DENTAL_SHOWCASE_EINORDNUNG } from "@/lib/dentalShowcase";
 import { websiteAufpreise } from "@/lib/medicalProposals";
-import { festzuschussRegelText, heilmittelPauschale, hilfsmittelZuzahlungText } from "@/lib/proposals";
+import { festzuschussRegelText } from "@/lib/proposals";
+import { ZUZAHLUNG_NAME, zuzahlungArten, zuzahlungKurz } from "@/lib/zuzahlung";
 import { bereicheFuerFach, katalogFuerAnlass, slugBereich } from "@/lib/leistungskatalog";
 import { leistungenJeFach } from "@/lib/amtlich/zaehlung";
 import { ratgeberFuerFach } from "@/lib/ratgeber";
@@ -61,12 +62,9 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
     inLanguage: "de-DE",
     description: s.marketing.headline,
   };
-  const zz = new Set(s.anlaesse.flatMap((a) => a.options.map((o) => o.zuzahlung)).filter(Boolean));
-  const zuzahlungText = zz.has("hilfsmittel")
-    ? hilfsmittelZuzahlungText()
-    : zz.size
-      ? `10 % plus ${heilmittelPauschale()} € je Verordnung`
-      : null;
+  // Zuzahlungen des Fachs. Rund um den 1.1.2027 stehen beide Fälle da: Es zählt der Tag der ersten Behandlung (Hilfsmittel:
+  // Abgabe, Arzneimittel: Einlösung), nicht der Tag, an dem jemand diese Seite liest (lib/zuzahlung.ts).
+  const zuzahlungen = zuzahlungArten(s.anlaesse.flatMap((a) => a.options.map((o) => o.zuzahlung)));
   const anzahl = s.anlaesse.reduce((n, a) => n + a.options.length, 0);
   // Ratgeber-Artikel, die zum Fach passen (lib/ratgeber.ts); Versorger gehören zu keiner Ratgeber-Gruppe.
   const ratgeberLinks = ratgeberFuerFach(s.id, dental ? "zahn" : s.gruppe === "versorgung" ? null : therapie ? "therapie" : "arzt", 6);
@@ -303,7 +301,7 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   {dental ? "Mehrkostenvereinbarung bzw. Heil- und Kostenplan vor der Behandlung" : therapie ? "Privatvereinbarung vor der Behandlung" : "schriftliche IGeL-Vereinbarung vor der Leistung"}
                 </li>
                 <li>Rechnung für den Eigenanteil auf dem Behandlungsweg des Patienten, Zahlung per GiroCode (Zusatzmodul, im Pilot noch aus)</li>
-                {zuzahlungText && <li>To-do: gesetzliche Zuzahlung kassieren oder Befreiung prüfen</li>}
+                {zuzahlungen.length > 0 && <li>To-do: gesetzliche Zuzahlung kassieren oder Befreiung prüfen</li>}
                 <li>Digitaler Anamnesebogen, Warnhinweise beim Gespräch</li>
                 <li>Gemessene Annahmequote statt Bauchgefühl (Zusatzmodul, im Pilot noch aus)</li>
                 <li>
@@ -318,9 +316,14 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
             <div className="rounded-2xl bg-white p-5">
               <h2 className="font-display text-2xl text-slate-900">Regeln, an die Sorrida sich hält</h2>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                {zuzahlungText && (
-                  <li>
-                    <b>Zuzahlung nach § 61 SGB V:</b> gesetzliche Zuzahlung für Erwachsene ({zuzahlungText}), Kinder sind befreit.
+                {zuzahlungen.length > 0 && (
+                  <li data-testid="fach-zuzahlung">
+                    <b>Zuzahlung nach § 61 SGB V:</b> gesetzliche Zuzahlung für Erwachsene, Kinder sind befreit.
+                    {zuzahlungen.map((a) => (
+                      <span key={a} className="mt-1 block">
+                        {ZUZAHLUNG_NAME[a]}: {zuzahlungKurz(a)}.
+                      </span>
+                    ))}
                   </li>
                 )}
                 {dental ? (

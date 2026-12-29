@@ -104,13 +104,16 @@ describe("To-dos für Arztpraxen", () => {
 import { heilmittelZuzahlung, typeLabelOf } from "@/lib/proposals";
 describe("Gesundheitsberufe (Heilmittel)", () => {
   const physio = (age: number): ProposalInput => ({ teeth: {}, globals: {}, patient: patient(age), fach: "physio", anlaesse: ["ruecken"] });
-  it("Erwachsene zahlen 10 % plus 10 € zu, Kinder nichts", () => {
+  // Beide Fälle ausdrücklich, damit der Test nicht vom heutigen Datum abhängt; mehr dazu in lib/zuzahlung.test.ts.
+  it("Erwachsene zahlen 10 % plus 10 € zu, bei erster Behandlung ab 1.1.2027 plus 15 €, Kinder nichts", () => {
     const [it] = buildProposal(physio(40), DEFAULT_PRICES);
     const kg = it.options[0];
     expect(kg).toMatchObject({ id: "kg_rezept", type: "kasse", zuzahlung: true });
-    expect(heilmittelZuzahlung(180)).toBe(28);
-    expect(money(kg, patient(40)).netto).toBe(28);
-    expect(money(kg, patient(12)).netto).toBe(0);
+    for (const [jahr, betrag] of [[2026, 28], [2027, 33]] as const) {
+      expect(heilmittelZuzahlung(180, jahr)).toBe(betrag);
+      expect(money(kg, { ...patient(40), zuzahlungJahr: jahr }).netto).toBe(betrag);
+      expect(money(kg, { ...patient(12), zuzahlungJahr: jahr }).netto).toBe(0);
+    }
   });
   it("heißt in Therapiepraxen Selbstzahlerleistung, nicht IGeL", () => {
     const [it] = buildProposal(physio(40), DEFAULT_PRICES);
@@ -138,20 +141,20 @@ describe("Gesundheitsberufe (Heilmittel)", () => {
 
 import { hilfsmittelZuzahlung } from "@/lib/proposals";
 describe("Versorgung: Hilfsmittel, Apotheke, Klinik", () => {
-  it("Hilfs- und Arzneimittel: 10 %, mindestens 5 €, höchstens 10 €", () => {
-    expect(hilfsmittelZuzahlung(40)).toBe(5);
-    expect(hilfsmittelZuzahlung(80)).toBe(8);
-    expect(hilfsmittelZuzahlung(750)).toBe(10);
-    expect(hilfsmittelZuzahlung(3)).toBe(3);
+  it("Hilfs- und Arzneimittel: 10 %, mindestens 5 €, höchstens 10 €; ab 1.1.2027 mindestens 7,50 €, höchstens 15 €", () => {
+    expect([40, 80, 750, 3].map((preis) => hilfsmittelZuzahlung(preis, 2026))).toEqual([5, 8, 10, 3]);
+    expect([40, 80, 750, 3].map((preis) => hilfsmittelZuzahlung(preis, 2027))).toEqual([7.5, 8, 15, 3]);
     const [it] = buildProposal({ teeth: {}, globals: {}, patient: patient(70), fach: "apotheke", anlaesse: ["rezept"] }, DEFAULT_PRICES);
-    expect(money(it.options[0], patient(70)).netto).toBe(5);
+    expect(money(it.options[0], { ...patient(70), zuzahlungJahr: 2026 }).netto).toBe(5);
+    expect(money(it.options[0], { ...patient(70), zuzahlungJahr: 2027 }).netto).toBe(7.5);
   });
   it("höherwertiges Hörgerät: Kasse zahlt den Festbetrag, Eigenanteil ist die Differenz plus gesetzliche Zuzahlung", () => {
     const [it] = buildProposal({ teeth: {}, globals: {}, patient: patient(75), fach: "hoerakustik", anlaesse: ["hoergeraet"] }, DEFAULT_PRICES);
     const plus = it.options.find((o) => o.id === "hg_plus")!;
     expect(plus).toMatchObject({ type: "mehrkosten", base: 750 });
-    expect(money(plus, patient(75)).netto).toBe(910); // 900 € Aufzahlung + 10 € Zuzahlung
-    expect(money(it.options[0], patient(75)).netto).toBe(10);
+    expect(money(plus, { ...patient(75), zuzahlungJahr: 2026 }).netto).toBe(910); // 900 € Aufzahlung + 10 € Zuzahlung
+    expect(money(plus, { ...patient(75), zuzahlungJahr: 2027 }).netto).toBe(915); // Abgabe ab 1.1.2027: + 15 € Zuzahlung
+    expect(money(it.options[0], { ...patient(75), zuzahlungJahr: 2026 }).netto).toBe(10);
     const sum = summarize([it], { a_hoergeraet: "hg_plus" }, patient(75));
     expect(sum.planTotal - sum.baseTotal).toBe(900);
     expect(it.recommended).toBe("hg_kasse");

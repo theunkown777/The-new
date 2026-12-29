@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PROPOSAL_STATUS_LABELS, buildProposal, resolvePrices } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { PROPOSAL_STATUS_BADGE } from "@/lib/proposalLabels";
 import { ProposalEditor } from "@/components/ProposalEditor";
 import { schreibenMitOffenenPunkten } from "@/lib/vorschlagLeiste";
@@ -43,7 +43,7 @@ export default async function ProposalDetailPage(props: { params: Promise<{ id: 
   });
   if (!proposal) notFound();
 
-  const input = proposalInputSchema.safeParse(proposal.input);
+  const input = vorschlagLesen(proposal);
   const choices = choicesSchema.safeParse(proposal.choices);
   const p = proposal.patient;
   const w = fachWoerter(proposal.practice.specialty);

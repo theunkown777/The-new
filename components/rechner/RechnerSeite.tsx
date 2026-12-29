@@ -8,8 +8,8 @@ export const RECHNER: { slug: string; titel: string; kurz: string; fuer: string 
   { slug: "goae-rechnung", titel: "Rechnung nach GOÄ oder GOZ nachrechnen", kurz: "Punktzahl und Faktor eingeben: So entsteht der Betrag einer Position, und ab wann eine Begründung in der Rechnung stehen muss.", fuer: "Privatversicherte und Selbstzahler" },
 ];
 
-/** Rahmen für die öffentlichen Rechner: Titel, Rechner, Quellen, klarer Hinweis, was der Rechner nicht ist. */
-export function RechnerSeite({ slug, quellen, children }: { slug: string; quellen: [string, string][]; children: React.ReactNode }) {
+/** Rahmen für die öffentlichen Rechner: Titel, Rechner, Quellen, klarer Hinweis, was der Rechner nicht ist. `stand`: Tag der letzten Prüfung. */
+export function RechnerSeite({ slug, quellen, stand = "15.11.2026", children }: { slug: string; quellen: [string, string][]; stand?: string; children: React.ReactNode }) {
   const r = RECHNER.find((x) => x.slug === slug)!;
   const jsonLd = { "@context": "https://schema.org", "@type": "WebApplication", name: r.titel, description: r.kurz, applicationCategory: "FinanceApplication", operatingSystem: "Web", inLanguage: "de-DE", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" } };
   return (
@@ -17,7 +17,7 @@ export function RechnerSeite({ slug, quellen, children }: { slug: string; quelle
       <main className="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <Link prefetch={false} href="/rechner" className="j-link text-[15px] text-tinte-2">← Alle Rechner</Link>
-        <p className="j-marke mt-10">Rechner · für {r.fuer} · Stand 15.11.2026</p>
+        <p className="j-marke mt-10">Rechner · für {r.fuer} · Stand {stand}</p>
         <h1 className="j-schau mb-6 mt-4 text-[clamp(2.2rem,5.5vw,3.4rem)]">{r.titel}</h1>
         <p className="j-text mb-10 text-lg">{r.kurz}</p>
         {children}

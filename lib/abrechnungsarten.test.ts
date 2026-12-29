@@ -39,6 +39,17 @@ describe("Abrechnungsarten", () => {
     }
     expect(ARTEN.gkv_ebm.geldhebel[0].problem).toContain("Check-up");
   });
+  // Welcher Tag zählt, mit Quellen: lib/zuzahlung.ts. Das Datum der Verordnung ist nie der Maßstab.
+  it("Zuzahlung am Jahreswechsel: Heilmittel nach erster Behandlung, Rezept nach Einlösung, Hilfsmittel nach Abgabe", () => {
+    const heil = ARTEN.heilmittel;
+    expect(heil.zahler).toContain("10 % + 10 € je Verordnung, bei erster Behandlung ab 1.1.2027: 10 % + 15 €");
+    const begriff = heil.begriffe.find(([wort]) => wort === "Zuzahlung")![1];
+    expect(begriff).toContain("10 € bei erster Behandlung bis 31.12.2026, 15 € bei erster Behandlung ab 1.1.2027");
+    expect(begriff).toContain("§ 8 der Verträge nach § 125 Abs. 1 SGB V");
+    expect(ARTEN.apotheke.regeln.join(" ")).toContain("wird das Rezept ab 1.1.2027 eingelöst, mindestens 7,50 €, höchstens 15 €");
+    expect(ARTEN.hilfsmittel.regeln.join(" ")).toContain("bei Abgabe ab 1.1.2027 mindestens 7,50 €, höchstens 15 €");
+    expect(JSON.stringify(ARTEN)).not.toMatch(/für Verordnungen ab 1\.1\.2027|ab 2027: 15 €/);
+  });
   it("alle Arten sind vollständig beschrieben", () => {
     for (const a of Object.values(ARTEN)) { expect(a.rechenweg.length).toBeGreaterThan(20); expect(a.regeln.length).toBeGreaterThan(0); }
   });

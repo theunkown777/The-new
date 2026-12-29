@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belastungsgrenze, festzuschussVergleich, gebuehrPosition, zuzahlungVergleich } from "@/lib/rechner";
+import { belastungsgrenze, festzuschussVergleich, gebuehrPosition, zuzahlungVergleich, ZUZAHLUNG_ARTEN } from "@/lib/rechner";
 
 describe("Rechner Zuzahlung", () => {
   it("Heilmittel: 10 % plus 10 € bis 2026, plus 15 € ab 2027", () => {
@@ -10,6 +10,16 @@ describe("Rechner Zuzahlung", () => {
     expect(zuzahlungVergleich("arznei", 120)).toEqual({ bis2026: 10, ab2027: 12, mehr: 2 });
     expect(zuzahlungVergleich("arznei", 400)).toEqual({ bis2026: 10, ab2027: 15, mehr: 5 });
     expect(zuzahlungVergleich("arznei", 4)).toEqual({ bis2026: 4, ab2027: 4, mehr: 0 });
+  });
+  it("nennt je Art den Tag, der zählt, statt „2026“ und „2027“ allein", () => {
+    expect(ZUZAHLUNG_ARTEN.heilmittel.fall).toEqual({ bis2026: "erste Behandlung bis 31.12.2026", ab2027: "erste Behandlung ab 1.1.2027" });
+    expect(ZUZAHLUNG_ARTEN.heilmittel.regel).toContain("zählt der Tag der ersten Behandlung");
+    expect(ZUZAHLUNG_ARTEN.hilfsmittel.regel).toContain("an dem Sie es bekommen");
+    expect(ZUZAHLUNG_ARTEN.arznei.regel).toContain("an dem Sie das Rezept einlösen");
+    for (const a of Object.values(ZUZAHLUNG_ARTEN)) {
+      expect(a.fall.bis2026).toContain("31.12.2026");
+      expect(a.fall.ab2027).toContain("1.1.2027");
+    }
   });
   it("leere oder unsinnige Eingaben ergeben 0", () => {
     expect(zuzahlungVergleich("heilmittel", 0)).toEqual({ bis2026: 0, ab2027: 0, mehr: 0 });

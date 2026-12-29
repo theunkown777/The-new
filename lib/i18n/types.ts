@@ -5,6 +5,7 @@
 
 import type { PatternId } from "./patterns";
 import type { AufpreisMitBetrag } from "../aufpreisSatz";
+import type { ZuzahlungArt, ZuzahlungFall } from "../zuzahlung";
 
 /** Texte der Oberfläche. Funktionen bekommen die Werte, die im Satz stehen müssen. */
 export type Ui = {
@@ -134,6 +135,15 @@ export type Ui = {
    * (art „fest“) ist ein Regeltext und wird über das Wörterbuch übersetzt (lib/patientI18n.ts aufpreisAnzeige).
    */
   aufpreis: (a: AufpreisMitBetrag, betrag: (n: number) => string) => string;
+  /**
+   * Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027 (lib/zuzahlung.ts): welcher Tag zählt und was bis
+   * 31.12.2026 und ab 1.1.2027 gilt (Regel), für welchen Fall die gezeigten Beträge gerechnet sind (Gilt) und die
+   * Beschriftung vor dem Betrag des anderen Falls (Anders, endet mit Doppelpunkt).
+   */
+  zuzahlungTitel: string;
+  zuzahlungRegel: (a: { art: ZuzahlungArt }) => string;
+  zuzahlungGilt: (a: ZuzahlungFall) => string;
+  zuzahlungAnders: (a: ZuzahlungFall) => string;
 };
 
 /** `t` übersetzt einen eingebetteten Regeltext (z. B. „Zahn 36“ in einem Hinweis). */

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { buildNextSteps } from "@/lib/nextSteps";
 import { buildProposal, formatEuro, resolvePrices, vergleicheJahre, showsJahresvergleich, wort2027 } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { REPORT_STATUS_LABELS, REPORT_TYPE_LABELS } from "@/lib/reportLabels";
 import { CopyTextButton } from "@/components/CopyTextButton";
 import { PatientLinkPanel } from "@/components/PatientLinkPanel";
@@ -33,7 +33,7 @@ export async function WrapUpSummary({
   if (!report) return null;
 
   const proposal = report.proposals[0] ?? null;
-  const input = proposal ? proposalInputSchema.safeParse(proposal.input) : null;
+  const input = proposal ? vorschlagLesen(proposal) : null;
   const choices = proposal ? choicesSchema.safeParse(proposal.choices) : null;
   const items =
     input?.success ? buildProposal(input.data, resolvePrices(report.practice.proposalPrices)) : [];

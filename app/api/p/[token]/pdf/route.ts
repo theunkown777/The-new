@@ -12,7 +12,7 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
   if (!/^[A-Za-z0-9_-]{20,128}$/.test(params.token)) return pdfFehler("Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis.", 404);
   const proposal = await prisma.treatmentProposal.findUnique({
     where: { shareTokenHash: hashToken(params.token) },
-    select: { shareExpiresAt: true, input: true, choices: true, patientChoices: true, patientResponse: true, practice: { select: { name: true, proposalPrices: true, stammdaten: true } } },
+    select: { shareExpiresAt: true, createdAt: true, input: true, choices: true, patientChoices: true, patientResponse: true, practice: { select: { name: true, proposalPrices: true, stammdaten: true } } },
   });
   if (!proposal || !proposal.shareExpiresAt || proposal.shareExpiresAt < new Date()) return pdfFehler("Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis.", 404);
   return kostenuebersichtAntwort(proposal);

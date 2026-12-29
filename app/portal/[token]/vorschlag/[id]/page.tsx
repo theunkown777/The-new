@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { buildProposal, resolvePrices, showsJahresvergleich, tageBisStichtag } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { resolveInstallments } from "@/lib/installments";
 import { UI, empfehlungJe, langDir, pickLang, uiFuer, type PatientLang } from "@/lib/patientI18n";
@@ -52,7 +52,7 @@ export default async function PortalProposal(props: { params: Promise<{ token: s
     where: { id: params.id, ...portalProposalWhere(patient.id) },
     include: { practice: { select: { name: true, proposalPrices: true, installments: true, zusatzmodule: true } } },
   });
-  const input = proposal ? proposalInputSchema.safeParse(proposal.input) : null;
+  const input = proposal ? vorschlagLesen(proposal) : null;
   if (!proposal || !input?.success) return <Gone back={back} lang={lang} />;
   if (!proposal.patientViewedAt) await prisma.treatmentProposal.update({ where: { id: proposal.id }, data: { patientViewedAt: new Date() } });
 

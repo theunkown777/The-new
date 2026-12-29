@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticlePage } from "@/components/ArticlePage";
 import { ratgeber } from "@/lib/ratgeber";
+import { ZUZAHLUNG_QUELLEN } from "@/lib/zuzahlung";
 
 const a = ratgeber("zuzahlungen-2027");
 export const metadata: Metadata = { title: `${a.title} – Sorrida`, description: a.description };
@@ -14,6 +15,20 @@ const ROWS = [
   { was: "Heilmittel (Physiotherapie, Ergotherapie, Logopädie, Podologie)", alt: "10 % der Kosten plus 10 € je Verordnung", neu: "10 % der Kosten plus 15 € je Verordnung" },
   { was: "Häusliche Krankenpflege", alt: "10 % der Kosten plus 10 € je Verordnung", neu: "10 % der Kosten plus 15 € je Verordnung" },
   { was: "Krankenhaus, stationär (höchstens 28 Tage im Kalenderjahr)", alt: "10 € je Kalendertag", neu: "15 € je Kalendertag" },
+];
+
+/** Zahl und Euro-Zeichen bleiben zusammen, auch in der schmalen Tabelle auf dem Handy. */
+const mitEuro = (betrag: string) => betrag.replace(/ €/g, "\u00a0€");
+
+/** Welcher Tag zählt, mit der Stelle, an der es steht. */
+const TAG_QUELLEN = [
+  { quelle: ZUZAHLUNG_QUELLEN.physio, wofuer: "Heilmittel: erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.physio2027, wofuer: "Heilmittel: erster Behandlungstag, 15 € je Verordnung ab 1.1.2027" },
+  { quelle: ZUZAHLUNG_QUELLEN.ergo, wofuer: "Heilmittel: erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.logo, wofuer: "Heilmittel: erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.podo, wofuer: "Heilmittel: erster Behandlungstag" },
+  { quelle: ZUZAHLUNG_QUELLEN.hilfsmittel, wofuer: "Hilfsmittel: Tag der Abgabe, Versorgungsmonat bei monatlichen Pauschalen" },
+  { quelle: ZUZAHLUNG_QUELLEN.arzneimittel, wofuer: "Arzneimittel: Tag, an dem das Rezept eingelöst wird" },
 ];
 
 export default function Page() {
@@ -43,8 +58,8 @@ export default function Page() {
           {ROWS.map((r) => (
             <tr key={r.was}>
               <td>{r.was}</td>
-              <td>{r.alt}</td>
-              <td>{r.neu}</td>
+              <td>{mitEuro(r.alt)}</td>
+              <td>{mitEuro(r.neu)}</td>
             </tr>
           ))}
         </tbody>
@@ -54,6 +69,29 @@ export default function Page() {
         (etwa Inkontinenzprodukte), beträgt die Zuzahlung 10 % des Kassenbetrags, nach dem neuen § 33 Abs. 8 SGB V höchstens 15 € für
         den Monatsbedarf statt bisher 10 €.
       </p>
+
+      <h2>Welcher Tag zählt</h2>
+      <p>Das Datum auf der Verordnung entscheidet nicht. Es kommt darauf an, wann die Leistung beginnt oder abgegeben wird:</p>
+      <ul>
+        <li>
+          <b>Heilmittel:</b> Für den festen Betrag je Verordnung zählt der Tag der ersten Behandlung. Ist sie bis 31. Dezember 2026,
+          bleibt es bei 10 €, auch wenn die Behandlung im Januar weitergeht. Ist sie ab 1. Januar 2027, sind es 15 €, auch bei einer
+          Verordnung aus dem Dezember. So steht es in den vier Verträgen nach § 125 Abs. 1 SGB V, jeweils in § 8.
+        </li>
+        <li>
+          <b>Hilfsmittel:</b> Es zählt der Tag, an dem das Hilfsmittel abgegeben wird. Gibt es mehrere Anpassungen, zählt der Tag der
+          endgültigen Übergabe. Bei Hilfsmitteln zum Verbrauch mit monatlichen Pauschalen zählt der Monat, für den geliefert wird. So steht
+          es im Rundschreiben des GKV-Spitzenverbands vom 17. Dezember 2026.
+        </li>
+        <li>
+          <b>Arzneimittel:</b> Es zählt der Tag, an dem das Rezept eingelöst wird. So teilt es der Landesapothekerverband
+          Baden-Württemberg mit.
+        </li>
+        <li>
+          <b>Häusliche Krankenpflege:</b> Dazu haben wir bis zum 29. Dezember 2026 keine veröffentlichte Regel gefunden. Fragen Sie bei
+          Verordnungen über den Jahreswechsel die Krankenkasse.
+        </li>
+      </ul>
 
       <h2>Was gleich bleibt</h2>
       <ul>
@@ -98,22 +136,23 @@ export default function Page() {
         <li>Preisaushang, Merkblätter und Textbausteine prüfen: Überall, wo „10 € je Verordnung“ oder „5 bis 10 €“ steht, gilt ab Januar ein neuer Betrag.</li>
         <li>Praxissoftware und Kasse: nachfragen, ab wann das Update mit den neuen Beträgen eingespielt wird.</li>
         <li>
-          Verordnungen über den Jahreswechsel: Das Gesetz nennt für die Zuzahlung nur das Datum 1. Januar 2027 und enthält dafür keine
-          eigene Übergangsregel. Halten Sie sich bei laufenden Verordnungen an die Umsetzungshinweise der Kassen und Ihres Verbands.
+          Verordnungen über den Jahreswechsel: Notieren Sie bei Heilmitteln den Tag der ersten Behandlung. Er entscheidet, ob 10 € oder
+          15 € je Verordnung gelten.
         </li>
         <li>Patienten mit vielen Verordnungen früh auf die Belastungsgrenze hinweisen. Belege sammeln lohnt sich 2027 schneller.</li>
       </ol>
 
       <h2>In zwei Sätzen erklärt</h2>
       <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
-        „Der Gesetzgeber hat die Zuzahlungen zum 1. Januar 2027 angehoben, bei einer Verordnung für Krankengymnastik sind das zum Beispiel 5 Euro mehr als bisher. Wenn
-        Sie im Jahr über 2 Prozent Ihres Einkommens an Zuzahlungen kommen, befreit Ihre Kasse Sie für den Rest des Jahres, heben Sie
+        „Der Gesetzgeber hat die Zuzahlungen zum 1. Januar 2027 angehoben, bei einer Krankengymnastik auf Verordnung, die ab Januar
+        beginnt, sind das zum Beispiel 5 Euro mehr als bisher. Wenn Sie im Jahr über 2 Prozent Ihres Einkommens an Zuzahlungen kommen, befreit Ihre Kasse Sie für den Rest des Jahres, heben Sie
         deshalb die Quittungen auf.“
       </blockquote>
       <p>
-        Sorrida rechnet die Zuzahlungen nach dem Datum: bei Heilmitteln 10 % plus 10 € bis Ende 2026 und plus 15 € ab 2027, bei Hilfs- und
-        Arzneimitteln mit den Grenzen von 5 € und 10 € bis Ende 2026 und von 7,50 € und 15 € ab 2027. Bei Kindern und Jugendlichen
-        entfällt sie; für Erwachsene legt Sorrida die Aufgabe an, die Zuzahlung zu kassieren oder die Befreiung zu prüfen.
+        In Sorrida wählt die Praxis im Vorschlag, welcher Fall gilt: bei Heilmitteln eine erste Behandlung bis 31.12.2026 oder ab
+        1.1.2027, bei Hilfs- und Arzneimitteln eine Abgabe oder Einlösung bis dahin oder danach. Danach richten sich die Beträge, und die
+        Regel steht für den Patienten dabei. Bei Kindern und Jugendlichen entfällt die Zuzahlung; für Erwachsene legt Sorrida die Aufgabe
+        an, die Zuzahlung zu kassieren oder die Befreiung zu prüfen.
       </p>
 
       <h2>Quellen</h2>
@@ -124,6 +163,14 @@ export default function Page() {
           </a>{" "}
           (Artikel 1 Nr. 8, 9, 10, 12a, 22 und 23; Inkrafttreten in Artikel 8)
         </li>
+        {TAG_QUELLEN.map(({ quelle, wofuer }) => (
+          <li key={quelle.url}>
+            <a href={quelle.url} rel="noopener">
+              {quelle.name}
+            </a>{" "}
+            ({wofuer})
+          </li>
+        ))}
         <li>
           <a href="https://www.gesetze-im-internet.de/sgb_5/__61.html" rel="noopener">
             § 61 SGB V

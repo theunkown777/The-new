@@ -2,12 +2,12 @@
 // Muster-Blätter am Ende (Kosteninformation und Vereinbarung zum Unterschreiben). Rein, ohne Datenbank und ohne
 // lib/pdf.ts, damit es im Browser läuft und prüfbar bleibt (lib/vorschauDemo.test.ts). Alle Namen und Daten sind erfunden.
 
-import { DEFAULT_PRICES, aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, formatEuro, money, summarize, typeLabelOf, type PatientFactors, type ProposalInput, type ProposalItem } from "@/lib/proposals";
+import { DEFAULT_PRICES, PLUS_ZUZAHLUNG, aufpreisGegenBasis, aufpreisText, buildProposal, chosenOption, formatEuro, money, nurZuzahlung, summarize, summeOhneZuzahlung, typeLabelOf, zuzahlungHinweisText, zuzahlungLage, zuzahlungSummeText, type PatientFactors, type ProposalInput, type ProposalItem } from "@/lib/proposals";
 import { DENTAL_ID, istSichtbar, specialty } from "@/lib/specialties";
 import { passtZuPerson, vereinbarungFuer } from "@/lib/fachprofile";
 
-/** Erfundene Patientin der Vorschau: Martina Weber, 46, gesetzlich versichert. */
-export const VORSCHAU_PATIENT: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
+/** Erfundene Patientin der Vorschau: Martina Weber, 46, gesetzlich versichert. Zuschuss und Zuzahlung passen zum festen Stand der Blätter. */
+export const VORSCHAU_PATIENT: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026, zuzahlungJahr: 2026 };
 export const VORSCHAU_PATIENTIN = "Martina Weber";
 /** Fester Tag der Vorschau (Stand der Blätter, Vermerk, nächste Schritte). */
 export const VORSCHAU_STAND = "02.11.2026";
@@ -83,6 +83,15 @@ export function vorschauAufpreise(fach: string, items: ProposalItem[]): Record<s
   return out;
 }
 
+/**
+ * Gesetzliche Zuzahlung am Jahreswechsel, wie im echten Vorschlag: die Regel, der Fall (erste Behandlung bis 31.12.2026)
+ * und die Summe ab 1.1.2027. null: Kein Betrag der Vorschau hängt davon ab.
+ */
+export function vorschauZuzahlung(items: ProposalItem[], choices: Record<string, string>): { regel: string; spaeter: string } | null {
+  const l = zuzahlungLage(items, choices, VORSCHAU_PATIENT, VORSCHAU_HEUTE);
+  return l?.mitBetrag ? { regel: zuzahlungHinweisText(l), spaeter: zuzahlungSummeText(l, summeOhneZuzahlung(items, choices, VORSCHAU_PATIENT) ? PLUS_ZUZAHLUNG : "") } : null;
+}
+
 /** Selbstzahler- oder Mehrkostenleistung: weder Kassenleistung noch Regelversorgung. */
 const nichtKasse = (type: string) => type !== "kasse" && type !== "regel";
 const ca = (euro: number) => `ca. ${formatEuro(euro)}`;
@@ -94,6 +103,8 @@ export interface VorschauBlaetter {
     kopf: string;
     befunde: { titel: string; wo: string; moeglichkeiten: { text: string; gewaehlt: boolean }[] }[];
     summe: string;
+    /** Gesetzliche Zuzahlung am Jahreswechsel (vorschauZuzahlung), sonst null. */
+    zuzahlung: { regel: string; spaeter: string } | null;
     fuss: string;
   };
   vereinbarung: {
@@ -125,7 +136,7 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       titel: it.title,
       wo: it.where,
       moeglichkeiten: it.options.map((o) => ({
-        text: `${o.name} (${typeLabelOf(o, p.insurance)}): Eigenanteil ${ca(money(o, p).eigen)}${aufpreise[it.key]?.[o.id] ? `. ${aufpreise[it.key][o.id]}` : ""}`,
+        text: `${o.name} (${typeLabelOf(o, p.insurance)}): Eigenanteil ${nurZuzahlung(o, p) ? "ist die gesetzliche Zuzahlung" : ca(money(o, p).eigen)}${aufpreise[it.key]?.[o.id] ? `. ${aufpreise[it.key][o.id]}` : ""}`,
         gewaehlt: a.gesendet && wahl?.id === o.id,
       })),
     };
@@ -140,7 +151,8 @@ export function vorschauBlaetter(a: { fach: string; items: ProposalItem[]; choic
       praxis,
       kopf: `Patientin: ${VORSCHAU_PATIENTIN} · Stand: ${VORSCHAU_STAND}`,
       befunde,
-      summe: `Ihr Eigenanteil nach Ihrer Auswahl: ${ca(summarize(a.items, a.choices, p).eigen)}`,
+      summe: `Ihr Eigenanteil nach Ihrer Auswahl: ${ca(summarize(a.items, a.choices, p).eigen)}${summeOhneZuzahlung(a.items, a.choices, p) ? PLUS_ZUZAHLUNG : ""}`,
+      zuzahlung: vorschauZuzahlung(a.items, a.choices),
       fuss: "Alle Beträge sind Schätzungen. Das Blatt dokumentiert die Kosteninformation in Textform. Es ersetzt nicht das Gespräch in der Praxis.",
     },
     vereinbarung: {

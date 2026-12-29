@@ -12,7 +12,7 @@ export async function GET(req: Request, props: { params: Promise<{ token: string
   if (!patient) return pdfFehler("Dieser Link ist abgelaufen. Bitte wenden Sie sich an Ihre Praxis.", 404);
   const proposal = await prisma.treatmentProposal.findFirst({
     where: { id: params.id, ...portalProposalWhere(patient.id) },
-    select: { input: true, choices: true, patientChoices: true, patientResponse: true, practice: { select: { name: true, proposalPrices: true, stammdaten: true } } },
+    select: { createdAt: true, input: true, choices: true, patientChoices: true, patientResponse: true, practice: { select: { name: true, proposalPrices: true, stammdaten: true } } },
   });
   if (!proposal) return pdfFehler("Vorschlag nicht gefunden", 404);
   return kostenuebersichtAntwort(proposal);

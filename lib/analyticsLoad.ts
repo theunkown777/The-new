@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { buildProposal, resolvePrices, showsJahresvergleich, tageBisStichtag } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { analyze, rowsOf, zeitvergleich, type ProposalFacts, type Row } from "@/lib/analytics";
 import { isDental, istZahnVorschlag } from "@/lib/specialties";
 
@@ -32,7 +32,7 @@ export async function loadAnalysis(practiceId: string, zeitraumTage: number, now
   const proposals: ProposalFacts[] = [];
   const rows: Row[] = [];
   for (const p of list) {
-    const input = proposalInputSchema.safeParse(p.input);
+    const input = vorschlagLesen(p);
     if (!input.success) continue;
     const choices = choicesSchema.safeParse(p.choices);
     const f: ProposalFacts = {

@@ -4,15 +4,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ABGEWAEHLT,
   aufpreisGegenBasis,
+  eigenImAnderenFall,
   festzuschuss2027Amtlich,
   geringsteWahl,
   istFreiwillig,
   isZahnersatz,
   money,
+  nurZuzahlung,
   patientAnteile,
   typeLabelOf,
   summarize,
+  summeOhneZuzahlung,
   vergleicheJahre,
+  zuzahlungLage,
   type PatientFactors,
   type ProposalItem,
 } from "@/lib/proposals";
@@ -26,6 +30,7 @@ import { ZweitmeinungVergleich, type ZweitmeinungProps } from "@/components/Zwei
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
 import { istKasseImPunkt } from "@/lib/vorschlagStand";
+import { zuzahlungArt } from "@/lib/zuzahlung";
 
 /** Sprachen in lateinischer Schrift: Nur für sie ist die Serifenschrift der Überschriften geladen (app/layout.tsx). */
 const SERIFE_SPRACHEN = new Set<string>(["de", "en", "tr", "pl"]);
@@ -148,6 +153,16 @@ export function PatientProposalView(props: Props) {
   // Es stehen Entscheidungen aus und noch keine Position ist gewählt: Die Kacheln oben zeigen dann keinen Betrag.
   const nochNichtsGewaehlt = offen.length > 0 && chosenItems.length === 0;
   const jahre = useMemo(() => vergleicheJahre(chosenItems, choices, patient), [chosenItems, choices, patient]);
+  const zeigtJahre = props.showJahresvergleich && jahre.betroffen && jahre.mehrkosten > 0.5;
+  // Gesetzliche Zuzahlung am Jahreswechsel (alle Fächer): welcher Tag zählt und wofür die Beträge hier gelten. Sind sie für
+  // eine erste Behandlung bis 31.12.2026 gerechnet, steht der höhere Betrag ab 1.1.2027 je Option und unten bei der Summe.
+  const zz = useMemo(() => zuzahlungLage(items, choices, patient), [items, choices, patient]);
+  const zzSpaeter = zz?.fall.jahr === 2026;
+  const zzSumme = useMemo(() => (zzSpaeter ? summarize(chosenItems, choices, { ...patient, zuzahlungJahr: 2027 }).eigen : 0), [zzSpaeter, chosenItems, choices, patient]);
+  const zzHinweise = zz ? [...zz.arten.map((art) => t.zuzahlungRegel({ art })), ...(zz.mitBetrag ? [t.zuzahlungGilt(zz.fall)] : [])] : [];
+  const zzZeile = zz && zzSumme - sum.eigen >= 0.5 ? { label: t.zuzahlungAnders(zz.anders), betrag: fmt(zzSumme) } : null;
+  // Gewählte Kassenleistung ohne hinterlegten Preis: Ihre Zuzahlung fehlt in der Summe, das steht unter dem Betrag.
+  const plusZuzahlung = summeOhneZuzahlung(chosenItems, choices, patient) ? `+ ${t.coPayment}` : "";
   // Für die Kachel oben: was die gesetzliche Kasse bei der aktuellen Auswahl voraussichtlich trägt (PKV: 0). Eine
   // geschätzte Erstattung von Tarif oder Zusatzversicherung steht nur als „falls“ dabei (F2).
   const anteile = useMemo(() => {
@@ -231,7 +246,26 @@ export function PatientProposalView(props: Props) {
           </nav>
         )}
         <div className="flex flex-wrap gap-1.5" data-testid="lesehilfen">
-          <VorlesenKnopf t={t} lang={lang} teile={() => vorleseTeile({ ueberschrift, items, patient, choices: readOnly ? {} : choices, summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen, lang, t, zusatz, dental: props.dental === true })} />
+          <VorlesenKnopf
+            t={t}
+            lang={lang}
+            teile={() =>
+              vorleseTeile({
+                ueberschrift,
+                items,
+                patient,
+                choices: readOnly ? {} : choices,
+                summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen,
+                summeZusatz: plusZuzahlung,
+                hinweise: zz ? [t.zuzahlungTitel, ...zzHinweise] : [],
+                summeAnders: zzZeile ? `${zzZeile.label} ${zzZeile.betrag}${plusZuzahlung ? ` ${plusZuzahlung}` : ""}` : null,
+                lang,
+                t,
+                zusatz,
+                dental: props.dental === true,
+              })
+            }
+          />
           {lang === "de" && (
             <button
               type="button"
@@ -305,6 +339,7 @@ export function PatientProposalView(props: Props) {
               <dt className="text-sm text-slate-500">{t.stepSelf}</dt>
               <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-selbst">
                 {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.eigen)}</span>}
+                {plusZuzahlung && <span className="block text-xs font-normal text-slate-700">{plusZuzahlung}</span>}
                 {/* Auf dem Handy steht der Hinweis unter dem Betrag, sonst bricht er mitten im Satz um. */}
                 {offen.length > 0 && <span className="block text-xs font-normal text-brand-700">{t.open(offen.length)}</span>}
               </dd>
@@ -313,10 +348,20 @@ export function PatientProposalView(props: Props) {
         )}
       </dl>
 
-      {!readOnly && props.showJahresvergleich && jahre.betroffen && jahre.mehrkosten > 0.5 && (
+      {!readOnly && zeigtJahre && (
         <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="note">
           <strong>{t.deadlineTitle}</strong> {t.deadline(props.tageBisStichtag)} <strong>{fmt(jahre.mehrkosten)}</strong>.
           {vorlaeufig2027 && <> <span data-testid="hinweis-2027-vorlaeufig">{t.prelim2027}</span></>}
+        </div>
+      )}
+
+      {zz && (
+        // Auch in der Lese-Ansicht: Dort stehen dieselben Beträge je Möglichkeit.
+        <div className="mt-6 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="note" data-testid="zuzahlung-hinweis">
+          <p className="font-semibold">{t.zuzahlungTitel}</p>
+          {zzHinweise.map((s) => (
+            <p key={s}>{s}</p>
+          ))}
         </div>
       )}
 
@@ -342,6 +387,8 @@ export function PatientProposalView(props: Props) {
                   const aufpreis = aufpreisGegenBasis(item, o, patient, aufpreisCtx);
                   // Kassenleistung der Behandlung: Salbei mit Punkt, wie im Menü der Praxis (istKasseImPunkt, nur gesetzlich versichert).
                   const kasseHier = gkv && istKasseImPunkt(item, o, aufpreis);
+                  const zzArt = zzSpaeter ? zuzahlungArt(o.zuzahlung) : null;
+                  const zzAnders = zzArt ? eigenImAnderenFall(o, patient) : null;
                   return (
                     <label
                       key={o.id}
@@ -375,7 +422,7 @@ export function PatientProposalView(props: Props) {
                           </span>
                         </div>
                         <div className="text-end">
-                          {o.type === "kasse" && o.total === 0 && o.zuzahlung ? (
+                          {nurZuzahlung(o, patient) ? (
                             // Kassenleistung auf Verordnung ohne hinterlegten Preis: Die Zuzahlung hängt von der Verordnung ab.
                             <div className="max-w-[9rem] text-sm font-medium text-slate-900">{t.coPayment}</div>
                           ) : (
@@ -437,6 +484,12 @@ export function PatientProposalView(props: Props) {
                             {" "}
                             · {vorlaeufig2027 ? t.from2027Prelim : t.from2027} {fmt(money(o, patient, 2027).eigen)}
                           </>
+                        )}
+                        {zzArt && zzAnders !== null && (
+                          <span data-testid="zuzahlung-anders">
+                            {" "}
+                            · {t.zuzahlungAnders({ art: zzArt, jahr: 2027 })} {fmt(zzAnders)}
+                          </span>
                         )}
                       </p>
                     </label>
@@ -564,6 +617,7 @@ export function PatientProposalView(props: Props) {
             <div className="text-xl font-semibold tabular-nums text-slate-900" aria-live="polite">
               {nochNichtsGewaehlt ? <span aria-hidden="true">–</span> : <span className="whitespace-nowrap">{fmt(sum.eigen)}</span>}
             </div>
+            {plusZuzahlung && <div className="text-xs text-slate-700" data-testid="plus-zuzahlung">{plusZuzahlung}</div>}
             {offen.length > 0 && <div className="text-xs text-brand-700">{t.open(offen.length)}</div>}
             {offer.kind === "rate" && (
               <div className="text-xs text-brand-700" data-testid="installment-rate">
@@ -572,13 +626,20 @@ export function PatientProposalView(props: Props) {
             )}
             {offer.kind === "ask" && <div className="text-xs text-brand-700">{t.ask}</div>}
           </div>
-          {props.showJahresvergleich && jahre.betroffen && jahre.mehrkosten > 0.5 && (
+          {zeigtJahre ? (
             <div className="text-end text-xs text-amber-800">
               {vorlaeufig2027 ? t.bar2027Prelim : t.bar2027}
               <br />
               <span className="font-semibold tabular-nums">{fmt(jahre.netto2027)}</span>
             </div>
-          )}
+          ) : zzZeile ? (
+            <div className="text-end text-xs text-amber-800" data-testid="zuzahlung-summe">
+              {zzZeile.label}
+              <br />
+              <span className="font-semibold tabular-nums">{zzZeile.betrag}</span>
+              {plusZuzahlung && <> {plusZuzahlung}</>}
+            </div>
+          ) : null}
         </div>
       </div>}
 

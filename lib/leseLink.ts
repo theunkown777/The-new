@@ -87,7 +87,7 @@ export async function leseLinkVorschlag(token: string, now = new Date()) {
     include: {
       proposal: {
         select: {
-          id: true, practiceId: true, status: true, input: true, choices: true, shareTokenHash: true, shareExpiresAt: true, shareCreatedAt: true,
+          id: true, practiceId: true, status: true, createdAt: true, input: true, choices: true, shareTokenHash: true, shareExpiresAt: true, shareCreatedAt: true,
           patient: { select: { portalTokenHash: true, portalExpiresAt: true } },
           practice: { select: { name: true, proposalPrices: true } },
         },

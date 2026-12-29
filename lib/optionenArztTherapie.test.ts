@@ -281,7 +281,7 @@ describe("Privatversicherte: keine gesetzliche Zuzahlung, keine Leistungen nur d
     }
     // Kassenpatienten behalten die Zuzahlung an denselben Optionen
     const gkv = vorschlag("pneumo", "rauchstopp", patient(40)).flatMap((i) => i.options).find((o) => o.id === "rauchstopp_medikament")!;
-    expect(gkv.zuzahlung).toBe("hilfsmittel");
+    expect(gkv.zuzahlung).toBe("arzneimittel");
     expect(ansicht(vorschlag("ergo", "ergo_behandlung", patient(40)), patient(40))).toMatch(/Zuzahlung/);
   });
 

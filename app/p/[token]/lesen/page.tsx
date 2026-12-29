@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { buildProposal, resolvePrices, showsJahresvergleich, tageBisStichtag } from "@/lib/proposals";
-import { proposalInputSchema } from "@/lib/proposalSchema";
+import { vorschlagLesen } from "@/lib/proposalSchema";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { DEFAULT_INSTALLMENTS } from "@/lib/installments";
 import { UI, langDir, pickLang, uiFuer, type PatientLang } from "@/lib/patientI18n";
@@ -43,7 +43,7 @@ export default async function LeseAnsicht(props: { params: Promise<{ token: stri
   const searchParams = await props.searchParams;
   const lang = pickLang(searchParams.lang, (await headers()).get("accept-language"));
   const zugang = await zugangZumLink(params.token);
-  const input = zugang ? proposalInputSchema.safeParse(zugang.proposal.input) : null;
+  const input = zugang ? vorschlagLesen(zugang.proposal) : null;
   if (!zugang || !input?.success) return <Abgelaufen lang={lang} />;
   const { proposal } = zugang;
   const items = buildProposal(input.data, resolvePrices(proposal.practice.proposalPrices)).filter((i) => i.options.length > 0);

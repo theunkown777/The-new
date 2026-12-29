@@ -53,8 +53,8 @@ export function ZuzahlungRechner() {
       </div>
       <Ergebnis
         testid="zz-ergebnis"
-        zeilen={[["bis 31.12.2026", eur(r.bis2026)], ["ab 1.1.2027", eur(r.ab2027), true], ["Unterschied", `${r.mehr > 0 ? "+" : ""}${eur(r.mehr)}`]]}
-        hinweis={`Regel bis 2026: ${a.regel2026}. Regel ab 2027: ${a.regel2027}. Kinder und Jugendliche unter 18 Jahren zahlen nichts zu.`}
+        zeilen={[[a.fall.bis2026, eur(r.bis2026)], [a.fall.ab2027, eur(r.ab2027), true], ["Unterschied", `${r.mehr > 0 ? "+" : ""}${eur(r.mehr)}`]]}
+        hinweis={`${a.regel} Kinder und Jugendliche unter 18 Jahren zahlen nichts zu.`}
       />
       <h2 className="mt-12 border-t border-linie pt-6 font-display text-[1.9rem] text-tinte">Ihre Belastungsgrenze</h2>
       <p className="mt-2 text-tinte-2">Mehr als 2 % Ihrer jährlichen Bruttoeinnahmen müssen Sie an Zuzahlungen nicht tragen, bei schwerwiegender chronischer Erkrankung 1 %. Danach befreit Sie Ihre Kasse auf Antrag für den Rest des Jahres.</p>

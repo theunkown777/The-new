@@ -337,11 +337,12 @@ describe("Sätze ohne Betrag, Dreimonatsspritze, Lungenkrebs-Früherkennung, ger
     expect(pkv).not.toContain(TARIF_HINWEIS);
   });
 
-  it("Ergotherapie-Schiene: GKV nennt Schiene und Kassenregel mit Zuzahlung, PKV ohne Kassenwort", () => {
+  // Vertrag Ergotherapie nach § 125 Abs. 1 SGB V, § 8 Abs. 1: „Eine Zuzahlung für die ergotherapeutische Schiene … wird nicht erhoben.“
+  it("Ergotherapie-Schiene: GKV nennt Schiene und Kassenleistung ohne Zuzahlung, PKV ohne Kassenwort", () => {
     const gkv = notizen("ergo", "ergo_behandlung", { ...GKV, age: 40 });
     const satz = gkv.find((t) => t.includes("Schiene"));
-    expect(satz).toMatch(/Kassenleistung mit gesetzlicher Zuzahlung/);
-    expect(satz).toMatch(/für Kinder ohne Zuzahlung/);
+    expect(satz).toMatch(/Dann ist sie Kassenleistung, und Sie zahlen für die Schiene keine gesetzliche Zuzahlung\./);
+    expect(satz).not.toMatch(/mit gesetzlicher Zuzahlung|10 Prozent/);
     const pkv = notizen("ergo", "ergo_behandlung", { ...PKV, age: 40 });
     const satzPkv = pkv.find((t) => t.includes("Schiene"));
     expect(satzPkv).toBeDefined();

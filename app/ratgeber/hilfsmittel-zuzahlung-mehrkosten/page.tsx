@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticlePage } from "@/components/ArticlePage";
 import { ratgeber } from "@/lib/ratgeber";
+import { ZUZAHLUNG_QUELLEN } from "@/lib/zuzahlung";
 
 const a = ratgeber("hilfsmittel-zuzahlung-mehrkosten");
 export const metadata: Metadata = { title: `${a.title} – Sorrida`, description: a.description };
@@ -41,14 +42,16 @@ export default function Page() {
       <p>
         Versicherte ab 18 Jahren zahlen zu jedem Hilfsmittel 10 % des Abgabepreises, mindestens und höchstens einen festen Betrag und
         nie mehr als das Hilfsmittel kostet (§ 33 Abs. 8, § 61 Satz 1 SGB V). Die festen Beträge steigen zum 1. Januar 2027
-        (GKV-Beitragssatzstabilisierungsgesetz, BGBl. 2026 I Nr. 228).
+        (GKV-Beitragssatzstabilisierungsgesetz, BGBl. 2026 I Nr. 228). Es zählt der Tag, an dem das Hilfsmittel abgegeben wird, nicht das
+        Datum der Verordnung oder der Genehmigung (GKV-Spitzenverband, Rundschreiben 2026/694). Gibt es mehrere Anpassungen, zählt der
+        Tag der endgültigen Übergabe.
       </p>
       <table>
         <thead>
           <tr>
             <th>Preis des Hilfsmittels</th>
-            <th>Zuzahlung bis 31.12.2026 (mind. 5 €, höchst. 10 €)</th>
-            <th>Zuzahlung ab 1.1.2027 (mind. 7,50 €, höchst. 15 €)</th>
+            <th>Zuzahlung bei Abgabe bis 31.12.2026 (mind. 5 €, höchst. 10 €)</th>
+            <th>Zuzahlung bei Abgabe ab 1.1.2027 (mind. 7,50 €, höchst. 15 €)</th>
           </tr>
         </thead>
         <tbody>
@@ -62,7 +65,7 @@ export default function Page() {
         </tbody>
       </table>
       <ul>
-        <li>Hilfsmittel zum Verbrauch, etwa Inkontinenzprodukte: 10 % des Kassenbetrags, höchstens ein fester Betrag für den Monatsbedarf. Im Gesetz steht seit Ende Juli 2026 der neue Höchstbetrag von 15 € statt 10 €. Nach Berichten der Fachpresse wenden die Kassen ihn wegen eines Versehens im Gesetzgebungsverfahren erst ab 1. Januar 2027 an.</li>
+        <li>Hilfsmittel zum Verbrauch, etwa Inkontinenzprodukte: 10 % des Kassenbetrags, höchstens ein fester Betrag für den Monatsbedarf: 10 € bis 31. Dezember 2026, 15 € ab 1. Januar 2027. Bei monatlichen Pauschalen zählt der Monat, für den geliefert wird, auch wenn die Lieferung früher kommt (Rundschreiben 2026/694).</li>
         <li>Keine Zuzahlung für Kinder und Jugendliche unter 18, für Versicherte mit Befreiungsbescheinigung und bei Hilfsmitteln wegen Schwangerschaftsbeschwerden oder im Zusammenhang mit der Entbindung (§ 24e SGB V).</li>
         <li>Die Zuzahlung geht an die abgebende Stelle, also Sanitätshaus, Akustiker oder Apotheke, nicht an die Arztpraxis.</li>
       </ul>
@@ -126,6 +129,12 @@ export default function Page() {
             GKV-Beitragssatzstabilisierungsgesetz vom 24. Juli 2026, BGBl. 2026 I Nr. 228
           </a>{" "}
           (neue Zuzahlungsbeträge ab 1.1.2027)
+        </li>
+        <li>
+          <a href={ZUZAHLUNG_QUELLEN.hilfsmittel.url} rel="noopener">
+            {ZUZAHLUNG_QUELLEN.hilfsmittel.name}
+          </a>{" "}
+          (Tag der Abgabe; Hilfsmittel zum Verbrauch: neuer Höchstbetrag ab 1.1.2027)
         </li>
         <li>
           <a href="https://www.pharmazeutische-zeitung.de/uebergangsloesung-wegen-fehler-im-gesetz-167696/" rel="noopener">

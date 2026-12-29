@@ -1,5 +1,6 @@
 import { ZUSATZ_ANLAESSE } from "@/lib/fachangebote";
 import { NUTZEN_FRAGEN, igelMonitor, type NutzenQuellen } from "@/lib/nutzenQuelle";
+import type { ZuzahlungAngabe } from "@/lib/zuzahlung";
 // Fachgebiete für Arztpraxen. Sorrida begann als Zahnarzt-Werkzeug; in
 // anderen Fächern heißt das Gegenstück zur Mehrkostenvereinbarung
 // "Individuelle Gesundheitsleistung" (IGeL): vom Patienten selbst bezahlt,
@@ -79,12 +80,14 @@ export interface MedOption {
   /** Quelle der Aussage in `nutzen`; Pflicht, sobald dort eine Aussage zu Nutzen, Studienlage oder Recht steht. */
   nutzenQuelle?: NutzenQuellen;
   /**
-   * Gesetzliche Zuzahlung für Erwachsene: true/"heilmittel" = 10 % der Kosten + 10 € (ab 2027: 15 €) je Verordnung;
+   * Gesetzliche Zuzahlung für Erwachsene. Welcher Tag über die Beträge entscheidet, steht mit Quellen in lib/zuzahlung.ts.
+   * true/"heilmittel" = 10 % der Kosten + 10 € je Verordnung, bei erster Behandlung ab 1.1.2027 + 15 €;
    * "heilmittelZusatz" = Heilmittel auf derselben Verordnung wie die Hauptleistung (Zusatz, z. B. Kompressionsbandagierung,
    * Wärme, Hausbesuch): nur 10 % der Kosten, die Pauschale je Verordnung rechnet schon die Hauptleistung;
-   * "hilfsmittel" = 10 %, mindestens 5 €, höchstens 10 €, ab 2027 mindestens 7,50 €, höchstens 15 € (auch Arzneimittel je Packung).
+   * "hilfsmittel" = 10 %, mindestens 5 €, höchstens 10 €, bei Abgabe ab 1.1.2027 mindestens 7,50 €, höchstens 15 €;
+   * "arzneimittel" = dieselben Beträge je Packung, es zählt der Tag, an dem das Rezept eingelöst wird.
    */
-  zuzahlung?: boolean | "heilmittel" | "heilmittelZusatz" | "hilfsmittel";
+  zuzahlung?: ZuzahlungAngabe;
   /** Neutraler Satz an der Karte, z. B. wo die erste Einheit stattfindet (ProposalOption.einordnung). Keine Wertung. */
   einordnung?: string;
   /**
@@ -590,7 +593,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // Behandlung der manifesten Osteoporose“, „nur zeitgleich zur Steroidtherapie … mindestens sechsmonatigen Steroidtherapie in
           // einer Dosis von wenigstens 7,5 mg Prednisolonäquivalent“ oder bei Bisphosphonaten, Denosumab u. a., „wenn gemäß
           // Fachinformation des Hauptarzneimittels“ vorausgesetzt. Zuzahlung je Packung.
-          { id: "or_osteo_calcium_vitd", nurGkv: true, zusatz: true, name: "Calcium und Vitamin D auf Kassenrezept bei Osteoporose", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept, Zuzahlung je Packung in der Apotheke"], kasseWenn: "Nur bei festgestellter Osteoporose, während einer Kortison-Behandlung über voraussichtlich mindestens sechs Monate (mindestens 7,5 mg Prednisolon oder eine vergleichbare Dosis am Tag) oder wenn ein Osteoporose-Medikament laut Fachinformation diese Begleitmittel voraussetzt. Sonst zahlen Sie die rezeptfreien Präparate selbst.", einordnung: "Nicht zur Abklärung." },
+          { id: "or_osteo_calcium_vitd", nurGkv: true, zusatz: true, name: "Calcium und Vitamin D auf Kassenrezept bei Osteoporose", type: "kasse", price: 0, zuzahlung: "arzneimittel", benefits: ["Kassenrezept, Zuzahlung je Packung in der Apotheke"], kasseWenn: "Nur bei festgestellter Osteoporose, während einer Kortison-Behandlung über voraussichtlich mindestens sechs Monate (mindestens 7,5 mg Prednisolon oder eine vergleichbare Dosis am Tag) oder wenn ein Osteoporose-Medikament laut Fachinformation diese Begleitmittel voraussetzt. Sonst zahlen Sie die rezeptfreien Präparate selbst.", einordnung: "Nicht zur Abklärung." },
         ],
       },
     ],
@@ -924,8 +927,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // https://www.g-ba.de/themen/arzneimittel/arzneimittel-richtlinie-anlagen/arzneimittel-zur-tabakentwoehnung/): „Versicherte,
           // die unter einer schweren Tabakabhängigkeit leiden und an einem evidenzbasierten Programm zur Tabakentwöhnung“; nur
           // Nicotin und Vareniclin, nach einem Rückfall „frühestens nach drei Jahren erneut Anspruch“. aponet: Bupropion und Cytisin
-          // nicht verordnungsfähig. Kein Praxispreis; Zuzahlung je Packung in der Apotheke (zuzahlung "hilfsmittel").
-          { id: "rauchstopp_medikament", nurGkv: true, zusatz: true, name: "Medikamente zur Rauchentwöhnung auf Rezept (Nikotinersatz oder Vareniclin)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Nikotinpflaster, -kaugummi oder Vareniclin", "Kassenrezept mit Zuzahlung"], kasseWenn: "Nur bei schwerer Tabakabhängigkeit und wenn Sie an einem anerkannten Programm zur Rauchentwöhnung teilnehmen (z. B. einer App auf Rezept). Nach einem Rückfall frühestens nach drei Jahren wieder. Bupropion und Cytisin zahlt die Kasse nicht." },
+          // nicht verordnungsfähig. Kein Praxispreis; Zuzahlung je Packung in der Apotheke (zuzahlung "arzneimittel").
+          { id: "rauchstopp_medikament", nurGkv: true, zusatz: true, name: "Medikamente zur Rauchentwöhnung auf Rezept (Nikotinersatz oder Vareniclin)", type: "kasse", price: 0, zuzahlung: "arzneimittel", benefits: ["Nikotinpflaster, -kaugummi oder Vareniclin", "Kassenrezept mit Zuzahlung"], kasseWenn: "Nur bei schwerer Tabakabhängigkeit und wenn Sie an einem anerkannten Programm zur Rauchentwöhnung teilnehmen (z. B. einer App auf Rezept). Nach einem Rückfall frühestens nach drei Jahren wieder. Bupropion und Cytisin zahlt die Kasse nicht." },
           // G-BA (Seite wie oben): „DiGA zur Tabakentwöhnung werden für die Indikation des Abhängigkeitssyndroms (F17.2)“ …
           // „Sind DiGA dauerhaft in das Verzeichnis aufgenommen, mindestens für die Indikation F17.2“ – sie gelten als Programm.
           // Welche App heute gelistet ist, steht im Verzeichnis des BfArM, deshalb „falls gelistet“.
@@ -1187,12 +1190,16 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "ergo_thermisch", zusatz: true, name: "Wärme- oder Kälteanwendung zusätzlich auf Verordnung (thermische Anwendung, 10 Einheiten)", type: "kasse", price: 89, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung"], kasseWenn: "Nur wenn die Wärme- oder Kälteanwendung auf der Verordnung steht.", einordnung: "Nicht per Video." },
           // HeilM-RL: temporäre ergotherapeutische Schienen „können … zusammen mit dem Heilmittel auf demselben Vordruck“ verordnet
           // werden. X4405 (bis 400 €) und X4406 (nach Kostenvoranschlag) ohne festen Betrag: ohneBetrag.
+          // Keine Zuzahlung, deshalb hier kein `zuzahlung`: Vertrag Ergotherapie nach § 125 Abs. 1 SGB V, § 8 Abs. 1 (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Ergotherapie/20260316_Ergotherapie_125_Vertrag_Lesefassung.pdf):
+          // „Eine Zuzahlung für die ergotherapeutische Schiene sowie für die Übermittlung des Therapieberichts wird nicht erhoben.“
+          // Ebenso Anlage 2, Teil B Abs. 4: „Auf die ergotherapeutische temporäre Schiene (X4405, X4406) … werden keine Zuzahlungen
+          // erhoben.“ (https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung_1/ambulante_leistungen/heilmittel/vertraege_125abs1/ergotherapie/20260629_Vertrag_125_Ergotherapie_Anlage_2.pdf)
           {
-            id: "ergo_schiene", zusatz: true, name: "Schiene für die Behandlung auf Verordnung (temporäre ergotherapeutische Schiene)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz",
-            benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Schiene zum Lagern oder Unterstützen, in der Praxis angepasst"],
+            id: "ergo_schiene", zusatz: true, name: "Schiene für die Behandlung auf Verordnung (temporäre ergotherapeutische Schiene)", type: "kasse", price: 0,
+            benefits: ["Kassenleistung ohne gesetzliche Zuzahlung", "Schiene zum Lagern oder Unterstützen, in der Praxis angepasst"],
             kasseWenn: "Nur wenn die Schiene auf der Verordnung steht.", einordnung: "Nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung. Nicht per Video.",
-            // Kassenleistung ohne Betrag: Der Satz nennt Leistung und Kassenregel (Zuzahlung 10 % wie "heilmittelZusatz", Kinder frei).
-            ohneBetrag: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Dann ist sie Kassenleistung mit gesetzlicher Zuzahlung von 10 Prozent der Kosten, für Kinder ohne Zuzahlung. Die Kosten hängen von der Schiene ab. Ihre Praxis nennt sie einzeln, deshalb steht hier kein Betrag.",
+            // Kassenleistung ohne Betrag: Der Satz nennt Leistung und Kassenregel (keine Zuzahlung für die Schiene).
+            ohneBetrag: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Dann ist sie Kassenleistung, und Sie zahlen für die Schiene keine gesetzliche Zuzahlung. Die Kosten hängen von der Schiene ab, deshalb steht hier kein Betrag.",
             ohneBetragPkv: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Die Kosten hängen von der Schiene ab. Ihre Praxis nennt sie einzeln, deshalb steht hier kein Betrag.",
           },
         ],
@@ -1344,7 +1351,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Arzneimittel und Beratung",
         bereich: "Arzneimittel",
         options: [
-          { id: "rx_kasse", name: "Arzneimittel auf Kassenrezept (je Packung)", type: "kasse", price: 40, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
+          { id: "rx_kasse", name: "Arzneimittel auf Kassenrezept (je Packung)", type: "kasse", price: 40, zuzahlung: "arzneimittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
           { id: "medikationsberatung", name: "Erweiterte Medikationsberatung bei Polymedikation", type: "kasse", price: 0, benefits: ["Kassenleistung bei dauerhaft mindestens fünf Wirkstoffen"] },
           { id: "otc", zusatz: true, name: "Rezeptfreies Präparat zur Selbstmedikation", type: "igel", price: 12, ohneErstattung: true, benefits: ["mit Beratung in der Apotheke"] },
           { id: "messung", zusatz: true, name: "Blutzucker- oder Cholesterinmessung", type: "igel", price: 8, ohneErstattung: true, benefits: ["Ergebnis in wenigen Minuten"], nutzen: "Ersetzt keine ärztliche Untersuchung." },

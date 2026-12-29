@@ -7,7 +7,7 @@ import {
   vergleicheJahre,
   type Prices,
 } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { vereinbarungNoetig } from "@/lib/vereinbarung";
 
 // Nachfass-Liste: offene Vorschläge, bei denen die Praxis nachhaken sollte. Vor dem 1.1.2027 stehen
@@ -60,7 +60,7 @@ const satz = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
 
 export function nachfassZeile(p: NachfassQuelle, prices: Prices, now = new Date()): NachfassZeile | null {
   if (p.status !== "ENTWURF" && p.status !== "BESPROCHEN") return null;
-  const input = proposalInputSchema.safeParse(p.input);
+  const input = vorschlagLesen(p);
   const choices = choicesSchema.safeParse(p.choices);
   if (!input.success || !choices.success) return null;
   const items = buildProposal(input.data, prices);

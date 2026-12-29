@@ -22,13 +22,14 @@ export interface Abrechnungsart {
   geldhebel: { problem: string; massnahme: string; inSorrida?: string }[];
 }
 
+// Zuzahlung bei Rezepten, Heilmitteln und Hilfsmitteln: welcher Tag zählt, steht mit Quellen in lib/zuzahlung.ts.
 export const ARTEN: Record<ArtId, Abrechnungsart> = {
   apotheke: {
     id: "apotheke",
     name: "Apotheke: Rezepte, Dienstleistungen, Hilfsmittel",
     zahler: "Krankenkasse über das Apothekenrechenzentrum; Kunde zahlt Zuzahlung, Selbstmedikation und Freiwahl",
     rechenweg: "Rezeptarzneimittel nach Arzneimittelpreisverordnung (Festzuschlag plus prozentualer Zuschlag) abzüglich Kassenabschlag; pharmazeutische Dienstleistungen und Impfungen nach eigener Vergütungsvereinbarung über den Nacht- und Notdienstfonds bzw. die Kasse.",
-    regeln: ["Rezepte (E-Rezept) monatlich über das Rechenzentrum abrechnen", "Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Packung (ab 1.1.2027: mindestens 7,50 €, höchstens 15 €); Befreiungen prüfen", "Hilfsmittel nur mit Vertrag der jeweiligen Kasse (Präqualifizierung)", "pDL nur mit dokumentierter Leistung und Unterschrift des Kunden"],
+    regeln: ["Rezepte (E-Rezept) monatlich über das Rechenzentrum abrechnen", "Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Packung; wird das Rezept ab 1.1.2027 eingelöst, mindestens 7,50 €, höchstens 15 € (es zählt der Tag der Einlösung); Befreiungen prüfen", "Hilfsmittel nur mit Vertrag der jeweiligen Kasse (Präqualifizierung)", "pDL nur mit dokumentierter Leistung und Unterschrift des Kunden"],
     begriffe: [["AMPreisV", "Arzneimittelpreisverordnung, regelt Preise verschreibungspflichtiger Mittel"], ["Kassenabschlag", "Rabatt der Apotheke an die Krankenkasse je Packung"], ["pDL", "pharmazeutische Dienstleistung nach § 129 Abs. 5e SGB V"], ["Retaxation", "Kasse kürzt die Vergütung wegen Formfehlern auf dem Rezept"], ["Präqualifizierung", "Nachweis, dass die Apotheke bestimmte Hilfsmittel abgeben darf"]],
     geldhebel: [
       { problem: "Anspruch auf pharmazeutische Dienstleistungen ist in der Apotheke nicht erfasst", massnahme: "Voraussetzungen in der Akte festhalten (z. B. fünf oder mehr Dauermedikamente)", inSorrida: "Sitzungstypen pDL, Termine, Akte mit Medikation" },
@@ -167,10 +168,10 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
   heilmittel: {
     id: "heilmittel",
     name: "Heilmittel (Physio, Ergo, Logo, Podologie)",
-    zahler: "Krankenkasse nach Vergütungsliste; Patient zahlt Zuzahlung (10 % + 10 € je Verordnung, ab 2027: 15 €)",
+    zahler: "Krankenkasse nach Vergütungsliste; Patient zahlt Zuzahlung (10 % + 10 € je Verordnung, bei erster Behandlung ab 1.1.2027: 10 % + 15 €)",
     rechenweg: "Vergütung je Position laut bundeseinheitlicher Preisliste; Zuzahlung zieht die Praxis ein.",
     regeln: ["Verordnung nach Heilmittel-Richtlinie prüfen (Diagnosegruppe, Höchstmenge, Frequenz)", "Behandlungsbeginn innerhalb von 28 Tagen", "Abrechnung über Abrechnungszentrum oder direkt nach § 302 SGB V"],
-    begriffe: [["Diagnosegruppe", "z. B. WS (Wirbelsäule), EX (Extremitäten), ZN (Zentralnervensystem)"], ["orientierende Behandlungsmenge", "übliche Anzahl Einheiten je Verordnungsfall"], ["Blankoverordnung", "Therapeut bestimmt Art und Menge (z. B. Ergo, Physio Schulter)"], ["Zuzahlung", "10 % plus 10 € je Verordnung, für Verordnungen ab 1.1.2027: 15 €"]],
+    begriffe: [["Diagnosegruppe", "z. B. WS (Wirbelsäule), EX (Extremitäten), ZN (Zentralnervensystem)"], ["orientierende Behandlungsmenge", "übliche Anzahl Einheiten je Verordnungsfall"], ["Blankoverordnung", "Therapeut bestimmt Art und Menge (z. B. Ergo, Physio Schulter)"], ["Zuzahlung", "10 % der Kosten plus fester Betrag je Verordnung: 10 € bei erster Behandlung bis 31.12.2026, 15 € bei erster Behandlung ab 1.1.2027. Das Datum der Verordnung zählt dafür nicht (§ 8 der Verträge nach § 125 Abs. 1 SGB V)"]],
     geldhebel: [
       { problem: "Formfehler auf der Verordnung führen zu Absetzungen", massnahme: "Verordnung vor Behandlungsbeginn prüfen", inSorrida: "Prüfliste (geplant)" },
       { problem: "Zuzahlung wird nicht eingezogen", massnahme: "Zuzahlung als Rechnung mit GiroCode", inSorrida: "Rechnungen, Portal" },
@@ -209,7 +210,7 @@ export const ARTEN: Record<ArtId, Abrechnungsart> = {
     name: "Hilfsmittel (Hörakustik, Optik, Sanitätshaus)",
     zahler: "Kasse zahlt Festbetrag bzw. Vertragspreis, Patient Zuzahlung und Mehrkosten",
     rechenweg: "Vertragspreis/Festbetrag der Kasse; höherwertige Versorgung gegen schriftliche Mehrkostenerklärung.",
-    regeln: ["Mehrkostenerklärung schriftlich vor Versorgung (§ 33 Abs. 1 SGB V)", "Aufzahlungsfreie Versorgung muss angeboten werden"],
+    regeln: ["Mehrkostenerklärung schriftlich vor Versorgung (§ 33 Abs. 1 SGB V)", "Aufzahlungsfreie Versorgung muss angeboten werden", "Zuzahlung 10 %, mindestens 5 €, höchstens 10 €; bei Abgabe ab 1.1.2027 mindestens 7,50 €, höchstens 15 € (es zählt der Tag der Abgabe)"],
     begriffe: [["Festbetrag", "Höchstbetrag, den die Kasse zahlt"], ["Mehrkostenerklärung", "Patient wählt bewusst höherwertig und zahlt Differenz"]],
     geldhebel: [{ problem: "Mehrkostenerklärung fehlt oder ist unklar", massnahme: "Vergleich Kassenversorgung gegen Wunschversorgung mit Unterschrift", inSorrida: "Behandlungsweg mit Kassen-Sockel" }],
   },

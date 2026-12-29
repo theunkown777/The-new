@@ -128,6 +128,30 @@ const ui: Ui = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027, deutsche Fassung in lib/zuzahlung.ts
+  zuzahlungTitel: "The statutory co-payment changes with the new year",
+  zuzahlungRegel: ({ art }) =>
+    art === "heilmittel"
+      ? "For treatment on prescription, what counts is the day of the first treatment. If it is on or before 31.12.2026, the co-payment is 10% of the costs plus €10 per prescription. If it is on or after 1.1.2027, the co-payment is 10% of the costs plus €15 per prescription."
+      : `${art === "hilfsmittel" ? "For a medical aid, what counts is the day you receive it." : "For a medicine, what counts is the day you take the prescription to the pharmacy."} If that is on or before 31.12.2026, the co-payment is 10% of the price, at least €5 and at most €10. If it is on or after 1.1.2027, the co-payment is 10% of the price, at least €7.50 and at most €15.`,
+  zuzahlungGilt: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "on or before 31.12.2026" : "on or after 1.1.2027";
+    return {
+      heilmittel: `The amounts shown here apply to a first treatment ${wann}.`,
+      hilfsmittel: `The amounts shown here apply if you receive the medical aid ${wann}.`,
+      arzneimittel: `The amounts shown here apply if you take the prescription to the pharmacy ${wann}.`,
+      gemischt: `The amounts shown here apply ${jahr === 2026 ? "until 31.12.2026" : "from 1.1.2027"}.`,
+    }[art];
+  },
+  zuzahlungAnders: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "on or before 31.12.2026" : "on or after 1.1.2027";
+    return {
+      heilmittel: `First treatment ${wann}:`,
+      hilfsmittel: `Medical aid received ${wann}:`,
+      arzneimittel: `Prescription taken to the pharmacy ${wann}:`,
+      gemischt: jahr === 2026 ? "Until 31.12.2026:" : "From 1.1.2027:",
+    }[art];
+  },
 };
 
 /** Übersetzungen der deutschen Regeltexte (Titel, Optionen, Vorteile, Hinweise, Leistungsarten). */
@@ -340,6 +364,7 @@ const content: Record<string, string> = {
   "Leistung der Praxis": "Service offered by the practice",
   "Kassenleistung bei Beschwerden": "covered by your insurer if you have symptoms",
   "Kassenleistung mit gesetzlicher Zuzahlung": "covered by your insurer, with the statutory co-payment",
+  "Kassenleistung ohne gesetzliche Zuzahlung": "covered by your insurer, without the statutory co-payment",
   "Bei Beschwerden Kassenleistung.": "Covered by your insurer if you have symptoms.",
   "Manche privaten Zusatzversicherungen übernehmen das. Bitte vorher dort fragen.": "Some private supplementary insurers cover this. Please ask them beforehand.",
   "Manche privaten Zusatzversicherungen erstatten einen Teil. Bitte vorher dort fragen.": "Some private supplementary insurers reimburse part of the cost. Please ask them beforehand.",

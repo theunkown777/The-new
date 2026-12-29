@@ -26,8 +26,12 @@ const AUFPREIS_BEISPIELE: unknown[][] = [
   [{ art: "ohneKasse", betrag: 35, zuzahlungHinweis: true }, (n: number) => `${n} €`],
   [{ art: "tarif", betrag: 110, zusatz: true, ohneErstattung: false }, (n: number) => `${n} €`],
 ];
+// Gesetzliche Zuzahlung am Jahreswechsel: Heilmittel gibt es nur in Praxen, hier zählen die Sätze zu Hilfs- und Arzneimitteln.
+const ZUZAHLUNG_BEISPIELE: unknown[][] = (["hilfsmittel", "arzneimittel", "gemischt"] as const).flatMap((art) => [2026, 2027].map((jahr) => [{ art, jahr }]));
 const aufrufe = (key: string, v: unknown): string[] =>
-  (key === "aufpreis" ? AUFPREIS_BEISPIELE : [BEISPIEL]).map((a) => String((v as (...x: unknown[]) => unknown)(...a)));
+  (key === "aufpreis" ? AUFPREIS_BEISPIELE : key === "zuzahlungRegel" ? ZUZAHLUNG_BEISPIELE.slice(0, 4) : key.startsWith("zuzahlung") ? ZUZAHLUNG_BEISPIELE : [BEISPIEL]).map((a) =>
+    String((v as (...x: unknown[]) => unknown)(...a)),
+  );
 const alleTexte = (o: object): string[] =>
   Object.entries(o).flatMap(([k, v]) => (typeof v === "string" ? [v] : typeof v === "function" ? aufrufe(k, v) : []));
 

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RATGEBER, RATGEBER_GRUPPEN, ratgeberFuerFach, ratgeberNachGruppen, weitereRatgeber } from "./ratgeber";
@@ -17,6 +17,21 @@ describe("Ratgeber", () => {
     expect(gruppen[0]).toBe("alle");
     expect(gruppen.at(-1)).toBe("zahn");
     expect(ratgeberNachGruppen().reduce((n, x) => n + x.artikel.length, 0)).toBe(RATGEBER.length);
+  });
+
+  // Gesetzliche Zuzahlung am Jahreswechsel 2026/2027: die Regel mit ihrer Quelle (Belege: lib/zuzahlung.ts)
+  it("sagt, welcher Tag für die Zuzahlung zählt, mit den Verträgen als Quelle", () => {
+    const seite = (slug: string) => readFileSync(join(process.cwd(), "app", "ratgeber", slug, "page.tsx"), "utf8");
+    const heil = seite("heilmittel-zuzahlung");
+    expect(heil).toContain("erste Behandlung bis 31.12.2026");
+    expect(heil).toContain("erste Behandlung ab 1.1.2027");
+    expect(heil).toMatch(/ergotherapeutische Schiene/);
+    expect(heil).toContain("ZUZAHLUNG_QUELLEN");
+    const ueberblick = seite("zuzahlungen-2027");
+    for (const teil of ["Tag der ersten Behandlung", "Tag der Abgabe", "eingelöst"]) expect(ueberblick, teil).toContain(teil);
+    expect(seite("hilfsmittel-zuzahlung-mehrkosten")).toContain("Tag der Abgabe");
+    // Keine Seite macht den Betrag am Datum der Verordnung fest oder lässt die Frage offen
+    for (const a of RATGEBER) expect(seite(a.slug), a.slug).not.toMatch(/für Verordnungen ab (dem )?1\.\s?(1\.|Januar) ?2027|keine (veröffentlichte )?Übergangsregel/);
   });
 
   it("hat gültige Daten, Slugs und Fach-Kennungen", () => {

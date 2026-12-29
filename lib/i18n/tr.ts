@@ -131,6 +131,30 @@ const ui: Ui = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel 2026/2027, deutsche Fassung in lib/zuzahlung.ts
+  zuzahlungTitel: "Yasal katkı payı yeni yılda değişiyor",
+  zuzahlungRegel: ({ art }) =>
+    art === "heilmittel"
+      ? "Reçeteli tedavide ilk tedavinin yapıldığı gün belirleyicidir. Bu gün 31.12.2026 veya öncesiyse katkı payı: masrafların %10'u artı reçete başına 10 €. Bu gün 1.1.2027 veya sonrasıysa katkı payı: masrafların %10'u artı reçete başına 15 €."
+      : `${art === "hilfsmittel" ? "Tıbbi yardımcı araçlarda aracı aldığınız gün belirleyicidir." : "İlaçlarda reçeteyi eczaneye verdiğiniz gün belirleyicidir."} Bu gün 31.12.2026 veya öncesiyse katkı payı: fiyatın %10'u, en az 5 €, en çok 10 €. Bu gün 1.1.2027 veya sonrasıysa katkı payı: fiyatın %10'u, en az 7,50 €, en çok 15 €.`,
+  zuzahlungGilt: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "31.12.2026 veya öncesinde" : "1.1.2027 veya sonrasında";
+    return {
+      heilmittel: `Buradaki tutarlar, ilk tedavi ${wann} yapılırsa geçerlidir.`,
+      hilfsmittel: `Buradaki tutarlar, yardımcı aracı ${wann} alırsanız geçerlidir.`,
+      arzneimittel: `Buradaki tutarlar, reçeteyi eczaneye ${wann} verirseniz geçerlidir.`,
+      gemischt: `Buradaki tutarlar ${jahr === 2026 ? "31.12.2026 tarihine kadar" : "1.1.2027 tarihinden itibaren"} geçerlidir.`,
+    }[art];
+  },
+  zuzahlungAnders: ({ art, jahr }) => {
+    const wann = jahr === 2026 ? "31.12.2026 veya öncesinde" : "1.1.2027 veya sonrasında";
+    return {
+      heilmittel: `İlk tedavi ${wann} yapılırsa:`,
+      hilfsmittel: `Yardımcı aracı ${wann} alırsanız:`,
+      arzneimittel: `Reçeteyi eczaneye ${wann} verirseniz:`,
+      gemischt: jahr === 2026 ? "31.12.2026 tarihine kadar:" : "1.1.2027 tarihinden itibaren:",
+    }[art];
+  },
 };
 
 const content: Record<string, string> = {
@@ -343,6 +367,7 @@ const content: Record<string, string> = {
   "Leistung der Praxis": "Muayenehanenin hizmeti",
   "Kassenleistung bei Beschwerden": "şikâyet varsa sağlık sigortası kapsamında",
   "Kassenleistung mit gesetzlicher Zuzahlung": "yasal katkı payı ile sağlık sigortası kapsamında",
+  "Kassenleistung ohne gesetzliche Zuzahlung": "yasal katkı payı olmadan sağlık sigortası kapsamında",
   "Bei Beschwerden Kassenleistung.": "Şikâyet varsa sağlık sigortası kapsamındadır.",
   "Manche privaten Zusatzversicherungen übernehmen das. Bitte vorher dort fragen.": "Bazı özel ek sigortalar bunu karşılar. Lütfen önceden sigortanıza sorun.",
   "Manche privaten Zusatzversicherungen erstatten einen Teil. Bitte vorher dort fragen.": "Bazı özel ek sigortalar masrafın bir kısmını geri öder. Lütfen önceden sigortanıza sorun.",

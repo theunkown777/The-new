@@ -15,6 +15,13 @@ export type Neuigkeit = {
 
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
+    datum: "2026-12-29",
+    titel: "Zuzahlung am Jahreswechsel: es zählt die erste Behandlung",
+    text: "Bei Heilmitteln richtet sich der feste Betrag je Verordnung nach dem Tag der ersten Behandlung: bis 31.12.2026 sind es 10 €, ab 1.1.2027 sind es 15 €. Die Praxis wählt im Vorschlag, welcher Fall gilt, und der Patient liest die Regel dazu.",
+    fuerWen: "Therapiepraxen, Arztpraxen, Sanitätshäuser, Patienten",
+    link: { href: "/ratgeber/heilmittel-zuzahlung", name: "Ratgeber: Heilmittel-Zuzahlung" },
+  },
+  {
     datum: "2026-11-15",
     titel: "Kostenübersicht als PDF für Patienten",
     text: "Patienten können ihren Vorschlag als PDF speichern, mit allen Möglichkeiten, Kassenanteil und Eigenanteil. Das Blatt nennt den Hinweis zur unverbindlichen Schätzung und lässt sich bei Zusatzversicherung oder Beihilfe einreichen.",
@@ -60,7 +67,7 @@ export const NEUIGKEITEN: Neuigkeit[] = [
   {
     datum: "2026-11-13",
     titel: "Zuzahlungen 2027 im Regelwerk",
-    text: "Die gesetzlichen Zuzahlungen für Heilmittel und Hilfsmittel ab 1.1.2027 sind hinterlegt. Vorschläge rechnen je nach Tagesdatum mit den bisherigen oder den neuen Sätzen.",
+    text: "Die gesetzlichen Zuzahlungen für Heilmittel und Hilfsmittel ab 1.1.2027 sind hinterlegt. Vorschläge rechnen mit den bisherigen oder den neuen Sätzen.",
     fuerWen: "Therapiepraxen, Sanitätshäuser, Arztpraxen",
     link: { href: "/ratgeber/zuzahlungen-2027", name: "Ratgeber: Zuzahlungen 2027" },
   },

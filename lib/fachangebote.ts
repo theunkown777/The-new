@@ -150,7 +150,7 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // TK (https://www.tk.de/techniker/krankheit-und-behandlungen/erkrankungen/behandlungen-und-medizin/gynaekologische-und-urologische-erkrankungen/blasenentzuendungen-vorbeugen-2017340):
         // „Frauen, die immer wieder Blasenentzündungen haben, können Antibiotika in einer niedrigen Dosierung vorbeugend einnehmen.“
         // „… häufig über 3 bis 6 Monate.“ Arzneimittel auf Kassenrezept, Zuzahlung je Packung.
-        { id: "uro_hwi_ab", nurGkv: true, zusatz: true, name: "Vorbeugende Antibiotika in niedriger Dosis über mehrere Monate auf Kassenrezept", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung je Packung", "Einnahme häufig über 3 bis 6 Monate"], einordnung: "Beschrieben für Frauen mit immer wiederkehrenden Blasenentzündungen." },
+        { id: "uro_hwi_ab", nurGkv: true, zusatz: true, name: "Vorbeugende Antibiotika in niedriger Dosis über mehrere Monate auf Kassenrezept", type: "kasse", price: 0, zuzahlung: "arzneimittel", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung je Packung", "Einnahme häufig über 3 bis 6 Monate"], einordnung: "Beschrieben für Frauen mit immer wiederkehrenden Blasenentzündungen." },
       ],
     },
     {
@@ -321,8 +321,8 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // AM-RL Anlage I Nr. 41 (https://www.g-ba.de/downloads/83-691-869/AM-RL-I-OTC-2024-01-20.pdf) und Anlage V, Fassung vom
         // 08.12.2026 (https://www.g-ba.de/downloads/83-691-1146/AM-RL-V_2026-12-08.pdf, z. B. HYLO-GEL): „Synthetische
         // Tränenflüssigkeit bei Autoimmun-Erkrankungen (Sjögren-Syndrom …), Fehlen oder Schädigung der Tränendrüse, Fazialisparese
-        // oder bei Lagophthalmus.“ Zuzahlung je Packung nach § 61 SGB V ("hilfsmittel").
-        { id: "au_traenenersatz", nurGkv: true, zusatz: true, name: "Tränenersatzmittel auf Kassenrezept bei bestimmten Erkrankungen (z. B. Sjögren-Syndrom, Fazialisparese)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenrezept mit gesetzlicher Zuzahlung je Packung"], kasseWenn: "Tränenersatzmittel zahlt die Kasse nur bei bestimmten Erkrankungen, zum Beispiel Sjögren-Syndrom, Fazialisparese oder fehlender Tränendrüse, und nur für Mittel, die dafür zugelassen sind." },
+        // oder bei Lagophthalmus.“ Zuzahlung je Packung nach § 61 SGB V ("arzneimittel").
+        { id: "au_traenenersatz", nurGkv: true, zusatz: true, name: "Tränenersatzmittel auf Kassenrezept bei bestimmten Erkrankungen (z. B. Sjögren-Syndrom, Fazialisparese)", type: "kasse", price: 0, zuzahlung: "arzneimittel", benefits: ["Kassenrezept mit gesetzlicher Zuzahlung je Packung"], kasseWenn: "Tränenersatzmittel zahlt die Kasse nur bei bestimmten Erkrankungen, zum Beispiel Sjögren-Syndrom, Fazialisparese oder fehlender Tränendrüse, und nur für Mittel, die dafür zugelassen sind." },
       ],
     },
     {
@@ -368,7 +368,7 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // „nehmen Sie das Extrakt in Form von Tropfen oder Tabletten selbstständig zu Hause ein.“, „Beide Behandlungsmethoden dauern
         // etwa drei Jahre.“ Barmer (https://www.barmer.de/unsere-leistungen/leistungen-a-z/vorsorge/hyposensibilisierung-1055534):
         // Kassenleistung. Weitere Kassenleistung hinter dem Allergietest (bleibt vorgewählt), Zuzahlung je Packung.
-        { id: "hno_slit", name: "Hyposensibilisierung mit Tropfen oder Tabletten zu Hause (sublinguale Immuntherapie)", type: "kasse", price: 0, zuzahlung: "hilfsmittel", benefits: ["Kassenleistung, über etwa 3 Jahre", "Tropfen oder Tabletten unter die Zunge statt Spritzen"] },
+        { id: "hno_slit", name: "Hyposensibilisierung mit Tropfen oder Tabletten zu Hause (sublinguale Immuntherapie)", type: "kasse", price: 0, zuzahlung: "arzneimittel", benefits: ["Kassenleistung, über etwa 3 Jahre", "Tropfen oder Tabletten unter die Zunge statt Spritzen"] },
       ],
     },
   ],

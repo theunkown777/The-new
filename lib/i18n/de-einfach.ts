@@ -73,4 +73,10 @@ export const uiEinfach: Partial<Ui> = {
       }
     }
   },
+  // Kasten zur gesetzlichen Zuzahlung am Jahreswechsel: dieselbe Regel wie lib/zuzahlung.ts, in kurzen Sätzen
+  zuzahlungTitel: "Die gesetzliche Zuzahlung ändert sich 2027",
+  zuzahlungRegel: ({ art }) =>
+    art === "heilmittel"
+      ? "Wichtig ist der Tag Ihrer ersten Behandlung. Ist der Tag bis 31.12.2026? Dann sind es 10 € für jedes Rezept. Ist der Tag ab 1.1.2027? Dann sind es 15 € für jedes Rezept. Dazu kommen immer 10 % der Kosten."
+      : `${art === "hilfsmittel" ? "Wichtig ist der Tag, an dem Sie das Hilfsmittel bekommen." : "Wichtig ist der Tag, an dem Sie das Rezept einlösen."} Sie zahlen 10 % vom Preis. Bis 31.12.2026 sind es mindestens 5 € und höchstens 10 €. Ab 1.1.2027 sind es mindestens 7,50 € und höchstens 15 €.`,
 };

@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/tokens";
 import { buildProposal, resolvePrices, showsJahresvergleich, tageBisStichtag } from "@/lib/proposals";
-import { choicesSchema, proposalInputSchema } from "@/lib/proposalSchema";
+import { choicesSchema, vorschlagLesen } from "@/lib/proposalSchema";
 import { PatientProposalView } from "@/components/PatientProposalView";
 import { resolveInstallments } from "@/lib/installments";
 import { UI, empfehlungJe, langDir, pickLang, uiFuer, type PatientLang } from "@/lib/patientI18n";
@@ -76,7 +76,7 @@ export default async function PatientLinkPage(props: {
   });
   if (!proposal || !proposal.shareExpiresAt || proposal.shareExpiresAt < new Date()) return <Expired lang={lang} />;
 
-  const input = proposalInputSchema.safeParse(proposal.input);
+  const input = vorschlagLesen(proposal);
   const saved = choicesSchema.safeParse(proposal.choices);
   if (!input.success) return <Expired lang={lang} />;
 

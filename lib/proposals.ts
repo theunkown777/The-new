@@ -26,7 +26,11 @@ import { FINDINGS, GLOBAL_FINDINGS, UPPER_TEETH, LOWER_TEETH, type FindingCode, 
 import { datumDE } from "@/lib/datum";
 import { aufpreisSatz, type Aufpreis } from "@/lib/aufpreisSatz";
 import { mitKlarenNamen } from "@/lib/klareNamen";
+import { andererFall, zuzahlungAnders, zuzahlungArt, zuzahlungArten, zuzahlungBei, zuzahlungBeideFaelle, zuzahlungBetrag, zuzahlungGilt, zuzahlungJahrAm, zuzahlungKurz, zuzahlungRegel, type ZuzahlungAngabe, type ZuzahlungArt, type ZuzahlungFall, type ZuzahlungJahr } from "@/lib/zuzahlung";
 export type { Aufpreis, AufpreisBezug } from "@/lib/aufpreisSatz";
+// Beträge und Sätze zur gesetzlichen Zuzahlung (lib/zuzahlung.ts)
+export { heilmittelPauschale, heilmittelZusatzZuzahlung, heilmittelZuzahlung, heilmittelZuzahlungText, hilfsmittelGrenzen, hilfsmittelZuzahlung, hilfsmittelZuzahlungText, zuzahlungBetrag } from "@/lib/zuzahlung";
+export type { ZuzahlungArt, ZuzahlungFall, ZuzahlungJahr } from "@/lib/zuzahlung";
 const ALL_TEETH = [...UPPER_TEETH, ...LOWER_TEETH];
 
 export const PRICE_DEFS = [
@@ -172,9 +176,10 @@ export interface ProposalOption {
   /**
    * Gesetzliche Zuzahlung für Erwachsene (siehe zuzahlungBetrag). "heilmittelZusatz": Heilmittel auf derselben Verordnung
    * wie die Hauptleistung (z. B. Kompressionsbandagierung zur Lymphdrainage, Wärme zur Krankengymnastik, Hausbesuch):
-   * 10 % der Kosten ohne eigene Pauschale, weil die Pauschale je Verordnung nur einmal anfällt.
+   * 10 % der Kosten ohne eigene Pauschale, weil die Pauschale je Verordnung nur einmal anfällt. "arzneimittel" hat dieselben
+   * Beträge wie "hilfsmittel", aber einen anderen Tag, der zählt (lib/zuzahlung.ts).
    */
-  zuzahlung?: boolean | "heilmittel" | "heilmittelZusatz" | "hilfsmittel";
+  zuzahlung?: ZuzahlungAngabe;
   /** Eigene Bezeichnung der Leistungsart, z. B. "Selbstzahlerleistung" in Therapiepraxen. */
   typeLabel?: string;
   /**
@@ -222,6 +227,13 @@ export interface PatientFactors {
    * Fehlt der Wert, gilt das Jahr aus defaultZuschussJahr().
    */
   zuschussJahr?: ZuschussJahr;
+  /**
+   * Nach welchen Beträgen die gesetzliche Zuzahlung gerechnet wird: 2026 bis 31.12.2026, 2027 ab 1.1.2027. Bei Heilmitteln
+   * zählt der Tag der ersten Behandlung, bei Hilfsmitteln der Tag der Abgabe, bei Arzneimitteln der Tag, an dem das Rezept
+   * eingelöst wird (lib/zuzahlung.ts). Fehlt der Wert, gilt das heutige Datum; bei einem gespeicherten Vorschlag das Datum,
+   * an dem er erstellt wurde (vorschlagLesen in lib/proposalSchema.ts). So ändert sich ein Vorschlag am 1.1.2027 nicht still.
+   */
+  zuzahlungJahr?: ZuzahlungJahr;
 }
 
 /** Eigene Leistung einer Arztpraxis (Einstellungen → Vorschlagspreise). */
@@ -1183,11 +1195,13 @@ export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr)
     return { total, kasse: 0, eigen: total, erstattet, netto: total - erstattet };
   }
   let kasse = 0;
-  if (o.type === "kasse") kasse = o.zuzahlung && (p.age == null || p.age >= 18) ? Math.max(0, total - zuzahlungBetrag(o.zuzahlung, total)) : total;
+  // Nicht das heutige Datum, sondern der Fall des Vorschlags (erste Behandlung, Abgabe, Einlösung): siehe zuzahlungJahr
+  const zuzahlung = (kosten: number) => (o.zuzahlung && zahltZu(p) ? zuzahlungBetrag(o.zuzahlung, kosten, p.zuzahlungJahr ?? zuzahlungJahrAm()) : 0);
+  if (o.type === "kasse") kasse = Math.max(0, total - zuzahlung(total));
   else if (o.type === "mehrkosten" || o.type === "privatzusatz") {
     kasse = Math.min(o.base ?? 0, total);
     // Hilfsmittel mit Aufzahlung: Die gesetzliche Zuzahlung fällt zusätzlich an (vom Kassenanteil).
-    if (o.zuzahlung && (p.age == null || p.age >= 18)) kasse = Math.max(0, kasse - zuzahlungBetrag(o.zuzahlung, kasse));
+    kasse = Math.max(0, kasse - zuzahlung(kasse));
   }
   else if (o.type === "privat" || o.type === "igel") kasse = 0;
   // Härtefall (§ 55 Abs. 2 SGB V): Die Kasse trägt die tatsächlichen Kosten der Regelversorgung, sonst den doppelten Festzuschuss.
@@ -1199,45 +1213,87 @@ export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr)
   return { total, kasse, eigen, erstattet, netto: eigen - erstattet };
 }
 
-/**
- * Pauschale je Verordnung bei Heilmitteln: 10 €, ab 1.1.2027 15 € (neuer § 61 SGB V, BGBl. 2026 I Nr. 228,
- * Art. 1 Nr. 23, in Kraft am 1.1.2027). Eine Übergangsregel für ältere Verordnungen nennt das Gesetz nicht;
- * umgeschaltet wird deshalb nach dem Tagesdatum.
- */
-export const heilmittelPauschale = (today = new Date()) => (berlinTag(today) >= "2027-01-01" ? 15 : 10);
-/** Text zur Heilmittel-Zuzahlung, passend zum Datum. */
-export const heilmittelZuzahlungText = (today = new Date()) => `10 % der Kosten plus ${heilmittelPauschale(today)} € je Verordnung`;
-/** Gesetzliche Zuzahlung bei Heilmitteln: 10 % der Kosten plus Pauschale je Verordnung (§ 32 Abs. 2, § 61 SGB V). */
-export const heilmittelZuzahlung = (total: number, today = new Date()) => total * 0.1 + heilmittelPauschale(today);
+/** Zahlt dieser Patient die gesetzliche Zuzahlung? Gesetzlich versichert und nicht unter 18 (Alter unbekannt: ja). */
+export const zahltZu = (p: Pick<PatientFactors, "insurance" | "age">): boolean => p.insurance === "GKV" && (p.age == null || p.age >= 18);
+
+/** Patient mit festem Fall für die Zuzahlung: der schon gewählte bleibt, sonst gilt der Tag. */
+export const mitZuzahlungJahr = <T extends { zuzahlungJahr?: ZuzahlungJahr }>(p: T, tag: Date): T & { zuzahlungJahr: ZuzahlungJahr } => ({
+  ...p,
+  zuzahlungJahr: p.zuzahlungJahr ?? zuzahlungJahrAm(tag),
+});
 
 /**
- * Grenzen der Zuzahlung bei Hilfs- und Arzneimitteln: bis 31.12.2026 mindestens 5 €, höchstens 10 €;
- * ab 1.1.2027 mindestens 7,50 €, höchstens 15 € (neuer § 61 SGB V, BGBl. 2026 I Nr. 228).
+ * Kassenleistung mit gesetzlicher Zuzahlung, für die kein Preis hinterlegt ist. Statt „0 €“ steht dort „gesetzliche
+ * Zuzahlung“; wer nichts zuzahlt (unter 18), zahlt wirklich 0 €.
  */
-export const hilfsmittelGrenzen = (today = new Date()) => (berlinTag(today) >= "2027-01-01" ? { min: 7.5, max: 15 } : { min: 5, max: 10 });
-/** Text zur Zuzahlung bei Hilfs- und Arzneimitteln, passend zum Datum. */
-export const hilfsmittelZuzahlungText = (today = new Date()) => {
-  const g = hilfsmittelGrenzen(today);
-  const eur = (n: number) => `${n.toLocaleString("de-DE", { minimumFractionDigits: n % 1 ? 2 : 0 })} €`;
-  return `10 % des Preises, mindestens ${eur(g.min)}, höchstens ${eur(g.max)}`;
-};
-/** Hilfs- und Arzneimittel: 10 % innerhalb der Grenzen, nie mehr als die Kosten (§ 61 SGB V). */
-export const hilfsmittelZuzahlung = (total: number, today = new Date()) => {
-  const g = hilfsmittelGrenzen(today);
-  return Math.min(total, Math.min(g.max, Math.max(g.min, total * 0.1)));
-};
+export const nurZuzahlung = (o: Pick<ProposalOption, "type" | "total" | "zuzahlung">, p: Pick<PatientFactors, "insurance" | "age">): boolean =>
+  o.type === "kasse" && o.total === 0 && !!o.zuzahlung && zahltZu(p);
 
-/**
- * Zusatz-Heilmittel auf derselben Verordnung wie die Hauptleistung: nur 10 % der Kosten. Die Pauschale je Verordnung
- * (§ 61 Satz 3 SGB V: „10 vom Hundert der Kosten sowie 10 Euro je Verordnung“) rechnet schon die Hauptleistung.
- */
-export const heilmittelZusatzZuzahlung = (total: number) => total * 0.1;
-
-export function zuzahlungBetrag(art: ProposalOption["zuzahlung"], total: number, today = new Date()): number {
-  if (!art) return 0;
-  if (art === "heilmittelZusatz") return heilmittelZusatzZuzahlung(total);
-  return art === "hilfsmittel" ? hilfsmittelZuzahlung(total, today) : heilmittelZuzahlung(total, today);
+/** Was die Texte zur Zuzahlung am Jahreswechsel über einen Vorschlag wissen müssen (zuzahlungLage). */
+export interface ZuzahlungLage {
+  /** Arten im Vorschlag, deren Zuzahlung vom Tag abhängt; je Art gehört ihre Regel in den Text. */
+  arten: ZuzahlungArt[];
+  /** Für welchen Fall gerechnet ist (für zuzahlungGilt). */
+  fall: ZuzahlungFall;
+  /** Der andere Fall (für zuzahlungAnders). */
+  anders: ZuzahlungFall;
+  /** Ob ein gezeigter Betrag vom Fall abhängt. Sonst (kein Preis hinterlegt) steht nur die Regel. */
+  mitBetrag: boolean;
+  /** Eigenanteil der gewählten Optionen in beiden Fällen. */
+  summe: Record<ZuzahlungJahr, number>;
 }
+
+/** Eigenanteil einer Option im anderen Fall; null, wenn er sich nicht ändert (oder um weniger als 50 Cent). */
+export function eigenImAnderenFall(o: ProposalOption, p: PatientFactors, heute: Date = new Date()): number | null {
+  if (!zahltZu(p) || !zuzahlungArt(o.zuzahlung)) return null;
+  const jahr = p.zuzahlungJahr ?? zuzahlungJahrAm(heute);
+  const [jetzt, anders] = [jahr, andererFall(jahr)].map((j) => money(o, { ...p, zuzahlungJahr: j }).eigen);
+  return Math.abs(anders - jetzt) < 0.5 ? null : anders;
+}
+
+/**
+ * Ist für 2026 gerechnet: der höhere Eigenanteil einer Option ab 1.1.2027 und wofür er gilt („bei erster Behandlung ab
+ * 1.1.2027“). Sonst null. Für Schreiben, PDF und Praxisansicht.
+ */
+export function eigenSpaeter(o: ProposalOption, p: PatientFactors): { bei: string; eigen: number } | null {
+  const art = zuzahlungArt(o.zuzahlung);
+  const jahr = p.zuzahlungJahr ?? zuzahlungJahrAm();
+  const eigen = art && jahr === 2026 ? eigenImAnderenFall(o, p) : null;
+  return art && eigen !== null ? { bei: zuzahlungBei(art, andererFall(jahr)), eigen } : null;
+}
+
+/** Ist eine Kassenleistung ohne hinterlegten Preis gewählt? Dann fehlt ihre Zuzahlung in der Summe, und das steht dabei. */
+export const summeOhneZuzahlung = (items: ProposalItem[], choices: Record<string, string>, p: PatientFactors): boolean =>
+  items.some((i) => {
+    const o = chosenOption(i, choices);
+    return !!o && nurZuzahlung(o, p);
+  });
+
+/**
+ * Gesetzliche Zuzahlung am Jahreswechsel: Zum 1.1.2027 steigen die festen Beträge (§ 61 SGB V). Der Tag, der zählt, steht
+ * beim Gespräch oft noch nicht fest; deshalb nennen alle Ansichten die Regel und für welchen Fall sie rechnen.
+ * null: nichts zu sagen (Privatversicherte, Kinder, keine solche Leistung, oder den anderen Fall gibt es nicht mehr).
+ * `immer`: auch dann, wenn es den anderen Fall nicht mehr gibt (Auswahl der Praxis: sonst verschwände sie beim Umschalten).
+ */
+export function zuzahlungLage(items: ProposalItem[], choices: Record<string, string>, p: PatientFactors, heute: Date = new Date(), immer = false): ZuzahlungLage | null {
+  if (!zahltZu(p)) return null;
+  const jahr = p.zuzahlungJahr ?? zuzahlungJahrAm(heute);
+  const optionen = items.flatMap((i) => i.options);
+  const arten = zuzahlungArten(optionen.map((o) => o.zuzahlung)).filter((a) => immer || zuzahlungBeideFaelle(a, jahr, heute));
+  if (!arten.length) return null;
+  const mitBetrag = optionen.some((o) => eigenImAnderenFall(o, { ...p, zuzahlungJahr: jahr }) !== null);
+  const summe = (j: ZuzahlungJahr) => patientAnteile(items, choices, { ...p, zuzahlungJahr: j }).eigen;
+  const art = arten.length === 1 ? arten[0] : "gemischt";
+  return { arten, fall: { art, jahr }, anders: { art, jahr: andererFall(jahr) }, mitBetrag, summe: { 2026: summe(2026), 2027: summe(2027) } };
+}
+
+/** Die Regel je Art und, wenn ein Betrag davon abhängt, für welchen Fall die Beträge gelten (deutsche Texte: Schreiben, PDF, Bestätigung). */
+export const zuzahlungHinweisText = (l: ZuzahlungLage): string => [...l.arten.map(zuzahlungRegel), ...(l.mitBetrag ? [zuzahlungGilt(l.fall)] : [])].join(" ");
+/** Ist für 2026 gerechnet: die Summe ab 1.1.2027 als eigene Zeile, mit „Erste Behandlung ab 1.1.2027:“ davor. Leer, wenn sich nichts ändert. */
+export const zuzahlungSummeText = (l: ZuzahlungLage | null, zusatz = ""): string =>
+  l?.fall.jahr === 2026 && l.summe[2027] - l.summe[2026] >= 0.5 ? `${zuzahlungAnders(l.anders)} ca. ${formatEuro(l.summe[2027])}${zusatz}` : "";
+/** Zusatz hinter einer Summe, in der die Zuzahlung einer Leistung ohne hinterlegten Preis fehlt (summeOhneZuzahlung). */
+export const PLUS_ZUZAHLUNG = " zuzüglich gesetzlicher Zuzahlung";
 
 /** Bezeichnung der Leistungsart einer Option (eigene Bezeichnung hat Vorrang). */
 export function typeLabelOf(o: Pick<ProposalOption, "type" | "typeLabel">, insurance: "GKV" | "PKV"): string {
@@ -1427,7 +1483,9 @@ export function buildLetter(args: {
   /** Fachgebiet; außerhalb der Zahnmedizin gelten die Regeln für Selbstzahlerleistungen (IGeL). */
   fach?: string;
 }): string {
-  const { items, choices, patient, patientName, practiceName, date } = args;
+  const { items, choices, patientName, practiceName, date } = args;
+  // Ohne gewählten Fall gilt für die gesetzliche Zuzahlung das Datum des Schreibens
+  const patient = mitZuzahlungJahr(args.patient, date);
   const dental = istZahnVorschlag(args.fach);
   const therapie = isTherapie(specialty(args.fach));
   const jv = vergleicheJahre(items, choices, patient);
@@ -1451,6 +1509,15 @@ export function buildLetter(args: {
         : `${dental ? "Bei jedem Punkt steht zuerst die Leistung, die Ihre" : "Wo es eine Kassenleistung gibt, steht zuerst die Leistung, die Ihre"} Krankenkasse übernimmt${dental ? " oder bezuschusst" : ""}.`
     }`
   );
+  // Gesetzliche Zuzahlung am Jahreswechsel: welche Regel dazugehört und was im anderen Fall gilt
+  const zz = zuzahlungLage(items, choices, patient, date);
+  // Betrag einer Option; ohne hinterlegten Preis steht die Zuzahlung in Worten statt „0 €“
+  const betragVon = (o: ProposalOption, wort = "") => (nurZuzahlung(o, patient) ? `${wort && `${wort} ist die `}gesetzliche Zuzahlung` : `${wort && `${wort} `}ca. ${formatEuro(money(o, patient).eigen)}`);
+  // Sind die Beträge für eine erste Behandlung bis 31.12.2026 gerechnet, steht der höhere Betrag ab 1.1.2027 gleich dabei
+  const zzSpaeter = (o: ProposalOption): string => {
+    const s = eigenSpaeter(o, patient);
+    return s ? ` (${s.bei}: ca. ${formatEuro(s.eigen)})` : "";
+  };
   // Aufpreis-Zeile unter einer Option (eine Regel für alle Fächer, aufpreisGegenBasis)
   const ctx = { zahn: dental, alle: items };
   const aufpreisZeilen = (item: ProposalItem, o: ProposalOption) => {
@@ -1470,7 +1537,7 @@ export function buildLetter(args: {
       // Zusatzleistung, die (noch) nicht gewählt ist: als Möglichkeit nennen, außer die Praxis hat sie herausgenommen.
       if (choices[item.key] === ABGEWAEHLT) continue;
       const o = item.options[0];
-      L.push(`   Auf Wunsch zusätzlich: ${o.name} (${typeLabelOf(o, patient.insurance)}): ca. ${formatEuro(money(o, patient).eigen)}`);
+      L.push(`   Auf Wunsch zusätzlich: ${o.name} (${typeLabelOf(o, patient.insurance)}): ${betragVon(o)}${zzSpaeter(o)}`);
       aufpreisZeilen(item, o);
       if (o.hinweis) L.push(`      ${o.name}: ${o.hinweis}`);
       if (o.nutzen) L.push(nutzenZeile(o));
@@ -1485,13 +1552,12 @@ export function buildLetter(args: {
     const gewaehlt = explizit(item);
     const praxisWahl = item.options.length > 1 && gewaehlt ? gewaehlt.id : null;
     item.options.forEach((o, j) => {
-      const m = money(o, patient);
       const later =
         vergleich && isZahnersatz(o) && patient.insurance === "GKV" && !patient.haertefall
           ? ` (bei Bewilligung ab 1.1.2027${wort2027("davor")}: ca. ${formatEuro(money(o, patient, 2027).eigen)})`
-          : "";
+          : zzSpaeter(o);
       L.push(
-        `   ${String.fromCharCode(97 + j)}) ${o.name} (${typeLabelOf(o, patient.insurance)}): ${betragWort(patient)} ca. ${formatEuro(m.eigen)}${later}${praxisWahl && o.id === praxisWahl ? ft("  ← von Ihrer Praxis vorgemerkt") : ""}`
+        `   ${String.fromCharCode(97 + j)}) ${o.name} (${typeLabelOf(o, patient.insurance)}): ${betragVon(o, betragWort(patient))}${later}${praxisWahl && o.id === praxisWahl ? ft("  ← von Ihrer Praxis vorgemerkt") : ""}`
       );
       aufpreisZeilen(item, o);
     });
@@ -1515,12 +1581,15 @@ export function buildLetter(args: {
   const offenMitBasis = items.some((it) => offen(it) && it.options.some(istBasis));
   const offenOhneBasis = items.some((it) => offen(it) && !it.options.some(istBasis));
   const wahlWort = offenMitBasis ? "bei der besprochenen Wahl; wo noch nichts entschieden ist, mit der zuerst genannten Leistung gerechnet" : "bei der besprochenen Wahl";
+  const plusZuzahlung = summeOhneZuzahlung(items, choices, patient) ? PLUS_ZUZAHLUNG : "";
   // Zuerst der Betrag, den die Praxis berechnet; eine Erstattung nur als „falls“ (F2).
   L.push(
     patient.insurance === "PKV"
       ? `Gesamtbetrag ${wahlWort}: ca. ${formatEuro(s.eigen)}. Diesen Betrag berechnen wir Ihnen.`
-      : `Summe Ihres Eigenanteils ${wahlWort}: ca. ${formatEuro(s.eigen)}`
+      : `Summe Ihres Eigenanteils ${wahlWort}: ca. ${formatEuro(s.eigen)}${plusZuzahlung}`
   );
+  const spaeter = zuzahlungSummeText(zz, plusZuzahlung);
+  if (spaeter) L.push(spaeter);
   if (offenOhneBasis) L.push("Freiwillige Leistungen, die noch nicht gewählt sind, zählen in dieser Summe nicht mit.");
   if (offenMitBasis) {
     // Nur mit der Kassen- bzw. Basisleistung je Punkt; Punkte ohne sie zählen nicht.
@@ -1542,13 +1611,18 @@ export function buildLetter(args: {
       `Bitte beachten: Zum 1. Januar 2027 sinkt der Festzuschuss der gesetzlichen Krankenkassen für Zahnersatz per Gesetz um zehn Prozentpunkte. Maßgeblich ist das Datum, an dem Ihre Krankenkasse den Heil- und Kostenplan bewilligt, nicht der Behandlungstermin. Wird Ihr Plan bis zum 31.12.2026 bewilligt, gilt der oben genannte Eigenanteil. Bei einer Bewilligung ab dem 1.1.2027 steigt er ${wahlWort}${wort2027("davor")} auf ca. ${formatEuro(jv.netto2027)} (ca. ${formatEuro(jv.mehrkosten)} mehr).${festzuschuss2027Amtlich() ? "" : " Die Beträge für 2027 sind vorläufig, weil die neuen Festzuschüsse erst zum Jahresende veröffentlicht werden."}`
     );
   }
+  const befreit = "Kinder und Jugendliche sind befreit, ebenso Versicherte mit Befreiungsbescheid.";
+  if (zz) {
+    // Zum Jahreswechsel beide Fälle in Worten, in allen Fächern
+    L.push("");
+    L.push(`Bitte beachten: Zum 1. Januar 2027 ${zuzahlungJahrAm(date) === 2026 ? "steigt die gesetzliche Zuzahlung" : "ist die gesetzliche Zuzahlung gestiegen"}. ${zuzahlungHinweisText(zz)} ${befreit}`);
+  }
   L.push("");
   if (therapie) {
-    const arten = new Set(items.flatMap((i) => i.options.map((o) => o.zuzahlung)).filter(Boolean));
-    if (arten.size) {
-      L.push(
-        `Für Leistungen auf Verordnung gilt bei Volljährigen die gesetzliche Zuzahlung: ${arten.has("hilfsmittel") ? hilfsmittelZuzahlungText(date) : heilmittelZuzahlungText(date)}. Kinder und Jugendliche sind befreit, ebenso Versicherte mit Befreiungsbescheid.`
-      );
+    // Kein eigener Absatz (Kinder, oder den anderen Fall gibt es nicht mehr): die Regel in einem Satz
+    const arten = zz ? [] : zuzahlungArten(items.flatMap((i) => i.options.map((o) => o.zuzahlung)));
+    if (arten.length) {
+      L.push(`Für Leistungen auf Verordnung gilt bei Volljährigen die gesetzliche Zuzahlung: ${arten.map((a) => zuzahlungKurz(a, date, patient.zuzahlungJahr)).join(" bzw. ")}. ${befreit}`);
       L.push("");
     }
     L.push(

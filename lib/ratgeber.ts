@@ -70,8 +70,8 @@ export const RATGEBER = [
     slug: "zuzahlungen-2027",
     title: "Zuzahlungen 2027: Was sich für Kassenpatienten ab 1. Januar ändert",
     description:
-      "Ab 2027 steigen die gesetzlichen Zuzahlungen: Rezept, Heilmittel, Hilfsmittel, Krankenhaus. Die neuen Beträge nach dem Gesetzestext, was gleich bleibt und wie Ihr Team es erklärt.",
-    updated: "2026-11-13",
+      "Ab 2027 steigen die gesetzlichen Zuzahlungen: Rezept, Heilmittel, Hilfsmittel, Krankenhaus. Die neuen Beträge nach dem Gesetzestext, welcher Tag zählt, was gleich bleibt und wie Ihr Team es erklärt.",
+    updated: "2026-12-29",
     gruppe: "alle",
   },
   {
@@ -139,7 +139,7 @@ export const RATGEBER = [
     title: "Hilfsmittel: gesetzliche Zuzahlung und Mehrkosten richtig unterscheiden",
     description:
       "Hörgerät, Einlagen, Brille: was die Kasse zahlt, wie hoch die Zuzahlung 2026 und 2027 ist und warum die Mehrkosten für eine höherwertige Versorgung etwas anderes sind.",
-    updated: "2026-11-13",
+    updated: "2026-12-29",
     gruppe: "arzt",
     faecher: ["hno", "ortho", "augen", "hoerakustik", "optik", "sanitaetshaus"],
   },
@@ -149,8 +149,8 @@ export const RATGEBER = [
     slug: "heilmittel-zuzahlung",
     title: "Heilmittel-Zuzahlung in Physiotherapie, Ergotherapie, Logopädie und Podologie",
     description:
-      "10 % der Kosten plus ein fester Betrag je Verordnung: 10 € bis Ende 2026, 15 € ab 2027. Mit Rechenbeispiel, Befreiung, Quittung und dem Weg, wenn jemand nicht zahlt.",
-    updated: "2026-11-13",
+      "10 % der Kosten plus ein fester Betrag je Verordnung: 10 € bei erster Behandlung bis 31.12.2026, 15 € bei erster Behandlung ab 1.1.2027. Mit Rechenbeispiel, Befreiung, Quittung und dem Weg, wenn jemand nicht zahlt.",
+    updated: "2026-12-29",
     gruppe: "therapie",
   },
   {
