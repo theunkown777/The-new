@@ -27,6 +27,7 @@ import { datumDE } from "@/lib/datum";
 import { aufpreisSatz, type Aufpreis } from "@/lib/aufpreisSatz";
 import { mitKlarenNamen } from "@/lib/klareNamen";
 import { andererFall, zuzahlungAnders, zuzahlungArt, zuzahlungArten, zuzahlungBei, zuzahlungBeideFaelle, zuzahlungBetrag, zuzahlungGilt, zuzahlungJahrAm, zuzahlungKurz, zuzahlungRegel, type ZuzahlungAngabe, type ZuzahlungArt, type ZuzahlungFall, type ZuzahlungJahr } from "@/lib/zuzahlung";
+import { preisImVorschlag, type PreisJe, type Voreingestellt } from "@/lib/vertragspreise";
 export type { Aufpreis, AufpreisBezug } from "@/lib/aufpreisSatz";
 // Beträge und Sätze zur gesetzlichen Zuzahlung (lib/zuzahlung.ts)
 export { heilmittelPauschale, heilmittelZusatzZuzahlung, heilmittelZuzahlung, heilmittelZuzahlungText, hilfsmittelGrenzen, hilfsmittelZuzahlung, hilfsmittelZuzahlungText, zuzahlungBetrag } from "@/lib/zuzahlung";
@@ -109,7 +110,8 @@ export const PRICE_DEFS = [
   // 46 P. × 1,5213 € = 69,98 €, gerundet 70 €. Der Punktwert ist je KZV und Kasse verschieden.
   { key: "pflege_praev", label: "Mundgesundheitsplan und Mundpflege-Anleitung bei Pflegegrad (Kasse)", default: 70 },
   // Krankengymnastik auf zahnärztliche Verordnung bei CMD (HeilM-RL ZÄ, Diagnosegruppe CD1: bis zu 6 Einheiten je Verordnung).
-  // X0501 29,63 € × 6 = 177,78 €, gerundet 178 € (data/amtlich/heilmittel.json). Manuelle Therapie X1201: 35,59 € × 6 = 214 €.
+  // X0501 29,63 € × 6 = 177,78 €, gerundet 178 € (Anlage 2 zum Vertrag Physiotherapie, gültig ab 01.01.2026). Manuelle Therapie
+  // X1201: 35,59 € × 6 = 214 €. Vertragspreis ab 1.1.2027: KG_CMD_PREIS.
   { key: "kg_cmd", label: "Krankengymnastik bei CMD auf zahnärztliche Verordnung, 6 Einheiten (Kasse)", default: 178 },
   // Interimsprothese (Befunde 5.1 bis 5.4 der Festzuschuss-Richtlinie). Privat: Honorar z. B. GOZ 5200 (90,55 € bei 2,3)
   // plus Labor, das nicht in data/amtlich steht. Kein belegbarer Gesamtbetrag.
@@ -121,6 +123,13 @@ export type Prices = Record<PriceKey, number>;
 export const DEFAULT_PRICES = Object.fromEntries(
   PRICE_DEFS.map((d) => [d.key, d.default])
 ) as Prices;
+
+/**
+ * Krankengymnastik bei CMD: der voreingestellte Preis in beiden Fällen (lib/vertragspreise.ts). Ab 1.1.2027: X0501 = 30,47 € × 6 =
+ * 182,82 €, gerundet 183 €. Die Einstellungen speichern alle Preise auf einmal; steht dort noch der voreingestellte Betrag, hat die
+ * Praxis ihn nicht geändert.
+ */
+export const KG_CMD_PREIS: Voreingestellt = { price: DEFAULT_PRICES.kg_cmd, preis2027: 183 };
 
 /** Praxis-Overrides (aus der DB, evtl. unvollständig) über die Standardwerte legen. */
 export function resolvePrices(overrides: unknown): Prices {
@@ -154,7 +163,10 @@ export interface ProposalOption {
    * Vorschlags-Editor: groß `klar`, klein darunter `name`. `name` bleibt Schlüssel (Übersetzung, Schreiben, Einwilligung).
    */
   klar?: string;
+  /** Kosten der Leistung in dem Fall, für den der Vorschlag gerechnet ist (PatientFactors.zuzahlungJahr). */
   total: number;
+  /** Kosten in beiden Fällen, nur wo sich der voreingestellte Vertragspreis zum 1.1.2027 ändert (lib/vertragspreise.ts). */
+  totalJe?: PreisJe;
   benefits: string[];
   /** Kassenäquivalent bei Mehrkosten/Privatzusatz (§ 28 Abs. 2 SGB V). */
   base?: number;
@@ -232,6 +244,7 @@ export interface PatientFactors {
    * zählt der Tag der ersten Behandlung, bei Hilfsmitteln der Tag der Abgabe, bei Arzneimitteln der Tag, an dem das Rezept
    * eingelöst wird (lib/zuzahlung.ts). Fehlt der Wert, gilt das heutige Datum; bei einem gespeicherten Vorschlag das Datum,
    * an dem er erstellt wurde (vorschlagLesen in lib/proposalSchema.ts). So ändert sich ein Vorschlag am 1.1.2027 nicht still.
+   * Am selben Fall hängen die voreingestellten Vertragspreise der Physiotherapie (lib/vertragspreise.ts).
    */
   zuzahlungJahr?: ZuzahlungJahr;
 }
@@ -675,7 +688,7 @@ function globalZusaetze(code: GlobalCode, input: ProposalInput, P: Prices): Prop
           id: "kg_cmd",
           type: "kasse",
           name: "Krankengymnastik auf Verordnung Ihrer Zahnarztpraxis bei Beschwerden an Kiefergelenk oder Kaumuskeln (6 Einheiten)",
-          total: P.kg_cmd,
+          ...preisImVorschlag(KG_CMD_PREIS, P.kg_cmd === KG_CMD_PREIS.price ? undefined : P.kg_cmd, input.patient.zuzahlungJahr ?? zuzahlungJahrAm()),
           zuzahlung: "heilmittel",
           hinweis: ZAHN_TEXTE.kgCmdKasse,
           einordnung: ZAHN_TEXTE.kgCmd,
@@ -1186,7 +1199,8 @@ export const isZahnersatz = (o: ProposalOption) =>
   o.type === "regel" || o.type === "gleichartig" || o.type === "andersartig";
 
 export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr): Money {
-  const total = o.total;
+  // Der Vertragspreis hängt am selben Fall wie die Zuzahlung (erste Behandlung bis 31.12.2026 oder ab 1.1.2027)
+  const total = o.totalJe?.[p.zuzahlungJahr ?? zuzahlungJahrAm()] ?? o.total;
   const satz = Number.isFinite(p.erstattungProzent) ? p.erstattungProzent : 0;
   const pct = o.ohneErstattung ? 0 : Math.min(100, Math.max(0, satz)) / 100;
   if (p.insurance === "PKV") {
@@ -1241,6 +1255,8 @@ export interface ZuzahlungLage {
   mitBetrag: boolean;
   /** Eigenanteil der gewählten Optionen in beiden Fällen. */
   summe: Record<ZuzahlungJahr, number>;
+  /** Auch der Preis einer Leistung hängt vom Fall ab (neue Vertragspreise der Physiotherapie, lib/vertragspreise.ts). */
+  neuePreise: boolean;
 }
 
 /** Eigenanteil einer Option im anderen Fall; null, wenn er sich nicht ändert (oder um weniger als 50 Cent). */
@@ -1284,7 +1300,14 @@ export function zuzahlungLage(items: ProposalItem[], choices: Record<string, str
   const mitBetrag = optionen.some((o) => eigenImAnderenFall(o, { ...p, zuzahlungJahr: jahr }) !== null);
   const summe = (j: ZuzahlungJahr) => patientAnteile(items, choices, { ...p, zuzahlungJahr: j }).eigen;
   const art = arten.length === 1 ? arten[0] : "gemischt";
-  return { arten, fall: { art, jahr }, anders: { art, jahr: andererFall(jahr) }, mitBetrag, summe: { 2026: summe(2026), 2027: summe(2027) } };
+  return {
+    arten,
+    fall: { art, jahr },
+    anders: { art, jahr: andererFall(jahr) },
+    mitBetrag,
+    summe: { 2026: summe(2026), 2027: summe(2027) },
+    neuePreise: optionen.some((o) => o.totalJe),
+  };
 }
 
 /** Die Regel je Art und, wenn ein Betrag davon abhängt, für welchen Fall die Beträge gelten (deutsche Texte: Schreiben, PDF, Bestätigung). */

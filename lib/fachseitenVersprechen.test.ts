@@ -15,7 +15,7 @@ describe("Fachseiten versprechen keine Zeitersparnis", () => {
   it.each(seiten.map((s) => [s.id, s] as const))("%s", (_id, s) => {
     const { headline, problem, beispiel } = s.marketing;
     for (const text of [s.teaser, headline, problem, beispiel]) {
-      expect(text.length).toBeGreaterThan(10);
+      expect(text?.length).toBeGreaterThan(10);
       expect(text).not.toMatch(VERSPRECHEN);
     }
   });

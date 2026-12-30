@@ -29,6 +29,11 @@ export interface MedOption {
   type: MedOptionType;
   /** Beispielpreis in Euro für Selbstzahler (bei Kassenleistung der Wert für Privatversicherte). */
   price: number;
+  /**
+   * Voreingestellter Preis bei erster Behandlung ab 1.1.2027, wo der Vertrag dann einen neuen Preis hat (Physiotherapie).
+   * `price` gilt weiter für eine erste Behandlung bis 31.12.2026. Regel und Quelle: lib/vertragspreise.ts.
+   */
+  preis2027?: number;
   benefits: string[];
   /** Wann die Kasse die Leistung doch übernimmt. */
   kasseWenn?: string;
@@ -1102,36 +1107,44 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         id: "ruecken",
         label: "Rücken- oder Gelenkbeschwerden",
         bereich: "Behandlung",
+        // `preis2027` bei allen Heilmitteln hier: Vertragspreis ab 1.1.2027 (Anlage 2 zum Vertrag nach § 125 Abs. 1 SGB V für
+        // Physiotherapie, Lesefassung gültig ab 01.01.2027, https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20261125-physiotherapie-vertrag-125-anlage-2.pdf),
+        // auch in data/amtlich/heilmittel.json. Ohne `preis2027` ist der gerundete Betrag gleich geblieben. lib/vertragspreise.test.ts rechnet nach.
         options: [
-          { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
+          // Ab 1.1.2027: X0501 = 30,47 € × 6 = 182,82 €, gerundet 183 €.
+          { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, preis2027: 183, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
           // Leistungskatalog: therapieberufe-heilmittel-manuelle-therapie (Heilmittel auf Verordnung)
-          { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
+          // Ab 1.1.2027: X1201 = 36,60 € × 6 = 219,60 €, gerundet 220 €. Die 200 € davor sind ein Beispielpreis; der Vertrag
+          // hatte bis 31.12.2026 35,59 € × 6 = 213,54 €. Er bleibt, damit sich Vorschläge aus dem Dezember nicht ändern.
+          { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, preis2027: 220, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
           // Heilmittelkatalog WS und EX (HeilM-RL, https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf):
           // „Vorrangige Heilmittel: - KG - KG Gruppe - KG-Gerät … - MT … Höchstmenge je VO: - bis zu 6x/VO“. KG-Gerät ist mit *)
           // gekennzeichnet (§ 17 Abs. 2: „eine zusätzliche, abgeschlossene Weiterbildung oder Fortbildung erforderlich“).
-          // Preis: X0507 = 55,81 € × 6 = 334,86 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 335 €.
-          { id: "kgg_rezept", name: "Krankengymnastik am Gerät auf Verordnung (gerätegestützte Krankengymnastik, 6 Einheiten)", type: "kasse", price: 335, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Training an Geräten unter Anleitung"], kasseWenn: "Nur in Praxen mit der Fortbildung für gerätegestützte Krankengymnastik." },
+          // Preis: X0507 = 55,81 € × 6 = 334,86 € (Anlage 2, gültig ab 01.01.2026), gerundet 335 €. Ab 1.1.2027: 57,39 € × 6 =
+          // 344,34 €, gerundet 344 €.
+          { id: "kgg_rezept", name: "Krankengymnastik am Gerät auf Verordnung (gerätegestützte Krankengymnastik, 6 Einheiten)", type: "kasse", price: 335, preis2027: 344, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Training an Geräten unter Anleitung"], kasseWenn: "Nur in Praxen mit der Fortbildung für gerätegestützte Krankengymnastik." },
           // Heilmittelkatalog WS und EX (Quelle oben): „Vorrangige Heilmittel: … - KMT … Orientierende Behandlungsmenge: - bis zu 18
           // Einheiten davon jeweils bis zu 12 Einheiten für … - Massagetherapien“. Preis: X0106 = 21,63 € × 6 = 129,78 €
-          // (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 130 €.
-          { id: "kmt_rezept", name: "Massage auf Verordnung (klassische Massagetherapie, 6 Einheiten)", type: "kasse", price: 130, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Massage der Muskulatur"], kasseWenn: "Der Heilmittelkatalog nennt als Richtwert bis zu 12 Massage-Einheiten im Verordnungsfall." },
+          // (Anlage 2, gültig ab 01.01.2026), gerundet 130 €. Ab 1.1.2027: 22,24 € × 6 = 133,44 €, gerundet 133 €.
+          { id: "kmt_rezept", name: "Massage auf Verordnung (klassische Massagetherapie, 6 Einheiten)", type: "kasse", price: 130, preis2027: 133, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Massage der Muskulatur"], kasseWenn: "Der Heilmittelkatalog nennt als Richtwert bis zu 12 Massage-Einheiten im Verordnungsfall." },
           // Ergänzendes Heilmittel auf derselben Verordnung (HeilM-RL § 24 Abs. 3, Quelle oben): „Die Wärme- oder Kälteapplikation
           // kann mit Ausnahme der Ultraschallwärmetherapie nur als therapeutisch erforderliche Ergänzung in Kombination mit
           // Krankengymnastik, Manueller Therapie, Übungsbehandlung, Chirogymnastik oder Massagetherapie verordnet werden“.
-          // Preis: X1501 Warmpackung = 16,16 € × 6 = 96,96 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 97 €.
-          // Zuzahlung ohne zweite Pauschale je Verordnung ("heilmittelZusatz").
-          { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
+          // Preis: X1501 Warmpackung = 16,16 € × 6 = 96,96 € (Anlage 2, gültig ab 01.01.2026), gerundet 97 €. Ab 1.1.2027:
+          // 16,62 € × 6 = 99,72 €, gerundet 100 €. Zuzahlung ohne zweite Pauschale je Verordnung ("heilmittelZusatz").
+          { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, preis2027: 100, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
           { id: "kg_selbst", zusatz: true, name: "Weitere Krankengymnastik als Selbstzahler (6 Einheiten)", type: "igel", price: 270, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 90, benefits: ["manuelle Behandlung"], kasseWenn: "Manche Krankenkassen erstatten einen Teil als Zusatzleistung, teils nur mit ärztlicher Bescheinigung. Bitte vorher bei der Kasse fragen.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL.osteopathie },
           // HeilM-RL WS (Quelle oben; aktuelle Fassung 62-492-3865 inhaltlich gleich): „Vorrangige Heilmittel: - KG - KG Gruppe“,
-          // „bis zu 6x/VO“. Preis: X0601 KG Gruppe (2-5 Patienten) = 13,26 € × 6 = 79,56 € (data/amtlich/heilmittel.json, Stand
-          // 01.01.2026), gerundet 80 €. Weitere Kassenleistung hinter kg_rezept (bleibt vorgewählt).
-          { id: "kg_gruppe_rezept", name: "Krankengymnastik in der Gruppe auf Verordnung (2 bis 5 Personen, 6 Einheiten)", type: "kasse", price: 80, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+          // „bis zu 6x/VO“. Preis: X0601 KG Gruppe (2-5 Patienten) = 13,26 € × 6 = 79,56 € (Anlage 2, gültig ab 01.01.2026),
+          // gerundet 80 €. Ab 1.1.2027: 13,64 € × 6 = 81,84 €, gerundet 82 €. Weitere Kassenleistung hinter kg_rezept (bleibt vorgewählt).
+          { id: "kg_gruppe_rezept", name: "Krankengymnastik in der Gruppe auf Verordnung (2 bis 5 Personen, 6 Einheiten)", type: "kasse", price: 80, preis2027: 82, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
           // HeilM-RL WS „Ergänzende Heilmittel: … Elektrotherapie“; „maximal ein … ergänzendes Heilmittel“. Preis: X1302 = 8,43 € × 6 =
-          // 50,58 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 51 €.
-          { id: "elektro_rezept", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden auf der Haut"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel, also Wärme oder Elektrotherapie." },
+          // 50,58 € (Anlage 2, gültig ab 01.01.2026), gerundet 51 €. Ab 1.1.2027: 8,67 € × 6 = 52,02 €, gerundet 52 €.
+          { id: "elektro_rezept", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, preis2027: 52, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden auf der Haut"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel, also Wärme oder Elektrotherapie." },
           // KV Sachsen, Preisliste Physiotherapie ab 01/2026 (https://www.kvsachsen.de/fileadmin/KV-Sachsen_Website/01_Praxen/Verordnungen/Heilmittel/251222_Preisliste_Physiotherapie_ab_01_2026_Blanko.pdf):
           // „Hausbesuch inkl. Wegegeld X9950 22,78 €“, in einer sozialen Einrichtung X9951 13,09 € je Person; gerundet 23 €.
+          // Ab 1.1.2027: 23,42 € (X9951: 13,46 €), gerundet weiter 23 €.
           // HeilM-RL § 11: Hausbesuch nur, wenn die Patientin die Praxis aus medizinischen Gründen nicht aufsuchen kann.
           { id: "ph_hb", zusatz: true, name: "Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person." },
           // AOK, Handout Videobehandlung Physiotherapie (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Physiotherapie/Handouts_Videobehandlung_Physio_BF.pdf):

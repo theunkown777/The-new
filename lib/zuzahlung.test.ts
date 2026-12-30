@@ -173,13 +173,14 @@ describe("Therapie-Fächer: Eigenanteil in beiden Fällen", () => {
     const o = option(items, id);
     for (const heute of [DEZEMBER, JANUAR]) {
       heuteIst(heute);
-      // Der Fall des Vorschlags entscheidet, nicht der Tag, an dem jemand hinschaut
-      expect(money(o, patient({ zuzahlungJahr: 2026 })).eigen).toBeCloseTo(alt, 5);
-      expect(money(o, patient({ zuzahlungJahr: 2027 })).eigen).toBeCloseTo(neu, 5);
-      // Der Preis bleibt, die Kasse zahlt den Rest
+      // Der Fall des Vorschlags entscheidet, nicht der Tag, an dem jemand hinschaut (auf ganze Euro, wie die App es zeigt)
+      expect(Math.round(money(o, patient({ zuzahlungJahr: 2026 })).eigen)).toBe(alt);
+      expect(Math.round(money(o, patient({ zuzahlungJahr: 2027 })).eigen)).toBe(neu);
+      // Der Preis bleibt oder folgt demselben Fall (Physiotherapie, lib/vertragspreise.ts), die Kasse zahlt den Rest
       for (const zuzahlungJahr of [2026, 2027] as const) {
         const m = money(o, patient({ zuzahlungJahr }));
-        expect(m.kasse + m.eigen).toBeCloseTo(o.total, 5);
+        expect(m.total).toBe(o.totalJe?.[zuzahlungJahr] ?? o.total);
+        expect(m.kasse + m.eigen).toBeCloseTo(m.total, 5);
       }
       // Kinder zahlen in beiden Fällen nichts zu
       expect(money(o, patient({ age: 12, zuzahlungJahr: 2026 })).eigen).toBe(0);
@@ -214,15 +215,18 @@ describe("Therapie-Fächer: Eigenanteil in beiden Fällen", () => {
     expect(schritt(2027, JANUAR)).toBe("10 % der Kosten plus 15 € je Verordnung, bei erster Behandlung bis 31.12.2026 plus 10 €");
   });
 
-  it("jede Leistung auf Verordnung mit Preis: genau 5 € Unterschied; jeder Zusatz: keiner", () => {
+  it("jede Leistung auf Verordnung mit Preis: genau 5 € Unterschied; jeder Zusatz: keiner; dazu 10 % eines neuen Preises", () => {
     let geprueft = 0;
     for (const fach of ["physio", "ergo", "logo", "podo"]) {
       for (const a of specialty(fach)!.anlaesse) {
         for (const o of vorschlag(fach, a.id).flatMap((i) => i.options)) {
           if (!o.zuzahlung) continue;
           const [alt, neu] = ([2026, 2027] as const).map((zuzahlungJahr) => money(o, patient({ zuzahlungJahr })).eigen);
-          if (o.zuzahlung === "heilmittelZusatz" || o.total === 0) expect(neu, `${fach}/${o.id}`).toBe(alt);
-          else expect(neu - alt, `${fach}/${o.id}`).toBeCloseTo(5, 5);
+          // Neue Vertragspreise gibt es nur in der Physiotherapie; in den anderen Fächern ändert sich allein der feste Betrag
+          const teurer = o.totalJe ? o.totalJe[2027] - o.totalJe[2026] : 0;
+          if (fach !== "physio") expect(teurer, `${fach}/${o.id}`).toBe(0);
+          const fest = o.zuzahlung === "heilmittelZusatz" || o.total === 0 ? 0 : 5;
+          expect(neu - alt, `${fach}/${o.id}`).toBeCloseTo(fest + teurer * 0.1, 5);
           geprueft++;
         }
       }
@@ -319,14 +323,14 @@ describe("Vorschläge aus dem Dezember ändern sich im Januar nicht still", () =
   it("ohne gespeicherten Fall gilt der Tag, an dem der Vorschlag erstellt wurde", () => {
     for (const heute of [DEZEMBER, JANUAR, new Date("2027-05-01T10:00:00Z")]) {
       heuteIst(heute);
-      expect(eigen({ input, createdAt: DEZEMBER })).toBe(28);
-      expect(eigen({ input, createdAt: JANUAR })).toBe(33);
+      expect(eigen({ input, createdAt: DEZEMBER })).toBe(28); // 10 % von 180 € plus 10 €
+      expect(eigen({ input, createdAt: JANUAR })).toBeCloseTo(33.3, 5); // 10 % von 183 € plus 15 €
     }
   });
 
   it("der gewählte Fall bleibt, egal wann der Vorschlag entstand", () => {
     heuteIst(JANUAR);
-    expect(eigen({ input: { ...input, patient: patient({ zuzahlungJahr: 2027 }) }, createdAt: DEZEMBER })).toBe(33);
+    expect(eigen({ input: { ...input, patient: patient({ zuzahlungJahr: 2027 }) }, createdAt: DEZEMBER })).toBeCloseTo(33.3, 5);
     expect(eigen({ input: { ...input, patient: patient({ zuzahlungJahr: 2026 }) }, createdAt: JANUAR })).toBe(28);
   });
 
@@ -344,8 +348,8 @@ describe("Vorschläge aus dem Dezember ändern sich im Januar nicht still", () =
     heuteIst(JANUAR);
     expect(rechne(DEZEMBER).eigenanteilCent).toBe(2800);
     expect(rechne(DEZEMBER).letterText).toContain("Ihr Eigenanteil ca. 28 € (bei erster Behandlung ab 1.1.2027: ca. 33 €)");
-    expect(rechne(JANUAR).eigenanteilCent).toBe(3300);
-    expect(rechne(DEZEMBER, 2027).eigenanteilCent).toBe(3300);
+    expect(rechne(JANUAR).eigenanteilCent).toBe(3330);
+    expect(rechne(DEZEMBER, 2027).eigenanteilCent).toBe(3330);
     expect(rechne(DEZEMBER, 2027).letterText).toContain("Die Beträge hier gelten für eine erste Behandlung ab 1.1.2027.");
   });
 

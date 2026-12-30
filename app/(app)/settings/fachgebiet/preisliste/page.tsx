@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveMed } from "@/lib/practiceMed";
 import { isDental, specialty } from "@/lib/specialties";
 import { PRICE_DEFS, resolvePrices } from "@/lib/proposals";
+import { preisAm } from "@/lib/vertragspreise";
 import { kiHilfenStand } from "@/lib/kiHilfen";
 import { PreislisteEinlesen, type PreislisteZiel } from "@/components/PreislisteEinlesen";
 
@@ -36,7 +37,7 @@ export default async function PreislistePage() {
         })),
       ]
     : [
-        ...(spec?.anlaesse ?? []).flatMap((a) => a.options.map((o) => ({ id: `leistung:${o.id}`, art: "leistung" as const, name: o.name, preisCent: Math.round((med.prices?.[o.id] ?? o.price) * 100) }))),
+        ...(spec?.anlaesse ?? []).flatMap((a) => a.options.map((o) => ({ id: `leistung:${o.id}`, art: "leistung" as const, name: o.name, preisCent: Math.round((med.prices?.[o.id] ?? preisAm(o)) * 100) }))),
         ...(med.custom ?? []).map((c) => ({ id: `eigen:${c.id}`, art: "eigen" as const, name: c.name, preisCent: Math.round(c.price * 100) })),
       ];
 

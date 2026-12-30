@@ -26,7 +26,9 @@ import { PatientProposalView } from "@/components/PatientProposalView";
 import { DEFAULT_INSTALLMENTS } from "@/lib/installments";
 import { kostenuebersicht } from "@/lib/kostenuebersicht";
 
-const patient = (age: number | null, insurance: "GKV" | "PKV" = "GKV"): PatientFactors => ({ age, insurance, bonusYears: 0, haertefall: false, erstattungProzent: 0 });
+// Fester Fall (erste Behandlung bis 31.12.2026), damit Preise und Zuzahlung nicht vom heutigen Datum abhängen. Den Fall ab
+// 1.1.2027 prüfen lib/vertragspreise.test.ts und lib/zuzahlung.test.ts.
+const patient = (age: number | null, insurance: "GKV" | "PKV" = "GKV"): PatientFactors => ({ age, insurance, bonusYears: 0, haertefall: false, erstattungProzent: 0, zuzahlungJahr: 2026 });
 const vorschlag = (fach: string, anlass: string, p: PatientFactors = patient(40), prices?: Record<string, number>): ProposalItem[] =>
   buildProposal({ teeth: {}, globals: {}, patient: p, fach, anlaesse: [anlass], ...(prices ? { med: { prices } } : {}) } as ProposalInput, DEFAULT_PRICES).map(kasseZuerst);
 const option = (fach: string, anlass: string, id: string): MedOption => specialty(fach)!.anlaesse.find((a) => a.id === anlass)!.options.find((o) => o.id === id)!;
@@ -206,16 +208,16 @@ describe("Zusatz-Heilmittel auf derselben Verordnung: die Pauschale je Verordnun
     expect(typeLabelOf(kompr.options[0], "GKV")).toBe("Kassenleistung mit Zuzahlung");
     expect(money(kompr.options[0], p).eigen).toBeCloseTo(2.3, 10);
     const beide = summarize(items, { [kompr.key]: "ph_mld_kompr" }, p);
-    expect(beide.eigen).toBeCloseTo(heilmittelZuzahlung(100) + 2.3, 10);
+    expect(beide.eigen).toBeCloseTo(heilmittelZuzahlung(100, 2026) + 2.3, 10);
     expect(summarize(items, { [kompr.key]: "ph_mld_kompr" }, patient(12)).eigen).toBe(0);
   });
 
-  it("Krankengymnastik mit Wärme: 28 € + 9,70 €, nicht 28 € + 19,70 € (bis Ende 2026)", () => {
+  it("Krankengymnastik mit Wärme: 28 € + 9,70 €, nicht 28 € + 19,70 € (erste Behandlung bis 31.12.2026)", () => {
     const p = patient(40);
     const items = vorschlag("physio", "ruecken", p);
     const waerme = items.find((i) => i.options[0]?.id === "waerme_rezept")!;
-    expect(summarize(items, {}, p).eigen).toBeCloseTo(heilmittelZuzahlung(180), 10);
-    expect(summarize(items, { [waerme.key]: "waerme_rezept" }, p).eigen).toBeCloseTo(heilmittelZuzahlung(180) + 9.7, 10);
+    expect(summarize(items, {}, p).eigen).toBeCloseTo(28, 10);
+    expect(summarize(items, { [waerme.key]: "waerme_rezept" }, p).eigen).toBeCloseTo(28 + 9.7, 10);
     // Kassenleistung: keine Aufpreis-Zeile, die Karte nennt die Zuzahlung als Eigenanteil.
     expect(aufpreisGegenBasis(waerme, waerme.options[0], p, { zahn: false, alle: items })).toBeNull();
   });
@@ -244,7 +246,7 @@ describe("Zusatz-Heilmittel auf derselben Verordnung: die Pauschale je Verordnun
   it("Stimmtherapie hat eine eigene Verordnung: volle Zuzahlung mit Pauschale", () => {
     const o = vorschlag("logo", "logo_stimme_beruf").find((i) => i.zusatz)!.options[0];
     expect(o).toMatchObject({ id: "lo_stimme_kasse", zuzahlung: true, total: 761 });
-    expect(money(o, patient(40)).eigen).toBeCloseTo(heilmittelZuzahlung(761), 10);
+    expect(money(o, patient(40)).eigen).toBeCloseTo(heilmittelZuzahlung(761, 2026), 10);
   });
 });
 

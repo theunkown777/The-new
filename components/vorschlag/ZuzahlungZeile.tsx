@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { formatEuro, type ZuzahlungLage } from "@/lib/proposals";
+import { NEUE_PREISE_SATZ } from "@/lib/vertragspreise";
 import { ZUZAHLUNG_ANTWORT, ZUZAHLUNG_FRAGE, zuzahlungJahrAm, zuzahlungQuellen, zuzahlungRegelPraxis, type ZuzahlungJahr } from "@/lib/zuzahlung";
 
 /**
@@ -64,6 +65,7 @@ export function ZuzahlungZeile({
         <summary className="-mt-1 inline-flex min-h-[44px] cursor-pointer items-center font-medium text-brand-700 underline underline-offset-2">Mehr dazu</summary>
         <div className="mt-1 space-y-1.5 text-[12.5px] leading-relaxed text-slate-700">
           {lage.mitBetrag && lage.arten.map((a) => <p key={a}>{zuzahlungRegelPraxis(a)}</p>)}
+          {lage.neuePreise && <p>{NEUE_PREISE_SATZ} Haben Sie in den Einstellungen einen eigenen Preis eingetragen, gilt er in beiden Fällen.</p>}
           {lage.mitBetrag && <p>Ohne Auswahl gilt das heutige Datum. Die Auswahl wird mit dem Vorschlag gespeichert und ändert sich danach nicht von selbst.</p>}
           <p>
             Quellen:{" "}

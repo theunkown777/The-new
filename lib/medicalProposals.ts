@@ -3,6 +3,8 @@ import type { MedInput, PatientFactors, ProposalInput, ProposalItem, ProposalOpt
 // Laufzeit-Import aus lib/proposals.ts (das seinerseits buildMedicalProposal nutzt): nur innerhalb von Funktionen verwendet.
 import { aufpreisGegenBasis, aufpreisText, formatEuro, kasseZuerst } from "@/lib/proposals";
 import { TARIF_HINWEIS } from "@/lib/aufpreisSatz";
+import { preisImVorschlag } from "@/lib/vertragspreise";
+import { zuzahlungJahrAm } from "@/lib/zuzahlung";
 
 // Vorschläge für Arztpraxen außerhalb der Zahnmedizin: je gewähltem Anlass
 // die Kassenleistung zuerst, dann Selbstzahlerleistungen (IGeL) mit Hinweis,
@@ -57,9 +59,10 @@ function festerSatz(o: MedOption, age: number | null, pkv: boolean): string | un
   return o.aufpreisFest;
 }
 
-function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boolean, insurance: "GKV" | "PKV" = "GKV"): ProposalOption {
-  const pkv = insurance === "PKV";
-  let price = med.prices?.[o.id] ?? o.price;
+function toOption(o: MedOption, med: MedInput, therapie: boolean, patient: PatientFactors): ProposalOption {
+  const { age } = patient;
+  const pkv = patient.insurance === "PKV";
+  let preis = preisImVorschlag(o, med.prices?.[o.id], patient.zuzahlungJahr ?? zuzahlungJahrAm());
   let type: ProposalOption["type"] = o.type;
   let hinweis = o.kasseWenn;
   let name = o.name;
@@ -70,7 +73,7 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   if (o.mittelKasseBisAlter != null && o.type === "igel" && mittelAufKasse) {
     // Die Kasse zahlt das Mittel; ob für das Einsetzen oder Setzen etwas dazukommt, nennt der feste Satz. Kein Betrag, keine Summe.
     type = "kasse";
-    price = 0;
+    preis = { total: 0 };
     hinweis = undefined;
   }
   const alter = altersHinweis(o, age);
@@ -93,7 +96,7 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   // Neutraler Satz an der Karte (z. B. erste Einheit in der Praxis); bei Privatversicherten nie mit Kassenwort.
   const einordnung = o.einordnung && !(pkv && KASSEN_TEXT.test(o.einordnung)) ? { einordnung: o.einordnung } : {};
   // Fester Satz (Privatversicherte nur ohne Kassenwort und Altersgrenze, sonst der Tarif-Satz).
-  const fest = festerSatz(o, age, pkv)?.replace("{preis}", `ca. ${formatEuro(price)}`);
+  const fest = festerSatz(o, age, pkv)?.replace("{preis}", `ca. ${formatEuro(preis.total)}`);
   const aufpreisFest = fest ? { aufpreisFest: fest } : {};
   // Gesetzliche Zuzahlung (§ 61 SGB V) nur für gesetzlich Versicherte: Bei Privatversicherten stünde sonst an einer
   // 0-€-Karte das Kassenwort „gesetzliche Zuzahlung“ (PatientProposalView, kostenuebersicht, vorlesen) und im Schreiben
@@ -101,9 +104,9 @@ function toOption(o: MedOption, med: MedInput, age: number | null, therapie: boo
   const zuzahlung = pkv ? undefined : o.zuzahlung;
   // Festbetrag + Aufzahlung (z. B. höherwertiges Hörgerät): Kasse zahlt den Anteil, Patient die Differenz.
   if (o.kasseAnteil != null && type === "igel") {
-    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest, ...einordnung };
+    return { id: o.id, type: "mehrkosten", base: o.kasseAnteil, name, ...preis, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel: pkv ? undefined : "Kassenanteil + Aufzahlung", ...erstattung, ...aufpreisFest, ...einordnung };
   }
-  return { id: o.id, type, name, total: price, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel, ...erstattung, ...aufpreisFest, ...einordnung };
+  return { id: o.id, type, name, ...preis, benefits, hinweis, nutzen: o.nutzen, nutzenQuelle: o.nutzenQuelle, zuzahlung, typeLabel, ...erstattung, ...aufpreisFest, ...einordnung };
 }
 
 /** Hinweise am Punkt: bei Privatversicherten ohne Kassenwörter (Satz mit Kassenwort wird zum Tarif-Hinweis, einmal). */
@@ -138,7 +141,7 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
     const ausserhalb = a.options
       .filter((o) => !sichtbarAlle.includes(o) && o.nurKasse && o.ausserhalbSatz)
       .map((o) => (pkv && o.ausserhalbSatzPkv ? o.ausserhalbSatzPkv : o.ausserhalbSatz!));
-    const alle = sichtbar.map((o) => ({ roh: o, opt: toOption(o, med, age, isTherapie(spec), input.patient.insurance) }));
+    const alle = sichtbar.map((o) => ({ roh: o, opt: toOption(o, med, isTherapie(spec), input.patient) }));
     // Zusatzleistungen (z. B. Auflichtmikroskopie zum Hautkrebs-Screening) werden eigene Positionen zum Ankreuzen,
     // damit die Kassenleistung daneben gewählt bleibt. Voraussetzung: Es bleibt eine Hauptleistung übrig.
     // Auch eine Kassenleistung kann Zusatz sein (z. B. Gürtelrose-Impfung neben den übrigen Impfungen): Beide sind wählbar.

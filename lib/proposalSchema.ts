@@ -130,9 +130,10 @@ export function computeProposal(args: {
   practiceName: string;
   date: Date;
 }) {
-  // Fall der gesetzlichen Zuzahlung: der gewählte, sonst der Tag des Schreibens; so passen Summe und Text zusammen
+  // Fall der gesetzlichen Zuzahlung und der Vertragspreise: der gewählte, sonst der Tag des Schreibens; so passen Summe und
+  // Text zusammen
   const patient = mitZuzahlungJahr(args.input.patient, args.date);
-  const items = buildProposal(args.input, args.prices);
+  const items = buildProposal({ ...args.input, patient }, args.prices);
   // Nur Wahlen für tatsächlich vorhandene Befunde/Optionen übernehmen.
   const choices: Record<string, string> = {};
   for (const item of items) {

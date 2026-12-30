@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DEFAULT_PRICES, PRICE_DEFS, type Prices } from "@/lib/proposals";
+import { DEFAULT_PRICES, KG_CMD_PREIS, PRICE_DEFS, type Prices } from "@/lib/proposals";
 
 export function ProposalPriceSettings({
   initialPrices,
@@ -77,7 +77,11 @@ export function ProposalPriceSettings({
                 value={prices[d.key]}
                 onChange={(e) => setPrices({ ...prices, [d.key]: e.target.value })}
               />
-              <p className="mt-1 text-xs text-slate-500">Beispielwert: {DEFAULT_PRICES[d.key]} €</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Beispielwert: {DEFAULT_PRICES[d.key]} €
+                {/* Neuer Vertragspreis der Physiotherapie (lib/vertragspreise.ts) */}
+                {d.key === "kg_cmd" && `. Solange Sie ihn nicht ändern, rechnet Sorrida bei erster Behandlung ab 1.1.2027 mit ${KG_CMD_PREIS.preis2027} €.`}
+              </p>
             </div>
           ))}
         </div>

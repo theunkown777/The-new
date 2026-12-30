@@ -106,8 +106,8 @@ export default function Page() {
         <li>Erste Behandlung bis 31. Dezember 2026: 10 €, auch wenn die Behandlung im Januar weitergeht.</li>
         <li>Erste Behandlung ab 1. Januar 2027: 15 €, auch wenn die Verordnung aus dem Dezember stammt.</li>
         <li>
-          Für die 10 % zählt der Tag jeder einzelnen Behandlung. Gilt ab Januar ein neuer Preis, sind es für die Behandlungen ab Januar
-          10 % des neuen Preises.
+          Für die 10 % zählt der Tag jeder einzelnen Behandlung. Gilt ab Januar ein neuer Preis, wie in der Physiotherapie, sind es für
+          die Behandlungen ab Januar 10 % des neuen Preises.
         </li>
       </ul>
       <p>

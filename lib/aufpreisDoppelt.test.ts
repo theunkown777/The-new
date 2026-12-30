@@ -21,7 +21,7 @@ import { PatientProposalView } from "@/components/PatientProposalView";
 import { DEFAULT_INSTALLMENTS } from "@/lib/installments";
 import { DENTAL_ID, SPECIALTY_IDS, specialty } from "@/lib/specialties";
 
-const gkv: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
+const gkv: PatientFactors = { age: 46, insurance: "GKV", bonusYears: 10, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026, zuzahlungJahr: 2026 };
 const pkv: PatientFactors = { ...gkv, insurance: "PKV" };
 const woerter = { person: "Patient", mitPerson: "mit dem Patienten", fuerPerson: "für den Patienten" };
 

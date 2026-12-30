@@ -24,7 +24,8 @@ import { TARIF_HINWEIS } from "./aufpreisSatz";
 // Neue Optionen aus der Prüfung „Klarplan-Vorschläge“: je Option Typ, Beispielpreis und dass die Vorwahl
 // bei der Kassen- bzw. Basisleistung bleibt. Kassenleistungen mit Bedingung sind eigene Zusatz-Positionen.
 
-const GKV: PatientFactors = { age: 45, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026 };
+// zuzahlungJahr 2026: erste Behandlung bis 31.12.2026, damit die Beispielpreise nicht vom heutigen Datum abhängen (lib/vertragspreise.ts)
+const GKV: PatientFactors = { age: 45, insurance: "GKV", bonusYears: 0, haertefall: false, erstattungProzent: 0, zuschussJahr: 2026, zuzahlungJahr: 2026 };
 const PKV: PatientFactors = { ...GKV, insurance: "PKV" };
 
 /** [id, Fach, Anlass, Typ, Beispielpreis, Alter für den Test] */
@@ -209,7 +210,7 @@ describe("Zahn: Pflegegrad, Krankengymnastik bei CMD, Übergangsprothese", () =>
     const z = finde(items, "gbruxismus__kg_cmd")!;
     expect(z).toMatchObject({ zusatz: true, hauptKey: "gbruxismus" });
     expect(z.options[0]).toMatchObject({ id: "kg_cmd", type: "kasse", total: 178, zuzahlung: "heilmittel", hinweis: ZAHN_TEXTE.kgCmdKasse, einordnung: ZAHN_TEXTE.kgCmd });
-    expect(money(z.options[0], GKV).eigen).toBeCloseTo(zuzahlungBetrag("heilmittel", 178), 2);
+    expect(money(z.options[0], GKV).eigen).toBeCloseTo(zuzahlungBetrag("heilmittel", 178, 2026), 2);
     expect(money(z.options[0], { ...GKV, age: 16 }).eigen).toBe(0);
     expect(finde(items, "gbruxismus")!.recommended).toBe("schiene");
     expect(chosenOption(z, {})).toBeNull();

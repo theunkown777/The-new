@@ -9,6 +9,7 @@ import { LeistungUebersetzungenFeld } from "@/components/LeistungUebersetzungenF
 import { useKiHilfen } from "@/components/useKiHilfen";
 import { neueKatalogBezeichnung, passtZuSuche, schonUebernommen, type KatalogVorschlag } from "@/lib/katalogUebernahme";
 import { fachWoerter, preisRahmen, systemGruppe } from "@/lib/fachprofile";
+import { NEUE_PREISE_SATZ, preisAm, preisHinweis } from "@/lib/vertragspreise";
 
 import { useAppText } from "@/components/FachKontext";
 /** Eigene Leistung mit den Übersetzungen für die Patientenansicht (lib/eigeneLeistung.ts). */
@@ -108,6 +109,11 @@ export function SpecialtySettings({
           <div className="card space-y-3">
             <h2 className="font-medium text-slate-900">Preise für {spec.kurz}</h2>
             <p className="text-sm text-slate-500">{preisRahmen(v.specialty)} Tragen Sie Ihre Preise ein, so wie Sie sie {fachWoerter(v.specialty).personen} nennen.</p>
+            {spec.anlaesse.some((a) => a.options.some((o) => preisHinweis(o))) && (
+              <p className="text-sm text-slate-500" data-testid="neue-vertragspreise">
+                {NEUE_PREISE_SATZ} Ändern Sie hier einen Preis, gilt Ihrer in beiden Fällen.
+              </p>
+            )}
             {spec.anlaesse.map((a) => (
               <div key={a.id} className="space-y-2">
                 <h3 className="text-sm font-medium text-slate-700">{a.label}</h3>
@@ -117,13 +123,14 @@ export function SpecialtySettings({
                       <span className="min-w-0">
                         {o.name}
                         <span className="block text-xs text-slate-500">{o.type === "kasse" ? "Kassenleistung (Wert für Privatversicherte)" : o.ohneBetrag ? "Selbstzahlerleistung (0 = nur Hinweis ohne Betrag)" : "Selbstzahlerleistung"}</span>
+                        {preisHinweis(o) && <span className="block text-xs text-slate-500">{preisHinweis(o)}</span>}
                       </span>
                       <input
                         type="number"
                         min={0}
                         className="input w-24 text-right"
                         aria-label={`Preis ${o.name}`}
-                        value={v.medPrices[o.id] ?? o.price}
+                        value={v.medPrices[o.id] ?? preisAm(o)}
                         onChange={(e) => setV({ ...v, medPrices: { ...v.medPrices, [o.id]: Number(e.target.value) } })}
                       />
                     </label>

@@ -15,6 +15,12 @@ export type Neuigkeit = {
 
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
+    datum: "2026-12-30",
+    titel: "Physiotherapie: neue Vertragspreise ab 1.1.2027",
+    text: "Ist die erste Behandlung ab 1.1.2027, rechnen Vorschläge mit den neuen Vertragspreisen der Physiotherapie, sonst mit den bisherigen. Ein eigener Preis der Praxis gilt in beiden Fällen.",
+    fuerWen: "Physiotherapiepraxen, Zahnarztpraxen (Krankengymnastik bei Kiefergelenk-Beschwerden)",
+  },
+  {
     datum: "2026-12-29",
     titel: "Zuzahlung am Jahreswechsel: es zählt die erste Behandlung",
     text: "Bei Heilmitteln richtet sich der feste Betrag je Verordnung nach dem Tag der ersten Behandlung: bis 31.12.2026 sind es 10 €, ab 1.1.2027 sind es 15 €. Die Praxis wählt im Vorschlag, welcher Fall gilt, und der Patient liest die Regel dazu.",

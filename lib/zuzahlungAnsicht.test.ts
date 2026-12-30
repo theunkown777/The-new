@@ -11,6 +11,7 @@ import { kostenuebersicht } from "@/lib/kostenuebersicht";
 import { PATIENT_LANGS, UI, euro, hasTranslation, tr, uiFuer, type PatientLang } from "@/lib/patientI18n";
 import { buildProposal, DEFAULT_PRICES, money, summarize, summeOhneZuzahlung, zuzahlungLage, type PatientFactors, type ProposalInput, type ProposalItem, type ProposalOption } from "@/lib/proposals";
 import { specialty } from "@/lib/specialties";
+import { NEUE_PREISE_SATZ } from "@/lib/vertragspreise";
 import { vorleseText } from "@/lib/vorlesen";
 import { ZUZAHLUNG_QUELLEN, zuzahlungRegel, zuzahlungRegelPraxis } from "@/lib/zuzahlung";
 
@@ -210,7 +211,8 @@ describe("Kostenübersicht (PDF im Patientenlink)", () => {
 
   it("rechnet beide Summen zur gesendeten Wahl des Patienten", () => {
     const k = blatt(patient({ zuzahlungJahr: 2026 }), DEZEMBER, { a_ruecken: "mt_rezept" });
-    expect([k.summe, k.summeSpaeter]).toEqual(["ca. 30 €", "Erste Behandlung ab 1.1.2027: ca. 35 €"]);
+    // Manuelle Therapie: 10 % von 200 € plus 10 €; ab 1.1.2027 10 % von 220 € (neuer Vertragspreis) plus 15 €
+    expect([k.summe, k.summeSpaeter]).toEqual(["ca. 30 €", "Erste Behandlung ab 1.1.2027: ca. 37 €"]);
   });
 
   it("Leistung ohne Preis: Summe „zuzüglich gesetzlicher Zuzahlung“", () => {
@@ -241,7 +243,7 @@ describe("Bestätigung (Portal, Tablet, Unterschriftsblatt)", () => {
   it("für 2027 gerechnet: nur dieser Betrag, mit dem Fall", () => {
     vi.setSystemTime(JANUAR);
     for (const k of [kontext(JANUAR)!, kontext(DEZEMBER, { zuzahlungJahr: 2027 })!]) {
-      expect(k.eigen).toBe(33);
+      expect(k.eigen).toBeCloseTo(33.3, 5); // 10 % von 183 € plus 15 €
       expect(k.text).toContain("voraussichtlich 33 € berechnet. Diese Beträge gelten bei erster Behandlung ab 1.1.2027.");
       expect(k.text).not.toContain("28 €");
     }
@@ -274,6 +276,16 @@ describe("Praxis: Auswahl „Wann ist die erste Behandlung?“", () => {
       // Regel und Vertrag des Fachs stehen unter „Mehr dazu“
       expect(klar(html)).toContain(zuzahlungRegelPraxis("heilmittel"));
       expect(html).toContain(`href="${ZUZAHLUNG_QUELLEN[fach as "physio" | "ergo" | "logo" | "podo"].url}"`);
+    }
+  });
+
+  it("nennt die neuen Vertragspreise der Physiotherapie unter „Mehr dazu“, in den anderen Fächern nicht", () => {
+    for (const jahr of [2026, 2027] as const) {
+      const physio = klar(zeile("physio", "ruecken", patient({ zuzahlungJahr: jahr })));
+      expect(physio).toContain(`${NEUE_PREISE_SATZ} Haben Sie in den Einstellungen einen eigenen Preis eingetragen, gilt er in beiden Fällen.`);
+      expect(physio).toContain(ZUZAHLUNG_QUELLEN.physio2027.name);
+      for (const [fach, anlass] of THERAPIE.filter(([f]) => f !== "physio"))
+        expect(klar(zeile(fach, anlass, patient({ zuzahlungJahr: jahr }))), fach).not.toContain("Vertragspreise");
     }
   });
 

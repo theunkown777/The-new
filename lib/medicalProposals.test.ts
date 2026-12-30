@@ -109,9 +109,12 @@ describe("Gesundheitsberufe (Heilmittel)", () => {
     const [it] = buildProposal(physio(40), DEFAULT_PRICES);
     const kg = it.options[0];
     expect(kg).toMatchObject({ id: "kg_rezept", type: "kasse", zuzahlung: true });
-    for (const [jahr, betrag] of [[2026, 28], [2027, 33]] as const) {
-      expect(heilmittelZuzahlung(180, jahr)).toBe(betrag);
-      expect(money(kg, { ...patient(40), zuzahlungJahr: jahr }).netto).toBe(betrag);
+    // Der Vertragspreis folgt demselben Fall: 180 €, ab 1.1.2027 183 € (lib/vertragspreise.ts)
+    for (const [jahr, preis, betrag] of [[2026, 180, 28], [2027, 183, 33.3]] as const) {
+      expect(heilmittelZuzahlung(preis, jahr)).toBeCloseTo(betrag, 5);
+      const m = money(kg, { ...patient(40), zuzahlungJahr: jahr });
+      expect(m.total).toBe(preis);
+      expect(m.netto).toBeCloseTo(betrag, 5);
       expect(money(kg, { ...patient(12), zuzahlungJahr: jahr }).netto).toBe(0);
     }
   });

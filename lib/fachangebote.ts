@@ -459,13 +459,15 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // (https://www.kvbawue.de/kvbw/aktuelles/news-artikel/mehr-flexibilitaet-bei-der-verordnung-von-manueller-lymphdrainage-ab-1-oktober-2024):
         // „die beiden vorrangigen Heilmittel „MLD“ und „MLD + Kompressionsbandagierung“ aufgenommen“.
         // Preis: X0204 „Kompressionsbandagierung einer Extremität“ = 22,92 € je Arm oder Bein und Behandlung
-        // (data/amtlich/heilmittel.json, Stand 2026), gerundet 23 €; bei zwei Extremitäten zweimal. Auf derselben Verordnung wie
-        // die MLD: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
-        { id: "ph_mld_kompr", zusatz: true, name: "Kompressionsverband nach der Lymphdrainage auf Verordnung (Kompressionsbandagierung, je Arm oder Bein)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Verband direkt im Anschluss an die Lymphdrainage"], kasseWenn: "Die Binden verordnet die Ärztin oder der Arzt gesondert als Verbandmittel.", einordnung: "Nur zusammen mit der Lymphdrainage und nur, wenn der Verband mit verordnet ist." },
+        // (Anlage 2, gültig ab 01.01.2026), gerundet 23 €; bei zwei Extremitäten zweimal. Ab 1.1.2027 (`preis2027`, Quelle bei
+        // physio/ruecken in lib/specialties.ts): 23,57 €, gerundet 24 €. Auf derselben Verordnung wie die MLD: Zuzahlung ohne
+        // zweite Pauschale ("heilmittelZusatz").
+        { id: "ph_mld_kompr", zusatz: true, name: "Kompressionsverband nach der Lymphdrainage auf Verordnung (Kompressionsbandagierung, je Arm oder Bein)", type: "kasse", price: 23, preis2027: 24, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Verband direkt im Anschluss an die Lymphdrainage"], kasseWenn: "Die Binden verordnet die Ärztin oder der Arzt gesondert als Verbandmittel.", einordnung: "Nur zusammen mit der Lymphdrainage und nur, wenn der Verband mit verordnet ist." },
         // HeilM-RL LY (Quelle oben): „Ergänzende Heilmittel: - Wärmetherapie (insbesondere heiße Rolle)“, „maximal ein … ergänzendes
-        // Heilmittel“. Preis: X1530 Heiße Rolle = 13,47 € × 6 = 80,82 € (data/amtlich/heilmittel.json, Stand 01.01.2026), gerundet 81 €.
-        { id: "ph_mld_waerme", zusatz: true, name: "Wärme mit heißer Rolle zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 81, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit der Lymphdrainage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel." },
-        // Hausbesuch X9950 = 22,78 € je Besuch (KV Sachsen, Quelle bei physio/ph_hb), gerundet 23 €.
+        // Heilmittel“. Preis: X1530 Heiße Rolle = 13,47 € × 6 = 80,82 € (Anlage 2, gültig ab 01.01.2026), gerundet 81 €. Ab
+        // 1.1.2027: 13,85 € × 6 = 83,10 €, gerundet 83 €.
+        { id: "ph_mld_waerme", zusatz: true, name: "Wärme mit heißer Rolle zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 81, preis2027: 83, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit der Lymphdrainage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel." },
+        // Hausbesuch X9950 = 22,78 € je Besuch (KV Sachsen, Quelle bei physio/ph_hb), gerundet 23 €. Ab 1.1.2027: 23,42 €, gerundet weiter 23 €.
         { id: "ph_mld_hb", zusatz: true, name: "Lymphdrainage als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person." },
       ],
     },
@@ -475,10 +477,11 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "ph_bb", name: "Beckenbodentraining auf Verordnung", type: "kasse", price: 0, zuzahlung: "heilmittel", benefits: ["Heilmittel"] },
         { id: "ph_bb_kurs", zusatz: true, name: "Beckenbodenkurs (Gruppe)", type: "igel", price: 110, benefits: ["Kasse bezuschusst zertifizierte Präventionskurse"] },
         // HeilM-RL SO2 (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Vorrangige Heilmittel: - KG -
-        // KG Gruppe“, „bis zu 6x/VO“, „Ergänzende Heilmittel: - Elektrotherapie“. Preise (data/amtlich/heilmittel.json, Stand
-        // 01.01.2026): X0601 = 13,26 € × 6 = 79,56 €, gerundet 80 €; X1302 = 8,43 € × 6 = 50,58 €, gerundet 51 €. Gruppe hinter ph_bb.
-        { id: "ph_bb_gruppe", name: "Beckenbodentraining in der Gruppe auf Verordnung (Krankengymnastik in der Gruppe, 6 Einheiten)", type: "kasse", price: 80, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
-        { id: "ph_bb_elektro", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht." },
+        // KG Gruppe“, „bis zu 6x/VO“, „Ergänzende Heilmittel: - Elektrotherapie“. Preise (Anlage 2, gültig ab 01.01.2026):
+        // X0601 = 13,26 € × 6 = 79,56 €, gerundet 80 €; X1302 = 8,43 € × 6 = 50,58 €, gerundet 51 €. Ab 1.1.2027: 13,64 € × 6 =
+        // 81,84 €, gerundet 82 €; 8,67 € × 6 = 52,02 €, gerundet 52 €. Gruppe hinter ph_bb.
+        { id: "ph_bb_gruppe", name: "Beckenbodentraining in der Gruppe auf Verordnung (Krankengymnastik in der Gruppe, 6 Einheiten)", type: "kasse", price: 80, preis2027: 82, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+        { id: "ph_bb_elektro", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, preis2027: 52, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht." },
         // AOK-Handout Videobehandlung (Quelle bei physio/ph_video): X0521 bis zur Hälfte der Einheiten, erster Termin in Präsenz.
         { id: "ph_bb_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Bis zur Hälfte der verordneten Einheiten." },
       ],
