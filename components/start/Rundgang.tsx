@@ -6,7 +6,7 @@ import { RUNDGANG_ANKER, RUNDGANG_HREF, RUNDGANG_SCHLUESSEL, RUNDGANG_ZU, rundga
 
 // Rundgang auf der Startseite (lib/rundgang.ts, RUNDGANG_WEBSITE).
 // Beim ersten Betreten lädt eine kleine Einladung ein; sie ist nicht modal und sofort schließbar. Am Handy steht sie als
-// letzte Zeile im Auftakt; am PC schwebt sie unten rechts und nur, solange der Auftakt im Bild ist.
+// letzte Zeile im Auftakt; am PC schwebt sie neben dem Handybild und nur, solange der Auftakt im Bild ist.
 // Gespeichert wird nur, wenn jemand „Nein danke“ wählt oder den Rundgang beendet: „sorrida-rundgang“ = „zu“ im
 // Sitzungsspeicher dieses Tabs (app/datenschutz, Abschnitt 3; lib/browserSpeicher.test.ts). Ohne diesen Klick nichts.
 // Starten lässt er sich jederzeit über „/#rundgang“ (Kopf, Handy-Menü, Fuß).
@@ -169,15 +169,15 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
 }
 
 /**
- * Ab dieser Breite (Tailwind „lg“) stehen Text und Handybild im Auftakt nebeneinander und die Einladung schwebt unten
- * rechts. Darunter, an Handy und Tablet, steht sie im Auftakt.
+ * Ab dieser Fenstergröße ist zwischen Text und Handybild im Auftakt Platz für die Einladung (app/globals.css, dieselbe
+ * Grenze). Sonst steht sie als letzte Zeile im Auftakt. In rem: Mit größerer Schrift gibt es die Lücke erst später.
  */
-const SCHWEBT_AB = "(min-width: 1024px)";
+const SCHWEBT_AB = "(min-width: 80rem) and (min-height: 43rem)";
 
 /**
  * Einladung beim ersten Betreten: klein, nicht modal. Sie nimmt den Fokus nicht an sich.
- * An Handy und Tablet steht sie fest als letzte Zeile im Auftakt und verdeckt nichts. Am PC schwebt sie rechts unten
- * über dem Handybild, aber nur, solange der Auftakt bis ins untere Drittel des Fensters reicht; danach blendet sie aus und gibt
+ * An Handy und Tablet steht sie fest als letzte Zeile im Auftakt und verdeckt nichts. Am PC schwebt sie in der Lücke
+ * zwischen Text und Handybild, aber nur, solange der Auftakt hinter ihr liegt; danach blendet sie aus und gibt
  * den Platz unten wieder frei (app/globals.css, .rundgang-einladung). Der Rundgang bleibt über Kopf, Menü und
  * Fuß erreichbar.
  */
@@ -201,15 +201,22 @@ function Einladung({ anzahl, onStart, onNein }: { anzahl: number; onStart: () =>
       setAuftaktImBild(true);
       return;
     }
-    // Im Bild heißt: Der Auftakt reicht noch ins untere Drittel des Fensters. So liegt die Einladung nur über dem
-    // Auftakt, nie über dem Inhalt des nächsten Abschnitts. In einem sehr hohen Fenster endet der Auftakt schon am
-    // Seitenanfang weiter oben; dort zählt, ob er überhaupt zu sehen ist.
-    const ende = auftakt.getBoundingClientRect().bottom + window.scrollY;
-    const rand = ende > window.innerHeight * 0.7 ? "-70% 0px 0px 0px" : "0px";
-    const io = new IntersectionObserver((meldungen) => setAuftaktImBild(meldungen[meldungen.length - 1].isIntersecting), { rootMargin: rand });
-    io.observe(auftakt);
-    return () => io.disconnect();
-  }, []);
+    // Im Bild heißt: Der Auftakt reicht noch bis unter die Einladung. So liegt sie nur über dem Auftakt, nie über dem
+    // Inhalt des nächsten Abschnitts. Nach einer neuen Fenstergröße zählt ihre neue Lage.
+    let io: IntersectionObserver | undefined;
+    const beobachten = () => {
+      io?.disconnect();
+      const kante = window.innerHeight - (parseFloat(getComputedStyle(karte.current!).bottom) || 0);
+      io = new IntersectionObserver((meldungen) => setAuftaktImBild(meldungen[meldungen.length - 1].isIntersecting), { rootMargin: `${-Math.round(kante)}px 0px 0px 0px` });
+      io.observe(auftakt);
+    };
+    beobachten();
+    window.addEventListener("resize", beobachten);
+    return () => {
+      io?.disconnect();
+      window.removeEventListener("resize", beobachten);
+    };
+  }, [schwebt]);
   const da = schwebt === null ? false : schwebt ? auftaktImBild || fokusDrin : true;
   // Platz am unteren Rand nur, solange die Einladung dort wirklich steht.
   useRundgangPlatz(karte, schwebt === true && da);
@@ -217,7 +224,7 @@ function Einladung({ anzahl, onStart, onNein }: { anzahl: number; onStart: () =>
     <section
       ref={karte}
       aria-labelledby="rundgang-einladung-titel"
-      className="rundgang-karte rundgang-einladung mt-8 border-t border-linie pb-4 pt-5 text-tinte lg:fixed lg:bottom-6 lg:right-6 lg:z-40 lg:mt-0 lg:w-[24rem] lg:rounded-[10px] lg:border lg:border-linie-stark lg:bg-papier lg:px-5 lg:pb-4 lg:pt-3 lg:shadow-[0_24px_48px_-24px_rgba(60,40,30,.55)]"
+      className="rundgang-karte rundgang-einladung mt-8 border-t border-linie pb-4 pt-5 text-tinte"
       data-da={da ? "" : undefined}
       data-testid="rundgang-einladung"
       onFocus={() => setFokusDrin(true)}
@@ -233,15 +240,15 @@ function Einladung({ anzahl, onStart, onNein }: { anzahl: number; onStart: () =>
       <h2 id="rundgang-einladung-titel" className="text-[15px] leading-snug text-tinte">
         <span className="font-semibold">Neu hier?</span> Rundgang durch Sorrida in {anzahl} Stationen.
       </h2>
-      {/* Im Auftakt neben dem Hauptknopf zurückhaltend (Linie und Textknopf, 44 px Tippfläche), schwebend wie gewohnt. */}
-      <div className={`flex flex-wrap items-center ${schwebt ? "mt-2.5 gap-2" : "mt-3 gap-x-5 gap-y-1"}`}>
-        <button type="button" onClick={onStart} className={schwebt ? "j-knopf j-knopf-voll !min-h-[40px] !px-4 text-sm" : "j-knopf j-knopf-linie !min-h-[44px] !px-4"} data-testid="rundgang-einladung-start">
+      {/* Neben dem Hauptknopf im Auftakt zurückhaltend: Linie und Textknopf, 44 px Tippfläche. */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
+        <button type="button" onClick={onStart} className={`j-knopf j-knopf-linie !min-h-[44px] ${schwebt ? "w-full !px-2 text-[15px]" : "!px-4"}`} data-testid="rundgang-einladung-start">
           Rundgang starten
         </button>
         <button
           type="button"
           onClick={onNein}
-          className={schwebt ? "j-knopf j-knopf-linie !min-h-[40px] !px-4 text-sm" : "j-link inline-flex min-h-[44px] items-center px-1 text-[15px] font-semibold text-tinte-2"}
+          className={`j-link inline-flex min-h-[44px] items-center px-1 text-[15px] font-semibold text-tinte-2 ${schwebt ? "mx-auto" : ""}`}
           data-testid="rundgang-einladung-nein"
         >
           Nein danke

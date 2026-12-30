@@ -425,13 +425,22 @@ a:focus-visible > .j-pfeil { transform: translateX(4px); }
 .j-menue-knopf:active { transform: scale(0.97); }
 .j-menue-knopf:focus-visible { outline: 2px solid #5A1D1D; outline-offset: 3px; }
 /* Einladung zum Rundgang (components/start/Rundgang.tsx): sichtbar nur mit data-da. An Handy und Tablet steht sie im
-   Auftakt, ab 1024 px schwebt sie unten rechts und blendet aus, sobald der Auftakt das Bild verlässt. visibility nimmt sie
+   Auftakt, am PC schwebt sie neben dem Handybild und blendet aus, sobald der Auftakt das Bild verlässt. visibility nimmt sie
    danach aus der Tab-Reihenfolge. */
 .rundgang-einladung {
   opacity: 0; visibility: hidden; transform: translateY(8px);
   transition: opacity var(--dauer-kurz) var(--ease-out), transform var(--dauer-kurz) var(--ease-out), visibility 0s linear var(--dauer-kurz);
 }
 .rundgang-einladung[data-da] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* Schwebend in der Lücke zwischen Text und Handybild, damit beides frei bleibt: Das Handybild ist der Beweis der Seite.
+   In hohen Fenstern neben dem Fuß des Handybilds statt am unteren Rand; dort läge sie auf dem nächsten Abschnitt. In
+   niedrigen Fenstern reichte sie bis an die Überschrift, dort bleibt sie im Auftakt. */
+@media (min-width: 80rem) and (min-height: 43rem) {
+  .rundgang-einladung {
+    position: fixed; z-index: 40; left: calc(50% + 1.75rem); bottom: max(1.5rem, calc(100vh - 52rem)); width: 11.75rem; margin: 0;
+    padding: 0.75rem 1rem 0.25rem; border: 1px solid #C4B6A6; border-radius: 10px; background: #F5F2EE; box-shadow: 0 18px 36px -24px rgba(60, 40, 30, .5);
+  }
+}
 /* Der Knopf „Frag Sorrida“ weicht Einladung und Rundgang-Karte mit einer Bewegung aus statt mit einem Sprung
    (Grundregel mit „bottom“ am Ende der Datei; ältere Browser ohne „translate“ behalten sie). Den Übergang dazu setzt
    die Regel für .frag-druck weiter unten. */
