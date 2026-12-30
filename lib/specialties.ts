@@ -1278,7 +1278,23 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Fußbehandlung",
         bereich: "Behandlung",
         options: [
-          { id: "podo_rezept", name: "Podologische Therapie auf Verordnung (6 Behandlungen)", type: "kasse", price: 240, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom"] },
+          // Klein und groß nach Vertragspreis (data/amtlich/heilmittel.json, Preise für Behandlungen ab 01.07.2026): 78010 „Podologische
+          // Behandlung (klein)“ = 36,10 €, 78020 „Podologische Behandlung (groß)“ = 51,92 €, dazu vor jeder Behandlung 78030
+          // „Podologische Befundung“ = 3,57 €. Je Verordnung bis zu 6 Behandlungen (Heilmittelkatalog, Diagnosegruppen DF, NF, QF):
+          // klein 6 × 39,67 € = 238,02 €, groß 6 × 55,49 € = 332,94 €, gerundet 238 € und 333 €.
+          // Welche gilt: Vertrag nach § 125 Abs. 1 SGB V, Anlage 1a (Fassung vom 17.06.2024), Teil 1 Nr. 4: „Die „Podologische Behandlung
+          // (klein)“ umfasst alle podologischen Leistungen mit einer Therapiezeit von bis zu 20 Minuten. Bei Podologischen
+          // Komplexbehandlungen mit einer Therapiezeit von mehr als 20 Minuten kann die Leistung „Podologische Behandlung (groß)“
+          // abgerechnet werden.“ Die Befundung gibt es „im Vorfeld jeder Behandlung“ (Teil 2 Nr. 4.2).
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20240725-anlage-1a-leistungsbeschreibung-lesefassung-b.pdf
+          // „Die Therapiezeit wird bei einer verordneten podologischen Komplexbehandlung vom Leistungserbringer ermittelt.“
+          // (Fragen-Antworten-Katalog, Stand 24.05.2023, Nr. 24)
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20230524-podologie-fak-bf.pdf
+          // Nicht enthalten: die einmalige Eingangsbefundung (78040 = 23,11 €, Teil 2 Nr. 4.1), die es beim ersten Mal statt der Befundung gibt.
+          // Die Kennung podo_rezept bleibt bei der kleinen Behandlung: So bleiben gespeicherte Vorschläge, die Wahl des Patienten und
+          // eigene Preise der Praxis gültig.
+          { id: "podo_rezept", name: "Kleine podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 238, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut, Nägel oder beides", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], einordnung: "Bis 20 Minuten Therapiezeit je Behandlung." },
+          { id: "podo_gross", name: "Große podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 333, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut und Nägel zusammen", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], kasseWenn: "Nur wenn die Komplexbehandlung (Hornhaut und Nägel) auf der Verordnung steht.", einordnung: "Mehr als 20 Minuten Therapiezeit je Behandlung." },
           // Hausbesuch: 79933 „Hausbesuch, ärztlich verordnet, inkl. Wegegeld“ = 25,54 € (im Heim 79934 = 16,66 €;
           // data/amtlich/heilmittel.json, Preise für Behandlungen ab 01.07.2026), gerundet 26 €. HeilM-RL § 11 Abs. 1
           // (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Die Verordnung eines Hausbesuchs ist
@@ -1287,6 +1303,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "podo_hb", zusatz: true, name: "Podologische Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 26, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "Nicht zur Fußpflege ohne Verordnung." },
           { id: "fusspflege", name: "Medizinische Fußpflege ohne Verordnung (je Behandlung)", type: "igel", price: 35, benefits: ["Nägel, Hornhaut, Hühneraugen"], kasseWenn: "Bei diabetischem Fußsyndrom und einigen weiteren Diagnosen mit Verordnung Kassenleistung." },
         ],
+        notes: ["Ob klein oder groß, richtet sich nach der Verordnung und der Therapiezeit (ohne Vor- und Nachbereitung). Die Therapiezeit ermittelt Ihre Praxis."],
       },
     ],
   },

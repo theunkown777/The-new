@@ -59,6 +59,7 @@ const NEU: [string, string, string, "kasse" | "igel", number, boolean, string | 
   ["logo", "logo_stimme_beruf", "lo_stimme_kasse", "kasse", 761, true, null, 40],
   ["logo", "sprache", "logo_video", "kasse", 0, true, "logo_rezept", 40],
   ["podo", "fuss", "podo_hb", "kasse", 26, true, "podo_rezept", 40],
+  ["podo", "fuss", "podo_gross", "kasse", 333, false, "podo_rezept", 40],
 ];
 
 /**

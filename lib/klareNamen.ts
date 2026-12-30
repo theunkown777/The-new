@@ -88,7 +88,8 @@ export const KLARE_NAMEN: Record<string, string> = {
   "Manuelle Therapie auf Verordnung (6 Einheiten)": "Gelenkbehandlung mit den Händen auf Verordnung (6 Einheiten)",
   "Osteopathie (je Sitzung)": "Behandlung mit den Händen (je Sitzung)",
   "Manuelle Lymphdrainage auf Verordnung": "Entstauende Massage auf Verordnung",
-  "Podologische Therapie auf Verordnung (6 Behandlungen)": "Medizinische Fußbehandlung auf Verordnung (6 Behandlungen)",
+  "Kleine podologische Behandlung auf Verordnung (6 Behandlungen)": "Kleine medizinische Fußbehandlung auf Verordnung (6 Behandlungen)",
+  "Große podologische Behandlung auf Verordnung (6 Behandlungen)": "Große medizinische Fußbehandlung auf Verordnung (6 Behandlungen)",
   // Hebamme und Pflege
   "Rufbereitschaftspauschale (Beleggeburt)": "Erreichbarkeit der Hebamme zur Geburt (Beleggeburt)",
   "Pflegesachleistungen nach Pflegegrad": "Einsätze des Pflegedienstes nach Pflegegrad",

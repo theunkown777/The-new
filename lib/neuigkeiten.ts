@@ -16,6 +16,12 @@ export type Neuigkeit = {
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
     datum: "2026-12-30",
+    titel: "Podologie: kleine und große Behandlung mit Vertragspreis",
+    text: "Die podologische Behandlung auf Verordnung steht im Vorschlag jetzt klein (bis 20 Minuten Therapiezeit, 238 € für sechs Behandlungen) und groß (mehr als 20 Minuten, 333 €), jeweils mit der Befundung nach Vertragspreis. Ein eigener Preis, den die Praxis für die sechs Behandlungen schon eingetragen hat, gilt jetzt für die kleine Behandlung, bitte prüfen Sie ihn.",
+    fuerWen: "Podologiepraxen",
+  },
+  {
+    datum: "2026-12-30",
     titel: "Podologie und Ernährungstherapie: geltende Vertragspreise",
     text: "Im Leistungsverzeichnis stehen jetzt die Preise, die in der Podologie für Behandlungen ab 1.7.2026 und in der Ernährungstherapie für Verordnungen ab 1.6.2026 gelten. Der voreingestellte Preis für den Hausbesuch in der Podologie ist 26 € statt 24 €, ein eigener Preis der Praxis bleibt gleich.",
     fuerWen: "Podologiepraxen, Arztpraxen (Verordnung von Ernährungstherapie)",

@@ -138,7 +138,8 @@ describe("Kostenübersicht: Aufpreis gegenüber der Kassen- bzw. Basisleistung",
   it("Fußpflege neben der Podologie auf Verordnung: ganz selbst, mit Hinweis auf die Zuzahlung", () => {
     const k = mit({ teeth: {}, globals: {}, fach: "podo", anlaesse: ["fuss"] }, gkv, false);
     expect(k.positionen[0].optionen.map((x) => x.aufpreis)).toEqual([
-      "",
+      "", // kleine podologische Behandlung
+      "", // große podologische Behandlung
       "Ohne Kassenanteil: Sie zahlen ca. 35 € ganz selbst. Mit Verordnung zahlen Sie nur die gesetzliche Zuzahlung, wenn die Voraussetzungen erfüllt sind.",
     ]);
   });

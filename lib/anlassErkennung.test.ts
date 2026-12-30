@@ -145,6 +145,9 @@ const BEISPIELE: Record<string, [string, string[]][]> = {
     ["eingewachsener Nagel, Nagelspange", ["nagelspange"]],
     ["Fußpflege gewünscht", ["fusspflege"]],
     ["diabetischer Fuß, podologische Behandlung", ["fuss"]],
+    ["podologische Behandlung groß", ["fuss"]],
+    ["Komplexbehandlung auf Rezept", ["fuss"]],
+    ["eingewachsener Nagel am großen Zeh", ["nagelspange"]],
   ],
 };
 

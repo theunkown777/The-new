@@ -127,7 +127,7 @@ export const SYNONYME: Record<string, string[]> = {
   logo_schlucken: ["Schluckstörung", "schlucken", "Schlucktherapie", "Dysphagie", "verschlucken"],
   logo_stimme_beruf: ["Stimmtraining", "Sprechberuf", "Sprechberufe", "Lehrer", "Lehrerin", "Lehrkraft", "Callcenter"],
   // Podologie
-  fuss: ["Fußbehandlung", "Podologie", "podologische Therapie", "diabetischer Fuß", "Diabetes", "Hornhaut", "Hühnerauge", "Hühneraugen"],
+  fuss: ["Fußbehandlung", "Podologie", "podologische Therapie", "podologische Behandlung", "Komplexbehandlung", "diabetischer Fuß", "Diabetes", "Hornhaut", "Hühnerauge", "Hühneraugen"],
   nagelspange: ["eingewachsener Nagel", "eingewachsen", "Nagelspange", "Nagelkorrektur", "Nagelkorrekturspange", "Spange"],
   fusspflege: ["Fußpflege", "Pediküre", "Nägel schneiden"],
   // Versorgung (derzeit ausgeblendet, die Daten bleiben)

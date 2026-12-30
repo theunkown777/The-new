@@ -73,6 +73,17 @@ describe("Podologie: Preise für Behandlungen ab 1.7.2026", () => {
     expect(hb.price).toBe(Math.round(PODO.find((l) => l.code === "79933")!.euroCent! / 100));
     expect(hb.price).toBe(26);
   });
+
+  it("klein und groß: sechs Behandlungen mit Befundung zum Vertragspreis, auf ganze Euro gerundet", () => {
+    const cent = (code: string) => PODO.find((l) => l.code === code)!.euroCent!;
+    const fuss = specialty("podo")!.anlaesse.find((a) => a.id === "fuss")!.options;
+    for (const [id, code, preis] of [["podo_rezept", "78010", 238], ["podo_gross", "78020", 333]] as const) {
+      const o = fuss.find((x) => x.id === id)!;
+      expect(o.name, id).toMatch(/\(6 Behandlungen\)$/);
+      expect(o.price, id).toBe(Math.round((6 * (cent(code) + cent("78030"))) / 100));
+      expect(o.price, id).toBe(preis);
+    }
+  });
 });
 
 describe("Ernährungstherapie: Preise für Verordnungen ab 1.6.2026", () => {
