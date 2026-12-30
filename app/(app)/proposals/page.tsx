@@ -3,8 +3,8 @@ import { Leer } from "@/components/Leer";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PROPOSAL_STATUS_LABELS, formatEuro } from "@/lib/proposals";
-import { PROPOSAL_STATUS_BADGE } from "@/lib/proposalLabels";
+import { PROPOSAL_STATUS_LABELS } from "@/lib/proposals";
+import { PROPOSAL_STATUS_BADGE, betraegeText } from "@/lib/proposalLabels";
 import { MIN_DECIDED_FOR_COMPARISON, kasseGewaehlt, kasseGewaehltText, proposalStats } from "@/lib/proposalStats";
 import { praxisFach } from "@/lib/katalogScope";
 import { fachWoerter } from "@/lib/fachprofile";
@@ -144,8 +144,7 @@ export default async function ProposalsPage() {
                   {p.patient.firstName} {p.patient.lastName}
                 </p>
                 <p className="text-sm text-slate-500">
-                  {p.createdAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} · Plan {formatEuro(p.planTotalCent / 100)} · Eigenanteil{" "}
-                  {formatEuro(p.eigenanteilCent / 100)}
+                  {p.createdAt.toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} · {betraegeText(p)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
