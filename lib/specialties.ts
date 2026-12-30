@@ -1162,7 +1162,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
     arztDativ: "Ihrer Ergotherapeutin oder Ihrem Ergotherapeuten",
     marketing: {
       headline: "Weiterbehandeln, wenn das Rezept endet: mit Preis statt Verlegenheit",
-      problem: "Angehörige fragen, was die Behandlung ohne neues Rezept kostet. Eine schriftliche Übersicht spart Zeit und Missverständnisse.",
+      problem: "Angehörige fragen, was die Behandlung ohne neues Rezept kostet. Eine schriftliche Übersicht beantwortet das, bevor die Behandlung weitergeht.",
       beispiel: "Ergotherapie auf Verordnung mit Zuzahlung, Folgeeinheiten und Hirnleistungstraining als Selbstzahler.",
     },
     anlaesse: [
