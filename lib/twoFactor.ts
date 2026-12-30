@@ -14,9 +14,13 @@ export async function totpQrDataUrl(email: string, secret: string): Promise<stri
   return QRCode.toDataURL(uri);
 }
 
+// Ein Code wechselt alle 30 Sekunden. Wer ihn kurz vor dem Wechsel abliest, schickt ihn oft erst danach ab. Darum gilt auch
+// der Code des Fensters davor: [Vergangenheit, Zukunft] in Sekunden, höchstens ein Zeitschritt (RFC 6238, Abschnitt 5.2).
+const CODE_TOLERANZ: [number, number] = [30, 0];
+
 export async function verifyTotpToken(token: string, secret: string): Promise<boolean> {
   try {
-    const result = await verify({ secret, token: token.trim() });
+    const result = await verify({ secret, token: token.trim(), epochTolerance: CODE_TOLERANZ });
     return result.valid;
   } catch {
     return false;
