@@ -107,6 +107,14 @@ describe("Rundgang auf der Website", () => {
     expect(lesen("components/start/Rundgang.tsx")).toContain("seite={s.seite}");
   });
 
+  it("bei den Preisen bleiben die Namen und Preise aller Pakete frei, und die Seite hat genau diese Elemente", () => {
+    const preise = RUNDGANG_WEBSITE.find((s) => s.id === "preise")!;
+    expect(preise.frei).toBe('[data-testid="preise"] :is(h3, .j-zahl)');
+    const quelle = lesen("components/PricingPlans.tsx");
+    for (const teil of ['data-testid="preise"', "<h3", "j-zahl"]) expect(quelle).toContain(teil);
+    expect(lesen("components/start/Rundgang.tsx")).toContain("nochWeiter(station.frei, ziel)");
+  });
+
   it("Kopf, Handy-Menü und Fuß verlinken den Rundgang als einfachen Link", () => {
     const kopf = lesen("components/start/JournalKopf.tsx");
     for (const id of ["rundgang-link-kopf", "rundgang-link-menue", "rundgang-link-fuss"]) expect(kopf).toMatch(new RegExp(`<a href=\\{(RUNDGANG_HREF|href)\\}[^>]*data-testid="${id}"`));

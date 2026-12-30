@@ -147,6 +147,7 @@ export function RundgangKarte({
   punkte,
   links,
   seite = "links",
+  niedrig = false,
   fokusBeimStart = true,
   onStart,
   onZurueck,
@@ -163,6 +164,8 @@ export function RundgangKarte({
   links?: { href: string; name: string; knopf?: boolean | string }[];
   /** Nur Website, ab 640 px Breite: Seite der Karte. */
   seite?: RundgangSeite;
+  /** Nur Website, ab 640 px Breite: niedrigere Karte, damit darüber mehr von der Seite zu sehen ist. */
+  niedrig?: boolean;
   fokusBeimStart?: boolean;
   /**
    * Einmal beim Aufbau der Karte, bevor sie den Fokus nimmt: das Element, das ihn bis dahin hatte (sonst null).
@@ -248,12 +251,14 @@ export function RundgangKarte({
     }
   };
 
+  // transition-none: Ändert sich die Höhe mit der Station, gilt sie sofort. Mit „Bewegung reduzieren“ liefe sonst ein winziger
+  // Übergang, und die Startseite mäße noch die alte Höhe (components/start/Rundgang.tsx, nochWeiter).
   return (
     <section
       ref={karte}
       aria-labelledby={`${uid}-titel`}
       aria-describedby={`${uid}-stand`}
-      className={`rundgang-karte ein-dialog ${s.karte} ${variante === "website" ? SEITE[seite] : ""}`}
+      className={`rundgang-karte ein-dialog ${s.karte} ${variante === "website" ? SEITE[seite] : ""} ${niedrig ? "sm:!max-h-[min(24rem,46dvh)]" : ""} transition-none`}
       data-testid="rundgang-karte"
       data-station={nr}
       data-seite={variante === "website" ? seite : undefined}

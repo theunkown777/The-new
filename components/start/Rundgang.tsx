@@ -19,6 +19,28 @@ const ZIEL_VOLL = "rundgang-ziel-voll";
 /** Zu markierender Bereich: zu einer Überschrift der ganze Abschnitt, sonst das Element selbst. */
 const bereich = (el: HTMLElement): HTMLElement => (/^H[1-6]$/.test(el.tagName) ? (el.closest("section") as HTMLElement | null) ?? el : el);
 
+/**
+ * Wie weit die Seite über `oben` hinaus scrollen muss, damit weder die Karte noch „Frag Sorrida“ darüber die gesuchten
+ * Elemente verdeckt. 0, wenn alles frei ist, und wenn es nichts nützt: am Handy (die Karte nimmt die ganze Breite ein)
+ * und wenn dafür das erste der Elemente oben aus dem Bild liefe (Pakete untereinander).
+ */
+function nochWeiter(selektor: string, oben: number): number {
+  const karte = document.querySelector<HTMLElement>('[data-testid="rundgang-karte"]');
+  if (!karte || karte.offsetWidth > window.innerWidth * 0.8) return 0;
+  const k = karte.getBoundingClientRect();
+  const frag = document.querySelector('[data-frag-sorrida="website"] .rundgang-ausweichen')?.getBoundingClientRect();
+  // Oberkante der Karte ohne ihre Einblend-Bewegung.
+  const kante = window.innerHeight - (parseFloat(getComputedStyle(karte).bottom) || 0) - karte.offsetHeight;
+  const lagen = [...document.querySelectorAll(selektor)].map((el) => el.getBoundingClientRect());
+  const fehlt = lagen.map((r) => {
+    if (r.right <= k.left || r.left >= k.right) return 0;
+    const luft = frag && r.right > frag.left - 8 ? frag.height + 24 : 12;
+    return r.bottom + window.scrollY - oben - (kante - luft);
+  });
+  const mehr = Math.max(0, ...fehlt);
+  return mehr > Math.min(...lagen.map((r) => r.top)) + window.scrollY - oben ? 0 : mehr;
+}
+
 export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
   const stationen = useMemo(() => rundgangWebsite(gastzugang), [gastzugang]);
   const [modus, setModus] = useState<Modus>("aus");
@@ -110,7 +132,14 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
       // Ziele am Anfang der Seite (Auftakt): ganz nach oben, damit Kopf und Link „Rundgang“ im Blick bleiben.
       // Sonst an den Anfang des Abschnitts. Steht viel Luft über der Überschrift, davon höchstens 2rem, damit der Inhalt
       // über der Karte steht und nicht von ihr verdeckt wird.
-      const ziel = oben < window.innerHeight * 0.3 ? 0 : Math.max(oben, kopfOben - 2 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+      let ziel = oben < window.innerHeight * 0.3 ? 0 : Math.max(oben, kopfOben - 2 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+      const mehr = station.frei ? nochWeiter(station.frei, ziel) : 0;
+      if (mehr > 0) {
+        ziel += mehr;
+        // Eine Überschrift, die dabei oben halb abgeschnitten wäre, rollt ganz aus dem Bild.
+        const rest = kopf ? kopf.getBoundingClientRect().bottom + window.scrollY - ziel : 0;
+        if (rest > 0 && kopfOben < ziel) ziel += rest + 8;
+      }
       window.scrollTo({ top: ziel, behavior: ruhig ? "auto" : "smooth" });
     }
     return () => {
@@ -161,6 +190,7 @@ export function Rundgang({ gastzugang }: { gastzugang: boolean }) {
       punkte={s.punkte}
       links={s.links}
       seite={s.seite}
+      niedrig={!!s.frei}
       onZurueck={() => setNr((n) => Math.max(1, n - 1))}
       onWeiter={() => setNr((n) => Math.min(stationen.length, n + 1))}
       onEnde={beenden}

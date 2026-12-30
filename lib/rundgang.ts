@@ -51,6 +51,8 @@ export interface WebsiteStation {
    * nicht darauf. Ohne Angabe: links. Am Handy steht die Karte immer unten über die volle Breite.
    */
   seite?: "links" | "rechts";
+  /** Selektor für das, was am Desktop auch neben der Karte frei bleiben muss: Reicht der Platz nicht, rollt die Seite weiter. */
+  frei?: string;
 }
 
 export const RUNDGANG_WEBSITE: WebsiteStation[] = [
@@ -142,8 +144,9 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
   {
     id: "preise",
     anker: ["preise", "ausprobieren"],
-    // Rechts: So bleiben Einzelpraxis und Praxis mit allen Preisen frei; die Karte steht über der Liste des MVZ.
+    // Rechts: So bleiben Einzelpraxis und Praxis ganz frei; die Karte steht über der Liste des MVZ, sein Preis darüber.
     seite: "rechts",
+    frei: '[data-testid="preise"] :is(h3, .j-zahl)',
     titel: "Preise und Ausprobieren",
     text: [
       `Drei Pakete mit festem Monatspreis: ${PRICE_SHORT}. Was im Paket steht, ist drin. Es gibt keine Zähler.`,

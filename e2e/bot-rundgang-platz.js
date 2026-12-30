@@ -1,6 +1,6 @@
 // Rundgang der Startseite: Die Einladung verdeckt am PC weder das Handybild noch den Text im Auftakt, in jeder üblichen
 // Fenstergröße, und sie liegt beim Scrollen nie auf dem nächsten Abschnitt. Die letzte Station zeigt die nächsten
-// Schritte (Demo, Pilotplatz) ohne Rollen, am Handy und am PC.
+// Schritte (Demo, Pilotplatz) ohne Rollen, am Handy und am PC, und am PC sind dabei alle drei Preise zu sehen.
 // Aufruf: BASIS=http://localhost:<Port> BILDER=<Ordner> node e2e/bot-rundgang-platz.js
 const { chromium, L, D, KONTEXT, HANDY, pruef, stand, abbruch } = require('./gemeinsam');
 
@@ -76,10 +76,15 @@ async function letzteStation(b, [breite, hoehe]) {
     const karte = document.querySelector('[data-testid="rundgang-karte"]');
     // Im Blick heißt: In der Mitte des Knopfs liegt der Knopf selbst, nichts darüber, und er ist nicht weggerollt.
     const knopf = (e) => { const r = e.getBoundingClientRect(); const o = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: e.textContent.trim(), z: e.getAttribute('href'), da: !!o && (e === o || e.contains(o)), h: r.height, eng: e.scrollWidth > e.clientWidth + 1 || new Set([...(() => { const z = document.createRange(); z.selectNodeContents(e); return z.getClientRects(); })()].map((q) => Math.round(q.top))).size > 1 }; };
-    return { knoepfe: [...karte.querySelectorAll('a.j-knopf')].map(knopf), ende: knopf(karte.querySelector('[data-testid="rundgang-ende"]')), voll: [...karte.querySelectorAll('.j-knopf-voll')].map((e) => e.textContent.trim()), ueber: document.documentElement.scrollWidth - innerWidth };
+    const k = karte.getBoundingClientRect();
+    const frag = document.querySelector('[data-frag-sorrida="website"] .rundgang-ausweichen').getBoundingClientRect();
+    const h2 = document.getElementById('preise-titel').getBoundingClientRect();
+    const preise = [...document.querySelectorAll('[data-testid="preise"] :is(h3, .j-zahl)')].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent.trim(), ok: r.top >= 0 && r.bottom <= innerHeight && window.__teil(r, k) < 1 && window.__teil(r, frag) < 1 }; });
+    return { preise, h2: h2.bottom <= 0 || h2.top >= 0, knoepfe: [...karte.querySelectorAll('a.j-knopf')].map(knopf), ende: knopf(karte.querySelector('[data-testid="rundgang-ende"]')), voll: [...karte.querySelectorAll('.j-knopf-voll')].map((e) => e.textContent.trim()), ueber: document.documentElement.scrollWidth - innerWidth };
   });
   pruef(`Letzte Station ${name}: Demo und Pilotplatz ohne Rollen im Blick, je 44 px hoch und einzeilig`, m.knoepfe.map((x) => x.z).join(' ') === '/demo /hilfe?anliegen=pilot#pilot' && m.knoepfe.every((x) => x.da && x.h >= 44 && !x.eng) && m.ueber <= 0, m.knoepfe.map((x) => `${x.t} ${x.da} ${Math.round(x.h)}`).join(' / '));
   pruef(`Letzte Station ${name}: die Demo ist der Hauptknopf, „Rundgang beenden“ bleibt da`, m.voll.join() === 'Demo-Praxis öffnen' && m.ende.da && m.ende.t === 'Rundgang beenden', m.voll.join());
+  if (breite >= 1024) pruef(`Letzte Station ${name}: Namen und Preise aller drei Pakete sind zu sehen, die Überschrift ist nicht halb abgeschnitten`, m.preise.length === 6 && m.preise.every((x) => x.ok) && m.h2, m.preise.filter((x) => !x.ok).map((x) => x.t).join(' / ') || `Überschrift ${m.h2}`);
   await p.screenshot({ path: `${D}/bot-station8-${breite}x${hoehe}.png` });
   await k.close();
 }
