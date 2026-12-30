@@ -121,6 +121,11 @@ function Uebernahme({ u, t, lang, dir, profil, datum, meinePraxen, onBenutzt }: 
   useEffect(() => {
     if (offen) titelRef.current?.focus();
   }, [offen]);
+  // Nach dem Übernehmen oder Zurücknehmen springt der Fokus auf das Ergebnis. Als Effekt, nicht mit requestAnimationFrame:
+  // Der lief nach dem Entschlüsseln oft, bevor das Ergebnis auf der Seite stand. Dann war der Fokus weg.
+  useEffect(() => {
+    if (ergebnis.length > 0) ergebnisRef.current?.focus();
+  }, [ergebnis]);
 
   if (!stand?.verfuegbar) return null;
   const alt = stand.abgelaufen > 0 ? fuellen(t.abgelaufenGeloescht, { anzahl: stand.abgelaufen }) : "";
@@ -165,7 +170,6 @@ function Uebernahme({ u, t, lang, dir, profil, datum, meinePraxen, onBenutzt }: 
       setErgebnis(zeilen);
       setHerkunft(inhalt.praxis);
       setOffen(false);
-      requestAnimationFrame(() => ergebnisRef.current?.focus());
     } catch (err) {
       setFehler(err instanceof FalscherCode ? t.falscherCode : err instanceof KopieKaputt ? t.kopieKaputt : t.oeffnenNichtMoeglich);
       requestAnimationFrame(() => codeRef.current?.focus());
@@ -179,7 +183,6 @@ function Uebernahme({ u, t, lang, dir, profil, datum, meinePraxen, onBenutzt }: 
     onBenutzt(null);
     setErgebnis([t.zurueckgenommen]);
     setHerkunft("");
-    requestAnimationFrame(() => ergebnisRef.current?.focus());
   }
 
   return (
