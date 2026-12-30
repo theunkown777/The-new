@@ -8,6 +8,8 @@ import { fachWoerter } from "@/lib/fachprofile";
 import { useAppText } from "@/components/FachKontext";
 type P = { id: string; firstName: string; lastName: string; birthDate: string | null };
 type Lage = { anamneseOffen: boolean; anamneseZuletzt: string | null; einverstaendnisse: number };
+/** So lange (ms) nach dem Vorschlag gilt ein Tipp noch der alten Anzeige. Wer einen Haken sieht und dann wegnimmt, braucht länger. */
+const NOCH_ALT = 600;
 
 // Empfang: Patient suchen, Schritte wählen, Tablet übergeben oder QR-Code für das eigene Handy zeigen.
 export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGesetzt: boolean; admin: boolean; minuten: number; leerlauf: number; fach?: string | null }) {
@@ -26,6 +28,8 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
   const [fehler, setFehler] = useState<string | null>(null);
   // Was das Team angeklickt hat, während die Lage des Patienten noch lädt, bleibt so (die Vorschläge kommen später an).
   const beruehrt = useRef({ anamnese: false, unterschrift: false });
+  // Wann der Vorschlag einen Haken umgestellt hat. Ein Tipp gleich danach darf ihn nicht zurückdrehen: Er wollte dasselbe.
+  const umgestellt = useRef<{ anamnese?: number; unterschrift?: number }>({});
   const gewaehlt = useRef<string | null>(null);
 
   useEffect(() => {
@@ -39,7 +43,10 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
 
   async function waehlen(p: P) {
     setPatient(p); setTreffer([]); setLage(null); setQr(null); setFehler(null);
+    // Bis die Lage da ist, stehen die Haken wie am Anfang, nicht wie beim vorigen Patienten.
+    setAnamnese(false); setUnterschrift(true);
     beruehrt.current = { anamnese: false, unterschrift: false };
+    umgestellt.current = {};
     gewaehlt.current = p.id;
     const r = await fetch(`/api/empfang/uebergabe?patientId=${encodeURIComponent(p.id)}`, { cache: "no-store" }).catch(() => null);
     const d = (await r?.json().catch(() => null)) as Lage | null;
@@ -47,8 +54,14 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
     if (!r?.ok || !d || gewaehlt.current !== p.id) return;
     setLage(d);
     // Anamnese vorschlagen, wenn ein Bogen offen ist oder noch nie einer ausgefüllt wurde.
-    if (!beruehrt.current.anamnese) setAnamnese(d.anamneseOffen || !d.anamneseZuletzt);
-    if (!beruehrt.current.unterschrift) setUnterschrift(d.einverstaendnisse > 0);
+    if (!beruehrt.current.anamnese && (d.anamneseOffen || !d.anamneseZuletzt)) { setAnamnese(true); umgestellt.current.anamnese = performance.now(); }
+    if (!beruehrt.current.unterschrift && !(d.einverstaendnisse > 0)) { setUnterschrift(false); umgestellt.current.unterschrift = performance.now(); }
+  }
+  function tippen(haken: "anamnese" | "unterschrift", an: boolean) {
+    beruehrt.current[haken] = true;
+    const um = umgestellt.current[haken];
+    if (um !== undefined && performance.now() - um < NOCH_ALT) return;
+    (haken === "anamnese" ? setAnamnese : setUnterschrift)(an);
   }
   function zuruecksetzen() { gewaehlt.current = null; setPatient(null); setQ(""); setLage(null); setQr(null); setFehler(null); }
 
@@ -118,8 +131,8 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
         <section className="card space-y-3" aria-labelledby="empfang-was">
           <h2 id="empfang-was" className="font-semibold text-slate-900">2. Was soll {derPerson} erledigen?</h2>
           <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={kontakt} onChange={(e) => setKontakt(e.target.checked)} data-testid="empfang-schritt-kontakt" /><span>Kontaktdaten prüfen<span className="block text-xs text-slate-500">E-Mail, Mobilnummer und Einwilligung in Nachrichten</span></span></label>
-          <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={anamnese} onChange={(e) => { beruehrt.current.anamnese = true; setAnamnese(e.target.checked); }} data-testid="empfang-schritt-anamnese" /><span>Anamnesebogen ausfüllen<span className="block text-xs text-slate-500">{lage ? (lage.anamneseOffen ? "Ein Bogen ist offen." : lage.anamneseZuletzt ? `Zuletzt ausgefüllt am ${lage.anamneseZuletzt}.` : "Noch nie ausgefüllt.") : "wird geprüft …"}</span></span></label>
-          <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={unterschrift} onChange={(e) => { beruehrt.current.unterschrift = true; setUnterschrift(e.target.checked); }} data-testid="empfang-schritt-unterschrift" /><span>Wahl bestätigen (Kosteninformation)<span className="block text-xs text-slate-500" data-testid="empfang-offene-einverstaendnisse">{lage ? (lage.einverstaendnisse === 0 ? "Zurzeit ist nichts zu bestätigen." : `${lage.einverstaendnisse} ${lage.einverstaendnisse === 1 ? "Bestätigung ist" : "Bestätigungen sind"} offen.`) : "wird geprüft …"}</span></span></label>
+          <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={anamnese} onChange={(e) => tippen("anamnese", e.target.checked)} data-testid="empfang-schritt-anamnese" /><span>Anamnesebogen ausfüllen<span className="block text-xs text-slate-500">{lage ? (lage.anamneseOffen ? "Ein Bogen ist offen." : lage.anamneseZuletzt ? `Zuletzt ausgefüllt am ${lage.anamneseZuletzt}.` : "Noch nie ausgefüllt.") : "wird geprüft …"}</span></span></label>
+          <label className="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={unterschrift} onChange={(e) => tippen("unterschrift", e.target.checked)} data-testid="empfang-schritt-unterschrift" /><span>Wahl bestätigen (Kosteninformation)<span className="block text-xs text-slate-500" data-testid="empfang-offene-einverstaendnisse">{lage ? (lage.einverstaendnisse === 0 ? "Zurzeit ist nichts zu bestätigen." : `${lage.einverstaendnisse} ${lage.einverstaendnisse === 1 ? "Bestätigung ist" : "Bestätigungen sind"} offen.`) : "wird geprüft …"}</span></span></label>
 
           {fehler && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800" role="alert" data-testid="empfang-fehler">{fehler}</p>}
 
