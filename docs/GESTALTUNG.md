@@ -74,7 +74,7 @@ Ziel: Jede neue Seite sieht aus wie die vorhandenen, ohne dass jemand Farben ode
 | Untere Leiste | `components/UntereLeiste.tsx` | Vier Ziele am Handy und Tablet |
 | Führung im Gastzugang | `components/DemoFuehrung.tsx` | Vier Schritte zum Mitklicken (Vorschlag, Patientenansicht, Vereinbarung drucken, Prüfung „Leistung ohne Vereinbarung“), nur in Demo-Praxen; „Rundgang in N Stationen“ (am Handy „Rundgang“) startet den Rundgang. Die Funktion heißt überall „Rundgang“. Beim Laden hält ein unsichtbarer Platzhalter (dieselbe Leiste) den Platz frei, damit nichts verrutscht |
 | Rundgang | `components/AppRundgang.tsx`, `components/RundgangKarte.tsx` | Hauptseiten der Reihe nach, Stand in der Adresse (`?rundgang=n`), nach Rechten gefiltert. Texte in `lib/rundgang.ts` |
-| Rundgang der Website | `components/start/Rundgang.tsx`, `components/RundgangKarte.tsx` | 8 Stationen auf der Startseite. Am Desktop steht die Karte je Station links oder rechts (`seite` in `lib/rundgang.ts`), neben dem, was die Station beschreibt |
+| Rundgang der Website | `components/start/Rundgang.tsx`, `components/RundgangKarte.tsx` | 8 Stationen auf der Startseite. Am Desktop steht die Karte je Station links oder rechts (`seite` in `lib/rundgang.ts`), neben dem, was die Station beschreibt. Was dabei frei bleiben muss, steht in `frei`: Reicht der Platz nicht, scrollt die Seite weiter. Nächste Schritte (`knopf`) stehen als Knöpfe fest unten in der Karte |
 | Mail-Hülle | `lib/email.ts` (`mailHuelle`, `mailKnopf`) | Jede Mail im selben Kleid |
 | PDF-Kopf und -Fuß | `lib/pdf.ts` (`pdfKopf`, `pdfFuss`) | Jedes PDF mit gleichem Kopf und Seitenzahl |
 
