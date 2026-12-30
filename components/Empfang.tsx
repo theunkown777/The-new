@@ -10,6 +10,9 @@ type P = { id: string; firstName: string; lastName: string; birthDate: string | 
 type Lage = { anamneseOffen: boolean; anamneseZuletzt: string | null; einverstaendnisse: number };
 /** So lange (ms) nach dem Vorschlag gilt ein Tipp noch der alten Anzeige. Wer einen Haken sieht und dann wegnimmt, braucht länger. */
 const NOCH_ALT = 600;
+/** Was liegt für diesen Patienten an? null: Die Antwort kam nicht an. */
+const lageLaden = (id: string): Promise<Lage | null> =>
+  fetch(`/api/empfang/uebergabe?patientId=${encodeURIComponent(id)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
 // Empfang: Patient suchen, Schritte wählen, Tablet übergeben oder QR-Code für das eigene Handy zeigen.
 export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGesetzt: boolean; admin: boolean; minuten: number; leerlauf: number; fach?: string | null }) {
@@ -31,6 +34,10 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
   // Wann der Vorschlag einen Haken umgestellt hat. Ein Tipp gleich danach darf ihn nicht zurückdrehen: Er wollte dasselbe.
   const umgestellt = useRef<{ anamnese?: number; unterschrift?: number }>({});
   const gewaehlt = useRef<string | null>(null);
+  // Die Antwort zur Lage und der Haken, wie er gerade steht: „QR-Code zeigen“ wartet auf das eine und liest danach das andere.
+  const antwort = useRef<Promise<Lage | null>>(Promise.resolve(null));
+  const bogenGewuenscht = useRef(false);
+  const anamneseSetzen = (an: boolean) => { bogenGewuenscht.current = an; setAnamnese(an); };
 
   useEffect(() => {
     if (patient || q.trim().length < 2) return setTreffer([]);
@@ -44,24 +51,24 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
   async function waehlen(p: P) {
     setPatient(p); setTreffer([]); setLage(null); setQr(null); setFehler(null);
     // Bis die Lage da ist, stehen die Haken wie am Anfang, nicht wie beim vorigen Patienten.
-    setAnamnese(false); setUnterschrift(true);
+    anamneseSetzen(false); setUnterschrift(true);
     beruehrt.current = { anamnese: false, unterschrift: false };
     umgestellt.current = {};
     gewaehlt.current = p.id;
-    const r = await fetch(`/api/empfang/uebergabe?patientId=${encodeURIComponent(p.id)}`, { cache: "no-store" }).catch(() => null);
-    const d = (await r?.json().catch(() => null)) as Lage | null;
+    antwort.current = lageLaden(p.id);
+    const d = await antwort.current;
     // Inzwischen ein anderer Patient gewählt: Diese Antwort gilt nicht mehr.
-    if (!r?.ok || !d || gewaehlt.current !== p.id) return;
+    if (!d || gewaehlt.current !== p.id) return;
     setLage(d);
     // Anamnese vorschlagen, wenn ein Bogen offen ist oder noch nie einer ausgefüllt wurde.
-    if (!beruehrt.current.anamnese && (d.anamneseOffen || !d.anamneseZuletzt)) { setAnamnese(true); umgestellt.current.anamnese = performance.now(); }
+    if (!beruehrt.current.anamnese && (d.anamneseOffen || !d.anamneseZuletzt)) { anamneseSetzen(true); umgestellt.current.anamnese = performance.now(); }
     if (!beruehrt.current.unterschrift && !(d.einverstaendnisse > 0)) { setUnterschrift(false); umgestellt.current.unterschrift = performance.now(); }
   }
   function tippen(haken: "anamnese" | "unterschrift", an: boolean) {
     beruehrt.current[haken] = true;
     const um = umgestellt.current[haken];
     if (um !== undefined && performance.now() - um < NOCH_ALT) return;
-    (haken === "anamnese" ? setAnamnese : setUnterschrift)(an);
+    (haken === "anamnese" ? anamneseSetzen : setUnterschrift)(an);
   }
   function zuruecksetzen() { gewaehlt.current = null; setPatient(null); setQ(""); setLage(null); setQr(null); setFehler(null); }
 
@@ -81,14 +88,28 @@ export function Empfang({ pinGesetzt, admin, minuten, leerlauf, fach }: { pinGes
     window.location.replace(d.ziel ?? "/uebergabe");
   }
 
+  /** Für das eigene Handy: Anamnesebogen bereitlegen, falls keiner offen ist. false: Das hat nicht geklappt. */
+  async function bogenBereit(id: string, l: Lage | null) {
+    const stand = l ?? (await lageLaden(id)); // Kam die erste Antwort nicht an, einmal neu fragen.
+    if (!stand || stand.anamneseOffen) return !!stand;
+    return !!(await fetch(`/api/patients/${id}/anamnesis`, { method: "POST" }).catch(() => null))?.ok;
+  }
+
   async function qrZeigen() {
     if (!patient) return;
+    const { id } = patient;
+    const gewechselt = () => gewaehlt.current !== id;
     setBusy("qr"); setFehler(null);
-    // Für das eigene Handy: Anamnesebogen bereitlegen, falls gewünscht und keiner offen ist.
-    if (anamnese && lage && !lage.anamneseOffen) await fetch(`/api/patients/${patient.id}/anamnesis`, { method: "POST" }).catch(() => null);
-    const res = await fetch(`/api/patients/${patient.id}/portal`, { method: "POST" }).catch(() => null);
+    // Wer drückt, bevor die Lage da ist, bekommt dasselbe wie danach: erst die Antwort abwarten, dann gilt der Haken, wie er steht.
+    const l = await antwort.current;
+    if (gewechselt()) return setBusy(null);
+    const bogen = !bogenGewuenscht.current || (await bogenBereit(id, l));
+    const res = bogen && !gewechselt() ? await fetch(`/api/patients/${id}/portal`, { method: "POST" }).catch(() => null) : null;
     const d = await res?.json().catch(() => null);
     setBusy(null);
+    // Inzwischen ein anderer Patient gewählt: Der Code ist persönlich und darf nie unter dessen Namen erscheinen.
+    if (gewechselt()) return;
+    if (!bogen) return setFehler("Der Anamnesebogen konnte nicht bereitgelegt werden. Bitte versuchen Sie es noch einmal.");
     if (!res?.ok || !d?.qr) return setFehler(d?.error ?? "Der QR-Code konnte nicht erzeugt werden.");
     setQr({ url: d.url, qr: d.qr });
   }
