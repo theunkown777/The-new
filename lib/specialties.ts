@@ -1279,12 +1279,12 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         bereich: "Behandlung",
         options: [
           { id: "podo_rezept", name: "Podologische Therapie auf Verordnung (6 Behandlungen)", type: "kasse", price: 240, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom"] },
-          // Hausbesuch: 79933 „Hausbesuch, ärztlich verordnet, inkl. Wegegeld“ = 23,61 € (im Heim 79934 = 13,60 €;
-          // data/amtlich/heilmittel.json, Stand 01.07.2025), gerundet 24 €. HeilM-RL § 11 Abs. 1
+          // Hausbesuch: 79933 „Hausbesuch, ärztlich verordnet, inkl. Wegegeld“ = 25,54 € (im Heim 79934 = 16,66 €;
+          // data/amtlich/heilmittel.json, Preise für Behandlungen ab 01.07.2026), gerundet 26 €. HeilM-RL § 11 Abs. 1
           // (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Die Verordnung eines Hausbesuchs ist
           // nur dann zulässig, wenn die Patientin oder der Patient aus medizinischen Gründen die Therapeutin oder den Therapeuten
           // nicht aufsuchen kann …“. Auf derselben Verordnung: Zuzahlung ohne zweite Pauschale ("heilmittelZusatz").
-          { id: "podo_hb", zusatz: true, name: "Podologische Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 24, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "Nicht zur Fußpflege ohne Verordnung." },
+          { id: "podo_hb", zusatz: true, name: "Podologische Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 26, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "Nicht zur Fußpflege ohne Verordnung." },
           { id: "fusspflege", name: "Medizinische Fußpflege ohne Verordnung (je Behandlung)", type: "igel", price: 35, benefits: ["Nägel, Hornhaut, Hühneraugen"], kasseWenn: "Bei diabetischem Fußsyndrom und einigen weiteren Diagnosen mit Verordnung Kassenleistung." },
         ],
       },
