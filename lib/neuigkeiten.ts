@@ -16,6 +16,12 @@ export type Neuigkeit = {
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
     datum: "2026-12-30",
+    titel: "Podologie und Ernährungstherapie: geltende Vertragspreise",
+    text: "Im Leistungsverzeichnis stehen jetzt die Preise, die in der Podologie für Behandlungen ab 1.7.2026 und in der Ernährungstherapie für Verordnungen ab 1.6.2026 gelten. Der voreingestellte Preis für den Hausbesuch in der Podologie ist 26 € statt 24 €, ein eigener Preis der Praxis bleibt gleich.",
+    fuerWen: "Podologiepraxen, Arztpraxen (Verordnung von Ernährungstherapie)",
+  },
+  {
+    datum: "2026-12-30",
     titel: "Physiotherapie: neue Vertragspreise ab 1.1.2027",
     text: "Ist die erste Behandlung ab 1.1.2027, rechnen Vorschläge mit den neuen Vertragspreisen der Physiotherapie, sonst mit den bisherigen. Ein eigener Preis der Praxis gilt in beiden Fällen.",
     fuerWen: "Physiotherapiepraxen, Zahnarztpraxen (Krankengymnastik bei Kiefergelenk-Beschwerden)",

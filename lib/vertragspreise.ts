@@ -13,7 +13,9 @@
 // Therapie bis zu 2 €, sonst weniger als 1 €.
 //
 // Die anderen Therapie-Fächer haben zum 1.1.2027 keine neuen Preise (Anlage 2 der Verträge, nachgelesen am 30.12.2026): letzte
-// Preisstufe ab 1.7.2026, kündbar frühestens zum 31.3.2027 (Ergotherapie, Logopädie) und zum 30.6.2027 (Podologie).
+// Preisstufe ab 1.7.2026, kündbar frühestens zum 31.3.2027 (Ergotherapie, Logopädie) und zum 30.6.2027 (Podologie). In der
+// Ernährungstherapie gilt die letzte Stufe für Verordnungen ab 1.6.2026, kündbar frühestens zum 31.5.2027. Quellen dieser beiden
+// Listen: lib/amtlich/heilmittel.test.ts.
 import { andererFall, zuzahlungBei, zuzahlungBeideFaelle, zuzahlungJahrAm, type ZuzahlungJahr } from "@/lib/zuzahlung";
 
 /** Ein Betrag je Fall: erste Behandlung bis 31.12.2026 und ab 1.1.2027. */

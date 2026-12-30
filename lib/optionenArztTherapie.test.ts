@@ -58,7 +58,7 @@ const NEU: [string, string, string, "kasse" | "igel", number, boolean, string | 
   ["logo", "logo_schlucken", "lo_schluck_hb", "kasse", 23, true, "lo_schluck", 40],
   ["logo", "logo_stimme_beruf", "lo_stimme_kasse", "kasse", 761, true, null, 40],
   ["logo", "sprache", "logo_video", "kasse", 0, true, "logo_rezept", 40],
-  ["podo", "fuss", "podo_hb", "kasse", 24, true, "podo_rezept", 40],
+  ["podo", "fuss", "podo_hb", "kasse", 26, true, "podo_rezept", 40],
 ];
 
 /**
@@ -226,7 +226,7 @@ describe("Zusatz-Heilmittel auf derselben Verordnung: die Pauschale je Verordnun
     const p = patient(40);
     for (const [fach, anlass, id, preis] of [
       ["logo", "logo_schlucken", "lo_schluck_hb", 23],
-      ["podo", "fuss", "podo_hb", 24],
+      ["podo", "fuss", "podo_hb", 26],
       ["ergo", "ergo_hausbesuch", "er_hb_beratung", 187],
     ] as const) {
       const o = vorschlag(fach, anlass, p).find((i) => i.options[0]?.id === id)!.options[0];

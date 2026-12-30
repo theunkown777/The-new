@@ -2,7 +2,7 @@
 "meta": {
 "system": "HEILMITTEL",
 "titel": "Heilmittel-Positionsnummern (Verträge nach § 125 Abs. 1 SGB V, Anlage 2 Vergütung)",
-"quelle": "GKV-Spitzenverband: Physiotherapie (Anlage 2, Lesefassung gültig ab 01.01.2027), Ergotherapie (29.06.2026), Stimm-/Sprech-/Sprach-/Schlucktherapie (12.02.2026, gültig ab 01.07.2026), Podologie (01.07.2025), Ernährungstherapie (28.05.2025)",
+"quelle": "GKV-Spitzenverband: Physiotherapie (Anlage 2, Lesefassung gültig ab 01.01.2027), Ergotherapie (29.06.2026), Stimm-/Sprech-/Sprach-/Schlucktherapie (12.02.2026, gültig ab 01.07.2026), Podologie (Anlage 2 i. d. F. vom 01.07.2025, Preise ab 01.07.2026), Ernährungstherapie (Lesefassung nach der Änderungsvereinbarung vom 28.05.2025, Preise für Verordnungen ab 01.06.2026)",
 "stand": "2026/2027",
 "hinweisBetrag": "Preise für zugelassene Leistungserbringer (ZL), brutto; Zuzahlung der Versicherten 10 % der Kosten plus 10 € je Verordnung, bei erster Behandlung ab 1.1.2027 plus 15 €"
 },
@@ -1180,9 +1180,9 @@
 {
 "code": "78010",
 "text": "Podologische Behandlung (klein)",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 35,16 €.",
 "kapitel": "Podologie",
-"euroCent": 3516,
+"euroCent": 3610,
 "faecher": [
 "podo"
 ]
@@ -1190,9 +1190,9 @@
 {
 "code": "78020",
 "text": "Podologische Behandlung (groß)",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 50,55 €.",
 "kapitel": "Podologie",
-"euroCent": 5055,
+"euroCent": 5192,
 "faecher": [
 "podo"
 ]
@@ -1200,9 +1200,9 @@
 {
 "code": "78030",
 "text": "Podologische Befundung",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 3,47 €.",
 "kapitel": "Podologie",
-"euroCent": 347,
+"euroCent": 357,
 "faecher": [
 "podo"
 ]
@@ -1210,9 +1210,9 @@
 {
 "code": "78040",
 "text": "Eingangsbefundung",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 22,48 €.",
 "kapitel": "Podologie",
-"euroCent": 2248,
+"euroCent": 2311,
 "faecher": [
 "podo"
 ]
@@ -1220,19 +1220,19 @@
 {
 "code": "78210",
 "text": "Anpassung einer einteiligen unilateralen und bilateralen Nagelkorrekturspange, z.B. nach Ross Fraser",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 99,04 €. Nur für Verordnungen bis 30.9.2025.",
 "kapitel": "Podologie",
-"euroCent": 9904,
+"euroCent": 10165,
 "faecher": [
 "podo"
 ]
 },
 {
 "code": "78220",
-"text": "Fertigung einer einteiligen unilateralen und bilateralen Nagelkorrekturspange, z. B. nach Ross Fraser 54,24 -",
-"hinweis": null,
+"text": "Fertigung einer einteiligen unilateralen und bilateralen Nagelkorrekturspange, z. B. nach Ross Fraser",
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 54,24 €. Nur für Verordnungen bis 30.9.2025.",
 "kapitel": "Podologie",
-"euroCent": null,
+"euroCent": 5566,
 "faecher": [
 "podo"
 ]
@@ -1240,9 +1240,9 @@
 {
 "code": "78230",
 "text": "Nachregulierung der einteiligen unilateralen und bilateralen Nagelkorrekturspange, z. B. nach Ross Fraser",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 49,64 €. Nur für Verordnungen bis 30.9.2025.",
 "kapitel": "Podologie",
-"euroCent": 4964,
+"euroCent": 5095,
 "faecher": [
 "podo"
 ]
@@ -1250,19 +1250,19 @@
 {
 "code": "78300",
 "text": "Vorbereitung des Nagels, Anpassung und Aufsetzen einer mehrteiligen bilateralen Nagelkorrekturspange",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 97,64 €. Nur für Verordnungen bis 30.9.2025.",
 "kapitel": "Podologie",
-"euroCent": 9764,
+"euroCent": 9990,
 "faecher": [
 "podo"
 ]
 },
 {
 "code": "78400",
-"text": "Vorbereitung des Nagels, Anpassung und Aufsetzen einer einteiligen Kunststoffoder Metall- Nagelkorrekturspange",
-"hinweis": null,
+"text": "Vorbereitung des Nagels, Anpassung und Aufsetzen einer einteiligen Kunststoff- oder Metall-Nagelkorrekturspange",
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 53,89 €. Nur für Verordnungen bis 30.9.2025.",
 "kapitel": "Podologie",
-"euroCent": 5389,
+"euroCent": 5520,
 "faecher": [
 "podo"
 ]
@@ -1270,9 +1270,9 @@
 {
 "code": "78610",
 "text": "Nagelspangenbehandlung",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 55,90 €. Nur für Verordnungen ab 1.10.2025.",
 "kapitel": "Podologie",
-"euroCent": 5590,
+"euroCent": 5720,
 "faecher": [
 "podo"
 ]
@@ -1280,9 +1280,9 @@
 {
 "code": "78620",
 "text": "Aufschlag für besonderen Aufwand",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 16,86 €. Nur für Verordnungen ab 1.10.2025.",
 "kapitel": "Podologie",
-"euroCent": 1686,
+"euroCent": 1733,
 "faecher": [
 "podo"
 ]
@@ -1290,9 +1290,9 @@
 {
 "code": "78100",
 "text": "Erstbefundung groß",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 56,00 €.",
 "kapitel": "Podologie",
-"euroCent": 5600,
+"euroCent": 5752,
 "faecher": [
 "podo"
 ]
@@ -1300,19 +1300,19 @@
 {
 "code": "78110",
 "text": "Erstbefundung klein",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 27,90 €.",
 "kapitel": "Podologie",
-"euroCent": 2790,
+"euroCent": 2863,
 "faecher": [
 "podo"
 ]
 },
 {
 "code": "78510",
-"text": "indikationsspezifische Kontrolle auf Sitzund Passgenauigkeit",
-"hinweis": null,
+"text": "indikationsspezifische Kontrolle auf Sitz- und Passgenauigkeit",
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 17,21 €.",
 "kapitel": "Podologie",
-"euroCent": 1721,
+"euroCent": 1764,
 "faecher": [
 "podo"
 ]
@@ -1320,9 +1320,9 @@
 {
 "code": "78520",
 "text": "Behandlungsabschluss / Entfernung der Nagelkorrekturspange",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 25,91 €.",
 "kapitel": "Podologie",
-"euroCent": 2591,
+"euroCent": 2659,
 "faecher": [
 "podo"
 ]
@@ -1330,9 +1330,9 @@
 {
 "code": "78530",
 "text": "Therapiebericht UI 2",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 16,86 €.",
 "kapitel": "Podologie",
-"euroCent": 1686,
+"euroCent": 1733,
 "faecher": [
 "podo"
 ]
@@ -1340,9 +1340,9 @@
 {
 "code": "79933",
 "text": "Hausbesuch, ärztlich verordnet, inkl. Wegegeld",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 23,61 €.",
 "kapitel": "Podologie",
-"euroCent": 2361,
+"euroCent": 2554,
 "faecher": [
 "podo"
 ]
@@ -1350,9 +1350,9 @@
 {
 "code": "79934",
 "text": "Hausbesuch in soz. Einrichtung, inkl. Wegegeld",
-"hinweis": null,
+"hinweis": "Preis für Behandlungen ab 1.7.2026. Bis 30.6.2026: 13,60 €.",
 "kapitel": "Podologie",
-"euroCent": 1360,
+"euroCent": 1666,
 "faecher": [
 "podo"
 ]
@@ -1360,9 +1360,9 @@
 {
 "code": "X5001",
 "text": "Ernährungstherapeutische Anamnese (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1371,9 +1371,9 @@
 {
 "code": "X5021",
 "text": "Ernährungstherapeutische Anamnese per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1382,9 +1382,9 @@
 {
 "code": "X5031",
 "text": "Ernährungstherapeutische Anamnese als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon einmalig maximal 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1393,9 +1393,9 @@
 {
 "code": "X5002",
 "text": "Ernährungstherapeutische Anamnese (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1404,9 +1404,9 @@
 {
 "code": "X5022",
 "text": "Ernährungstherapeutische Anamnese per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1415,9 +1415,9 @@
 {
 "code": "X5032",
 "text": "Ernährungstherapeutische Anamnese als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon einmalig mind. 15 bis max. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1426,9 +1426,9 @@
 {
 "code": "X5003",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1437,9 +1437,9 @@
 {
 "code": "X5023",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1448,9 +1448,9 @@
 {
 "code": "X5033",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon einmalig max.30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1459,9 +1459,9 @@
 {
 "code": "X5004",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1470,9 +1470,9 @@
 {
 "code": "X5024",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1481,9 +1481,9 @@
 {
 "code": "X5034",
 "text": "Ernährungstherapeutische Intervention - Einzelbehandlung als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon einmalig mind. 15 und max. 30 Minuten mit zu behandelnder Person)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 39,82 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 3982,
+"euroCent": 4082,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1491,10 +1491,10 @@
 },
 {
 "code": "X5005",
-"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person; bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten",
-"hinweis": "Regelleistungszeit je Verordnung abrechnungsfähig)",
+"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €. Bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten Regelleistungszeit je Verordnung abrechnungsfähig.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1502,10 +1502,10 @@
 },
 {
 "code": "X5025",
-"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person; bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten",
-"hinweis": "Regelleistungszeit je Verordnung abrechnungsfähig)",
+"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnder Person)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €. Bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten Regelleistungszeit je Verordnung abrechnungsfähig.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1513,10 +1513,10 @@
 },
 {
 "code": "X5035",
-"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon einmalig max. 30 Minuten mit zu behandelnder Person; bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten",
-"hinweis": "Regelleistungszeit je Verordnung abrechnungsfähig)",
+"text": "Ernährungstherapeutische Intervention - Einzelbehandlung im häuslichen o. sozialen Umfeld als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon einmalig max. 30 Minuten mit zu behandelnder Person)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 79,66 €. Bis zu 4x je Kalenderjahr sind bis zu 4x 60 Minuten Regelleistungszeit je Verordnung abrechnungsfähig.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 7966,
+"euroCent": 8165,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1525,9 +1525,9 @@
 {
 "code": "X5006",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 55,76 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 5576,
+"euroCent": 5715,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1536,9 +1536,9 @@
 {
 "code": "X5026",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon mind. 30 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 55,76 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 5576,
+"euroCent": 5715,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1547,9 +1547,9 @@
 {
 "code": "X5036",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 60 Minuten, davon einmalig max. 30 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 55,76 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 5576,
+"euroCent": 5715,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1558,9 +1558,9 @@
 {
 "code": "X5007",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 27,88 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 2788,
+"euroCent": 2858,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1569,9 +1569,9 @@
 {
 "code": "X5027",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung per Videoübertragung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon mind. 15 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 27,88 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 2788,
+"euroCent": 2858,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1580,9 +1580,9 @@
 {
 "code": "X5037",
 "text": "Ernährungstherapeutische Intervention – Gruppenbehandlung als telefonische Beratung gemäß § 7a Absatz 6 (Regelleistungszeit 30 Minuten, davon einmalig mind. 15 und max.30 Minuten mit zu behandelnden Personen)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 27,88 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 2788,
+"euroCent": 2858,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1590,10 +1590,10 @@
 },
 {
 "code": "X5008",
-"text": "Berechnung und Auswertung von Ernährungsprotokollen und Entwicklung entsprechender individueller Empfehlungen (Regelleistungszeit 60 Minuten.",
-"hinweis": "Die Leistung ist nicht Bestandteil des ärztlich verordneten Zeitkontingents. Die Leistung kann zweimal je Verordnung - jedoch maximal 8x je Kalenderjahr- abgerechnet werden.)",
+"text": "Berechnung und Auswertung von Ernährungsprotokollen und Entwicklung entsprechender individueller Empfehlungen (Regelleistungszeit 60 Minuten)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 65,18 €. Die Leistung ist nicht Bestandteil des ärztlich verordneten Zeitkontingents. Sie kann zweimal je Verordnung, jedoch maximal 8x je Kalenderjahr abgerechnet werden.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 6518,
+"euroCent": 6681,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1601,10 +1601,10 @@
 },
 {
 "code": "X5009",
-"text": "Notwendige Abstimmung der Therapie mit einer dritten Partei (Die Leistung ist nicht Bestandteil des ärztlich verordneten Zeitkontingents und kann einmal je Verordnung - jedoch maximal 4x je Kalenderjahrabgerechnet werden.)",
-"hinweis": null,
+"text": "Notwendige Abstimmung der Therapie mit einer dritten Partei (Die Leistung ist nicht Bestandteil des ärztlich verordneten Zeitkontingents und kann einmal je Verordnung - jedoch maximal 4x je Kalenderjahr abgerechnet werden.)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 65,18 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 6518,
+"euroCent": 6681,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1612,10 +1612,10 @@
 },
 {
 "code": "X9937",
-"text": "Ärztlich verordneter Hausbesuch – Wegegeld je Kilometer bis einschließlich 40 km (Eine Abrechnung ist nur in Verbindung mit der Pos.-Nr. X5001, X5002, X5003 und X5004 möglich",
-"hinweis": null,
+"text": "Ärztlich verordneter Hausbesuch – Wegegeld je Kilometer bis einschließlich 40 km (Eine Abrechnung ist nur in Verbindung mit der Pos.-Nr. X5001, X5002, X5003 und X5004 möglich)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 0,31 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 31,
+"euroCent": 32,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1623,10 +1623,10 @@
 },
 {
 "code": "X9941",
-"text": "Ärztlich verordneter Hausbesuch – Wegegeld je Kilometer ab dem 41. km (Eine Abrechnung ist nur in Verbindung der Pos.-Nr. X5001, X5002, X5003 und",
-"hinweis": null,
+"text": "Ärztlich verordneter Hausbesuch – Wegegeld je Kilometer ab dem 41. km (Eine Abrechnung ist nur in Verbindung der Pos.-Nr. X5001, X5002, X5003 und X5004 möglich)",
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 0,88 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": null,
+"euroCent": 90,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1635,9 +1635,9 @@
 {
 "code": "X9942",
 "text": "Hausbesuch bei der Beratung im häuslichen und sozialen Umfeld - Wegegeld je Kilometer bis einschließlich 40 km (Eine Abrechnung ist nur in Verbindung mit der Pos.-Nr. X5005 möglich)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 0,31 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 31,
+"euroCent": 32,
 "faecher": [
 "endo",
 "hausarzt"
@@ -1646,9 +1646,9 @@
 {
 "code": "X9943",
 "text": "Hausbesuch bei der Beratung im häuslichen und sozialen Umfeld - Wegegeld je Kilometer ab dem 41. Km (Eine Abrechnung ist nur in Verbindung mit der Pos.- Nr. X5005 möglich)",
-"hinweis": null,
+"hinweis": "Preis für Verordnungen ab 1.6.2026. Für Verordnungen bis 31.5.2026: 0,88 €.",
 "kapitel": "Ernährungstherapie",
-"euroCent": 88,
+"euroCent": 90,
 "faecher": [
 "endo",
 "hausarzt"
