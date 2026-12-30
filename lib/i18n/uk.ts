@@ -110,6 +110,7 @@ const ui: Ui = {
   readStop: "Зупинити читання",
   stepPlanned: "Це заплановано",
   stepItems: (n) => `${n} ${slawischerPlural(n, "позиція", "позиції", "позицій")}`,
+  extras: "Додатково за бажанням",
   stepInsurerGkv: "Це оплачує Ваша лікарняна каса",
   stepInsurerPkv: "Якщо Ваш тариф це покриває, повернення бл.",
   stepSelf: "Це Ви сплачуєте самі",

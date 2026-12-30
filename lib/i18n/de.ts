@@ -110,6 +110,8 @@ const ui: Ui = {
   readStop: "Vorlesen beenden",
   stepPlanned: "Das ist geplant",
   stepItems: (n) => (n === 1 ? "1 Position" : `${n} Positionen`),
+  // Dieselben Worte wie im Brief (lib/proposals.ts buildLetter) und im Menü der Praxis
+  extras: "Auf Wunsch zusätzlich",
   stepInsurerGkv: "Das übernimmt Ihre Kasse",
   stepInsurerPkv: "Falls Ihr Tarif das erstattet, zurück ca.",
   stepSelf: "Das zahlen Sie selbst",

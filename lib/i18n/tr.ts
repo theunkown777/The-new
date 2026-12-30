@@ -109,6 +109,7 @@ const ui: Ui = {
   readStop: "Okumayı durdur",
   stepPlanned: "Planlanan",
   stepItems: (n) => `${n} kalem`,
+  extras: "İsteğe bağlı ekler",
   stepInsurerGkv: "Sağlık sigortanız bunu karşılar",
   stepInsurerPkv: "Tarifeniz karşılarsa, geri yaklaşık",
   stepSelf: "Sizin ödeyeceğiniz",

@@ -53,6 +53,7 @@ export const uiEinfach: Partial<Ui> = {
   remindText: "Wählen Sie einen Zeitpunkt. Ihre Praxis sieht Ihren Wunsch an diesem Tag.",
   remindSet: (date) => `Sie möchten am ${date} erinnert werden. Ihre Praxis sieht den Wunsch an diesem Tag.`,
   prelim2027: "Die Beträge für 2027 stehen noch nicht fest.",
+  extras: "Das können Sie dazu wählen",
   stepInsurerGkv: "Das zahlt Ihre Kasse",
   stepInsurerPkv: "Das bekommen Sie vielleicht von Ihrer Versicherung zurück",
   // Aufpreis-Zeile: dieselben Angaben wie lib/aufpreisSatz.ts, in kurzen Sätzen

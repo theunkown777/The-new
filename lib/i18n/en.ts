@@ -106,6 +106,7 @@ const ui: Ui = {
   readStop: "Stop reading",
   stepPlanned: "This is planned",
   stepItems: (n) => (n === 1 ? "1 item" : `${n} items`),
+  extras: "Extra, if you wish",
   stepInsurerGkv: "Your health insurer covers this",
   stepInsurerPkv: "If your tariff covers it, back approx.",
   stepSelf: "You pay this yourself",

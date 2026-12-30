@@ -126,6 +126,8 @@ export type Ui = {
   /** Drei Kacheln oben: geplant, Anteil von Kasse bzw. Versicherung, eigener Anteil. */
   stepPlanned: string;
   stepItems: (n: number) => string;
+  /** Überschrift über den Zusätzen einer Behandlung; auch in der Kachel oben („Auf Wunsch zusätzlich: 6“) und beim Vorlesen. */
+  extras: string;
   stepInsurerGkv: string;
   stepInsurerPkv: string;
   stepSelf: string;

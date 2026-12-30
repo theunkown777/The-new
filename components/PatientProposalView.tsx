@@ -30,6 +30,7 @@ import { ZweitmeinungVergleich, type ZweitmeinungProps } from "@/components/Zwei
 import { NutzenQuelleLink } from "@/components/NutzenQuelleLink";
 import { hinweisNebenAufpreis } from "@/lib/aufpreisSatz";
 import { istKasseImPunkt } from "@/lib/vorschlagStand";
+import { patientBehandlungen, vorleseFolge } from "@/lib/patientBehandlungen";
 import { zuzahlungArt } from "@/lib/zuzahlung";
 
 /** Sprachen in lateinischer Schrift: Nur für sie ist die Serifenschrift der Überschriften geladen (app/layout.tsx). */
@@ -147,6 +148,10 @@ export function PatientProposalView(props: Props) {
   const [error, setError] = useState("");
 
   const gewaehlt = (item: ProposalItem) => item.options.find((o) => o.id === choices[item.key]) ?? null;
+  const waehle = (key: string, id: string | null) => setChoices((c) => (id ? { ...c, [key]: id } : Object.fromEntries(Object.entries(c).filter(([k]) => k !== key))));
+  // Ein Kasten je Behandlung, die Zusätze stehen darunter: sonst stünde derselbe Titel für jeden Zusatz noch einmal da.
+  const behandlungen = useMemo(() => patientBehandlungen(items), [items]);
+  const anzahlZusaetze = behandlungen.flatMap((b) => b.zusaetze).length;
   const chosenItems = useMemo(() => items.filter((i) => i.options.some((o) => o.id === choices[i.key])), [items, choices]);
   const offen = items.filter((i) => !choices[i.key] && !istFreiwillig(i));
   const sum = useMemo(() => summarize(chosenItems, choices, patient), [chosenItems, choices, patient]);
@@ -252,7 +257,7 @@ export function PatientProposalView(props: Props) {
             teile={() =>
               vorleseTeile({
                 ueberschrift,
-                items,
+                items: vorleseFolge(behandlungen, t.extras),
                 patient,
                 choices: readOnly ? {} : choices,
                 summe: readOnly || nochNichtsGewaehlt ? null : sum.eigen,
@@ -261,7 +266,7 @@ export function PatientProposalView(props: Props) {
                 summeAnders: zzZeile ? `${zzZeile.label} ${zzZeile.betrag}${plusZuzahlung ? ` ${plusZuzahlung}` : ""}` : null,
                 lang,
                 t,
-                zusatz,
+                zusatz: { ...zusatz, [t.extras]: t.extras },
                 dental: props.dental === true,
               })
             }
@@ -314,7 +319,10 @@ export function PatientProposalView(props: Props) {
       <dl className={`mt-6 grid grid-cols-1 gap-2 ${readOnly ? "" : gkv || anteile.zusatz > 0.5 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`} data-testid="drei-schritte">
         <div className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:block">
           <dt className="text-sm text-slate-500">{t.stepPlanned}</dt>
-          <dd className="font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-lg" data-testid="schritt-geplant">{t.stepItems(items.length)}</dd>
+          <dd className="text-end font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-start sm:text-lg" data-testid="schritt-geplant">
+            {t.stepItems(behandlungen.length)}
+            {anzahlZusaetze > 0 && <span className="block text-xs font-normal text-slate-500">{t.extras}: {anzahlZusaetze}</span>}
+          </dd>
         </div>
         {!readOnly && (
           <>
@@ -366,24 +374,30 @@ export function PatientProposalView(props: Props) {
       )}
 
       <div className="mt-8 space-y-6">
-        {items.map((item) => {
-          const current = gewaehlt(item);
-          const title = tr(item.title, lang, zusatz);
-          const infos = item.notes.filter((n) => n.kind === "info");
-          return (
-            <section key={item.key} id={`pos-${item.key}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <h2 className="font-semibold text-slate-900">
-                <Rt text={item.title} lang={lang} z={zusatz} />
-              </h2>
-              <p className="text-sm text-slate-500">
-                <Rt text={item.where} lang={lang} z={zusatz} />
-              </p>
-              {!current && !readOnly && <p className="mt-1 text-xs text-brand-700">{istFreiwillig(item) ? t.optional : t.pick}</p>}
-              <fieldset className="mt-4 space-y-3">
-                <legend className="sr-only">{t.optionsFor(title)}</legend>
-                {item.options.map((o) => {
+        {behandlungen.map(({ haupt, zusaetze }) => (
+          <section key={haupt.key} id={`pos-${haupt.key}`} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+            <h2 className="font-semibold text-slate-900">
+              <Rt text={haupt.title} lang={lang} z={zusatz} />
+            </h2>
+            <p className="text-sm text-slate-500">
+              <Rt text={haupt.where} lang={lang} z={zusatz} />
+            </p>
+            {/* Bei einer freiwilligen Leistung bleibt der Satz stehen: Er sagt auch, wie man sie wieder abwählt. */}
+            {!readOnly && (istFreiwillig(haupt) || !gewaehlt(haupt)) && <p className="mt-1 text-xs text-brand-700">{istFreiwillig(haupt) ? t.optional : t.pick}</p>}
+            {[[haupt], zusaetze].filter((teil) => teil.length > 0).map((teil) => (
+              <fieldset key={teil[0].key} className={`min-w-0 space-y-3 ${teil === zusaetze ? "mt-5 border-t border-slate-200 pt-2" : "mt-4"}`} data-testid={teil === zusaetze ? "zusaetze" : undefined}>
+                <legend className="sr-only">{teil === zusaetze ? `${t.extras}: ${tr(haupt.title, lang, zusatz)}` : t.optionsFor(tr(haupt.title, lang, zusatz))}</legend>
+                {teil === zusaetze && (
+                  <div>
+                    <h3 className="font-semibold text-slate-900">{t.extras}</h3>
+                    {!readOnly && <p className="mt-1 text-xs text-brand-700">{t.optional}</p>}
+                  </div>
+                )}
+                {teil.flatMap((item) => item.options.map((o) => ({ item, o }))).map(({ item, o }) => {
                   const m = money(o, patient);
-                  const selected = current?.id === o.id;
+                  const selected = choices[item.key] === o.id;
+                  // Kästchen, wo es nur um Ja oder Nein geht; sonst ein Punkt je Möglichkeit (eine davon).
+                  const ankreuzen = istFreiwillig(item) && item.options.length === 1;
                   const aufpreis = aufpreisGegenBasis(item, o, patient, aufpreisCtx);
                   // Kassenleistung der Behandlung: Salbei mit Punkt, wie im Menü der Praxis (istKasseImPunkt, nur gesetzlich versichert).
                   const kasseHier = gkv && istKasseImPunkt(item, o, aufpreis);
@@ -391,26 +405,38 @@ export function PatientProposalView(props: Props) {
                   const zzAnders = zzArt ? eigenImAnderenFall(o, patient) : null;
                   return (
                     <label
-                      key={o.id}
-                      className={`block rounded-xl border p-4 transition ${readOnly ? "" : "cursor-pointer"} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700 ${
+                      key={`${item.key}-${o.id}`}
+                      className={`relative block rounded-xl border p-4 transition ${readOnly ? "" : "cursor-pointer ps-12"} focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-700 ${
                         selected ? "border-salbei-600 bg-salbei-50 ring-1 ring-salbei-600" : "border-slate-200 hover:border-slate-300"
                       }`}
                     >
                       <input
-                        type="radio"
+                        type={ankreuzen ? "checkbox" : "radio"}
                         name={item.key}
                         value={o.id}
                         checked={selected}
                         disabled={readOnly}
-                        onChange={() => setChoices((c) => ({ ...c, [item.key]: o.id }))}
+                        onChange={(e) => waehle(item.key, e.target.checked ? o.id : null)}
                         onClick={() => {
-                          // Freiwillige Leistung: zweites Antippen wählt sie wieder ab.
-                          if (selected && istFreiwillig(item)) setChoices((c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== item.key)));
+                          // Freiwillige Leistung: zweites Antippen wählt sie wieder ab (ein Kästchen kann das von selbst).
+                          if (!ankreuzen && selected && istFreiwillig(item)) waehle(item.key, null);
                         }}
-                        className="sr-only"
+                        onKeyDown={(e) => {
+                          // Dasselbe mit der Leertaste: Einen gewählten Punkt schaltet der Browser selbst nie aus.
+                          if (e.key !== " " || ankreuzen || !selected || !istFreiwillig(item)) return;
+                          e.preventDefault();
+                          waehle(item.key, null);
+                        }}
+                        className={readOnly ? "sr-only" : "absolute start-4 top-[1.1rem] h-5 w-5 accent-salbei-600 outline-none"}
                       />
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
+                      {/* Am Handy steht der eigene Anteil in einer Zeile unter dem Namen, alle Zahlen am selben Rand; ab 640 px rechts oben. */}
+                      <div className="sm:flex sm:items-start sm:justify-between sm:gap-4">
+                        <div className="min-w-0">
+                          {item.where !== haupt.where && (
+                            <p className="text-xs text-slate-500">
+                              <Rt text={item.where} lang={lang} z={zusatz} />
+                            </p>
+                          )}
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-slate-900">
                               <Rt text={o.name} lang={lang} z={zusatz} />
@@ -421,16 +447,14 @@ export function PatientProposalView(props: Props) {
                             <span><Rt text={typeLabelOf(o, patient.insurance)} lang={lang} z={zusatz} /></span>
                           </span>
                         </div>
-                        <div className="text-end">
+                        <div className="mt-1.5 flex flex-row-reverse items-baseline justify-between gap-3 text-end sm:mt-0 sm:block sm:shrink-0">
                           {nurZuzahlung(o, patient) ? (
                             // Kassenleistung auf Verordnung ohne hinterlegten Preis: Die Zuzahlung hängt von der Verordnung ab.
-                            <div className="max-w-[9rem] text-sm font-medium text-slate-900">{t.coPayment}</div>
+                            <div className="text-sm font-medium text-slate-900 sm:max-w-[9rem]">{t.coPayment}</div>
                           ) : (
-                            <>
-                              <div className="text-lg font-semibold tabular-nums text-slate-900">{fmt(m.eigen)}</div>
-                              <div className="text-xs text-slate-500">{t.yourShare}</div>
-                            </>
+                            <div className="text-lg font-semibold tabular-nums text-slate-900">{fmt(m.eigen)}</div>
                           )}
+                          <div className="text-start text-sm text-slate-600 sm:text-end sm:text-xs sm:text-slate-500">{t.yourShare}</div>
                         </div>
                       </div>
                       {aufpreis && (
@@ -495,20 +519,20 @@ export function PatientProposalView(props: Props) {
                     </label>
                   );
                 })}
+                {/* Wie im Patientenschreiben nur "info"-Hinweise; "warn" richtet sich an die Praxis. */}
+                {teil.some((item) => item.notes.some((n) => n.kind === "info")) && (
+                  <ul className="space-y-1 text-sm text-slate-600">
+                    {teil.flatMap((item) => item.notes.filter((n) => n.kind === "info")).map((n) => (
+                      <li key={n.text}>
+                        <Rt text={n.text} lang={lang} z={zusatz} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </fieldset>
-              {/* Wie im Patientenschreiben nur "info"-Hinweise; "warn" richtet sich an die Praxis. */}
-              {infos.length > 0 && (
-                <ul className="mt-3 space-y-1 text-sm text-slate-600">
-                  {infos.map((n) => (
-                    <li key={n.text}>
-                      <Rt text={n.text} lang={lang} z={zusatz} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
+            ))}
+          </section>
+        ))}
       </div>
 
       {!readOnly && <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5" aria-labelledby="antwort">
@@ -656,7 +680,8 @@ export function PatientProposalView(props: Props) {
             <h2 id="empfehlung-titel" className="font-display text-2xl text-slate-900">{t.recTitle}</h2>
             <p className="mt-1 text-sm text-slate-600">{t.recIntro}</p>
             <ul className="mt-4 space-y-3">
-              {items.map((item) => {
+              {/* Ein Zusatz ohne Wahl fehlt hier: Er stünde nur als leerer Eintrag mit demselben Titel da. */}
+              {items.filter((i) => !i.zusatz || choices[i.key]).map((item) => {
                 const mine = gewaehlt(item);
                 const rec = item.options.find((o) => o.id === props.empfehlung[item.key]) ?? null;
                 const gleich = !!mine && mine.id === rec?.id;
@@ -664,6 +689,7 @@ export function PatientProposalView(props: Props) {
                   <li key={item.key} className="rounded-xl border border-slate-200 p-3">
                     <p className="font-medium text-slate-900">
                       <Rt text={item.title} lang={lang} z={zusatz} />
+                      {item.zusatz && <span className="block text-xs font-normal text-slate-500">{t.extras}</span>}
                     </p>
                     <dl className="mt-1 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-0.5 text-sm">
                       <dt className="text-slate-500">{t.yourChoice}</dt>

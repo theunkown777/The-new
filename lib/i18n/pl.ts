@@ -110,6 +110,7 @@ const ui: Ui = {
   readStop: "Zatrzymaj czytanie",
   stepPlanned: "To jest zaplanowane",
   stepItems: (n) => `${n} ${n === 1 ? "pozycja" : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? "pozycje" : "pozycji"}`,
+  extras: "Dodatkowo na życzenie",
   stepInsurerGkv: "To pokrywa Pani/Pana kasa chorych",
   stepInsurerPkv: "Jeśli taryfa to pokryje, zwrot ok.",
   stepSelf: "To płaci Pani/Pan samodzielnie",
