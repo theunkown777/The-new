@@ -61,6 +61,11 @@ describe("Leistungskatalog", () => {
     for (const id of ["aesthetische-medizin-minimal-invasiv-jawline-kieferkontur", "aesthetische-medizin-minimal-invasiv-tattooentfernung", "innere-medizin-medikamentoese-adipositastherapie"])
       expect(alsEigeneLeistung(leistung(id)!).kasseWenn, id).toBeUndefined();
   });
+  it("nennt eine Zuzahlung in Euro immer mit dem Betrag ab 1.1.2027 (§ 61 SGB V)", () => {
+    const mitBetrag = LEISTUNGEN.filter((l) => /Zuzahlung[^|]*\d ?€/.test(`${l.beschreibung} ${l.hinweis}`));
+    expect(mitBetrag.map((l) => l.name)).toEqual(["Krankengymnastik", "Arzneimittel auf Rezept", "Stationäre Behandlung"]);
+    for (const l of mitBetrag) expect(l.hinweis, l.id).toMatch(/ab 1\.1\.2027.* 15 €/);
+  });
   it("Suchwörter mit Wirkversprechen und Handelsnamen finden die Leistung, stehen aber nicht in den sichtbaren Feldern", () => {
     const sichtbar = (l: (typeof LEISTUNGEN)[number]) => normalisieren([l.name, l.fachbegriff, l.kategorie, ...l.synonyme, l.beschreibung, l.hinweis].join(" | "));
     for (const [id, woerter] of Object.entries(NUR_SUCHE)) {

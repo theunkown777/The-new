@@ -430,7 +430,7 @@ Hypnosetherapie | Medizinische Hypnose | Hypnose, Rauchentwöhnung Hypnose | The
 
 F("Therapieberufe (Heilmittel)", "Physio-/Ergotherapeut, Logopäde, Podologe", """
 ## Physiotherapie
-Krankengymnastik | Physiotherapie (KG) | Physio, KG, Krankengymnastik | Übungstherapie mit dem Ziel, die Beweglichkeit zu verbessern. | GKV_EA | N | 0 | Auf Rezept, 10 % + 10 € Zuzahlung.
+Krankengymnastik | Physiotherapie (KG) | Physio, KG, Krankengymnastik | Übungstherapie mit dem Ziel, die Beweglichkeit zu verbessern. | GKV_EA | N | 0 | Auf Rezept, Zuzahlung 10 % der Kosten plus 10 € je Verordnung (erste Behandlung ab 1.1.2027: plus 15 €).
 Manuelle Therapie | Manuelle Therapie (MT) | MT, Mobilisation | Gezielte Mobilisation von Gelenken. | GKV_EA | N | 0
 Krankengymnastik am Gerät | KGG / Medizinische Trainingstherapie | KGG, Gerätetraining | Training an Geräten unter Anleitung. | GKV_EA | N | 0
 Lymphdrainage | Manuelle Lymphdrainage | Lymphdrainage, Schwellung | Grifftechnik bei Schwellungen mit dem Ziel, gestaute Lymphflüssigkeit abzuleiten. | GKV_EA | N | 0
@@ -614,7 +614,7 @@ Blutdruckmessung in der Apotheke | Standardisierte Risikoerfassung hoher Blutdru
 Inhalationsschulung | Erweiterte Einweisung in die korrekte Arzneimittelanwendung mit Übung der Inhalationstechnik (pDL) | Asthmaspray richtig anwenden, Inhalator | Üben mit dem Inhalator bei Asthma oder COPD. | GKV | N | 0
 Betreuung nach Organtransplantation | Pharmazeutische Betreuung von Organtransplantierten (pDL) | Transplantation Medikamente | Medikationsberatung nach einer Transplantation. | GKV | N | 0
 Betreuung bei Krebstherapie mit Tabletten | Pharmazeutische Betreuung bei oraler Antitumortherapie (pDL) | Krebs Tabletten Beratung | Begleitung bei Krebstherapie zum Einnehmen. | GKV | N | 0
-Arzneimittel auf Rezept | Abgabe verschreibungspflichtiger Arzneimittel | Rezept einlösen, Medikamente holen | Abgabe mit Beratung. | GKV_EA | N | 0 | Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Mittel.
+Arzneimittel auf Rezept | Abgabe verschreibungspflichtiger Arzneimittel | Rezept einlösen, Medikamente holen | Abgabe mit Beratung. | GKV_EA | N | 0 | Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Mittel (Rezept ab 1.1.2027 eingelöst: mindestens 7,50 €, höchstens 15 €).
 Rezeptfreie Arzneimittel | Beratung in der Selbstmedikation | rezeptfrei, Erkältungsmittel, Schmerzmittel | Beratung und Verkauf ohne Rezept. | SZ | N | 0
 Botendienst | Arzneimittel-Botendienst | Lieferung nach Hause, Medikamente bringen | Lieferung von Arzneimitteln nach Hause. | GKV | N | 0 | Für Rezeptarzneimittel trägt die Kasse die Botendienstpauschale; für Rezeptfreies kann eine Gebühr anfallen.
 Wochenblister | Patientenindividuelle Verblisterung | Tablettenbox, Medikamente stellen | Arzneimittel nach Einnahmezeit verpackt. | SZ | N | 0
@@ -660,7 +660,7 @@ Craniosacrale Behandlung | Craniosacrale Therapie | Cranio, CST | Manuelle Behan
 
 F("Krankenhaus & Wahlleistungen", "Krankenhaus", """
 ## Krankenhaus
-Stationäre Behandlung | Krankenhausbehandlung | Krankenhaus, stationär, Aufnahme | Behandlung mit Übernachtung im Krankenhaus. | GKV_EA | N | 0 | Zuzahlung 10 € pro Tag, höchstens 28 Tage im Kalenderjahr.
+Stationäre Behandlung | Krankenhausbehandlung | Krankenhaus, stationär, Aufnahme | Behandlung mit Übernachtung im Krankenhaus. | GKV_EA | N | 0 | Zuzahlung 10 € pro Tag (ab 1.1.2027: 15 €), höchstens 28 Tage im Kalenderjahr.
 Ambulante Operation im Krankenhaus | Ambulantes Operieren im Krankenhaus | ambulante OP Klinik | Eingriff ohne Übernachtung. | GKV | O | 1
 Übergangspflege | Übergangspflege im Krankenhaus | Pflege nach dem Krankenhaus | Pflege in der Klinik, wenn sie zu Hause noch nicht möglich ist. | GKV | N | 0
 ## Wahlleistungen

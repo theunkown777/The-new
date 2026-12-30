@@ -10283,7 +10283,7 @@
       "ausfallzeit": "keine",
       "ust_pflichtig": false,
       "hwg_vorher_nachher": "nein",
-      "hinweis": "Auf Rezept, 10 % + 10 € Zuzahlung."
+      "hinweis": "Auf Rezept, Zuzahlung 10 % der Kosten plus 10 € je Verordnung (erste Behandlung ab 1.1.2027: plus 15 €)."
     },
     {
       "id": "therapieberufe-heilmittel-manuelle-therapie",
@@ -12477,7 +12477,7 @@
       "ausfallzeit": "keine",
       "ust_pflichtig": false,
       "hwg_vorher_nachher": "nein",
-      "hinweis": "Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Mittel."
+      "hinweis": "Zuzahlung 10 %, mindestens 5 €, höchstens 10 € je Mittel (Rezept ab 1.1.2027 eingelöst: mindestens 7,50 €, höchstens 15 €)."
     },
     {
       "id": "digitale-gesundheit-apotheke-rezeptfreie-arzneimittel",
@@ -13020,7 +13020,7 @@
       "ausfallzeit": "keine",
       "ust_pflichtig": false,
       "hwg_vorher_nachher": "nein",
-      "hinweis": "Zuzahlung 10 € pro Tag, höchstens 28 Tage im Kalenderjahr."
+      "hinweis": "Zuzahlung 10 € pro Tag (ab 1.1.2027: 15 €), höchstens 28 Tage im Kalenderjahr."
     },
     {
       "id": "krankenhaus-wahlleistungen-ambulante-operation-im-krankenhaus",
