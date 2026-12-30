@@ -159,7 +159,8 @@ export function RundgangKarte({
   titel: string;
   text: string[];
   punkte?: string[];
-  links?: { href: string; name: string }[];
+  /** Mit `knopf` steht der Link fest unten in der Karte, sonst in der Liste unter dem Text. */
+  links?: { href: string; name: string; knopf?: boolean | string }[];
   /** Nur Website, ab 640 px Breite: Seite der Karte. */
   seite?: RundgangSeite;
   fokusBeimStart?: boolean;
@@ -181,6 +182,9 @@ export function RundgangKarte({
   const [rollbar, setRollbar] = useState(false);
   const gemeldet = useRef(nr);
   const letzte = nr >= anzahl;
+  // Nächste Schritte bleiben ohne Scrollen im Blick. Dann ist „Rundgang beenden“ nicht mehr der Hauptknopf.
+  const schritte = links?.filter((l) => l.knopf) ?? [];
+  const weitere = links?.filter((l) => !l.knopf) ?? [];
   useRundgangPlatz(karte, true, `${variante}-${seite}`);
 
   // Beim Start: erst melden, wo der Fokus war, dann Fokus auf die Überschrift (sie liest Station und Titel vor).
@@ -287,9 +291,9 @@ export function RundgangKarte({
             ))}
           </ul>
         )}
-        {links && links.length > 0 && (
+        {weitere.length > 0 && (
           <ul className="space-y-1.5 text-[15px]" aria-label="Weiterführende Seiten" data-testid="rundgang-links">
-            {links.map((l) => (
+            {weitere.map((l) => (
               <li key={l.href}>
                 <Link prefetch={false} href={l.href} className={`ziel ${s.link}`}>
                   {l.name}
@@ -300,6 +304,15 @@ export function RundgangKarte({
         )}
       </div>
       <div className={`flex shrink-0 flex-wrap items-center gap-2 px-5 pb-4 pt-3 ${variante === "app" ? "border-t border-slate-100" : "border-t border-linie"}`}>
+        {schritte.length > 0 && (
+          <div className="grid w-full grid-cols-2 gap-2" data-testid="rundgang-links">
+            {schritte.map((l, i) => (
+              <Link key={l.href} prefetch={false} href={l.href} className={`j-knopf ${i === 0 ? "j-knopf-voll" : "j-knopf-linie"} !min-h-[44px] !px-0 text-center leading-tight max-[374px]:!text-sm`}>
+                {l.name}
+              </Link>
+            ))}
+          </div>
+        )}
         <button
           type="button"
           aria-disabled={nr <= 1 ? true : undefined}
@@ -309,7 +322,7 @@ export function RundgangKarte({
         >
           Zurück
         </button>
-        <button type="button" onClick={letzte ? onEnde : onWeiter} className={`ml-auto ${s.weiter}`} data-testid={letzte ? "rundgang-ende" : "rundgang-weiter"}>
+        <button type="button" onClick={letzte ? onEnde : onWeiter} className={`ml-auto ${letzte && schritte.length > 0 ? s.zurueck : s.weiter}`} data-testid={letzte ? "rundgang-ende" : "rundgang-weiter"}>
           {letzte ? "Rundgang beenden" : "Weiter"}
         </button>
       </div>

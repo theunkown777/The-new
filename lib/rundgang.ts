@@ -33,6 +33,8 @@ export interface RundgangLink {
   name: string;
   /** Nur zeigen, wenn der Gastzugang (/demo) für Besucher offen ist (lib/vorschau.ts, gastzugangOffen). */
   nurMitGastzugang?: boolean;
+  /** Nächster Schritt: steht als Knopf fest unten in der Karte statt in der Liste. "ohneGastzugang": nur, solange die Demo zu ist. */
+  knopf?: boolean | "ohneGastzugang";
 }
 
 export interface WebsiteStation {
@@ -150,18 +152,19 @@ export const RUNDGANG_WEBSITE: WebsiteStation[] = [
       "Zum Ausprobieren und Weiterlesen:",
     ],
     links: [
-      { href: "/vorschau", name: "Vorschau ohne Anmeldung" },
-      { href: "/demo", name: "Demo-Praxis öffnen", nurMitGastzugang: true },
-      { href: PILOT_ZIEL, name: "Pilotplatz anfragen" },
+      { href: "/vorschau", name: "Vorschau ohne Anmeldung", knopf: "ohneGastzugang" },
+      { href: "/demo", name: "Demo-Praxis öffnen", nurMitGastzugang: true, knopf: true },
+      { href: PILOT_ZIEL, name: "Pilotplatz anfragen", knopf: true },
       { href: "/rechner", name: "Rechner für Zuzahlung und Eigenanteil" },
       { href: "/ratgeber", name: "Ratgeber für Praxisteams" },
     ],
   },
 ];
 
-/** Stationen der Website; Links zum Gastzugang nur, wenn er für Besucher offen ist. */
+/** Stationen der Website; Links zum Gastzugang nur, wenn er für Besucher offen ist. Sonst ist die Vorschau der nächste Schritt. */
 export function rundgangWebsite(gastzugang: boolean): WebsiteStation[] {
-  return RUNDGANG_WEBSITE.map((s) => (s.links ? { ...s, links: s.links.filter((l) => gastzugang || !l.nurMitGastzugang) } : s));
+  const passt = (l: RundgangLink) => ({ ...l, knopf: l.knopf === "ohneGastzugang" ? !gastzugang : l.knopf });
+  return RUNDGANG_WEBSITE.map((s) => (s.links ? { ...s, links: s.links.filter((l) => gastzugang || !l.nurMitGastzugang).map(passt) } : s));
 }
 
 // ---- App der Praxis ----

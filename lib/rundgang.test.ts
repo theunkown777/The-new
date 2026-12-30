@@ -131,6 +131,15 @@ describe("Rundgang auf der Website", () => {
     expect(links(false)).toContain(PILOT_ZIEL);
   });
 
+  it("die letzte Station endet mit zwei nächsten Schritten als Knöpfen: Demo oder Vorschau, dann Pilotplatz", () => {
+    const knoepfe = (offen: boolean) => rundgangWebsite(offen).map((s) => (s.links ?? []).filter((l) => l.knopf).map((l) => l.href));
+    expect(knoepfe(true).at(-1)).toEqual(["/demo", PILOT_ZIEL]);
+    expect(knoepfe(false).at(-1)).toEqual(["/vorschau", PILOT_ZIEL]);
+    for (const offen of [true, false]) expect(knoepfe(offen).slice(0, -1).flat()).toEqual([]);
+    const karte = lesen("components/RundgangKarte.tsx");
+    expect(karte).toContain("letzte && schritte.length > 0 ? s.zurueck : s.weiter");
+  });
+
   it("die Texte beschreiben das Beispiel auf dem Handybild so, wie es dort steht", () => {
     const karte = lesen("components/start/PatientenKarte.tsx");
     for (const wort of ["Hautarztpraxis", "Hautkrebs-Screening", "Auflichtmikroskopie", "35 €", "Kassenleistung", "Selbstzahlerleistung"]) expect(karte).toContain(wort);

@@ -1,8 +1,10 @@
 // Rundgang der Startseite: Die Einladung verdeckt am PC weder das Handybild noch den Text im Auftakt, in jeder üblichen
-// Fenstergröße, und sie liegt beim Scrollen nie auf dem nächsten Abschnitt.
+// Fenstergröße, und sie liegt beim Scrollen nie auf dem nächsten Abschnitt. Die letzte Station zeigt die nächsten
+// Schritte (Demo, Pilotplatz) ohne Rollen, am Handy und am PC.
 // Aufruf: BASIS=http://localhost:<Port> BILDER=<Ordner> node e2e/bot-rundgang-platz.js
-const { chromium, L, D, KONTEXT, pruef, stand, abbruch } = require('./gemeinsam');
+const { chromium, L, D, KONTEXT, HANDY, pruef, stand, abbruch } = require('./gemeinsam');
 
+const HANDYS = [[360, 640], [375, 667], [390, 844], [430, 932]];
 const FENSTER = [[1024, 768], [1200, 800], [1280, 720], [1280, 800], [1280, 900], [1366, 657], [1366, 768], [1440, 900], [1536, 730], [1920, 1080], [2560, 1329]];
 
 /** Fläche, die sich zwei Rechtecke teilen (Quadratpixel). */
@@ -58,9 +60,35 @@ async function einladung(b, [breite, hoehe]) {
   await k.close();
 }
 
+async function letzteStation(b, [breite, hoehe]) {
+  const name = `${breite}×${hoehe}`;
+  const k = await b.newContext({ ...(breite < 700 ? HANDY : KONTEXT), viewport: { width: breite, height: hoehe }, reducedMotion: 'reduce' });
+  const p = await k.newPage();
+  await p.addInitScript(HELFER);
+  await p.goto(L + '/#rundgang', { waitUntil: 'networkidle' });
+  await p.getByTestId('rundgang-karte').waitFor({ timeout: 15000 });
+  for (let n = 2; n <= 8; n++) {
+    await p.getByTestId('rundgang-weiter').click();
+    await p.waitForFunction((x) => document.querySelector('[data-testid="rundgang-karte"]')?.dataset.station === String(x), n);
+  }
+  await p.waitForTimeout(400);
+  const m = await p.evaluate(() => {
+    const karte = document.querySelector('[data-testid="rundgang-karte"]');
+    // Im Blick heißt: In der Mitte des Knopfs liegt der Knopf selbst, nichts darüber, und er ist nicht weggerollt.
+    const knopf = (e) => { const r = e.getBoundingClientRect(); const o = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { t: e.textContent.trim(), z: e.getAttribute('href'), da: !!o && (e === o || e.contains(o)), h: r.height, eng: e.scrollWidth > e.clientWidth + 1 || new Set([...(() => { const z = document.createRange(); z.selectNodeContents(e); return z.getClientRects(); })()].map((q) => Math.round(q.top))).size > 1 }; };
+    return { knoepfe: [...karte.querySelectorAll('a.j-knopf')].map(knopf), ende: knopf(karte.querySelector('[data-testid="rundgang-ende"]')), voll: [...karte.querySelectorAll('.j-knopf-voll')].map((e) => e.textContent.trim()), ueber: document.documentElement.scrollWidth - innerWidth };
+  });
+  pruef(`Letzte Station ${name}: Demo und Pilotplatz ohne Rollen im Blick, je 44 px hoch und einzeilig`, m.knoepfe.map((x) => x.z).join(' ') === '/demo /hilfe?anliegen=pilot#pilot' && m.knoepfe.every((x) => x.da && x.h >= 44 && !x.eng) && m.ueber <= 0, m.knoepfe.map((x) => `${x.t} ${x.da} ${Math.round(x.h)}`).join(' / '));
+  pruef(`Letzte Station ${name}: die Demo ist der Hauptknopf, „Rundgang beenden“ bleibt da`, m.voll.join() === 'Demo-Praxis öffnen' && m.ende.da && m.ende.t === 'Rundgang beenden', m.voll.join());
+  await p.screenshot({ path: `${D}/bot-station8-${breite}x${hoehe}.png` });
+  await k.close();
+}
+
 (async () => {
   const b = await chromium.launch();
-  await Promise.all(FENSTER.map((f) => einladung(b, f).catch((e) => pruef(`Einladung ${f.join('×')}: ohne Abbruch`, false, String(e).split('\n')[0]))));
+  const lauf = (was, fn) => (f) => fn(b, f).catch((e) => pruef(`${was} ${f.join('×')}: ohne Abbruch`, false, String(e).split('\n')[0]));
+  await Promise.all(FENSTER.map(lauf('Einladung', einladung)));
+  await Promise.all([...HANDYS, ...FENSTER].map(lauf('Letzte Station', letzteStation)));
   await b.close();
   const s = stand();
   console.log(`\nRundgang Platz: ${s.ok} bestanden, ${s.fehl} fehlgeschlagen`);
