@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { VERMERK_AB, VERMERK_SPANNE, aehnlichkeit, betragInCent, lesePreiszeile, ordnePreiseZu, parsePreisliste } from "@/lib/preisliste";
+import { specialty } from "@/lib/specialties";
 
 describe("betragInCent", () => {
   it.each([
@@ -125,6 +126,29 @@ describe("ordnePreiseZu", () => {
     const r = ordnePreiseZu(zeilen, ZIELE);
     expect(r[0]).toMatchObject({ zielId: "sportcheck", vermerk: VERMERK_AB });
     expect(r[0].naheliegend[0].id).toBe("sportcheck");
+  });
+  it("Preis für mehrere Einheiten: ohne die Menge in der Zeile kein Vorschlag, sondern ein Hinweis", () => {
+    const ziele = specialty("ergo")!.anlaesse.flatMap((a) => a.options).map((o) => ({ id: o.id, name: o.name }));
+    const { zeilen } = parsePreisliste("Motorisch-funktionelle Behandlung 59,27 €\nHirnleistungstraining auf Verordnung ab 60 €\nPsychisch-funktionelle Behandlung auf Verordnung, 10 Einheiten 990 €");
+    const r = ordnePreiseZu(zeilen, ziele);
+    // 59,27 € ist der Betrag für eine Einheit: Er darf nicht als Preis für zehn Einheiten übernommen werden
+    expect(r[0]).toMatchObject({
+      zielId: null, aehnlichkeit: 0,
+      vermerk: "Ähnlich zu „Motorisch-funktionelle Behandlung auf Verordnung (10 Einheiten)“, dort gilt der Preis für 10 Einheiten. Bitte prüfen, ob dieser Betrag nur für eine gilt.",
+    });
+    expect(r[0].naheliegend[0].id).toBe("ergo_rezept"); // von Hand wählbar
+    expect(r[1].zielId).toBeNull();
+    expect(r[1].vermerk).toBe(`${VERMERK_AB} Ähnlich zu „Hirnleistungstraining auf Verordnung (10 Einheiten)“, dort gilt der Preis für 10 Einheiten. Bitte prüfen, ob dieser Betrag nur für eine gilt.`);
+    expect(r[2]).toMatchObject({ zielId: "ergo_psychisch" });
+    expect(r[2].vermerk).toBeUndefined();
+  });
+  it("die Menge zählt nur als ganze Zahl, und Kurse nennen den Preis für den ganzen Kurs", () => {
+    const ziele = [{ id: "podo", name: "Kleine podologische Behandlung (6 Behandlungen)" }, { id: "kurs", name: "Rückenkurs in der Praxis (8 Termine)" }];
+    const eine = (text: string) => ordnePreiseZu(parsePreisliste(text).zeilen, ziele)[0];
+    expect(eine("Kleine podologische Behandlung 40 €").zielId).toBeNull();
+    expect(eine("Kleine podologische Behandlung, 60 Minuten 80 €").zielId).toBeNull();
+    expect(eine("Kleine podologische Behandlung 6x 238 €").zielId).toBe("podo");
+    expect(eine("Rückenkurs in der Praxis 120 €")).toMatchObject({ zielId: "kurs" });
   });
   it("ohne vorhandene Leistungen: alles neue eigene Leistungen", () => {
     const { zeilen } = parsePreisliste("Attest 15 €");

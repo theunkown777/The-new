@@ -64,8 +64,8 @@ function patientenlink(a: { fach: string; anlass: string; p: PatientFactors; lan
 
 const THERAPIE: [string, string, string, number, number][] = [
   ["physio", "ruecken", "a_ruecken", 28, 33],
-  ["ergo", "ergo_behandlung", "a_ergo_behandlung", 55, 60],
-  ["logo", "sprache", "a_sprache", 60, 65],
+  ["ergo", "ergo_behandlung", "a_ergo_behandlung", 69, 74],
+  ["logo", "sprache", "a_sprache", 67, 72],
   ["podo", "fuss", "a_fuss", 34, 39],
 ];
 

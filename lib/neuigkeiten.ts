@@ -15,6 +15,12 @@ export type Neuigkeit = {
 
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
+    datum: "2026-12-31",
+    titel: "Ergotherapie und Logopädie: Behandlungen mit Vertragspreis",
+    text: "Die Behandlungen auf Verordnung stehen im Vorschlag jetzt einzeln, jeweils mit dem geltenden Vertragspreis für zehn Einheiten: in der Ergotherapie vier Behandlungen von 593 € bis 988 €, in der Logopädie 30, 45 und 60 Minuten für 571 €, 761 € und 951 €. Ein eigener Preis, den die Praxis für die zehn Einheiten schon eingetragen hat, gilt jetzt für die motorisch-funktionelle Behandlung oder für 30 Minuten Logopädie, bitte prüfen Sie ihn.",
+    fuerWen: "Ergotherapiepraxen, Logopädiepraxen",
+  },
+  {
     datum: "2026-12-30",
     titel: "Podologie: kleine und große Behandlung mit Vertragspreis",
     text: "Die podologische Behandlung auf Verordnung steht im Vorschlag jetzt klein (bis 20 Minuten Therapiezeit, 238 € für sechs Behandlungen) und groß (mehr als 20 Minuten, 333 €), jeweils mit der Befundung nach Vertragspreis. Ein eigener Preis, den die Praxis für die sechs Behandlungen schon eingetragen hat, gilt jetzt für die kleine Behandlung, bitte prüfen Sie ihn.",

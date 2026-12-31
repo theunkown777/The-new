@@ -124,7 +124,8 @@ describe("verständliche Namen: Wortlaut", () => {
       "OCT zur Behandlung bei feuchter AMD oder diabetischem Makulaödem", "OCT der Netzhaut zur Früherkennung einer feuchten AMD",
       "Lidkorrektur bei Einschränkung des Gesichtsfelds", "HPV-Test vor dem 35. Lebensjahr", "HPV-Impfung als Erwachsene (je Dosis)",
       "HPV-Impfung nach STIKO (9 bis 14 Jahre, Nachholimpfung bis 17)", "Hyaluronsäure-Injektion ins Knie (je Spritze)",
-      "Augenlasern mit Lentikelextraktion (je Auge)", "Hirnleistungstraining (10 Einheiten)", "Nagelprothetik (je Nagel)",
+      "Augenlasern mit Lentikelextraktion (je Auge)", "Hirnleistungstraining ohne Verordnung (10 Einheiten)", "Hirnleistungstraining auf Verordnung (10 Einheiten)",
+      "Sensomotorisch-perzeptive Behandlung auf Verordnung (10 Einheiten)", "Nagelprothetik (je Nagel)",
     ]) expect(klarerName({ id: "x", name }), name).toBeUndefined();
     for (const k of Object.values(KLARE_NAMEN)) expect(k, k).not.toMatch(/ganzheitlich/i);
   });

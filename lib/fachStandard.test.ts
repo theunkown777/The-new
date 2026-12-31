@@ -164,6 +164,11 @@ describe("Abrechnung je Fach", () => {
     expect(preisRahmen("apotheke")).not.toContain("GOÄ");
     expect(preisRahmen("heilpraktiker")).toContain("GebüH");
   });
+
+  it("Therapie: Kassenleistungen mit Vertragspreis, nur Selbstzahlerleistungen sind Beispielwerte", () => {
+    for (const f of ["physio", "ergo", "logo", "podo"])
+      expect(preisRahmen(f), f).toBe("Kassenleistungen: Vertragspreise der gesetzlichen Krankenkassen, auf ganze Euro gerundet. Selbstzahlerleistungen: Beispielwerte im Rahmen üblicher Privatpreise.");
+  });
 });
 
 describe("Wörter und Beispiele je Fach", () => {

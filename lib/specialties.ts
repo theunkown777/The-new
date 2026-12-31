@@ -27,7 +27,10 @@ export interface MedOption {
   id: string;
   name: string;
   type: MedOptionType;
-  /** Beispielpreis in Euro für Selbstzahler (bei Kassenleistung der Wert für Privatversicherte). */
+  /**
+   * Beispielpreis in Euro für Selbstzahler (bei Kassenleistung der Wert für Privatversicherte). Therapie: bei Kassenleistungen der
+   * Vertragspreis, auch Grundlage der gesetzlichen Zuzahlung.
+   */
   price: number;
   /**
    * Voreingestellter Preis bei erster Behandlung ab 1.1.2027, wo der Vertrag dann einen neuen Preis hat (Physiotherapie).
@@ -1184,7 +1187,21 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Ergotherapie",
         bereich: "Behandlung",
         options: [
-          { id: "ergo_rezept", name: "Ergotherapie auf Verordnung (10 Einheiten)", type: "kasse", price: 450, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          // Vier Behandlungen nach HeilM-RL §§ 36 bis 39 (Fundstelle bei ergo_gruppe), im Heilmittelkatalog je „bis zu 10x/VO“.
+          // Vertragspreise je Einheit für Behandlungen ab 01.07.2026 (data/amtlich/heilmittel.json; Anlage 2, Fassung vom 29.06.2026):
+          // X4102 motorisch-funktionell = 59,27 €, X4103 sensomotorisch-perzeptiv = 79,03 €, X4104 Hirnleistungstraining = 59,27 €,
+          // X4105 psychisch-funktionell = 98,79 €. Zehn Einheiten: 592,70 €, 790,30 €, 592,70 € und 987,90 €, gerundet 593 €, 790 €,
+          // 593 € und 988 €.
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260629-vertrag-125-ergotherapie-anlage-2.pdf
+          // Therapiezeit: Anlage 1, Lesefassung vom 16.03.2026: 30, 45, mindestens 30 und 60 Minuten. Vor- und Nachbereitung und
+          // Dokumentation kommen hinzu und sind im Preis enthalten.
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf
+          // Die Kennung ergo_rezept bleibt bei der motorisch-funktionellen Behandlung: So bleiben gespeicherte Vorschläge, die Wahl des
+          // Patienten und eigene Preise der Praxis gültig.
+          { id: "ergo_rezept", name: "Motorisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Beweglichkeit, Muskelkraft und Geschicklichkeit"], einordnung: "30 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_sensomotorisch", name: "Sensomotorisch-perzeptive Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 790, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Wahrnehmung, Gleichgewicht und Bewegung"], einordnung: "45 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_hirnleistung", name: "Hirnleistungstraining auf Verordnung (10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Aufmerksamkeit, Gedächtnis und Orientierung"], einordnung: "Mindestens 30 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_psychisch", name: "Psychisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 988, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Hilfe bei Antrieb, Gefühlen und Tagesablauf"], einordnung: "60 Minuten Therapiezeit je Einheit." },
           // Videotherapie: X4122 bis X4125 (data/amtlich/heilmittel.json, Stand 29.06.2026; X4122 = X4102 = 59,27 €). KV
           // Baden-Württemberg (https://www.kvbawue.de/kvbw/aktuelles/news-artikel/heilmittelbehandlungen-per-video-jetzt-auch-in-der-ergotherapie-moeglich):
           // „Die Preise der telemedizinischen Leistungen im Bereich Ergotherapie sind dieselben wie bei der Behandlung in Präsenz.
@@ -1192,11 +1209,13 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // temporäre Schiene, verordnete Hausbesuche. Zählt zu den verordneten Einheiten: kein zusätzlicher Betrag (Preis 0).
           { id: "ergo_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Nicht für Wärme- oder Kälteanwendungen, Schienen und verordnete Hausbesuche." },
           { id: "ergo_selbst", zusatz: true, name: "Weitere Einheiten als Selbstzahler (je Einheit)", type: "igel", price: 55, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
-          { id: "hirnleistung", zusatz: true, name: "Hirnleistungstraining (10 Einheiten)", type: "igel", price: 450, benefits: ["Gedächtnis und Konzentration üben"] },
+          // „ohne Verordnung“ im Namen: So ist die Selbstzahlerleistung nicht mit der Kassenleistung ergo_hirnleistung zu verwechseln.
+          { id: "hirnleistung", zusatz: true, name: "Hirnleistungstraining ohne Verordnung (10 Einheiten)", type: "igel", price: 450, benefits: ["Gedächtnis und Konzentration üben"], kasseWenn: "Mit Verordnung Kassenleistung." },
           // HeilM-RL (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf; Fassung 62-492-3865 inhaltlich
           // gleich) § 36 Abs. 4: „Die Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden.“ Preis: X4209 (3-6 Patienten)
-          // = 20,75 € × 10 = 207,50 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 208 €. Hinter ergo_rezept.
-          { id: "ergo_gruppe", name: "Ergotherapie in der Gruppe auf Verordnung (3 bis 6 Personen, 10 Einheiten)", type: "kasse", price: 208, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung in einer kleinen Gruppe"] },
+          // = 20,75 € × 10 = 207,50 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 208 €. Hinter den vier Einzelbehandlungen.
+          // Der Betrag gilt nur für die motorisch-funktionelle Behandlung: X4210 und X4211 = 27,66 €, X4212 = 48,41 € je Einheit.
+          { id: "ergo_gruppe", name: "Ergotherapie in der Gruppe auf Verordnung (3 bis 6 Personen, 10 Einheiten)", type: "kasse", price: 208, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung in einer kleinen Gruppe"], einordnung: "Betrag für die motorisch-funktionelle Behandlung in der Gruppe. Für andere Behandlungen in der Gruppe gilt ein anderer Betrag." },
           // HeilM-RL: „Thermotherapie (Wärme- oder Kältetherapie) nach § 24 ist zusätzlich zu einer motorisch-funktionellen oder
           // sensomotorisch-perzeptiven Behandlung als ergänzendes Heilmittel“ verordnungsfähig; nicht per Video (KV BW, Quelle bei
           // ergo_video). Preis: X4301 = 8,86 € × 10 = 88,60 €, gerundet 89 €.
@@ -1215,6 +1234,20 @@ export const ALLE_SPECIALTIES: Specialty[] = [
             ohneBetrag: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Dann ist sie Kassenleistung, und Sie zahlen für die Schiene keine gesetzliche Zuzahlung. Die Kosten hängen von der Schiene ab, deshalb steht hier kein Betrag.",
             ohneBetragPkv: "Eine Schiene für die Behandlung kann mit auf der Verordnung stehen. Die Kosten hängen von der Schiene ab. Ihre Praxis nennt sie einzeln, deshalb steht hier kein Betrag.",
           },
+        ],
+        // HeilM-RL § 13 Abs. 2 Buchst. g: Auf der Verordnung steht das „Heilmittel gemäß dem Katalog“, § 10: Heilmittel können „als Einzel-
+        // oder Gruppentherapie verordnet werden“. § 13a: Bei der Blankoverordnung (§ 125a SGB V, in der Ergotherapie seit 01.04.2024)
+        // wählt die Therapeutin oder der Therapeut das Heilmittel. Die Preise für eine Einzelbehandlung sind bis auf 1 Cent dieselben:
+        // 19,76 € je 15 Minuten, Vor- und Nachbereitung mitgezählt (3 × 19,76 € = 59,28 €).
+        // Analyse des ergotherapeutischen Bedarfs: X4002 = 43,16 €, bei der Blankoverordnung 49,65 €; 10 % davon sind 4,32 € und 4,97 €.
+        // Sie ist „je Verordnungsfall bei Therapiebeginn im Rahmen der ersten Verordnung einmal zusätzlich ohne gesonderte Verordnung
+        // abrechenbar“. Keine Zusatz-Option: „Auf Wunsch zusätzlich“ (so heißen Zusätze in der App) träfe nicht zu.
+        // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-nach-125a/ergo/20260629-vertrag-125a-ergotherapie-anlage-2.pdf
+        // Die Sätze 2 und 3 gelten nur für gesetzlich Versicherte und nennen die Kasse: Bei Privatversicherten steht dort der Tarif-Hinweis.
+        notes: [
+          "Welche Behandlung es ist und ob sie allein oder in der Gruppe stattfindet, steht auf der Verordnung.",
+          "Bei einer Blankoverordnung wählt Ihre Praxis die Behandlung aus. Auch dann zahlt die Kasse.",
+          "Bei der ersten Verordnung kann einmal die Analyse des Bedarfs dazukommen (Gespräch über Ziele und Therapieplan). Sie ist in den Beträgen nicht enthalten. Die Kasse zahlt sie, Ihre gesetzliche Zuzahlung dafür: ca. 4 bis 5 €, für Kinder nichts.",
         ],
       },
     ],
@@ -1237,7 +1270,20 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         label: "Sprach-, Sprech- oder Stimmtherapie",
         bereich: "Behandlung",
         options: [
-          { id: "logo_rezept", name: "Logopädie auf Verordnung (10 Einheiten)", type: "kasse", price: 500, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          // Einzeltherapie in drei Längen: HeilM-RL (Fundstelle bei ergo_gruppe) § 30 Abs. 2 „als 30-, 45- und 60-minütige Behandlung …
+          // verordnungsfähig“, im Heilmittelkatalog „bis zu 10x/VO“ (SP4 bis SP6 „bis zu 20x/VO“).
+          // Vertragspreise je Einheit für Behandlungen ab 01.07.2026 (data/amtlich/heilmittel.json; Anlage 2, Fassung vom 12.02.2026):
+          // 33102 (30 Minuten) = 57,06 €, 33103 (45 Minuten) = 76,06 €, 33104 (60 Minuten) = 95,10 €. Zehn Einheiten: 570,60 €, 760,60 €
+          // und 951,00 €, gerundet 571 €, 761 € und 951 €. Vor- und Nachbereitung und Dokumentation (15 Minuten) sind im Preis enthalten.
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260212-vertrag-125-sssst-anlage-2-verguetungsvereinbarung.pdf
+          // 30 Minuten stehen zuerst: „Sind keine Minutenangaben vorhanden, dann gelten 30 Minuten als verordnet.“ (Anlage 3a, Fassung vom
+          // 02.03.2026, Buchst. g1)
+          // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260501-sssst-anlage-3a-notwendige-angaben-auf-der-heilmittelverordnung.pdf
+          // Die Kennung logo_rezept bleibt bei den 30 Minuten: So bleiben gespeicherte Vorschläge, die Wahl des Patienten und eigene Preise
+          // der Praxis gültig.
+          { id: "logo_rezept", name: "Logopädie auf Verordnung (10 Einheiten à 30 Minuten)", type: "kasse", price: 571, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          { id: "logo_45", name: "Logopädie auf Verordnung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          { id: "logo_60", name: "Logopädie auf Verordnung (10 Einheiten à 60 Minuten)", type: "kasse", price: 951, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
           // Videotherapie: 33122/33123 (telemedizinisch, 33123 = 33103 = 76,06 €, data/amtlich/heilmittel.json, gültig ab
           // 01.07.2026). AOK, Übergangsvereinbarung Stimm-, Sprech-, Sprach- und Schlucktherapie vom 01.09.2022, § 7a
           // (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Stimm-_Sprech_und_Sprachtherapie/Uebergangsvereinbarung_Stimm__Sprech_Sprach_Schlucktherapie.PDF):
@@ -1254,8 +1300,22 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           { id: "logo_hb", zusatz: true, name: "Behandlung als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn die Ärztin oder der Arzt den Hausbesuch auf der Verordnung angekreuzt hat.", einordnung: "Nicht per Video." },
           // HeilM-RL: „Ferner ist eine Verordnung als Gruppentherapie als 45- und 90-minütige Behandlung möglich.“ (SP1 „bis zu
           // 10x/VO“). Preis: 33222 Gruppe 3-5 Patienten, 45 Minuten = 34,24 € × 10 = 342,40 € (data/amtlich/heilmittel.json, gültig
-          // ab 01.07.2026), gerundet 342 €. Hinter logo_rezept.
+          // ab 01.07.2026), gerundet 342 €. Hinter den drei Einzeltherapien.
           { id: "logo_gruppe", name: "Logopädie in der Gruppe auf Verordnung (3 bis 5 Personen, 10 Einheiten à 45 Minuten)", type: "kasse", price: 342, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Therapie in einer kleinen Gruppe"] },
+        ],
+        // Auf der Verordnung steht beides: „Das „Heilmittel“ setzt sich zusammen aus Art der Therapie, Therapiezeit und Einzel- oder
+        // Gruppentherapie.“ (Anlage 3a, Buchst. g1, Fundstelle bei logo_rezept)
+        // Eine Blankoverordnung gibt es in der Logopädie nicht: „Derzeit gibt es für die Heilmittelbereiche
+        // „Physiotherapie“ und „Ergotherapie“ Verträge nach § 125a SGB V“ (GKV-Spitzenverband, nachgelesen am 31.12.2026)
+        // https://www.gkv-spitzenverband.de/krankenversicherung/bmg-berichte-blankoverordnung-36872.html
+        // Erstdiagnostik: 33010 = 120,86 €, 10 % davon sind 12,09 €. Anlage 1 (Fassung vom 02.03.2026), Teil 2 Nr. 1.1: Sie „erfolgt vor
+        // Beginn der ersten Therapieeinheit im Rahmen der ersten Verordnung eines Verordnungsfalles einmal ohne gesonderte ärztliche
+        // Verordnung. Erstdiagnostik und Therapie erfolgen nicht am selben Tag.“ Keine Zusatz-Option, wie die Analyse bei ergo_behandlung.
+        // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260701-sssst-vertrag-125-anlage-1.pdf
+        // Satz 2 nennt die Kasse: Bei Privatversicherten steht dort der Tarif-Hinweis.
+        notes: [
+          "Wie lange eine Einheit dauert und ob sie allein oder in der Gruppe stattfindet, steht auf der Verordnung.",
+          "Bei der ersten Verordnung kommt vor der ersten Einheit einmal die Erstdiagnostik dazu (Untersuchung, 60 Minuten, an einem eigenen Tag). Sie ist in den Beträgen nicht enthalten. Die Kasse zahlt sie, Ihre gesetzliche Zuzahlung dafür: ca. 12 €, für Kinder nichts.",
         ],
       },
     ],

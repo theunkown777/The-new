@@ -147,7 +147,7 @@ describe("Vorschau: Muster-Blätter", () => {
       try {
         // Zweiter Anlass ohne hinterlegten Preis (Hausbesuch, Schlucken, Nagelspange): Seine Zuzahlung kommt zu beiden Summen dazu.
         const plus = " zuzüglich gesetzlicher Zuzahlung";
-        for (const [fach, alt, neu, zusatz] of [["physio", 28, 33, ""], ["ergo", 55, 60, plus], ["logo", 60, 65, plus], ["podo", 34, 39, plus]] as const) {
+        for (const [fach, alt, neu, zusatz] of [["physio", 28, 33, ""], ["ergo", 69, 74, plus], ["logo", 67, 72, plus], ["podo", 34, 39, plus]] as const) {
           const { b } = blaetter(fach);
           expect(b.kosteninfo.summe, fach).toBe(`Ihr Eigenanteil nach Ihrer Auswahl: ca. ${alt} €${zusatz}`);
           expect(b.kosteninfo.zuzahlung?.spaeter, fach).toBe(`Erste Behandlung ab 1.1.2027: ca. ${neu} €${zusatz}`);

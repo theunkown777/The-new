@@ -190,15 +190,36 @@ export interface Preiszuordnung {
 /** Ab dieser Ähnlichkeit wird eine vorhandene Leistung vorgeschlagen. Darunter: neue eigene Leistung. */
 export const ZUORDNUNG_SCHWELLE = 0.6;
 
+// „(10 Einheiten)“, „(6 Behandlungen)“: Der Preis der Leistung gilt für diese Menge. Kurse („8 Termine“) zählen nicht dazu,
+// ihren Preis nennt eine Preisliste für den ganzen Kurs.
+const MENGE = /(\d{1,3}) (?:Einheiten|Behandlungen|Sitzungen)/;
+
+/**
+ * Die Menge, für die der Preis der Leistung gilt, wenn die Zeile sie nicht nennt; sonst null. Preislisten nennen bei Heilmitteln oft
+ * den Preis einer Einheit („Motorisch-funktionelle Behandlung 59,27 €“). Als Preis für zehn Einheiten wäre er zehnmal zu niedrig.
+ */
+function mengeFehlt(bezeichnung: string, name: string): string | null {
+  const m = MENGE.exec(name);
+  if (!m || Number(m[1]) < 2) return null;
+  return new RegExp(String.raw`(?:^|\D)${m[1]}(?:\D|$)`).test(bezeichnung) ? null : m[0];
+}
+
 /**
  * Ordnet jede Zeile der ähnlichsten vorhandenen Leistung zu. Jede Leistung wird höchstens einer Zeile
  * vorgeschlagen (der ähnlichsten); die anderen Zeilen werden als neue eigene Leistung vorgeschlagen.
+ * Gilt der Preis der Leistung für mehrere Einheiten und nennt die Zeile diese Menge nicht, wird nichts
+ * vorgeschlagen, sondern ein Hinweis gezeigt: Der Betrag kann der für eine Einheit sein.
  */
 export function ordnePreiseZu(zeilen: Preiszeile[], ziele: Preisziel[], schwelle = ZUORDNUNG_SCHWELLE): Preiszuordnung[] {
+  const nameVon = new Map(ziele.map((z) => [z.id, z.name]));
+  const ohneZiel = (z: Pick<Preiszuordnung, "zeile" | "naheliegend" | "vermerk">, hinweis: string): Preiszuordnung => ({ ...z, zielId: null, aehnlichkeit: 0, vermerk: z.vermerk ? `${z.vermerk} ${hinweis}` : hinweis });
   const out: Preiszuordnung[] = zeilen.map((zeile) => {
     const werte = ziele.map((z) => ({ id: z.id, aehnlichkeit: aehnlichkeit(zeile.bezeichnung, z.name) })).filter((w) => w.aehnlichkeit >= 0.3).sort((p, q) => q.aehnlichkeit - p.aehnlichkeit);
     const beste = werte[0];
     const passt = beste && beste.aehnlichkeit >= schwelle;
+    const name = passt ? nameVon.get(beste.id)! : "";
+    const menge = passt ? mengeFehlt(zeile.bezeichnung, name) : null;
+    if (menge) return ohneZiel({ zeile, naheliegend: werte.slice(0, 3), vermerk: zeile.vermerk }, `Ähnlich zu „${name}“, dort gilt der Preis für ${menge}. Bitte prüfen, ob dieser Betrag nur für eine gilt.`);
     return { zeile, zielId: passt ? beste.id : null, aehnlichkeit: passt ? beste.aehnlichkeit : 0, naheliegend: werte.slice(0, 3), ...(zeile.vermerk ? { vermerk: zeile.vermerk } : {}) };
   });
   // Dieselbe Leistung nur einmal vorschlagen
@@ -208,10 +229,8 @@ export function ordnePreiseZu(zeilen: Preiszeile[], ziele: Preisziel[], schwelle
     const alt = vergeben.get(z.zielId);
     if (alt === undefined || out[alt].aehnlichkeit < z.aehnlichkeit) vergeben.set(z.zielId, i);
   });
-  const nameVon = new Map(ziele.map((z) => [z.id, z.name]));
   return out.map((z, i) => {
     if (!z.zielId || vergeben.get(z.zielId) === i) return z;
-    const hinweis = `Ähnlich zu „${nameVon.get(z.zielId)}“, dort passt eine andere Zeile besser.`;
-    return { ...z, zielId: null, aehnlichkeit: 0, vermerk: z.vermerk ? `${z.vermerk} ${hinweis}` : hinweis };
+    return ohneZiel(z, `Ähnlich zu „${nameVon.get(z.zielId)}“, dort passt eine andere Zeile besser.`);
   });
 }

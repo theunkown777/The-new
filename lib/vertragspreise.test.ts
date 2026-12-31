@@ -240,12 +240,13 @@ describe("Texte und Anzeige in den Einstellungen", () => {
       expect(feld(seite("physio"), mt)).toBe(preis);
       expect(feld(seite("physio", { mt_rezept: 190 }), mt)).toBe("190");
       expect(seite("physio")).toContain(`${NEUE_PREISE_SATZ} Ändern Sie hier einen Preis, gilt Ihrer in beiden Fällen.`);
-      expect(seite("ergo")).not.toContain("Vertragspreise");
+      // Neue Preise zum 1.1.2027 hat nur die Physiotherapie
+      expect(seite("ergo")).not.toMatch(/data-testid="neue-vertragspreise"|neue Vertragspreise/);
     }
     heuteIst(DEZEMBER);
     expect(seite("physio")).toContain("Voreingestellt: 200 €, bei erster Behandlung ab 1.1.2027: 220 €");
     heuteIst(new Date("2027-07-01T10:00:00Z"));
-    expect(seite("physio")).not.toMatch(/Voreingestellt:|Vertragspreise/);
+    expect(seite("physio")).not.toMatch(/Voreingestellt:|data-testid="neue-vertragspreise"|neue Vertragspreise/);
   });
 
   it("Zahnarztpraxis: der Hinweis steht nur bei der Krankengymnastik", () => {

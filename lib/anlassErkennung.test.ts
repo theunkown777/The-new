@@ -135,6 +135,10 @@ const BEISPIELE: Record<string, [string, string[]][]> = {
   ergo: [
     ["Ergotherapie nach Schlaganfall, als Hausbesuch", ["ergo_behandlung", "ergo_hausbesuch"]],
     ["Handtherapie ohne Verordnung", ["ergo_privat"]],
+    ["motorisch-funktionelle Behandlung auf Verordnung", ["ergo_behandlung"]],
+    ["Rezept: sensomotorisch-perzeptive Behandlung", ["ergo_behandlung"]],
+    ["psychisch-funktionelle Behandlung bei Depression", ["ergo_behandlung"]],
+    ["Hirnleistungstraining bei Demenz", ["ergo_behandlung"]],
   ],
   logo: [
     ["Kind stottert, Logopädie", ["sprache"]],

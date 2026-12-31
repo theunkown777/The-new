@@ -119,7 +119,7 @@ export const SYNONYME: Record<string, string[]> = {
   lymph: ["Lymphdrainage", "Lymphödem", "Lymphe", "MLD", "Lipödem"],
   beckenboden: ["Beckenboden", "Beckenbodentraining", "Beckenbodenkurs", "Rückbildung", "Inkontinenz", "Blasenschwäche"],
   // Ergotherapie
-  ergo_behandlung: ["Ergotherapie", "Ergo", "Hirnleistungstraining", "Hirnleistung", "Feinmotorik"],
+  ergo_behandlung: ["Ergotherapie", "Ergo", "Hirnleistungstraining", "Hirnleistung", "Feinmotorik", "motorisch-funktionell", "sensomotorisch", "psychisch-funktionell"],
   ergo_hausbesuch: ["Hausbesuch", "zu Hause", "zuhause", "bettlägerig"],
   ergo_privat: ["Konzentrationstraining", "Lerntraining", "Handtherapie", "ohne Verordnung", "Selbstzahler"],
   // Logopädie

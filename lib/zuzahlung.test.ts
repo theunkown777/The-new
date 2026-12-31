@@ -70,8 +70,8 @@ afterEach(() => {
 /** Je Therapie-Fach die erste Leistung auf Verordnung: [Fach, Anlass, Option, Eigenanteil bis 31.12.2026, ab 1.1.2027] */
 const THERAPIE: [string, string, string, number, number][] = [
   ["physio", "ruecken", "kg_rezept", 28, 33],
-  ["ergo", "ergo_behandlung", "ergo_rezept", 55, 60],
-  ["logo", "sprache", "logo_rezept", 60, 65],
+  ["ergo", "ergo_behandlung", "ergo_rezept", 69, 74],
+  ["logo", "sprache", "logo_rezept", 67, 72],
   ["podo", "fuss", "podo_rezept", 34, 39],
 ];
 
@@ -381,8 +381,8 @@ describe("Ergotherapie: Schiene und Therapiebericht ohne Zuzahlung", () => {
     for (const zuzahlungJahr of [2026, 2027] as const) expect(money(o, patient({ zuzahlungJahr }))).toMatchObject({ kasse: 80, eigen: 0 });
     // Mit angekreuzter Schiene zahlt der Patient nur die Zuzahlung der Behandlung
     const key = items.find((i) => i.options.includes(o))!.key;
-    expect(summarize(items, { [key]: o.id }, patient({ zuzahlungJahr: 2026 })).eigen).toBeCloseTo(55, 5);
-    expect(summarize(items, { [key]: o.id }, patient({ zuzahlungJahr: 2027 })).eigen).toBeCloseTo(60, 5);
+    expect(summarize(items, { [key]: o.id }, patient({ zuzahlungJahr: 2026 })).eigen).toBeCloseTo(69.3, 5);
+    expect(summarize(items, { [key]: o.id }, patient({ zuzahlungJahr: 2027 })).eigen).toBeCloseTo(74.3, 5);
     expect(nurZuzahlung({ ...o, total: 0 }, patient())).toBe(false);
   });
 

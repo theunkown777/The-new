@@ -2,8 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { specialty } from "@/lib/specialties";
 
-// Vertragspreise der Podologie und der Ernährungstherapie in data/amtlich/heilmittel.json (Physiotherapie: lib/vertragspreise.test.ts).
+// Vertragspreise in data/amtlich/heilmittel.json und voreingestellte Preise daraus (Physiotherapie: lib/vertragspreise.test.ts).
 // Quellen, nachgelesen am 30.12.2026, jeweils Anlage 2 zum Vertrag nach § 125 Abs. 1 SGB V:
+// - Ergotherapie, Lesefassung vom 01.07.2026, Teil B Abs. 8: „Die Vergütungssätze gelten für Behandlungen, die ab dem 01.07.2026
+//   erbracht werden.“
+//   https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260629-vertrag-125-ergotherapie-anlage-2.pdf
+// - Stimm-, Sprech-, Sprach- und Schlucktherapie (Logopädie), Fassung vom 12.02.2026, Vergütungsliste ab dem 01.07.2026.
+//   https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260212-vertrag-125-sssst-anlage-2-verguetungsvereinbarung.pdf
 // - Podologie, Fassung vom 01.07.2025, § 3 Abs. 2: „Für Behandlungen, die ab dem 01.07.2026 stattfinden, sind pro Behandlung folgende
 //   Preise abzurechnen“. Die AOK veröffentlicht dieselbe Liste.
 //   https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/podologie/20250617-podologie-anlage-2.pdf
@@ -51,6 +56,60 @@ const ERNAEHRUNG_PREISE: [bis: number, ab: number, codes: string[]][] = [
   [31, 32, ["X9937", "X9942"]],
   [88, 90, ["X9941", "X9943"]],
 ];
+
+/** Zehn Einheiten auf Verordnung: [Fach, Anlass, Option, Position, Vertragspreis je Einheit in Cent, voreingestellter Preis in Euro] */
+const ZEHN_EINHEITEN: [fach: string, anlass: string, id: string, code: string, cent: number, preis: number][] = [
+  ["ergo", "ergo_behandlung", "ergo_rezept", "X4102", 5927, 593],
+  ["ergo", "ergo_behandlung", "ergo_sensomotorisch", "X4103", 7903, 790],
+  ["ergo", "ergo_behandlung", "ergo_hirnleistung", "X4104", 5927, 593],
+  ["ergo", "ergo_behandlung", "ergo_psychisch", "X4105", 9879, 988],
+  ["ergo", "ergo_behandlung", "ergo_gruppe", "X4209", 2075, 208],
+  ["ergo", "ergo_behandlung", "ergo_thermisch", "X4301", 886, 89],
+  ["ergo", "ergo_privat", "er_hand_kasse", "X4102", 5927, 593],
+  ["logo", "sprache", "logo_rezept", "33102", 5706, 571],
+  ["logo", "sprache", "logo_45", "33103", 7606, 761],
+  ["logo", "sprache", "logo_60", "33104", 9510, 951],
+  ["logo", "sprache", "logo_gruppe", "33222", 3424, 342],
+  ["logo", "logo_stimme_beruf", "lo_stimme_kasse", "33103", 7606, 761],
+];
+
+describe("Ergotherapie und Logopädie: Preise für Behandlungen ab 1.7.2026", () => {
+  it.each(ZEHN_EINHEITEN)("%s/%s/%s: zehn Einheiten zum Vertragspreis (%s), auf ganze Euro gerundet", (fach, anlass, id, code, cent, preis) => {
+    const position = LISTE.filter((l) => l.code === code);
+    expect(position.map((l) => l.euroCent)).toEqual([cent]);
+    const o = specialty(fach)!.anlaesse.find((a) => a.id === anlass)!.options.find((x) => x.id === id)!;
+    expect(o.name).toMatch(/10 Einheiten/);
+    expect(o.price).toBe(Math.round((10 * cent) / 100));
+    expect(o.price).toBe(preis);
+    expect(o.preis2027).toBeUndefined(); // keine neue Preisstufe zum 1.1.2027
+  });
+
+  it("die Zeit an der Leistung (Ergotherapie) und im Namen (Logopädie) ist die aus dem Vertrag", () => {
+    const o = (fach: string, anlass: string, id: string) => specialty(fach)!.anlaesse.find((a) => a.id === anlass)!.options.find((x) => x.id === id)!;
+    for (const [id, code, minuten] of [["ergo_rezept", "X4102", "30"], ["ergo_sensomotorisch", "X4103", "45"], ["ergo_hirnleistung", "X4104", "mind. 30"], ["ergo_psychisch", "X4105", "60"]] as const) {
+      expect(LISTE.find((l) => l.code === code)!.text, code).toContain(`davon ${minuten} Minuten Therapiezeit`);
+      expect(o("ergo", "ergo_behandlung", id).einordnung, id).toBe(`${minuten.replace("mind.", "Mindestens")} Minuten Therapiezeit je Einheit.`);
+    }
+    for (const [id, code, minuten] of [["logo_rezept", "33102", 30], ["logo_45", "33103", 45], ["logo_60", "33104", 60]] as const) {
+      expect(LISTE.find((l) => l.code === code)!.hinweis, code).toMatch(new RegExp(`^Regelbehandlungszeit: ${minuten} Minuten`));
+      expect(o("logo", "sprache", id).name, id).toBe(`Logopädie auf Verordnung (10 Einheiten à ${minuten} Minuten)`);
+
+    }
+  });
+
+  it("die Zuzahlung für Bedarfsanalyse und Erstdiagnostik in den Hinweisen ist 10 % des Vertragspreises", () => {
+    const zehnProzent = (code: string) => Math.round(LISTE.find((l) => l.code === code)!.euroCent! / 1000);
+    const hinweise = (fach: string, anlass: string) => specialty(fach)!.anlaesse.find((a) => a.id === anlass)!.notes!.join(" ");
+    expect(zehnProzent("X4002")).toBe(4); // 43,16 €; bei der Blankoverordnung 49,65 €, das sind 5 €
+    expect(hinweise("ergo", "ergo_behandlung")).toContain("Ihre gesetzliche Zuzahlung dafür: ca. 4 bis 5 €, für Kinder nichts.");
+    expect(zehnProzent("33010")).toBe(12); // 120,86 €
+    expect(hinweise("logo", "sprache")).toContain("Ihre gesetzliche Zuzahlung dafür: ca. 12 €, für Kinder nichts.");
+  });
+
+  it("die Namen der Leistungen enthalten keine Kennung einer anderen Zeile", () => {
+    for (const l of [...kapitel("Ergotherapie"), ...kapitel("Stimm-, Sprech-, Sprach- und Schlucktherapie")]) expect(l.text, l.code).not.toMatch(/\b(?:ZL|KH|KB)\b/);
+  });
+});
 
 describe("Podologie: Preise für Behandlungen ab 1.7.2026", () => {
   it("hat alle 18 Positionen mit dem Preis aus dem Vertrag", () => {

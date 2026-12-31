@@ -451,13 +451,18 @@ export function vereinbarungFuer(fach: string | null | undefined): string {
   return "Vereinbarung";
 }
 
-/** Woran sich die Beispielpreise orientieren: GOÄ nur bei Ärzten, GebüH bei Heilpraktikern, sonst übliche Privatpreise. */
+/**
+ * Woher die voreingestellten Preise kommen: GOÄ nur bei Ärzten, GebüH bei Heilpraktikern. In den vier Therapie-Fächern sind die
+ * Kassenleistungen auf Verordnung mit dem Vertragspreis nach § 125 SGB V voreingestellt (data/amtlich/heilmittel.json), nur die
+ * Selbstzahlerleistungen sind Beispielwerte. Ausnahme bis 31.12.2026: Krankengymnastik und Manuelle Therapie (`price` in
+ * lib/specialties.ts), ab 1.1.2027 gilt auch dort der Vertragspreis (`preis2027`).
+ */
 export function preisRahmen(fach: string | null | undefined): string {
   if (!fach) return "Beispielwerte.";
   const g = systemGruppe(fach);
   if (g === "arzt") return "Beispielwerte im üblichen GOÄ-Rahmen.";
   if (g === "selbst") return "Beispielwerte im Rahmen des Gebührenverzeichnisses für Heilpraktiker (GebüH).";
-  if (g === "therapie") return "Beispielwerte im Rahmen üblicher Privatpreise.";
+  if (g === "therapie") return "Kassenleistungen: Vertragspreise der gesetzlichen Krankenkassen, auf ganze Euro gerundet. Selbstzahlerleistungen: Beispielwerte im Rahmen üblicher Privatpreise.";
   return "Beispielwerte.";
 }
 
