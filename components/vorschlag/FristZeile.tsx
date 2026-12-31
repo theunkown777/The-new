@@ -2,7 +2,8 @@ import { FESTZUSCHUSS_SAETZE, festzuschuss2027Amtlich, formatEuro, showsJahresve
 
 /**
  * Zahn, nur wenn die Kürzung greift: eine Zeile oben in Schritt 3 mit der Frist. [Mehr dazu] zeigt die drei Beträge und den
- * Rechtstext wörtlich. Die Grundlage der Kürzung steht immer sichtbar darunter.
+ * Rechtstext wörtlich. Die Grundlage der Kürzung steht immer sichtbar darunter. Ab dem 1.1.2027 spricht die Zeile in der
+ * Vergangenheit: Die Karten rechnen dann mit den neuen Sätzen, der Unterschied gilt für schon bewilligte Pläne.
  */
 export function FristZeile({
   jv,
@@ -27,7 +28,8 @@ export function FristZeile({
 }) {
   const pct = (y: ZuschussJahr) => `${Math.round(FESTZUSCHUSS_SAETZE[y][bonusYears] * 100)} %`;
   const wer = `${derPerson.charAt(0).toLowerCase()}${derPerson.slice(1)}`;
-  const frist = showsJahresvergleich()
+  const vorStichtag = showsJahresvergleich();
+  const frist = vorStichtag
     ? tage === 0
       ? " Heute ist der letzte Tag für die Bewilligung zu den alten Sätzen."
       : ` Noch ${tage} ${tage === 1 ? "Tag" : "Tage"} für die Bewilligung zu den alten Sätzen.`
@@ -45,9 +47,16 @@ export function FristZeile({
         {betrifft.length > 0 && (
           <p className="mb-1 text-[12.5px] font-semibold text-amber-900" data-testid="frist-betrifft">Gilt für {betrifft.join(", ")}</p>
         )}
-        <p>
-          <b>Festzuschuss sinkt am 1.1.2027.</b> Bei dieser Wahl zahlt {wer} dann {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.{frist}
-        </p>
+        {vorStichtag ? (
+          <p>
+            <b>Festzuschuss sinkt am 1.1.2027.</b> Bei dieser Wahl zahlt {wer} dann {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.{frist}
+          </p>
+        ) : (
+          <p>
+            <b>Der Festzuschuss ist am 1.1.2027 gesunken.</b> Hat die Krankenkasse schon bis 31.12.2026 bewilligt, zahlt {wer} bei dieser Wahl{" "}
+            {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} weniger.
+          </p>
+        )}
         {/* Tippfläche 44 px hoch, ohne die Zeile höher zu machen. */}
         <details className="-mb-2 open:mb-0">
           <summary className="-mt-1 inline-flex min-h-[44px] cursor-pointer items-center font-medium text-brand-700 underline underline-offset-2">Mehr dazu</summary>

@@ -875,7 +875,10 @@ export function ProposalEditor({
       )}
       {fristGreift && gespraech && jv.mehrkosten > 0.5 && (
         <p className="rounded-xl bg-white px-4 py-3 text-sm text-slate-800 ring-1 ring-slate-200">
-          Bewilligt Ihre Krankenkasse erst 2027, zahlen Sie bei dieser Auswahl {wort2027("dahinter")}ca. {formatEuro(jv.mehrkosten)} mehr.
+          {/* Die Beträge daneben gelten für `jahr`: gerechnet für 2027 ist der andere Fall der schon bis 31.12.2026 bewilligte Plan. */}
+          {jahr === 2026
+            ? `Bewilligt Ihre Krankenkasse erst 2027, zahlen Sie bei dieser Auswahl ${wort2027("dahinter")}ca. ${formatEuro(jv.mehrkosten)} mehr.`
+            : `Hat Ihre Krankenkasse schon bis 31.12.2026 bewilligt, zahlen Sie bei dieser Auswahl ${wort2027("dahinter")}ca. ${formatEuro(jv.mehrkosten)} weniger.`}
         </p>
       )}
       {zuzahlung && !gespraech && (
