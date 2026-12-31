@@ -34,7 +34,7 @@ export function laechelnPhase(ms: number): LaechelnPhase {
 export const LAECHELN_SEITEN: Record<LaechelnSeite, { name: string; text: string; status: string }> = {
   praxis: {
     name: "Praxis",
-    text: "Weniger Schreibarbeit nach dem Gespräch.",
+    text: "Die Kosteninformation liegt nach dem Gespräch bereit.",
     status: "Die Praxis lächelt.",
   },
   patient: {
