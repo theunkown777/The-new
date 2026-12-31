@@ -3,7 +3,7 @@ import { ArticlePage } from "@/components/ArticlePage";
 import { AushangDruck } from "@/components/ratgeber/AushangDruck";
 import { aushang } from "@/lib/aushang";
 import { ratgeber } from "@/lib/ratgeber";
-import { FESTZUSCHUSS_BEFUNDE, befundEuro, festzuschuss2027Amtlich, wort2027 } from "@/lib/proposals";
+import { FESTZUSCHUSS_BEFUNDE, befundEuro, festzuschuss2027Amtlich } from "@/lib/proposals";
 
 const a = ratgeber("festzuschuss-2027");
 export const metadata: Metadata = { title: `${a.title} – Sorrida`, description: a.description };
@@ -19,11 +19,6 @@ const FZ = FESTZUSCHUSS_BEFUNDE["2.1"].euro;
 const FZ27 = befundEuro("2.1", 2027);
 const AMTLICH_2027 = festzuschuss2027Amtlich();
 const euro = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
-/** Eigenanteil bei der Regelversorgung: was vom Durchschnitt nach dem Festzuschuss bleibt. */
-const eigen26 = (satz: number) => FZ * (1 - satz / 100);
-const eigen27 = (satz: number) => FZ27 * (1 - satz / 100);
-/** Mehrbetrag für den Satz am Empfang: derselbe wie in der ersten Zeile der Tabelle (ohne Bonus). */
-const MEHR_OHNE_BONUS = Math.round(eigen27(ROWS[0].s27) - eigen26(ROWS[0].s26));
 
 export default function Page() {
   return (
@@ -78,8 +73,8 @@ export default function Page() {
         </thead>
         <tbody>
           {ROWS.map((r) => {
-            const e26 = eigen26(r.s26);
-            const e27 = eigen27(r.s27);
+            const e26 = FZ * (1 - r.s26 / 100);
+            const e27 = FZ27 * (1 - r.s27 / 100);
             return (
               <tr key={r.bonus}>
                 <td>{r.bonus}</td>
@@ -117,11 +112,11 @@ export default function Page() {
 
       <h2>So erklären Sie es Patienten</h2>
       <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
-        „Für Pläne, die Ihre Krankenkasse ab dem 1. Januar 2027 bewilligt, zahlt sie bei Zahnersatz weniger dazu. Bei dieser Brücke
-        sind das für Sie {wort2027("dahinter")}etwa {MEHR_OHNE_BONUS} Euro mehr als vorher. Was sie bis Ende 2026 bewilligt hat, bleibt, wie es ist.“
+        „Für Pläne, die Ihre Krankenkasse ab dem 1. Januar 2027 bewilligt, zahlt sie bei Zahnersatz weniger dazu. Bei Ihrer Brücke sind
+        das für Sie etwa [Betrag] mehr als vorher. Was sie bis Ende 2026 bewilligt hat, bleibt, wie es ist.“
       </blockquote>
       <p>
-        Wichtig ist, keinen Druck aufzubauen. Die Information gehört zur wirtschaftlichen Aufklärung, die Entscheidung trifft der
+        Im Beispiel oben ist es der Betrag in der Spalte „Mehr“. Wichtig ist, keinen Druck aufzubauen. Die Information gehört zur wirtschaftlichen Aufklärung, die Entscheidung trifft der
         Patient.
       </p>
 

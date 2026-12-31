@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { FESTZUSCHUSS_BEFUNDE, FESTZUSCHUSS_SAETZE, befundEuro } from "./proposals";
 
 const lies = (datei: string) => readFileSync(join(process.cwd(), datei), "utf8");
 const RATGEBER_SEITEN = readdirSync(join(process.cwd(), "app/ratgeber"), { withFileTypes: true })
@@ -22,14 +21,12 @@ describe("Ratgeber: Sätze zum Jahreswechsel gelten auch nach dem 1.1.2027", () 
     expect(lies("app/ratgeber/festzuschuss-2027/page.tsx")).toContain("am 17. Dezember 2026 beschlossen");
   });
 
-  it("der Satz für den Empfang nennt denselben Mehrbetrag wie die Tabelle darüber, nicht eine eigene Zahl", () => {
+  it("der Satz für den Empfang nennt keine eigene Zahl, sondern verweist auf den Betrag des Patienten und die Tabelle", () => {
     const seite = lies("app/ratgeber/festzuschuss-2027/page.tsx");
     const satz = seite.slice(seite.indexOf("So erklären Sie es Patienten"), seite.indexOf("<h2>Quellen</h2>"));
-    expect(satz).toContain("{MEHR_OHNE_BONUS} Euro mehr als vorher");
-    expect(satz).not.toMatch(/etwa \d+ Euro/);
-    // Gegenprobe mit den Sätzen aus dem Regelwerk: Befund 2.1 ohne Bonus
-    const mehr = befundEuro("2.1", 2027) * (1 - FESTZUSCHUSS_SAETZE[2027][0]) - FESTZUSCHUSS_BEFUNDE["2.1"].euro * (1 - FESTZUSCHUSS_SAETZE[2026][0]);
-    expect(Math.round(mehr)).toBeGreaterThanOrEqual(92);
-    expect(Math.round(mehr)).toBeLessThanOrEqual(120);
+    expect(satz).toContain("etwa [Betrag] mehr als vorher");
+    expect(satz).toContain("Spalte „Mehr“");
+    // Vorher standen hier „etwa 175 Euro“, die Tabelle darüber rechnet für dieselbe Brücke 92 €.
+    expect(satz).not.toMatch(/\d+ (Euro|€)/);
   });
 });
