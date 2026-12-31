@@ -1,8 +1,11 @@
 // Aushang zum Ausdrucken (lib/aushang.ts, components/ratgeber/AushangDruck.tsx): Beträge und Sätze kommen aus dem Regelwerk,
 // jede Sprache nennt beide Fälle, und die Wörterbücher bleiben aus dem Browser-Paket draußen.
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { AushangLink } from "@/components/vorschlag/AushangLink";
 import { aushang, type AushangArt } from "./aushang";
 import { FESTZUSCHUSS_SAETZE } from "./proposals";
 import { PATIENT_LANGS, uiFuer } from "./patientI18n";
@@ -121,6 +124,16 @@ describe("Aushang: Seite und Druck", () => {
     const fach = lies("app/fachgebiete/[id]/page.tsx");
     expect(fach).toContain("/ratgeber/festzuschuss-2027#aushang");
     expect(fach).toContain('"?aushang=arzt"');
+  });
+
+  it("ist im Vorschlag unter „Mehr dazu“ verlinkt, je Fach mit der passenden Fassung und in einem neuen Fenster", () => {
+    const link = (fassung: AushangArt) => renderToStaticMarkup(createElement(AushangLink, { fassung }));
+    expect(link("therapie")).toContain('href="/ratgeber/zuzahlungen-2027#aushang"');
+    expect(link("arzt")).toContain('href="/ratgeber/zuzahlungen-2027?aushang=arzt#aushang"');
+    expect(link("zahn")).toContain('href="/ratgeber/festzuschuss-2027#aushang"');
+    for (const f of ARTEN) expect(link(f), f).toContain('target="_blank"');
+    expect(lies("components/vorschlag/ZuzahlungZeile.tsx")).toContain('<AushangLink fassung={isTherapie(specialty(fach)) ? "therapie" : "arzt"} />');
+    expect(lies("components/vorschlag/FristZeile.tsx")).toContain('<AushangLink fassung="zahn" />');
   });
 
   it("druckt mit einer eigenen Seite A4, die andere Ausdrucke nicht verändert", () => {

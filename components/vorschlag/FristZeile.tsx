@@ -1,3 +1,4 @@
+import { AushangLink } from "@/components/vorschlag/AushangLink";
 import { FESTZUSCHUSS_SAETZE, festzuschuss2027Amtlich, formatEuro, showsJahresvergleich, wort2027, type JahresVergleich, type ZuschussJahr } from "@/lib/proposals";
 
 /**
@@ -72,6 +73,9 @@ export function FristZeile({
               ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (GKV-Spitzenverband)."
               : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband). Die Beträge für 2027 sind in Sorrida noch nicht eingetragen, die Werte für 2027 deshalb voraussichtlich."}
           </p>
+          <div className="mt-2 text-[12.5px] text-slate-700">
+            <AushangLink fassung="zahn" />
+          </div>
         </details>
       </div>
       <p className="px-1 text-[12.5px] text-slate-600">Grundlage der Kürzung: GKV-Beitragssatzstabilisierungsgesetz.</p>
