@@ -12,9 +12,11 @@ export const PROPOSAL_STATUS_BADGE: Record<string, string> = {
  * Beträge einer Zeile in der Vorschlagsliste (/proposals): „Plan 2.450 € · Eigenanteil 1.950 €“.
  * Gibt es bei einem Punkt eine Selbstzahlerleistung, zählt der gespeicherte Plan die Kassenleistung nicht mit (summarize,
  * lib/proposals.ts). Der Eigenanteil enthält sie: bei gesetzlich Versicherten die Zuzahlung, bei privat Versicherten den
- * ganzen Preis. Liegt der Plan deshalb unter dem Eigenanteil, steht nur der Eigenanteil da.
+ * ganzen Preis. Liegt der Plan deshalb unter dem Eigenanteil, steht nur der Eigenanteil da. Ebenso bei einem Plan von
+ * 0 €: Meist ist dann für die Kassenleistung kein Preis hinterlegt, und „Plan 0 €“ sähe wie ein echter Preis aus.
  */
 export function betraegeText(p: { planTotalCent: number; eigenanteilCent: number }): string {
   const eigen = `Eigenanteil ${formatEuro(p.eigenanteilCent / 100)}`;
-  return p.planTotalCent < p.eigenanteilCent ? eigen : `Plan ${formatEuro(p.planTotalCent / 100)} · ${eigen}`;
+  if (p.planTotalCent === 0 || p.planTotalCent < p.eigenanteilCent) return eigen;
+  return `Plan ${formatEuro(p.planTotalCent / 100)} · ${eigen}`;
 }

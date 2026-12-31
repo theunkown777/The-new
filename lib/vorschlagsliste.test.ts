@@ -5,7 +5,8 @@ import { createDemoPractice } from "@/lib/demo";
 import { betraegeText } from "@/lib/proposalLabels";
 import { formatEuro } from "@/lib/proposals";
 
-// Vorschlagsliste der Praxis (/proposals): Keine Zeile zeigt einen „Plan“, der kleiner ist als der Eigenanteil.
+// Vorschlagsliste der Praxis (/proposals): Keine Zeile zeigt einen „Plan“ von 0 € oder einen, der kleiner ist als der
+// Eigenanteil.
 // Die Demo-Praxis entsteht mit dem echten Code (lib/demo.ts) und die Seite wird echt gerendert. Nur die Datenbank ist
 // nachgestellt: Sie merkt sich, was die Demo anlegt, und gibt es der Seite zurück.
 
@@ -59,14 +60,14 @@ function gezeigt(zeile: string): { plan: number | null; eigen: number } {
   return { plan: m[1] ? euro(m[1]) : null, eigen: euro(m[2]) };
 }
 
-describe("Vorschlagsliste: kein Plan unter dem Eigenanteil", () => {
-  it.each(["podo", "physio", "zahn"])("Demo %s: Jeder gezeigte Plan ist mindestens so hoch wie der Eigenanteil", async (fach) => {
+describe("Vorschlagsliste: kein Plan von 0 € und keiner unter dem Eigenanteil", () => {
+  it.each(["podo", "physio", "zahn"])("Demo %s: Jeder gezeigte Plan ist mehr als 0 € und mindestens so hoch wie der Eigenanteil", async (fach) => {
     const { zeilen } = await demoListe(fach);
-    const zuKlein = zeilen.filter((z) => {
+    const falsch = zeilen.filter((z) => {
       const { plan, eigen } = gezeigt(z);
-      return plan !== null && plan < eigen;
+      return plan !== null && (plan === 0 || plan < eigen);
     });
-    expect(zuKlein).toEqual([]);
+    expect(falsch).toEqual([]);
   });
 
   it("Demo Podologie: Liegt der gespeicherte Plan unter dem Eigenanteil, steht dort nur der Eigenanteil", async () => {
@@ -83,10 +84,12 @@ describe("Vorschlagsliste: kein Plan unter dem Eigenanteil", () => {
   });
 
   it.each([
+    [0, 0, "Eigenanteil 0 €"],
     [0, 3400, "Eigenanteil 34 €"],
     [2600, 3660, "Eigenanteil 37 €"],
     [3499, 3500, "Eigenanteil 35 €"],
     [3500, 3500, "Plan 35 € · Eigenanteil 35 €"],
+    [12000, 0, "Plan 120 € · Eigenanteil 0 €"],
     [245000, 195000, "Plan 2.450 € · Eigenanteil 1.950 €"],
   ])("Plan %i Cent, Eigenanteil %i Cent: „%s“", (planTotalCent, eigenanteilCent, text) => {
     expect(betraegeText({ planTotalCent, eigenanteilCent })).toBe(text);
