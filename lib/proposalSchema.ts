@@ -21,6 +21,7 @@ import {
 import { istZahnVorschlag } from "@/lib/specialties";
 import { SPECIALTY_IDS, isDental } from "@/lib/specialties";
 import { leistungUebersetzungenSchema } from "@/lib/eigeneLeistung";
+import { ANZAHL_MAX, ANZAHL_MIN } from "@/lib/verordnungsmenge";
 
 export const customOfferSchema = z.object({
   id: z.string().regex(/^[a-z0-9_-]{1,40}$/),
@@ -58,6 +59,8 @@ export const proposalInputSchema = z.object({
   }),
   fach: z.enum(SPECIALTY_IDS as unknown as [string, ...string[]]).optional(),
   anlaesse: z.array(z.string().max(60)).max(50).optional(),
+  /** Zahl der Behandlungen auf der Verordnung je Anlass (lib/verordnungsmenge.ts). */
+  anzahl: z.record(z.string().max(60), z.number().int().min(ANZAHL_MIN).max(ANZAHL_MAX)).optional(),
   med: z
     .object({
       prices: z.record(z.string().max(60), z.number().min(0).max(100000)).optional(),

@@ -96,10 +96,10 @@ function ersterInSchritt2(karte: HTMLElement | null): HTMLElement | null {
   );
 }
 
-type EntwurfDaten = { patientId: string; kuerzel: string; factors: PatientFactors; teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; choices: Record<string, string> };
+type EntwurfDaten = { patientId: string; kuerzel: string; factors: PatientFactors; teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; anzahl?: Record<string, number>; choices: Record<string, string> };
 
 /** Eingaben von Schritt 2 und die Wahl: Stand vor und nach Diktat oder Favorit (für [Rückgängig]). */
-type Stand = { teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; choices: Record<string, string> };
+type Stand = { teeth: Partial<Record<string, FindingCode>>; globals: Partial<Record<GlobalCode, boolean>>; anlaesse: string[]; anzahl: Record<string, number>; choices: Record<string, string> };
 
 type PatientOption = {
   id: string;
@@ -218,7 +218,7 @@ export function ProposalEditor({
     const e = existing.input;
     const start: ProposalInput = istZahnVorschlag(e.fach)
       ? { teeth: e.teeth, globals: e.globals, patient: e.patient }
-      : { teeth: {}, globals: {}, patient: e.patient, fach: e.fach, anlaesse: e.anlaesse ?? [], med: e.med ?? practiceMed ?? {} };
+      : { teeth: {}, globals: {}, patient: e.patient, fach: e.fach, anlaesse: e.anlaesse ?? [], anzahl: e.anzahl, med: e.med ?? practiceMed ?? {} };
     return alteWahlBehalten(buildProposal(start, prices), existing.choices);
   });
   // Gespeicherte Vorschläge: ohne fach ein Zahnvorschlag (istZahnVorschlag). Neue Vorschläge: das Fach der Praxis.
@@ -228,6 +228,10 @@ export function ProposalEditor({
   const w = fachWoerter(fach);
   const medData = existing?.input.med ?? practiceMed ?? {};
   const [anlaesse, setAnlaesse] = useState<string[]>(existing?.input.anlaesse ?? []);
+  // Therapie-Fächer: Zahl der Behandlungen auf der Verordnung je Anlass, wo die Praxis sie eingetragen hat. Wird ein Anlass
+  // abgewählt und wieder angekreuzt, ist seine Zahl noch da; gespeichert wird sie nur für angekreuzte (anzahlGewaehlt).
+  const [anzahl, setAnzahl] = useState<Record<string, number>>(existing?.input.anzahl ?? {});
+  const anzahlGewaehlt = Object.fromEntries(Object.entries(anzahl).filter(([a]) => anlaesse.includes(a)));
   // Vorgewählt ist nur ein Zahn aus dem Modell bzw. der erste schon eingetragene Zahn, sonst keiner: Ein Befund kommt
   // erst nach dem ersten Tipp auf einen Zahn (sonst setzt ein schneller Tipp leicht einen Befund an einem nie gewählten Zahn).
   const [selected, setSelected] = useState<number | null>(
@@ -286,8 +290,8 @@ export function ProposalEditor({
 
   const input: ProposalInput = dental
     ? { teeth, globals, patient: factors }
-    : { teeth: {}, globals: {}, patient: factors, fach, anlaesse, med: medData };
-  const items = useMemo(() => buildProposal(input, prices), [teeth, globals, factors, prices, anlaesse]); // eslint-disable-line react-hooks/exhaustive-deps
+    : { teeth: {}, globals: {}, patient: factors, fach, anlaesse, ...(Object.keys(anzahlGewaehlt).length ? { anzahl: anzahlGewaehlt } : {}), med: medData };
+  const items = useMemo(() => buildProposal(input, prices), [teeth, globals, factors, prices, anlaesse, anzahl]); // eslint-disable-line react-hooks/exhaustive-deps
   const summary = summarize(items, choices, factors);
   const privat = factors.insurance === "PKV";
   // Hinweis unter der Befund- bzw. Anlass-Auswahl: danach erscheinen alle Möglichkeiten mit Preis, die Kassen- bzw. Basisleistung zuerst.
@@ -302,7 +306,7 @@ export function ProposalEditor({
 
   useEffect(() => {
     onChange?.(input, choices);
-  }, [teeth, globals, factors, choices, anlaesse]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [teeth, globals, factors, choices, anlaesse, anzahl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Entwurf speichert sich selbst (nur neue Vorschläge, nur in diesem Tab): Klingelt das Telefon, geht nichts verloren.
   const entwurfKey = !existing && !compact ? `sorrida:entwurf:${schnell ? "schnell" : "neu"}:${fach}` : null;
@@ -324,7 +328,7 @@ export function ProposalEditor({
       try {
         if (hatInhalt) {
           const zeit = Date.now();
-          window.sessionStorage.setItem(entwurfKey, JSON.stringify({ zeit, daten: { patientId, kuerzel, factors, teeth, globals, anlaesse, choices } satisfies EntwurfDaten }));
+          window.sessionStorage.setItem(entwurfKey, JSON.stringify({ zeit, daten: { patientId, kuerzel, factors, teeth, globals, anlaesse, anzahl, choices } satisfies EntwurfDaten }));
           setGesichertUm(zeit);
         } else {
           window.sessionStorage.removeItem(entwurfKey);
@@ -333,7 +337,7 @@ export function ProposalEditor({
       } catch { setGesichertUm(null); /* Speicher voll oder gesperrt */ }
     }, 500);
     return () => clearTimeout(t);
-  }, [entwurfKey, entwurf, hatInhalt, patientId, kuerzel, factors, teeth, globals, anlaesse, choices]);
+  }, [entwurfKey, entwurf, hatInhalt, patientId, kuerzel, factors, teeth, globals, anlaesse, anzahl, choices]);
   function entwurfUebernehmen() {
     if (!entwurf) return;
     const d = entwurf.daten;
@@ -346,7 +350,7 @@ export function ProposalEditor({
       setFactors(d.factors);
     }
     if (schnell && d.kuerzel) setKuerzel(d.kuerzel);
-    setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setChoices(d.choices ?? {});
+    setTeeth(d.teeth ?? {}); setGlobals(d.globals ?? {}); setAnlaesse(d.anlaesse ?? []); setAnzahl(d.anzahl ?? {}); setChoices(d.choices ?? {});
     setEntwurf(null);
   }
   /**
@@ -358,8 +362,8 @@ export function ProposalEditor({
     weggegangen.current = true;
     try {
       const daten: EntwurfDaten = ziel === "schnell"
-        ? { patientId: "", kuerzel: "", factors, teeth, globals, anlaesse, choices }
-        : { patientId, kuerzel, factors, teeth, globals, anlaesse, choices };
+        ? { patientId: "", kuerzel: "", factors, teeth, globals, anlaesse, anzahl, choices }
+        : { patientId, kuerzel, factors, teeth, globals, anlaesse, anzahl, choices };
       const zeit = Date.now();
       window.sessionStorage.setItem(`sorrida:entwurf:${ziel}:${fach}`, JSON.stringify({ zeit, daten }));
       // Die Einträge gehen in den Schnellvorschlag; hier bietet sie sonst später noch einmal „Weiterarbeiten“ an.
@@ -376,8 +380,8 @@ export function ProposalEditor({
   const meineFavoriten = favoritenFuerFach(favoriten, favoritFach);
   function favoritAnwenden(f: Favorit) {
     const nachher: Stand = dental
-      ? { teeth: f.teeth as Partial<Record<string, FindingCode>>, globals: Object.fromEntries(f.globals.map((k) => [k, true])), anlaesse, choices: f.choices }
-      : { teeth, globals, anlaesse: f.anlaesse, choices: f.choices };
+      ? { teeth: f.teeth as Partial<Record<string, FindingCode>>, globals: Object.fromEntries(f.globals.map((k) => [k, true])), anlaesse, anzahl, choices: f.choices }
+      : { teeth, globals, anlaesse: f.anlaesse, anzahl: f.anzahl ?? {}, choices: f.choices };
     const ersetzt = hatInhalt;
     standSetzen(nachher);
     setFavMeldung(null);
@@ -390,7 +394,7 @@ export function ProposalEditor({
     const res = await fetch("/api/praxis/vorschlag-favoriten", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, fach: favoritFach, teeth: dental ? teeth : {}, globals: dental ? Object.entries(globals).filter(([, v]) => v).map(([k]) => k) : [], anlaesse: dental ? [] : anlaesse, choices }),
+      body: JSON.stringify({ name, fach: favoritFach, teeth: dental ? teeth : {}, globals: dental ? Object.entries(globals).filter(([, v]) => v).map(([k]) => k) : [], anlaesse: dental ? [] : anlaesse, anzahl: dental ? undefined : input.anzahl, choices }),
     }).catch(() => null);
     const d = await res?.json().catch(() => null);
     if (!res?.ok) return setFavMeldung(d?.error ?? "Der Favorit konnte nicht gespeichert werden.");
@@ -409,7 +413,7 @@ export function ProposalEditor({
     const res = await fetch("/api/praxis/vorschlag-favoriten", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: f.name, fach: f.fach, teeth: f.teeth, globals: f.globals, anlaesse: f.anlaesse, choices: f.choices }),
+      body: JSON.stringify({ name: f.name, fach: f.fach, teeth: f.teeth, globals: f.globals, anlaesse: f.anlaesse, anzahl: f.anzahl, choices: f.choices }),
     }).catch(() => null);
     const d = await res?.json().catch(() => null);
     if (res?.ok) { setFavoriten(d.favoriten); setFavGeloescht(null); }
@@ -443,7 +447,7 @@ export function ProposalEditor({
   useEffect(() => {
     if (wechselFrisch.current) { wechselFrisch.current = false; return; }
     setWechsel(null);
-  }, [patientId, factors, teeth, globals, anlaesse, choices]);
+  }, [patientId, factors, teeth, globals, anlaesse, anzahl, choices]);
   /**
    * Nach der Wahl geht es mit Schritt 2 weiter: Fokus auf seinen Titel (wie nach ?patientId=). Auf Zahn 18 sähe der
    * Fokusrahmen aus, als wäre der Zahn gewählt. Der nächste Tab führt zu [Diktieren oder tippen], dann zum Zahn bzw. zur Kachel.
@@ -479,7 +483,7 @@ export function ProposalEditor({
       if (c === "ok") delete naechste[n];
       else if (c) naechste[n] = c;
     }
-    const nachher: Stand = { teeth: naechste, globals: r.globals.length ? { ...globals, ...Object.fromEntries(r.globals.map((k) => [k, true])) } : globals, anlaesse, choices };
+    const nachher: Stand = { teeth: naechste, globals: r.globals.length ? { ...globals, ...Object.fromEntries(r.globals.map((k) => [k, true])) } : globals, anlaesse, anzahl, choices };
     standSetzen(nachher);
     const first = Object.keys(r.teeth).map(Number)[0];
     if (first) setSelected(first);
@@ -489,13 +493,13 @@ export function ProposalEditor({
 
   // [Rückgängig] nach Diktat oder Favorit: bleibt stehen, bis sich danach etwas ändert (keine Zeitgrenze).
   const [rueck, setRueck] = useState<{ art: "diktat" | "favorit"; text: string; vorher: Stand | null; nach: string } | null>(null);
-  const standText = (x: Stand) => JSON.stringify([x.teeth, x.globals, x.anlaesse, x.choices]);
-  const standJetzt = standText({ teeth, globals, anlaesse, choices });
+  const standText = (x: Stand) => JSON.stringify([x.teeth, x.globals, x.anlaesse, x.anzahl, x.choices]);
+  const standJetzt = standText({ teeth, globals, anlaesse, anzahl, choices });
   function standSetzen(x: Stand) {
-    setTeeth(x.teeth); setGlobals(x.globals); setAnlaesse(x.anlaesse); setChoices(x.choices);
+    setTeeth(x.teeth); setGlobals(x.globals); setAnlaesse(x.anlaesse); setAnzahl(x.anzahl); setChoices(x.choices);
   }
   function merkeRueck(art: "diktat" | "favorit", text: string, nachher: Stand, mitRueckgaengig: boolean) {
-    setRueck({ art, text, vorher: mitRueckgaengig ? { teeth, globals, anlaesse, choices } : null, nach: standText(nachher) });
+    setRueck({ art, text, vorher: mitRueckgaengig ? { teeth, globals, anlaesse, anzahl, choices } : null, nach: standText(nachher) });
   }
   function rueckgaengig() {
     if (!rueck?.vorher) return;
@@ -505,7 +509,7 @@ export function ProposalEditor({
   useEffect(() => {
     setRueck((r) => (r && r.nach !== standJetzt ? null : r));
   }, [standJetzt]);
-  // [Rückgängig] nach „Besprochen“ gilt bis zur nächsten Änderung an Befund, Anlass oder Wahl.
+  // [Rückgängig] nach „Besprochen“ gilt bis zur nächsten Änderung an Befund, Anlass, Zahl der Behandlungen oder Wahl.
   const standBeimStatus = useRef(standJetzt);
   useEffect(() => {
     if (standBeimStatus.current === standJetzt) return;
@@ -575,7 +579,7 @@ export function ProposalEditor({
   useEffect(() => {
     setFehler((f) => (f?.ziel ? null : f));
   }, [patientId, kuerzel, teeth, globals, anlaesse]);
-  // Ein Netzfehler gilt für den Stand beim Versuch: Ändert sich danach Befund, Anlass, Wahl oder eine Angabe zur Person,
+  // Ein Netzfehler gilt für den Stand beim Versuch: Ändert sich danach Befund, Anlass, Zahl, Wahl oder eine Angabe zur Person,
   // verschwindet er; gespeichert wird dann mit dem nächsten Tipp auf Speichern der Stand von jetzt.
   const standBeimFehler = useRef(standJetzt);
   const faktorenText = JSON.stringify(factors);
@@ -849,6 +853,7 @@ export function ProposalEditor({
   const ohneHaupt = (z: (typeof items)[number]) => z.zusatz && !items.some((x) => !x.zusatz && x.key === z.hauptKey);
   const punktWoerter = { person: w.person, mitPerson: w.mitPerson, fuerPerson: w.fuerPerson };
   const waehle = (key: string, wert: string) => setChoices((c) => ({ ...c, [key]: wert }));
+  const setzeAnzahl = (anlass: string, zahl: number) => setAnzahl((a) => ({ ...a, [anlass]: zahl }));
   const fristGreift = zeigeVergleich && jv.betroffen;
   // Gesetzliche Zuzahlung am Jahreswechsel: die Praxis wählt, ob die erste Behandlung bis 31.12.2026 oder ab 1.1.2027 ist.
   // Bei einem Vorschlag aus 2026 bleibt die Auswahl stehen, auch wenn die Praxis auf 2027 umschaltet.
@@ -921,6 +926,8 @@ export function ProposalEditor({
                 jahr={jahr}
                 zeigeVergleich={zeigeVergleich}
                 woerter={punktWoerter}
+                fach={fach}
+                onAnzahl={setzeAnzahl}
               />
             ))}
         </div>

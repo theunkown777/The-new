@@ -1,6 +1,7 @@
 // Vorschlag-Favoriten: häufige Kombinationen der Praxis („Check-up mit Labor“), mit einem Klick in einen
 // neuen Vorschlag übernommen. Gespeichert wird nur die Auswahl, nichts über Patienten.
 import { z } from "zod";
+import { ANZAHL_MAX, ANZAHL_MIN } from "@/lib/verordnungsmenge";
 
 export const MAX_FAVORITEN = 12;
 
@@ -13,6 +14,8 @@ export const favoritSchema = z.object({
   globals: z.array(z.string().max(40)).max(20).default([]),
   /** Übrige Fächer: gewählte Anlässe */
   anlaesse: z.array(z.string().max(80)).max(30).default([]),
+  /** Therapie-Fächer: eingetragene Zahl der Behandlungen auf der Verordnung je Anlass */
+  anzahl: z.record(z.string().max(80), z.number().int().min(ANZAHL_MIN).max(ANZAHL_MAX)).optional(),
   choices: z.record(z.string().max(120), z.string().max(80)).default({}),
 });
 export type Favorit = z.infer<typeof favoritSchema>;

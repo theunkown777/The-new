@@ -10,6 +10,7 @@ import { useKiHilfen } from "@/components/useKiHilfen";
 import { neueKatalogBezeichnung, passtZuSuche, schonUebernommen, type KatalogVorschlag } from "@/lib/katalogUebernahme";
 import { fachWoerter, preisRahmen, systemGruppe } from "@/lib/fachprofile";
 import { NEUE_PREISE_SATZ, preisAm, preisHinweis } from "@/lib/vertragspreise";
+import { mengeVon, mengenText } from "@/lib/verordnungsmenge";
 
 import { useAppText } from "@/components/FachKontext";
 /** Eigene Leistung mit den Übersetzungen für die Patientenansicht (lib/eigeneLeistung.ts). */
@@ -50,6 +51,8 @@ export function SpecialtySettings({
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const spec = specialty(v.specialty);
+  // Therapie-Fächer: Der Preis einer Behandlung auf Verordnung gilt für die Zahl im Namen (lib/verordnungsmenge.ts).
+  const mengeBeispiel = spec?.anlaesse.flatMap((a) => a.options.map(mengeVon)).find((m) => m != null);
 
   function setOffer(i: number, patch: Partial<Angebot>) {
     setV((s) => ({ ...s, customOffers: s.customOffers.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
@@ -112,6 +115,11 @@ export function SpecialtySettings({
             {spec.anlaesse.some((a) => a.options.some((o) => preisHinweis(o))) && (
               <p className="text-sm text-slate-500" data-testid="neue-vertragspreise">
                 {NEUE_PREISE_SATZ} Ändern Sie hier einen Preis, gilt Ihrer in beiden Fällen.
+              </p>
+            )}
+            {mengeBeispiel && (
+              <p className="text-sm text-slate-500" data-testid="preis-je-zahl">
+                Bei Behandlungen auf Verordnung gilt der Preis für die Zahl im Namen, zum Beispiel {mengenText(mengeBeispiel.standard, mengeBeispiel.wort)}. Steht auf der Verordnung eine andere Zahl, tragen Sie sie im Vorschlag ein. Sorrida rechnet den Preis dann um, auch Ihren eigenen.
               </p>
             )}
             {spec.anlaesse.map((a) => (

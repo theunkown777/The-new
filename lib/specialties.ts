@@ -37,6 +37,13 @@ export interface MedOption {
    * `price` gilt weiter für eine erste Behandlung bis 31.12.2026. Regel und Quelle: lib/vertragspreise.ts.
    */
   preis2027?: number;
+  /**
+   * Vertragspreis je Behandlung in Euro. Nur bei Behandlungen auf Verordnung, deren Zahl im Namen steht („(10 Einheiten)“): `price`
+   * gilt für diese Zahl. Trägt die Praxis im Vorschlag eine andere ein, rechnet Sorrida damit (lib/verordnungsmenge.ts).
+   */
+  einzelpreis?: number;
+  /** Wie `einzelpreis`, für `preis2027`. */
+  einzelpreis2027?: number;
   benefits: string[];
   /** Wann die Kasse die Leistung doch übernimmt. */
   kasseWenn?: string;
@@ -1114,37 +1121,39 @@ export const ALLE_SPECIALTIES: Specialty[] = [
         // Physiotherapie, Lesefassung gültig ab 01.01.2027, https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/physiotherapie/20261125-physiotherapie-vertrag-125-anlage-2.pdf),
         // auch in data/amtlich/heilmittel.json. Ohne `preis2027` ist der gerundete Betrag gleich geblieben. lib/vertragspreise.test.ts rechnet nach.
         options: [
-          // Ab 1.1.2027: X0501 = 30,47 € × 6 = 182,82 €, gerundet 183 €.
-          { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, preis2027: 183, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
+          // Ab 1.1.2027: X0501 = 30,47 € × 6 = 182,82 €, gerundet 183 €. Die 180 € davor sind ein Beispielpreis; der Vertrag hatte bis
+          // 31.12.2026 29,63 € × 6 = 177,78 €. Für eine andere Zahl als 6 rechnet Sorrida auch davor mit dem Vertragspreis.
+          { id: "kg_rezept", name: "Krankengymnastik auf Verordnung (6 Einheiten)", type: "kasse", price: 180, einzelpreis: 29.63, preis2027: 183, einzelpreis2027: 30.47, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung"] },
           // Leistungskatalog: therapieberufe-heilmittel-manuelle-therapie (Heilmittel auf Verordnung)
           // Ab 1.1.2027: X1201 = 36,60 € × 6 = 219,60 €, gerundet 220 €. Die 200 € davor sind ein Beispielpreis; der Vertrag
-          // hatte bis 31.12.2026 35,59 € × 6 = 213,54 €. Er bleibt, damit sich Vorschläge aus dem Dezember nicht ändern.
-          { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, preis2027: 220, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
+          // hatte bis 31.12.2026 35,59 € × 6 = 213,54 €. Er bleibt, damit sich Vorschläge aus dem Dezember nicht ändern. Für eine
+          // andere Zahl als 6 rechnet Sorrida auch davor mit dem Vertragspreis.
+          { id: "mt_rezept", name: "Manuelle Therapie auf Verordnung (6 Einheiten)", type: "kasse", price: 200, einzelpreis: 35.59, preis2027: 220, einzelpreis2027: 36.6, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "gezielte Mobilisation von Gelenken"] },
           // Heilmittelkatalog WS und EX (HeilM-RL, https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf):
           // „Vorrangige Heilmittel: - KG - KG Gruppe - KG-Gerät … - MT … Höchstmenge je VO: - bis zu 6x/VO“. KG-Gerät ist mit *)
           // gekennzeichnet (§ 17 Abs. 2: „eine zusätzliche, abgeschlossene Weiterbildung oder Fortbildung erforderlich“).
           // Preis: X0507 = 55,81 € × 6 = 334,86 € (Anlage 2, gültig ab 01.01.2026), gerundet 335 €. Ab 1.1.2027: 57,39 € × 6 =
           // 344,34 €, gerundet 344 €.
-          { id: "kgg_rezept", name: "Krankengymnastik am Gerät auf Verordnung (gerätegestützte Krankengymnastik, 6 Einheiten)", type: "kasse", price: 335, preis2027: 344, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Training an Geräten unter Anleitung"], kasseWenn: "Nur in Praxen mit der Fortbildung für gerätegestützte Krankengymnastik." },
+          { id: "kgg_rezept", name: "Krankengymnastik am Gerät auf Verordnung (gerätegestützte Krankengymnastik, 6 Einheiten)", type: "kasse", price: 335, einzelpreis: 55.81, preis2027: 344, einzelpreis2027: 57.39, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Training an Geräten unter Anleitung"], kasseWenn: "Nur in Praxen mit der Fortbildung für gerätegestützte Krankengymnastik." },
           // Heilmittelkatalog WS und EX (Quelle oben): „Vorrangige Heilmittel: … - KMT … Orientierende Behandlungsmenge: - bis zu 18
           // Einheiten davon jeweils bis zu 12 Einheiten für … - Massagetherapien“. Preis: X0106 = 21,63 € × 6 = 129,78 €
           // (Anlage 2, gültig ab 01.01.2026), gerundet 130 €. Ab 1.1.2027: 22,24 € × 6 = 133,44 €, gerundet 133 €.
-          { id: "kmt_rezept", name: "Massage auf Verordnung (klassische Massagetherapie, 6 Einheiten)", type: "kasse", price: 130, preis2027: 133, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Massage der Muskulatur"], kasseWenn: "Der Heilmittelkatalog nennt als Richtwert bis zu 12 Massage-Einheiten im Verordnungsfall." },
+          { id: "kmt_rezept", name: "Massage auf Verordnung (klassische Massagetherapie, 6 Einheiten)", type: "kasse", price: 130, einzelpreis: 21.63, preis2027: 133, einzelpreis2027: 22.24, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Massage der Muskulatur"], kasseWenn: "Der Heilmittelkatalog nennt als Richtwert bis zu 12 Massage-Einheiten im Verordnungsfall." },
           // Ergänzendes Heilmittel auf derselben Verordnung (HeilM-RL § 24 Abs. 3, Quelle oben): „Die Wärme- oder Kälteapplikation
           // kann mit Ausnahme der Ultraschallwärmetherapie nur als therapeutisch erforderliche Ergänzung in Kombination mit
           // Krankengymnastik, Manueller Therapie, Übungsbehandlung, Chirogymnastik oder Massagetherapie verordnet werden“.
           // Preis: X1501 Warmpackung = 16,16 € × 6 = 96,96 € (Anlage 2, gültig ab 01.01.2026), gerundet 97 €. Ab 1.1.2027:
           // 16,62 € × 6 = 99,72 €, gerundet 100 €. Zuzahlung ohne zweite Pauschale je Verordnung ("heilmittelZusatz").
-          { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, preis2027: 100, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
+          { id: "waerme_rezept", zusatz: true, name: "Wärmepackung, z. B. Fango, zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 97, einzelpreis: 16.16, preis2027: 100, einzelpreis2027: 16.62, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit Krankengymnastik, Manueller Therapie oder Massage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht." },
           { id: "kg_selbst", zusatz: true, name: "Weitere Krankengymnastik als Selbstzahler (6 Einheiten)", type: "igel", price: 270, benefits: ["ohne Unterbrechung weiterbehandeln"], kasseWenn: "Mit neuer Verordnung wieder Kassenleistung." },
           { id: "osteopathie", zusatz: true, name: "Osteopathie (je Sitzung)", type: "igel", price: 90, benefits: ["manuelle Behandlung"], kasseWenn: "Manche Krankenkassen erstatten einen Teil als Zusatzleistung, teils nur mit ärztlicher Bescheinigung. Bitte vorher bei der Kasse fragen.", nutzen: "Der IGeL-Monitor des Medizinischen Dienstes bewertet die IGeL „Osteopathie bei unspezifischen Kreuzschmerzen“ mit „unklar“.", nutzenQuelle: IGEL.osteopathie },
           // HeilM-RL WS (Quelle oben; aktuelle Fassung 62-492-3865 inhaltlich gleich): „Vorrangige Heilmittel: - KG - KG Gruppe“,
           // „bis zu 6x/VO“. Preis: X0601 KG Gruppe (2-5 Patienten) = 13,26 € × 6 = 79,56 € (Anlage 2, gültig ab 01.01.2026),
           // gerundet 80 €. Ab 1.1.2027: 13,64 € × 6 = 81,84 €, gerundet 82 €. Weitere Kassenleistung hinter kg_rezept (bleibt vorgewählt).
-          { id: "kg_gruppe_rezept", name: "Krankengymnastik in der Gruppe auf Verordnung (2 bis 5 Personen, 6 Einheiten)", type: "kasse", price: 80, preis2027: 82, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+          { id: "kg_gruppe_rezept", name: "Krankengymnastik in der Gruppe auf Verordnung (2 bis 5 Personen, 6 Einheiten)", type: "kasse", price: 80, einzelpreis: 13.26, preis2027: 82, einzelpreis2027: 13.64, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
           // HeilM-RL WS „Ergänzende Heilmittel: … Elektrotherapie“; „maximal ein … ergänzendes Heilmittel“. Preis: X1302 = 8,43 € × 6 =
           // 50,58 € (Anlage 2, gültig ab 01.01.2026), gerundet 51 €. Ab 1.1.2027: 8,67 € × 6 = 52,02 €, gerundet 52 €.
-          { id: "elektro_rezept", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, preis2027: 52, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden auf der Haut"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel, also Wärme oder Elektrotherapie." },
+          { id: "elektro_rezept", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, einzelpreis: 8.43, preis2027: 52, einzelpreis2027: 8.67, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden auf der Haut"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel, also Wärme oder Elektrotherapie." },
           // KV Sachsen, Preisliste Physiotherapie ab 01/2026 (https://www.kvsachsen.de/fileadmin/KV-Sachsen_Website/01_Praxen/Verordnungen/Heilmittel/251222_Preisliste_Physiotherapie_ab_01_2026_Blanko.pdf):
           // „Hausbesuch inkl. Wegegeld X9950 22,78 €“, in einer sozialen Einrichtung X9951 13,09 € je Person; gerundet 23 €.
           // Ab 1.1.2027: 23,42 € (X9951: 13,46 €), gerundet weiter 23 €.
@@ -1198,10 +1207,10 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/ergotherapie/20260316-ergotherapie-125-absatz-1-sgb-v-anlage-1-final.pdf
           // Die Kennung ergo_rezept bleibt bei der motorisch-funktionellen Behandlung: So bleiben gespeicherte Vorschläge, die Wahl des
           // Patienten und eigene Preise der Praxis gültig.
-          { id: "ergo_rezept", name: "Motorisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Beweglichkeit, Muskelkraft und Geschicklichkeit"], einordnung: "30 Minuten Therapiezeit je Einheit." },
-          { id: "ergo_sensomotorisch", name: "Sensomotorisch-perzeptive Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 790, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Wahrnehmung, Gleichgewicht und Bewegung"], einordnung: "45 Minuten Therapiezeit je Einheit." },
-          { id: "ergo_hirnleistung", name: "Hirnleistungstraining auf Verordnung (10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Aufmerksamkeit, Gedächtnis und Orientierung"], einordnung: "Mindestens 30 Minuten Therapiezeit je Einheit." },
-          { id: "ergo_psychisch", name: "Psychisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 988, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Hilfe bei Antrieb, Gefühlen und Tagesablauf"], einordnung: "60 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_rezept", name: "Motorisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 593, einzelpreis: 59.27, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Beweglichkeit, Muskelkraft und Geschicklichkeit"], einordnung: "30 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_sensomotorisch", name: "Sensomotorisch-perzeptive Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 790, einzelpreis: 79.03, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Wahrnehmung, Gleichgewicht und Bewegung"], einordnung: "45 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_hirnleistung", name: "Hirnleistungstraining auf Verordnung (10 Einheiten)", type: "kasse", price: 593, einzelpreis: 59.27, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Übungen für Aufmerksamkeit, Gedächtnis und Orientierung"], einordnung: "Mindestens 30 Minuten Therapiezeit je Einheit." },
+          { id: "ergo_psychisch", name: "Psychisch-funktionelle Behandlung auf Verordnung (10 Einheiten)", type: "kasse", price: 988, einzelpreis: 98.79, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Hilfe bei Antrieb, Gefühlen und Tagesablauf"], einordnung: "60 Minuten Therapiezeit je Einheit." },
           // Videotherapie: X4122 bis X4125 (data/amtlich/heilmittel.json, Stand 29.06.2026; X4122 = X4102 = 59,27 €). KV
           // Baden-Württemberg (https://www.kvbawue.de/kvbw/aktuelles/news-artikel/heilmittelbehandlungen-per-video-jetzt-auch-in-der-ergotherapie-moeglich):
           // „Die Preise der telemedizinischen Leistungen im Bereich Ergotherapie sind dieselben wie bei der Behandlung in Präsenz.
@@ -1215,11 +1224,11 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // gleich) § 36 Abs. 4: „Die Behandlung kann als Einzel- oder Gruppenbehandlung verordnet werden.“ Preis: X4209 (3-6 Patienten)
           // = 20,75 € × 10 = 207,50 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 208 €. Hinter den vier Einzelbehandlungen.
           // Der Betrag gilt nur für die motorisch-funktionelle Behandlung: X4210 und X4211 = 27,66 €, X4212 = 48,41 € je Einheit.
-          { id: "ergo_gruppe", name: "Ergotherapie in der Gruppe auf Verordnung (3 bis 6 Personen, 10 Einheiten)", type: "kasse", price: 208, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung in einer kleinen Gruppe"], einordnung: "Betrag für die motorisch-funktionelle Behandlung in der Gruppe. Für andere Behandlungen in der Gruppe gilt ein anderer Betrag." },
+          { id: "ergo_gruppe", name: "Ergotherapie in der Gruppe auf Verordnung (3 bis 6 Personen, 10 Einheiten)", type: "kasse", price: 208, einzelpreis: 20.75, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Behandlung in einer kleinen Gruppe"], einordnung: "Betrag für die motorisch-funktionelle Behandlung in der Gruppe. Für andere Behandlungen in der Gruppe gilt ein anderer Betrag." },
           // HeilM-RL: „Thermotherapie (Wärme- oder Kältetherapie) nach § 24 ist zusätzlich zu einer motorisch-funktionellen oder
           // sensomotorisch-perzeptiven Behandlung als ergänzendes Heilmittel“ verordnungsfähig; nicht per Video (KV BW, Quelle bei
           // ergo_video). Preis: X4301 = 8,86 € × 10 = 88,60 €, gerundet 89 €.
-          { id: "ergo_thermisch", zusatz: true, name: "Wärme- oder Kälteanwendung zusätzlich auf Verordnung (thermische Anwendung, 10 Einheiten)", type: "kasse", price: 89, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung"], kasseWenn: "Nur wenn die Wärme- oder Kälteanwendung auf der Verordnung steht.", einordnung: "Nicht per Video." },
+          { id: "ergo_thermisch", zusatz: true, name: "Wärme- oder Kälteanwendung zusätzlich auf Verordnung (thermische Anwendung, 10 Einheiten)", type: "kasse", price: 89, einzelpreis: 8.86, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "nur zusammen mit motorisch-funktioneller oder sensomotorisch-perzeptiver Behandlung"], kasseWenn: "Nur wenn die Wärme- oder Kälteanwendung auf der Verordnung steht.", einordnung: "Nicht per Video." },
           // HeilM-RL: temporäre ergotherapeutische Schienen „können … zusammen mit dem Heilmittel auf demselben Vordruck“ verordnet
           // werden. X4405 (bis 400 €) und X4406 (nach Kostenvoranschlag) ohne festen Betrag: ohneBetrag.
           // Keine Zuzahlung, deshalb hier kein `zuzahlung`: Vertrag Ergotherapie nach § 125 Abs. 1 SGB V, § 8 Abs. 1 (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Ergotherapie/20260316_Ergotherapie_125_Vertrag_Lesefassung.pdf):
@@ -1281,9 +1290,9 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // https://www.gkv-spitzenverband.de/media/dokumente/krankenversicherung/ambulante-leistungen/heilmittel/vertraege-125abs1/sssst/anlagen/20260501-sssst-anlage-3a-notwendige-angaben-auf-der-heilmittelverordnung.pdf
           // Die Kennung logo_rezept bleibt bei den 30 Minuten: So bleiben gespeicherte Vorschläge, die Wahl des Patienten und eigene Preise
           // der Praxis gültig.
-          { id: "logo_rezept", name: "Logopädie auf Verordnung (10 Einheiten à 30 Minuten)", type: "kasse", price: 571, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
-          { id: "logo_45", name: "Logopädie auf Verordnung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
-          { id: "logo_60", name: "Logopädie auf Verordnung (10 Einheiten à 60 Minuten)", type: "kasse", price: 951, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          { id: "logo_rezept", name: "Logopädie auf Verordnung (10 Einheiten à 30 Minuten)", type: "kasse", price: 571, einzelpreis: 57.06, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          { id: "logo_45", name: "Logopädie auf Verordnung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, einzelpreis: 76.06, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
+          { id: "logo_60", name: "Logopädie auf Verordnung (10 Einheiten à 60 Minuten)", type: "kasse", price: 951, einzelpreis: 95.1, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung"] },
           // Videotherapie: 33122/33123 (telemedizinisch, 33123 = 33103 = 76,06 €, data/amtlich/heilmittel.json, gültig ab
           // 01.07.2026). AOK, Übergangsvereinbarung Stimm-, Sprech-, Sprach- und Schlucktherapie vom 01.09.2022, § 7a
           // (https://www.aok.de/gp/fileadmin/user_upload/Heilmittel/Stimm-_Sprech_und_Sprachtherapie/Uebergangsvereinbarung_Stimm__Sprech_Sprach_Schlucktherapie.PDF):
@@ -1301,7 +1310,7 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // HeilM-RL: „Ferner ist eine Verordnung als Gruppentherapie als 45- und 90-minütige Behandlung möglich.“ (SP1 „bis zu
           // 10x/VO“). Preis: 33222 Gruppe 3-5 Patienten, 45 Minuten = 34,24 € × 10 = 342,40 € (data/amtlich/heilmittel.json, gültig
           // ab 01.07.2026), gerundet 342 €. Hinter den drei Einzeltherapien.
-          { id: "logo_gruppe", name: "Logopädie in der Gruppe auf Verordnung (3 bis 5 Personen, 10 Einheiten à 45 Minuten)", type: "kasse", price: 342, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Therapie in einer kleinen Gruppe"] },
+          { id: "logo_gruppe", name: "Logopädie in der Gruppe auf Verordnung (3 bis 5 Personen, 10 Einheiten à 45 Minuten)", type: "kasse", price: 342, einzelpreis: 34.24, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "Therapie in einer kleinen Gruppe"] },
         ],
         // Auf der Verordnung steht beides: „Das „Heilmittel“ setzt sich zusammen aus Art der Therapie, Therapiezeit und Einzel- oder
         // Gruppentherapie.“ (Anlage 3a, Buchst. g1, Fundstelle bei logo_rezept)
@@ -1353,8 +1362,8 @@ export const ALLE_SPECIALTIES: Specialty[] = [
           // Nicht enthalten: die einmalige Eingangsbefundung (78040 = 23,11 €, Teil 2 Nr. 4.1), die es beim ersten Mal statt der Befundung gibt.
           // Die Kennung podo_rezept bleibt bei der kleinen Behandlung: So bleiben gespeicherte Vorschläge, die Wahl des Patienten und
           // eigene Preise der Praxis gültig.
-          { id: "podo_rezept", name: "Kleine podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 238, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut, Nägel oder beides", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], einordnung: "Bis 20 Minuten Therapiezeit je Behandlung." },
-          { id: "podo_gross", name: "Große podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 333, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut und Nägel zusammen", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], kasseWenn: "Nur wenn die Komplexbehandlung (Hornhaut und Nägel) auf der Verordnung steht.", einordnung: "Mehr als 20 Minuten Therapiezeit je Behandlung." },
+          { id: "podo_rezept", name: "Kleine podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 238, einzelpreis: 39.67, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut, Nägel oder beides", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], einordnung: "Bis 20 Minuten Therapiezeit je Behandlung." },
+          { id: "podo_gross", name: "Große podologische Behandlung auf Verordnung (6 Behandlungen)", type: "kasse", price: 333, einzelpreis: 55.49, zuzahlung: true, benefits: ["Kassenleistung, z. B. bei diabetischem Fußsyndrom", "Hornhaut und Nägel zusammen", "Mit Prüfung der Füße vor jeder Behandlung (Befundung)"], kasseWenn: "Nur wenn die Komplexbehandlung (Hornhaut und Nägel) auf der Verordnung steht.", einordnung: "Mehr als 20 Minuten Therapiezeit je Behandlung." },
           // Hausbesuch: 79933 „Hausbesuch, ärztlich verordnet, inkl. Wegegeld“ = 25,54 € (im Heim 79934 = 16,66 €;
           // data/amtlich/heilmittel.json, Preise für Behandlungen ab 01.07.2026), gerundet 26 €. HeilM-RL § 11 Abs. 1
           // (https://www.g-ba.de/downloads/62-492-2324/HeilM-RL_2020-10-15_iK-2021-01-01.pdf): „Die Verordnung eines Hausbesuchs ist

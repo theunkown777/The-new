@@ -17,6 +17,7 @@
 // Geprüft in lib/klareNamen.test.ts.
 
 import type { ProposalItem, ProposalOption } from "@/lib/proposals";
+import { mengeImNamen, nameMitAnzahl } from "@/lib/verordnungsmenge";
 
 /** Name der Option (genau so, wie ihn der Katalog baut) → verständlicher Name. */
 export const KLARE_NAMEN: Record<string, string> = {
@@ -131,8 +132,15 @@ const BRUECKEN: Record<string, string> = {
 
 const KENNZEICHNUNG = /, (Regelversorgung|Standardausführung)$/;
 
-/** Namen mit Teilen, die sich je Befund ändern (Stiftaufbau, Gliederzahl, Zahl der Implantate). */
+/** Namen mit Teilen, die sich je Befund oder Verordnung ändern (Stiftaufbau, Gliederzahl, Zahl der Implantate, der Behandlungen). */
 function klarMitMuster(name: string): string | undefined {
+  // Behandlung auf Verordnung mit einer anderen Zahl als der voreingestellten: „Manuelle Therapie auf Verordnung (10 Einheiten)“.
+  const menge = mengeImNamen(name);
+  if (menge) {
+    const eintrag = Object.entries(KLARE_NAMEN).find(([n]) => mengeImNamen(n) && nameMitAnzahl(n, menge.standard) === name);
+    if (eintrag) return nameMitAnzahl(eintrag[1], menge.standard);
+  }
+
   const kennz = name.match(KENNZEICHNUNG)?.[0] ?? "";
   const kern = kennz ? name.slice(0, -kennz.length) : name;
 

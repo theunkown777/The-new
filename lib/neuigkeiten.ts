@@ -16,6 +16,12 @@ export type Neuigkeit = {
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
     datum: "2026-12-31",
+    titel: "Zahl der verordneten Behandlungen im Vorschlag wählbar",
+    text: "Bei Behandlungen auf Verordnung trägt die Praxis im Vorschlag ein, wie viele Einheiten oder Behandlungen auf der Verordnung stehen; voreingestellt bleiben sechs in der Physiotherapie und Podologie und zehn in der Ergotherapie und Logopädie. Name, Preis und gesetzliche Zuzahlung gelten dann für diese Zahl, auch im Patienten-Link, im Schreiben und in der Kostenübersicht.",
+    fuerWen: "Physiotherapiepraxen, Ergotherapiepraxen, Logopädiepraxen, Podologiepraxen",
+  },
+  {
+    datum: "2026-12-31",
     titel: "Ergotherapie und Logopädie: Behandlungen mit Vertragspreis",
     text: "Die Behandlungen auf Verordnung stehen im Vorschlag jetzt einzeln, jeweils mit dem geltenden Vertragspreis für zehn Einheiten: in der Ergotherapie vier Behandlungen von 593 € bis 988 €, in der Logopädie 30, 45 und 60 Minuten für 571 €, 761 € und 951 €. Ein eigener Preis, den die Praxis für die zehn Einheiten schon eingetragen hat, gilt jetzt für die motorisch-funktionelle Behandlung oder für 30 Minuten Logopädie, bitte prüfen Sie ihn.",
     fuerWen: "Ergotherapiepraxen, Logopädiepraxen",

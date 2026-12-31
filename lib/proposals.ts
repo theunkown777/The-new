@@ -26,6 +26,7 @@ import { FINDINGS, GLOBAL_FINDINGS, UPPER_TEETH, LOWER_TEETH, type FindingCode, 
 import { datumDE } from "@/lib/datum";
 import { aufpreisSatz, type Aufpreis } from "@/lib/aufpreisSatz";
 import { mitKlarenNamen } from "@/lib/klareNamen";
+import type { MengeAmPunkt } from "@/lib/verordnungsmenge";
 import { andererFall, zuzahlungAnders, zuzahlungArt, zuzahlungArten, zuzahlungBei, zuzahlungBeideFaelle, zuzahlungBetrag, zuzahlungGilt, zuzahlungJahrAm, zuzahlungKurz, zuzahlungRegel, type ZuzahlungAngabe, type ZuzahlungArt, type ZuzahlungFall, type ZuzahlungJahr } from "@/lib/zuzahlung";
 import { preisImVorschlag, type PreisJe, type Voreingestellt } from "@/lib/vertragspreise";
 export type { Aufpreis, AufpreisBezug } from "@/lib/aufpreisSatz";
@@ -229,6 +230,8 @@ export interface ProposalItem {
    */
   zusatz?: boolean;
   hauptKey?: string;
+  /** Therapie-Fächer: Zahl der Behandlungen auf der Verordnung, für die Namen und Preise hier gelten (lib/verordnungsmenge.ts). */
+  menge?: MengeAmPunkt;
 }
 
 export interface PatientFactors {
@@ -280,6 +283,8 @@ export interface ProposalInput {
   fach?: string;
   /** Gewählte Anlässe bei Arztpraxen. */
   anlaesse?: string[];
+  /** Therapie-Fächer: Zahl der Behandlungen auf der Verordnung je Anlass, wo die Praxis sie eingetragen hat (lib/verordnungsmenge.ts). */
+  anzahl?: Record<string, number>;
   med?: MedInput;
 }
 

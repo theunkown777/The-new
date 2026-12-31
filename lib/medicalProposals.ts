@@ -4,6 +4,7 @@ import type { MedInput, PatientFactors, ProposalInput, ProposalItem, ProposalOpt
 import { aufpreisGegenBasis, aufpreisText, formatEuro, kasseZuerst } from "@/lib/proposals";
 import { TARIF_HINWEIS } from "@/lib/aufpreisSatz";
 import { preisImVorschlag } from "@/lib/vertragspreise";
+import { mengeAmPunkt, mitAnzahl } from "@/lib/verordnungsmenge";
 import { zuzahlungJahrAm } from "@/lib/zuzahlung";
 
 // Vorschläge für Arztpraxen außerhalb der Zahnmedizin: je gewähltem Anlass
@@ -59,10 +60,11 @@ function festerSatz(o: MedOption, age: number | null, pkv: boolean): string | un
   return o.aufpreisFest;
 }
 
-function toOption(o: MedOption, med: MedInput, therapie: boolean, patient: PatientFactors): ProposalOption {
+/** `eigener`: Preis der Praxis aus den Einstellungen, sonst gilt der voreingestellte. */
+function toOption(o: MedOption, eigener: number | undefined, therapie: boolean, patient: PatientFactors): ProposalOption {
   const { age } = patient;
   const pkv = patient.insurance === "PKV";
-  let preis = preisImVorschlag(o, med.prices?.[o.id], patient.zuzahlungJahr ?? zuzahlungJahrAm());
+  let preis = preisImVorschlag(o, eigener, patient.zuzahlungJahr ?? zuzahlungJahrAm());
   let type: ProposalOption["type"] = o.type;
   let hinweis = o.kasseWenn;
   let name = o.name;
@@ -141,15 +143,25 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
     const ausserhalb = a.options
       .filter((o) => !sichtbarAlle.includes(o) && o.nurKasse && o.ausserhalbSatz)
       .map((o) => (pkv && o.ausserhalbSatzPkv ? o.ausserhalbSatzPkv : o.ausserhalbSatz!));
-    const alle = sichtbar.map((o) => ({ roh: o, opt: toOption(o, med, isTherapie(spec), input.patient) }));
+    // Zahl der Behandlungen auf der Verordnung, wenn die Praxis eine andere als die voreingestellte eingetragen hat.
+    const anzahl = input.anzahl?.[a.id];
+    const alle = sichtbar.map((o) => {
+      const x = mitAnzahl(o, anzahl, med.prices?.[o.id]);
+      return { roh: o, opt: toOption(x.o, x.eigener, isTherapie(spec), input.patient) };
+    });
     // Zusatzleistungen (z. B. Auflichtmikroskopie zum Hautkrebs-Screening) werden eigene Positionen zum Ankreuzen,
     // damit die Kassenleistung daneben gewählt bleibt. Voraussetzung: Es bleibt eine Hauptleistung übrig.
     // Auch eine Kassenleistung kann Zusatz sein (z. B. Gürtelrose-Impfung neben den übrigen Impfungen): Beide sind wählbar.
     const istZusatz = (x: (typeof alle)[number]) => !!x.roh.zusatz;
     const haupt = alle.filter((x) => !istZusatz(x));
     const zusaetze = haupt.length ? alle.filter(istZusatz) : [];
-    const options = (zusaetze.length ? haupt : alle).map((x) => x.opt);
+    const amPunkt = zusaetze.length ? haupt : alle;
+    const options = amPunkt.map((x) => x.opt);
     const kasse = options.find((o) => o.type === "kasse");
+    const mitMenge = (xs: typeof alle) => {
+      const menge = mengeAmPunkt(a.id, xs.map((x) => x.roh), anzahl);
+      return menge ? { menge } : {};
+    };
     items.push({
       key: `a_${a.id}`,
       where: a.bereich,
@@ -158,9 +170,10 @@ export function buildMedicalProposal(input: ProposalInput): ProposalItem[] {
       recommended: kasse?.id ?? null,
       notes: hinweiseAmPunkt([...ausserhalb, ...ohneBetragSaetze, ...(a.notes ?? [])], pkv).map((text) => ({ kind: "info" as const, text })),
       excluded: [],
+      ...mitMenge(amPunkt),
     });
     for (const z of zusaetze) {
-      items.push({ key: `a_${a.id}__${z.opt.id}`, where: a.bereich, title: a.label, options: [z.opt], recommended: null, notes: [], excluded: [], zusatz: true, hauptKey: `a_${a.id}` });
+      items.push({ key: `a_${a.id}__${z.opt.id}`, where: a.bereich, title: a.label, options: [z.opt], recommended: null, notes: [], excluded: [], zusatz: true, hauptKey: `a_${a.id}`, ...mitMenge([z]) });
     }
   }
 

@@ -518,6 +518,16 @@ export const BEDIENUNG: HilfeEintrag[] = [
     seiten: ["/proposals/new", "/proposals/[id]"],
   },
   {
+    id: "vorschlag-anzahl",
+    frage: "Wie trage ich im Vorschlag ein, wie viele Einheiten auf der Verordnung stehen?",
+    antwort: "In der Physiotherapie, Ergotherapie und Logopädie steht im Vorschlag bei den Möglichkeiten das Feld „Einheiten auf der Verordnung“, in der Podologie „Behandlungen auf der Verordnung“. Tragen Sie dort die Zahl ein oder tippen Sie auf − und +. Name, Preis und gesetzliche Zuzahlung gelten dann für diese Zahl, auch im Patienten-Link und im Schreiben.",
+    pfad: "Vorschläge → Neuer Vorschlag → Möglichkeiten → Einheiten auf der Verordnung",
+    href: "/proposals/new",
+    stichwoerter: ["Einheiten", "Verordnung", "Rezept", "Anzahl", "Menge", "Zuzahlung", "Physiotherapie", "Ergotherapie", "Logopädie", "Podologie"],
+    nur: "andere",
+    seiten: ["/proposals/new"],
+  },
+  {
     id: "vorschlag-nachfassen",
     frage: "Wo sehe ich offene Vorschläge, bei denen noch keine Antwort da ist?",
     antwort: "Unter Vorschläge → Nachfassen stehen alle offenen Vorschläge der letzten sechs Monate mit dem nächsten Schritt. Oben steht, was zuerst dran ist. Erinnern können Sie nur Patienten, die dem zugestimmt haben.",

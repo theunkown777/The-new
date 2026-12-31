@@ -1,11 +1,13 @@
 "use client";
 
+import { AnzahlZeile } from "@/components/vorschlag/AnzahlZeile";
 import { NichtGewuenscht, OptionKarte, ZusatzZeile } from "@/components/vorschlag/OptionKarte";
 import {
   ABGEWAEHLT,
   aufpreisGegenBasis,
   chosenOption,
   istFreiwillig,
+  zahltZu,
   type PatientFactors,
   type ProposalItem,
   type ZuschussJahr,
@@ -75,6 +77,8 @@ function ZusatzKasten({
  * Ein Punkt in Schritt 3: Kopf mit Ort und Titel, darunter die Möglichkeiten als echte Radios (Pfeiltasten wählen nativ).
  * Freiwilliger Punkt ohne Wahl: „Noch nicht entschieden“, nichts vorgewählt, als letzte Karte „Nicht gewünscht“.
  * Zusatzleistungen stehen direkt darunter in einem Kasten. Ein Zusatz ohne Hauptposition kommt als eigener Punkt (nur Kasten).
+ * Therapie-Fächer: Das Feld für die Zahl der Behandlungen steht über den Karten. Gilt nur der Preis einer Zusatzleistung für eine
+ * Zahl (Handtherapie auf Verordnung neben Selbstzahlerangeboten), steht es unter dem Kasten, sobald sie angekreuzt ist.
  */
 export function Punkt({
   item,
@@ -89,6 +93,8 @@ export function Punkt({
   jahr,
   zeigeVergleich,
   woerter,
+  fach,
+  onAnzahl,
 }: {
   item: ProposalItem;
   /** Zusatzleistungen mit hauptKey = item.key. */
@@ -104,6 +110,9 @@ export function Punkt({
   jahr: ZuschussJahr;
   zeigeVergleich: boolean;
   woerter: PunktWoerter;
+  fach?: string;
+  /** Therapie-Fächer: neue Zahl der Behandlungen auf der Verordnung für einen Anlass; ohne die Funktion kein Feld. */
+  onAnzahl?: (anlass: string, anzahl: number) => void;
 }) {
   const privat = factors.insurance === "PKV";
   const titel = `${item.where}: ${item.title}`;
@@ -118,6 +127,13 @@ export function Punkt({
   const kasseJe = (o: (typeof item.options)[number]) => istKasseImPunkt(item, o, aufpreise.get(o.id) ?? null);
   // Privat: Mehrere Karten heißen „Basisleistung“. Der Satz sagt, dass sie gleichrangig sind (basisHinweis).
   const mehrereBasis = nurZusatz ? null : basisHinweis(item, privat, kasseJe);
+  const mengeOben = nurZusatz ? undefined : item.menge;
+  const mengeUnten = mengeOben ? undefined : (nurZusatz ? [item] : zusaetze).find((z) => z.menge && chosenOption(z, choices))?.menge;
+  const menge = mengeOben ?? mengeUnten;
+  // Gesperrt und im Gespräch ohne Feld: Die Zahl steht im Namen der Leistung.
+  const anzahlZeile = menge && onAnzahl && !gesperrt && !gespraech && (
+    <AnzahlZeile menge={menge} titel={titel} fach={fach} privat={privat} mitZuzahlung={zahltZu(factors)} onAnzahl={(n) => onAnzahl(menge.anlass, n)} />
+  );
   return (
     <div className="min-w-0 space-y-3 border-t border-slate-200 pt-4 first:border-t-0 first:pt-0" data-punkt={item.key}>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -131,6 +147,7 @@ export function Punkt({
         </p>
       )}
       {mehrereBasis && <p className="text-[13px] text-slate-700" data-testid="mehrere-basis">{mehrereBasis}</p>}
+      {mengeOben && anzahlZeile}
 
       {nurZusatz ? (
         <ZusatzKasten zusaetze={[item]} alle={alle} choices={choices} onWahl={onWahl} gesperrt={gesperrt} factors={factors} gespraech={gespraech} zahn={zahn} />
@@ -178,6 +195,7 @@ export function Punkt({
       )}
 
       {!nurZusatz && <ZusatzKasten zusaetze={zusaetze} alle={alle} choices={choices} onWahl={onWahl} gesperrt={gesperrt} factors={factors} gespraech={gespraech} zahn={zahn} />}
+      {mengeUnten && anzahlZeile}
 
       {!gespraech && (item.notes.length > 0 || item.excluded.length > 0) && (
         <ul className="space-y-1.5 text-[13px] leading-snug">

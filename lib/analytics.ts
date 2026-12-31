@@ -2,6 +2,7 @@ import { MIN_GROUP } from "@/lib/analyseSatz";
 import { RATEN_ANGEHALTEN } from "@/lib/installments";
 import { igelNegativ } from "@/lib/nutzenQuelle";
 import { chosenOption, money, typeLabelOf, type PatientFactors, type ProposalItem, type ProposalOption } from "@/lib/proposals";
+import { nameOhneAnzahl } from "@/lib/verordnungsmenge";
 
 // Praxis-Analyse: Umsatz, Annahmequoten und Hinweise der Praxis. Die Zahlen zeigen, was war, nicht warum; die Texte
 // beschreiben und werten nicht und raten nicht zum Verkaufen oder Nachhaken. Reine Funktionen ohne Datenbank, damit sie
@@ -64,7 +65,8 @@ export function rowsOf(p: Pick<ProposalFacts, "id" | "status" | "createdAt" | "p
         proposalId: p.id,
         status: p.status,
         createdAt: p.createdAt,
-        leistung: o.name,
+        // Ohne die Zahl der Behandlungen: dieselbe Leistung mit 6 und mit 10 Einheiten ist hier eine Zeile.
+        leistung: nameOhneAnzahl(o.name),
         thema: item.title,
         art: typeLabelOf(o, p.patient.insurance),
         type: o.type,

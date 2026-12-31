@@ -73,7 +73,7 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         { id: "er_hand", name: "Handtherapie ohne Verordnung", type: "igel", price: 60, benefits: ["nach Verletzung oder Überlastung"] },
         // HeilM-RL SB 1 (u. a. „traumatischen Gelenkerkrankungen/ Operationsfolgen“), vorrangig motorisch-funktionelle Behandlung,
         // „bis zu 10x/VO“. Preis: X4102 = 59,27 € × 10 = 592,70 € (data/amtlich/heilmittel.json, Stand 29.06.2026), gerundet 593 €.
-        { id: "er_hand_kasse", zusatz: true, name: "Handtherapie auf Verordnung (motorisch-funktionelle Behandlung, 10 Einheiten)", type: "kasse", price: 593, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "wenn Ärztin oder Arzt eine Erkrankung oder Verletzung an Hand oder Gelenken feststellt"], kasseWenn: "Ohne Verordnung bleibt Handtherapie eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung." },
+        { id: "er_hand_kasse", zusatz: true, name: "Handtherapie auf Verordnung (motorisch-funktionelle Behandlung, 10 Einheiten)", type: "kasse", price: 593, einzelpreis: 59.27, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung, für Kinder ohne Zuzahlung", "wenn Ärztin oder Arzt eine Erkrankung oder Verletzung an Hand oder Gelenken feststellt"], kasseWenn: "Ohne Verordnung bleibt Handtherapie eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung." },
       ],
     },
   ],
@@ -100,7 +100,7 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // gültig ab 01.07.2026), gerundet 761 €. Eigene Verordnung: volle Zuzahlung mit Pauschale.
         // Zusatz statt Hauptoption: Kassenleistung nur mit ärztlich festgestellter Stimmstörung. Als Hauptoption wäre sie bei
         // jedem Stimmtraining ohne Erkrankung vorgewählt.
-        { id: "lo_stimme_kasse", zusatz: true, name: "Stimmtherapie auf Verordnung bei Stimmstörung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "wenn Ärztin oder Arzt eine Stimmstörung feststellt, z. B. Heiserkeit oder Stimme hält nicht durch"], kasseWenn: "Ohne Stimmstörung bleibt Stimmtraining eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung, z. B. in der HNO-Praxis." },
+        { id: "lo_stimme_kasse", zusatz: true, name: "Stimmtherapie auf Verordnung bei Stimmstörung (10 Einheiten à 45 Minuten)", type: "kasse", price: 761, einzelpreis: 76.06, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "wenn Ärztin oder Arzt eine Stimmstörung feststellt, z. B. Heiserkeit oder Stimme hält nicht durch"], kasseWenn: "Ohne Stimmstörung bleibt Stimmtraining eine Selbstzahlerleistung.", einordnung: "Nur mit Verordnung nach ärztlicher Untersuchung, z. B. in der HNO-Praxis." },
       ],
     },
   ],
@@ -466,7 +466,7 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // HeilM-RL LY (Quelle oben): „Ergänzende Heilmittel: - Wärmetherapie (insbesondere heiße Rolle)“, „maximal ein … ergänzendes
         // Heilmittel“. Preis: X1530 Heiße Rolle = 13,47 € × 6 = 80,82 € (Anlage 2, gültig ab 01.01.2026), gerundet 81 €. Ab
         // 1.1.2027: 13,85 € × 6 = 83,10 €, gerundet 83 €.
-        { id: "ph_mld_waerme", zusatz: true, name: "Wärme mit heißer Rolle zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 81, preis2027: 83, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit der Lymphdrainage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel." },
+        { id: "ph_mld_waerme", zusatz: true, name: "Wärme mit heißer Rolle zusätzlich auf Verordnung (Wärmetherapie, 6 Einheiten)", type: "kasse", price: 81, einzelpreis: 13.47, preis2027: 83, einzelpreis2027: 13.85, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "nur zusammen mit der Lymphdrainage"], kasseWenn: "Nur wenn die Wärme auf der Verordnung steht.", einordnung: "Je Verordnung höchstens ein ergänzendes Heilmittel." },
         // Hausbesuch X9950 = 22,78 € je Besuch (KV Sachsen, Quelle bei physio/ph_hb), gerundet 23 €. Ab 1.1.2027: 23,42 €, gerundet weiter 23 €.
         { id: "ph_mld_hb", zusatz: true, name: "Lymphdrainage als Hausbesuch auf Verordnung (je Besuch)", type: "kasse", price: 23, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung zu Hause oder im Heim"], kasseWenn: "Nur wenn der Hausbesuch auf der Verordnung steht.", einordnung: "In einer Einrichtung, z. B. im Pflegeheim, gilt ein eigener Betrag je Person." },
       ],
@@ -480,8 +480,8 @@ export const ZUSATZ_ANLAESSE: Record<string, Anlass[]> = {
         // KG Gruppe“, „bis zu 6x/VO“, „Ergänzende Heilmittel: - Elektrotherapie“. Preise (Anlage 2, gültig ab 01.01.2026):
         // X0601 = 13,26 € × 6 = 79,56 €, gerundet 80 €; X1302 = 8,43 € × 6 = 50,58 €, gerundet 51 €. Ab 1.1.2027: 13,64 € × 6 =
         // 81,84 €, gerundet 82 €; 8,67 € × 6 = 52,02 €, gerundet 52 €. Gruppe hinter ph_bb.
-        { id: "ph_bb_gruppe", name: "Beckenbodentraining in der Gruppe auf Verordnung (Krankengymnastik in der Gruppe, 6 Einheiten)", type: "kasse", price: 80, preis2027: 82, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
-        { id: "ph_bb_elektro", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, preis2027: 52, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht." },
+        { id: "ph_bb_gruppe", name: "Beckenbodentraining in der Gruppe auf Verordnung (Krankengymnastik in der Gruppe, 6 Einheiten)", type: "kasse", price: 80, einzelpreis: 13.26, preis2027: 82, einzelpreis2027: 13.64, zuzahlung: true, benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Übungen in einer kleinen Gruppe"] },
+        { id: "ph_bb_elektro", zusatz: true, name: "Elektrotherapie zusätzlich auf Verordnung (6 Einheiten)", type: "kasse", price: 51, einzelpreis: 8.43, preis2027: 52, einzelpreis2027: 8.67, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Behandlung mit Strom über Elektroden"], kasseWenn: "Nur wenn die Elektrotherapie auf der Verordnung steht." },
         // AOK-Handout Videobehandlung (Quelle bei physio/ph_video): X0521 bis zur Hälfte der Einheiten, erster Termin in Präsenz.
         { id: "ph_bb_video", nurGkv: true, zusatz: true, name: "Einheiten per Video auf Verordnung (Videotherapie)", type: "kasse", price: 0, zuzahlung: "heilmittelZusatz", benefits: ["Kassenleistung mit gesetzlicher Zuzahlung", "Termin per Video von zu Hause"], kasseWenn: "Der erste Termin findet in der Praxis statt. Video nur, wenn Sie und die Praxis zustimmen und die Ärztin oder der Arzt Video nicht ausgeschlossen hat.", einordnung: "Bis zur Hälfte der verordneten Einheiten." },
       ],
