@@ -61,7 +61,7 @@ export function FristZeile({
             erhalten weiter den doppelten Festzuschuss.{" "}
             {festzuschuss2027Amtlich()
               ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (GKV-Spitzenverband)."
-              : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband); die Beträge für 2027 sind noch nicht veröffentlicht, die Werte für 2027 deshalb voraussichtlich."}
+              : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband). Die Beträge für 2027 sind in Sorrida noch nicht eingetragen, die Werte für 2027 deshalb voraussichtlich."}
           </p>
         </details>
       </div>
