@@ -251,6 +251,7 @@ describe.skipIf(!MIT_DB)("Löschen in der Datenbank", () => {
     await prisma.leseLink.create({ data: { proposalId: vorschlag.id, tokenHash: sha(`${m}-lese`), expiresAt: inTagen(7) } });
     await prisma.zweitmeinung.create({ data: { practiceId: p, proposalId: vorschlag.id, leistung: `Zweitmeinung ${m}`, eigenanteilCent: 100 } });
     await prisma.invoice.create({ data: { practiceId: p, patientId: patient.id, proposalId: vorschlag.id, number: `R-${m}`, title: `Rechnung ${m}`, amountCent: 100, dueDate: inTagen(14) } });
+    await prisma.pruefungErledigt.create({ data: { practiceId: p, schluessel: `ohne_vereinbarung:${vorschlag.id}`, art: "ohne_vereinbarung", erledigtVon: leitung.name, erledigtVonId: leitung.id } });
     const termin = await prisma.appointment.create({ data: { practiceId: p, patientId: patient.id, locationId: ort.id, start: inTagen(3), reason: `Termin ${m}` } });
     await prisma.terminRueckmeldung.create({ data: { practiceId: p, appointmentId: termin.id, stufe: 5, text: `Gut ${m}` } });
     const schluessel = await prisma.connectorKey.create({ data: { practiceId: p, name: `Schlüssel ${m}`, keyHash: sha(`${m}-key`), keyPrefix: "sor_conn_pruef" } });
