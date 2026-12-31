@@ -43,10 +43,11 @@ export function festzuschussVergleich(befund: string, bonus: Bonus, haertefall: 
   const zuschuss = (jahr: 2026 | 2027) => cent(befundEuro(befund, jahr, tabelle2027) * (haertefall ? 1 : FESTZUSCHUSS_SAETZE[jahr][bonus]));
   const z26 = zuschuss(2026);
   const z27 = zuschuss(2027);
-  // Ohne Angabe der Kosten: Regelversorgung, deren Durchschnittskosten dem 100-%-Betrag entsprechen.
-  const gesamt = Number.isFinite(kosten) && (kosten as number) > 0 ? (kosten as number) : basis;
-  const eigen = (z: number) => cent(Math.max(0, gesamt - z));
-  return { regelversorgung: basis, gesamt: cent(gesamt), zuschuss2026: z26, zuschuss2027: z27, eigen2026: eigen(z26), eigen2027: eigen(z27), mehr: cent(eigen(z27) - eigen(z26)), vorlaeufig2027: tabelle2027 === null, satz2026: haertefall ? 1 : FESTZUSCHUSS_SAETZE[2026][bonus], satz2027: haertefall ? 1 : FESTZUSCHUSS_SAETZE[2027][bonus] };
+  // Ohne Angabe der Kosten: Regelversorgung, deren Durchschnittskosten dem 100-%-Betrag des jeweiligen Jahres entsprechen.
+  const gesamt = (jahr: 2026 | 2027) => (Number.isFinite(kosten) && (kosten as number) > 0 ? (kosten as number) : befundEuro(befund, jahr, tabelle2027));
+  const eigen = (jahr: 2026 | 2027, z: number) => cent(Math.max(0, gesamt(jahr) - z));
+  const [e26, e27] = [eigen(2026, z26), eigen(2027, z27)];
+  return { regelversorgung: basis, regelversorgung2027: befundEuro(befund, 2027, tabelle2027), gesamt: cent(gesamt(2026)), zuschuss2026: z26, zuschuss2027: z27, eigen2026: e26, eigen2027: e27, mehr: cent(e27 - e26), vorlaeufig2027: tabelle2027 === null, satz2026: haertefall ? 1 : FESTZUSCHUSS_SAETZE[2026][bonus], satz2027: haertefall ? 1 : FESTZUSCHUSS_SAETZE[2027][bonus] };
 }
 
 /** Betrag einer Rechnungsposition nach GOÄ oder GOZ mit Einordnung des Faktors. */

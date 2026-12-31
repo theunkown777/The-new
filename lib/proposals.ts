@@ -167,6 +167,11 @@ export interface ProposalOption {
   total: number;
   /** Kosten in beiden Fällen, nur wo sich der voreingestellte Vertragspreis zum 1.1.2027 ändert (lib/vertragspreise.ts). */
   totalJe?: PreisJe;
+  /**
+   * Kosten je Bewilligungsjahr, nur bei der Regelversorgung mit den Durchschnittskosten der Festzuschuss-Richtlinie (regelPreis).
+   * money nimmt sie, wenn für ein bestimmtes Jahr gerechnet wird: Wird der Plan 2027 bewilligt, gelten auch die Kosten 2027.
+   */
+  regelJe?: Record<ZuschussJahr, number>;
   benefits: string[];
   /** Kassenäquivalent bei Mehrkosten/Privatzusatz (§ 28 Abs. 2 SGB V). */
   base?: number;
@@ -456,11 +461,11 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
     case "teilkrone": {
       // Befund 1.2: großer Substanzdefekt, aber erhaltene Zahnwand. Regelversorgung ist die metallische Teilkrone.
       const tb = ["1.2"];
-      const regelTk = gkv ? regelKosten(tb, regelJahr(input.patient)) : P.teilkrone_regel;
-      r.options.push({ id: "tk", type: "regel", name: "Teilkrone aus Metall, Regelversorgung", total: regelTk, regel: P.teilkrone_regel, befunde: tb, benefits: ["die gesunde Zahnwand bleibt stehen"] });
+      const regelTk = (plus = 0) => (gkv ? regelPreis(tb, input.patient, plus) : { total: P.teilkrone_regel + plus });
+      r.options.push({ id: "tk", type: "regel", name: "Teilkrone aus Metall, Regelversorgung", ...regelTk(), regel: P.teilkrone_regel, befunde: tb, benefits: ["die gesunde Zahnwand bleibt stehen"] });
       // Goldlegierung: bei Kassenpatienten weiter Regelversorgung, nur die Legierung kostet mehr (gleicher Festzuschuss).
       const legTk = P.legierung_gold_teilkrone;
-      r.options.push({ id: "tkgold", type: gkv ? "regel" : "gleichartig", name: gkv ? "Gold-Teilkrone, Regelversorgung" : "Gold-Teilkrone", total: regelTk + legTk, legierung: legTk, regel: P.teilkrone_regel, befunde: tb, benefits: ["Goldlegierung", "die gesunde Zahnwand bleibt stehen", "gleicher Festzuschuss"] });
+      r.options.push({ id: "tkgold", type: gkv ? "regel" : "gleichartig", name: gkv ? "Gold-Teilkrone, Regelversorgung" : "Gold-Teilkrone", ...regelTk(legTk), legierung: legTk, regel: P.teilkrone_regel, befunde: tb, benefits: ["Goldlegierung", "die gesunde Zahnwand bleibt stehen", "gleicher Festzuschuss"] });
       r.options.push({ id: "tkk", type: "gleichartig", name: "Keramik-Teilkrone", total: P.teilkrone_keramik, regel: P.teilkrone_regel, befunde: tb, benefits: ["zahnfarben, metallfrei", "die gesunde Zahnwand bleibt stehen", "gleicher Festzuschuss"] });
       r.recommended = "tk";
       info("Eine Teilkrone bedeckt nur einen Teil des Zahns.");
@@ -479,15 +484,15 @@ function toothItem(n: number, f: FindingCode, input: ProposalInput, P: Prices, a
       const stiftPreis = mitStift ? P.stift : 0;
       const st = mitStift ? " mit Stiftaufbau" : "";
       if (mitStift) info(gkv ? "Der Stiftaufbau gibt der Krone Halt, wenn vom Zahn zu wenig übrig ist. Die Kasse gibt dafür einen eigenen Festzuschuss." : "Der Stiftaufbau gibt der Krone Halt, wenn vom Zahn zu wenig übrig ist.");
-      const regelKr = gkv ? regelKosten(kb, regelJahr(input.patient)) : P.krone_regel + stiftPreis;
-      r.options.push({ id: "kr", type: "regel", name: mitStift ? "Krone mit Stiftaufbau, Regelversorgung" : "Krone, Regelversorgung", total: regelKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Metall mit Keramikverblendung auf der sichtbaren Seite" : "Metall, im Seitenzahnbereich unverblendet"] });
+      const regelKr = (plus = 0) => (gkv ? regelPreis(kb, input.patient, plus) : { total: P.krone_regel + stiftPreis + plus });
+      r.options.push({ id: "kr", type: "regel", name: mitStift ? "Krone mit Stiftaufbau, Regelversorgung" : "Krone, Regelversorgung", ...regelKr(), regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Metall mit Keramikverblendung auf der sichtbaren Seite" : "Metall, im Seitenzahnbereich unverblendet"] });
       // Goldlegierung statt Nichtedelmetall: bei Kassenpatienten weiter Regelversorgung (BEMA 20a/20b) mit gleichem
       // Festzuschuss; den Zuschlag für die Legierung zahlt der Patient. Privatpatienten: Wahlleistung.
       const legKr = P.legierung_gold_krone;
       const goldName = sichtbar
         ? gkv ? `Verblendete Krone auf Goldlegierung${st}, Regelversorgung` : `Verblendete Goldkrone${st}`
         : gkv ? `Goldkrone${st}, Regelversorgung` : `Goldkrone${st}`;
-      r.options.push({ id: "krgold", type: gkv ? "regel" : "gleichartig", name: goldName, total: regelKr + legKr, legierung: legKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Goldlegierung mit Keramikverblendung" : "Goldlegierung, unverblendet", "gleicher Festzuschuss"] });
+      r.options.push({ id: "krgold", type: gkv ? "regel" : "gleichartig", name: goldName, ...regelKr(legKr), legierung: legKr, regel: P.krone_regel + stiftPreis, befunde: kb, benefits: [sichtbar ? "Goldlegierung mit Keramikverblendung" : "Goldlegierung, unverblendet", "gleicher Festzuschuss"] });
       // Metallkeramik ist gleichartig: außerhalb des Verblendbereichs jede Verblendung, im Verblendbereich die Vollverblendung
       // (die Regelversorgung ist dort nur auf der sichtbaren Seite verblendet, BEMA 20b).
       r.options.push(
@@ -786,7 +791,7 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
     const glieder = n + g.anker.length;
     const faktor = glieder / 3;
     const brName = glieder === 3 ? "Brücke, Regelversorgung" : `Brücke (${glieder} Glieder), Regelversorgung`;
-    r.options.push({ id: "br", type: "regel", name: brName, total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : Math.round(P.bruecke_regel * faktor), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Nachbarzähne werden beschliffen"] });
+    r.options.push({ id: "br", type: "regel", name: brName, ...(gkv ? regelPreis(g.befunde, input.patient) : { total: Math.round(P.bruecke_regel * faktor) }), regel: P.bruecke_regel, befunde: g.befunde, benefits: ["festsitzend", "Nachbarzähne werden beschliffen"] });
     // Metallkeramik ist gleichartig: Liegt ein Zahn der Brücke (Glied oder Anker) außerhalb des Verblendbereichs, ist die
     // Verblendung dort gleichartig; liegt die ganze Brücke im Verblendbereich, die Vollverblendung (Regel: nur sichtbare Seite).
     const vollVerblendet = [...g.zaehne, ...g.anker].every((z) => VERBLENDBEREICH.has(z));
@@ -841,7 +846,7 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
       } else info(ZAHN_TEXTE.klebebruecke);
     }
   } else if (g.klasse === 3) {
-    r.options.push({ id: "tp", type: "regel", name: "Teilprothese (Modellguss)", total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : P.teilprothese, regel: P.teilprothese, befunde: g.befunde, benefits: ["herausnehmbar", n === 1 ? "ersetzt den fehlenden Zahn" : "ersetzt alle fehlenden Zähne des Kiefers"] });
+    r.options.push({ id: "tp", type: "regel", name: "Teilprothese (Modellguss)", ...(gkv ? regelPreis(g.befunde, input.patient) : { total: P.teilprothese }), regel: P.teilprothese, befunde: g.befunde, benefits: ["herausnehmbar", n === 1 ? "ersetzt den fehlenden Zahn" : "ersetzt alle fehlenden Zähne des Kiefers"] });
     if (n <= 3) r.options.push({ id: "impl", type: "andersartig", name: implantate, total: P.implantat * n, regel: P.teilprothese, befunde: g.befunde, benefits: ["festsitzend", "wird im Kieferknochen verankert", "Festzuschuss wie Regelversorgung"] });
     // Statt Ausschluss: was es sonst gibt, ohne Betrag (die Praxis plant es einzeln).
     if (g.grund === "freiend") {
@@ -854,7 +859,7 @@ function lueckenItem(g: LueckenGruppe, input: ProposalInput, P: Prices): Proposa
     r.recommended = "tp";
     if (n === 1) warn("Nur der letzte Backenzahn fehlt: Die Praxis klärt im Gespräch, ob er ersetzt wird (verkürzte Zahnreihe).");
   } else {
-    r.options.push({ id: "tot", type: "regel", name: zahnlos ? "Totalprothese" : "Deckprothese über den verbliebenen Zähnen", total: gkv ? regelKosten(g.befunde, regelJahr(input.patient)) : P.totalprothese, regel: P.totalprothese, befunde: g.befunde, benefits: ["herausnehmbar", "ersetzt alle Zähne des Kiefers"] });
+    r.options.push({ id: "tot", type: "regel", name: zahnlos ? "Totalprothese" : "Deckprothese über den verbliebenen Zähnen", ...(gkv ? regelPreis(g.befunde, input.patient) : { total: P.totalprothese }), regel: P.totalprothese, befunde: g.befunde, benefits: ["herausnehmbar", "ersetzt alle Zähne des Kiefers"] });
     info(ZAHN_TEXTE.implantatgetragen);
     r.recommended = "tot";
   }
@@ -888,8 +893,8 @@ function interimItem(haupt: ProposalItem, gruppen: LueckenGruppe[], input: Propo
   const benefits = ["herausnehmbar", "für die Zeit bis zur endgültigen Versorgung"];
   let o: ProposalOption;
   if (gkv) {
-    const total = regelKosten([befund], regelJahr(input.patient));
-    o = { id: "interim", type: "regel", name, total, regel: total, befunde: [befund], hinweis: ZAHN_TEXTE.interimKasse, einordnung: ZAHN_TEXTE.interim, benefits: [...benefits, "eigener Festzuschuss (nur GKV)"] };
+    const preis = regelPreis([befund], input.patient);
+    o = { id: "interim", type: "regel", name, ...preis, regel: preis.total, befunde: [befund], hinweis: ZAHN_TEXTE.interimKasse, einordnung: ZAHN_TEXTE.interim, benefits: [...benefits, "eigener Festzuschuss (nur GKV)"] };
   } else if (mitBetrag(P.interim_privat)) {
     o = { id: "interim", type: "privat", name, total: P.interim_privat, einordnung: ZAHN_TEXTE.interim, benefits };
   } else {
@@ -1098,10 +1103,10 @@ export function tageBisStichtag(today = new Date()): number {
 /**
  * Festzuschüsse bei 100 % (Härtefall) je Befund, gültig ab 1.1.2026, bundeseinheitlich.
  * Quelle: GKV-Spitzenverband „Festzuschussbeträge ab 01.01.2026“ (G-BA-Beschluss vom 05.12.2025,
- * BAnz AT 04.02.2026 B3), gegengeprüft mit der KZBV-Abrechnungshilfe 2026. Die Euro-Beträge für 2027
- * sind noch nicht veröffentlicht (Stand 12.11.2026); bis dahin rechnet Sorrida 2027 mit diesen
- * Beträgen und den neuen Sätzen und kennzeichnet das Ergebnis als „voraussichtlich“.
- * Dies ist die Tabelle 2026. Die Tabelle 2027 kommt aus data/festzuschuss-2027.json (siehe FESTZUSCHUSS_2027).
+ * BAnz AT 04.02.2026 B3), gegengeprüft mit der KZBV-Abrechnungshilfe 2026.
+ * Dies ist die Tabelle 2026. Die Tabelle 2027 kommt aus data/festzuschuss-2027.json (G-BA-Beschluss vom 17.12.2026,
+ * siehe FESTZUSCHUSS_2027). Fehlt sie, rechnet Sorrida 2027 mit diesen Beträgen und den neuen Sätzen und kennzeichnet das
+ * Ergebnis als „voraussichtlich“.
  */
 export const FESTZUSCHUSS_BEFUNDE: Record<string, { name: string; euro: number }> = {
   "1.1": { name: "Krone (stark zerstörter Zahn)", euro: 398.39 },
@@ -1179,6 +1184,12 @@ export const regelKosten = (befunde: string[], jahr: ZuschussJahr = 2026): numbe
 /** Bewilligungsjahr, mit dem ein Vorschlag rechnet: das beim Patienten gewählte, sonst das heutige. */
 const regelJahr = (p: { zuschussJahr?: ZuschussJahr }): ZuschussJahr => p.zuschussJahr ?? defaultZuschussJahr();
 
+/** Preis der Regelversorgung für Kassenpatienten: Durchschnittskosten des Bewilligungsjahrs, dazu beide Jahre für den Vergleich. `plus`: Goldlegierung. */
+const regelPreis = (befunde: string[], p: { zuschussJahr?: ZuschussJahr }, plus = 0): { total: number; regelJe: Record<ZuschussJahr, number> } => {
+  const regelJe = { 2026: regelKosten(befunde, 2026) + plus, 2027: regelKosten(befunde, 2027) + plus };
+  return { total: regelJe[regelJahr(p)], regelJe };
+};
+
 /** Festzuschuss in Euro für die Befunde einer Option; null, wenn keine Befunde hinterlegt sind. */
 export function festzuschussEuro(o: Pick<ProposalOption, "befunde">, p: PatientFactors, jahr?: ZuschussJahr, tabelle: Record<string, number> | null = FESTZUSCHUSS_2027): number | null {
   if (!o.befunde?.length) return null;
@@ -1200,7 +1211,8 @@ export const isZahnersatz = (o: ProposalOption) =>
 
 export function money(o: ProposalOption, p: PatientFactors, jahr?: ZuschussJahr): Money {
   // Der Vertragspreis hängt am selben Fall wie die Zuzahlung (erste Behandlung bis 31.12.2026 oder ab 1.1.2027)
-  const total = o.totalJe?.[p.zuzahlungJahr ?? zuzahlungJahrAm()] ?? o.total;
+  // Regelversorgung im Vergleich zweier Bewilligungsjahre: Satz, Festzuschuss und Durchschnittskosten gehören zum selben Jahr
+  const total = (jahr && o.regelJe?.[jahr]) ?? o.totalJe?.[p.zuzahlungJahr ?? zuzahlungJahrAm()] ?? o.total;
   const satz = Number.isFinite(p.erstattungProzent) ? p.erstattungProzent : 0;
   const pct = o.ohneErstattung ? 0 : Math.min(100, Math.max(0, satz)) / 100;
   if (p.insurance === "PKV") {

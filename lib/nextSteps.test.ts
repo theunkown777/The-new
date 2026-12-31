@@ -51,8 +51,8 @@ describe("buildNextSteps", () => {
   it("plans a HKP with the 2026 deadline for prosthetics", () => {
     const s = steps({ teeth: { "36": "fehlt" } });
     expect(ids(s)).toEqual(["bericht", "schreiben", "hkp", "haertefall-hinweis", "frist2027"]);
-    // Befund 2.1, 10 Jahre Bonus: 921,60 € × 75 % = 691,20 €; ab 2027 953,10 € × 65 % = 619,52 €. Der Zuschuss sinkt um 71,68 €.
-    expect(s.find((x) => x.id === "frist2027")!.detail).toMatch(/zahlt der Patient ca\. 72\s€ mehr/);
+    // Brücke als Regelversorgung, Befund 2.1, 10 Jahre Bonus: 921,60 − 691,20 = 230,40 €; ab 2027 953,10 − 619,52 = 333,58 €.
+    expect(s.find((x) => x.id === "frist2027")!.detail).toMatch(/zahlt der Patient ca\. 103\s€ mehr/);
     expect(s.find((x) => x.id === "frist2027")!.text).toMatch(/noch 62 Tage/);
   });
 

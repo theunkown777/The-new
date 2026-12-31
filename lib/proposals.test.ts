@@ -443,8 +443,10 @@ describe("Festzuschuss 2026 vs. 2027", () => {
   });
   it("keeps Härtefälle at the double Festzuschuss in both years", () => {
     const p = { ...GKV10, haertefall: true };
-    expect(money(bridge.options[0], p, 2027).kasse).toBeCloseTo(921.6);
+    // Regelversorgung im Härtefall: Die Kasse trägt die vollen Kosten des Jahres (100 %), Befund 2.1
+    expect(money(bridge.options[0], p, 2027).kasse).toBeCloseTo(953.1);
     expect(money(bridge.options[0], p, 2026).kasse).toBeCloseTo(921.6);
+    expect(money(bridge.options[0], p, 2027).eigen).toBeCloseTo(0);
   });
   it("does not change GKV benefits without Festzuschuss", () => {
     const f = item(input({ teeth: { "25": "karies_klein" } }), "t25").options[1];
@@ -454,7 +456,8 @@ describe("Festzuschuss 2026 vs. 2027", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "25": "karies_klein" } }), DEFAULT_PRICES);
     const v = vergleicheJahre(items, {}, p2026);
     expect(v.betroffen).toBe(true);
-    expect(v.netto2027 - v.netto2026).toBeCloseTo(691.2 - 619.52);
+    // Regelversorgung: Kosten und Festzuschuss desselben Jahres, 921,60 − 691,20 = 230,40 € und 953,10 − 619,52 = 333,58 €
+    expect(v.netto2027 - v.netto2026).toBeCloseTo(333.58 - 230.4);
   });
   it("switches the default year after the deadline", () => {
     expect(defaultZuschussJahr(new Date(2026, 11, 31, 18))).toBe(2026);

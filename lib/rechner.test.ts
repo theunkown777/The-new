@@ -40,13 +40,16 @@ describe("Rechner Festzuschuss", () => {
     const r = festzuschussVergleich("1.1", 0, false);
     expect(r.zuschuss2026).toBeCloseTo(398.39 * 0.6, 2);
     expect(r.zuschuss2027).toBeCloseTo(206.02, 2); // 412,03 × 50 % = 206,015
-    expect(r.mehr).toBeCloseTo(239.03 - 206.02, 2);
+    // Ohne eigene Kosten: Durchschnittskosten des jeweiligen Jahres, 398,39 − 239,03 = 159,36 € und 412,03 − 206,02 = 206,01 €
+    expect([r.eigen2026, r.eigen2027, r.mehr]).toEqual([159.36, 206.01, 46.65]);
+    expect([r.regelversorgung, r.regelversorgung2027]).toEqual([398.39, 412.03]);
     expect(r.vorlaeufig2027).toBe(false);
   });
   it("mit eigenen Gesamtkosten: Eigenanteil = Kosten minus Festzuschuss, nie negativ", () => {
     const r = festzuschussVergleich("2.1", 10, false, 2400);
     expect(r.eigen2026).toBeCloseTo(2400 - 921.6 * 0.75, 2);
     expect(r.eigen2027).toBeCloseTo(2400 - 619.52, 2); // 953,10 × 65 % = 619,515
+    expect(r.mehr).toBeCloseTo(691.2 - 619.52, 2); // gleicher Preis: Es ändert sich nur der Festzuschuss
     expect(festzuschussVergleich("1.1", 10, false, 100).eigen2026).toBe(0);
   });
   it("Härtefall: voller Betrag in beiden Jahren, kein Mehrbetrag bei der Regelversorgung", () => {
