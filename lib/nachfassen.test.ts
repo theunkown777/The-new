@@ -24,7 +24,8 @@ describe("Nachfass-Liste", () => {
   it("zeigt bei Zahnersatz vor dem Stichtag den Unterschied 2026/2027", () => {
     const [z] = nachfassListe([q("a", krone, { choices: { t36: "krvk" } })], DEFAULT_PRICES, JETZT);
     expect(z.eigenanteil).toBeCloseTo(1050 - 298.79);
-    expect(z.stichtag?.mehr).toBeCloseTo(398.39 * 0.1, 1);
+    // Ab 2027 gilt für Befund 1.1 der Betrag 412,03 € (G-BA-Beschluss vom 17.12.2026): × 65 % = 267,82 € statt 298,79 €.
+    expect(z.stichtag?.mehr).toBeCloseTo(298.79 - 267.82, 2);
     expect(z.stand).toBe("ohne-link");
   });
   it("kennt keinen Stichtag bei Füllungen, Härtefällen und nach dem Jahreswechsel", () => {

@@ -437,8 +437,9 @@ describe("Festzuschuss 2026 vs. 2027", () => {
   it("lowers every bonus level by ten points for approvals from 2027", () => {
     const p = { ...GKV10, bonusYears: 0 as const };
     expect(money(bridge.options[0], p, 2026).kasse).toBeCloseTo(552.96);
-    expect(money(bridge.options[0], p, 2027).kasse).toBeCloseTo(460.8);
-    expect(money(bridge.options[0], GKV10, 2027).kasse).toBeCloseTo(599.04);
+    // Ab 2027 gilt für Befund 2.1 auch der neue Betrag: 953,10 € statt 921,60 € (G-BA-Beschluss vom 17.12.2026).
+    expect(money(bridge.options[0], p, 2027).kasse).toBeCloseTo(476.55); // 953,10 × 50 %
+    expect(money(bridge.options[0], GKV10, 2027).kasse).toBeCloseTo(619.52); // 953,10 × 65 % = 619,515
   });
   it("keeps Härtefälle at the double Festzuschuss in both years", () => {
     const p = { ...GKV10, haertefall: true };
@@ -453,7 +454,7 @@ describe("Festzuschuss 2026 vs. 2027", () => {
     const items = buildProposal(input({ teeth: { "36": "fehlt", "25": "karies_klein" } }), DEFAULT_PRICES);
     const v = vergleicheJahre(items, {}, p2026);
     expect(v.betroffen).toBe(true);
-    expect(v.netto2027 - v.netto2026).toBeCloseTo(921.6 * 0.1);
+    expect(v.netto2027 - v.netto2026).toBeCloseTo(691.2 - 619.52);
   });
   it("switches the default year after the deadline", () => {
     expect(defaultZuschussJahr(new Date(2026, 11, 31, 18))).toBe(2026);
@@ -573,8 +574,12 @@ describe("Brief: Wahl und Empfehlung", () => {
     const text = buildLetter({ items: mitBleaching, choices: {}, patient: GKV10, patientName: "Frau Weber", practiceName: "Praxis Test", date: new Date(2026, 9, 30) });
     expect(text).not.toMatch(/bei jedem Punkt möglich/);
   });
-  it("kennzeichnet die Beträge für 2027 als vorläufig", () => {
-    expect(brief({ t36: "br" }, { ...GKV10, zuschussJahr: 2026 })).toMatch(/per Gesetz[\s\S]*vorläufig/);
+  // Ohne Tabelle 2027 heißen die Beträge weiter „vorläufig“: lib/festzuschussOhneTabelle.test.ts
+  it("nennt die Kürzung 2027 „per Gesetz“, mit eingelesener Tabelle ohne „vorläufig“ und „voraussichtlich“", () => {
+    const text = brief({ t36: "br" }, { ...GKV10, zuschussJahr: 2026 });
+    expect(text).toMatch(/per Gesetz um zehn Prozentpunkte[^\n]*Bei einer Bewilligung ab dem 1\.1\.2027 steigt er bei der besprochenen Wahl[^\n]* auf ca\. \d+\s€ \(ca\. \d+\s€ mehr\)\.\n/);
+    expect(text).toMatch(/\(bei Bewilligung ab 1\.1\.2027: ca\. /);
+    expect(text).not.toMatch(/vorläufig|voraussichtlich/);
   });
 });
 

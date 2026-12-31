@@ -33,22 +33,27 @@ describe("Rechner Zuzahlung", () => {
   });
 });
 
+// Beträge bei 100 %: Befund 1.1 398,39 € (2026) und 412,03 € (ab 2027), Befund 2.1 921,60 € und 953,10 €
+// (G-BA-Beschluss vom 17.12.2026). Ohne eingelesene Tabelle 2027: lib/festzuschussOhneTabelle.test.ts
 describe("Rechner Festzuschuss", () => {
   it("Krone ohne Bonus: 60 % bis 2026, 50 % ab 2027", () => {
     const r = festzuschussVergleich("1.1", 0, false);
     expect(r.zuschuss2026).toBeCloseTo(398.39 * 0.6, 2);
-    expect(r.zuschuss2027).toBeCloseTo(398.39 * 0.5, 2);
-    expect(r.mehr).toBeCloseTo(398.39 * 0.1, 1);
+    expect(r.zuschuss2027).toBeCloseTo(206.02, 2); // 412,03 × 50 % = 206,015
+    expect(r.mehr).toBeCloseTo(239.03 - 206.02, 2);
+    expect(r.vorlaeufig2027).toBe(false);
   });
   it("mit eigenen Gesamtkosten: Eigenanteil = Kosten minus Festzuschuss, nie negativ", () => {
     const r = festzuschussVergleich("2.1", 10, false, 2400);
     expect(r.eigen2026).toBeCloseTo(2400 - 921.6 * 0.75, 2);
-    expect(r.eigen2027).toBeCloseTo(2400 - 921.6 * 0.65, 2);
+    expect(r.eigen2027).toBeCloseTo(2400 - 619.52, 2); // 953,10 × 65 % = 619,515
     expect(festzuschussVergleich("1.1", 10, false, 100).eigen2026).toBe(0);
   });
   it("Härtefall: voller Betrag in beiden Jahren, kein Mehrbetrag bei der Regelversorgung", () => {
     const r = festzuschussVergleich("1.1", 0, true);
-    expect(r.zuschuss2026).toBe(r.zuschuss2027);
+    expect(r.zuschuss2026).toBe(398.39);
+    expect(r.zuschuss2027).toBe(412.03);
+    expect(r.eigen2026).toBe(0);
     expect(r.eigen2027).toBe(0);
     expect(r.mehr).toBe(0);
   });

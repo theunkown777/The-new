@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ArticlePage } from "@/components/ArticlePage";
 import { AushangDruck } from "@/components/ratgeber/AushangDruck";
 import { aushang } from "@/lib/aushang";
@@ -60,7 +61,9 @@ export default function Page() {
       <p>
         Angenommen, an Zahn 36 fehlt ein Zahn und der Patient wählt die Brücke als Regelversorgung. Die Regelversorgung rechnen Sie
         nach BEMA und BEL II ab; ihre Durchschnittskosten für diesen Befund (2.1) setzt die Festzuschuss-Richtlinie mit{" "}
-        {FZ.toLocaleString("de-DE", { minimumFractionDigits: 2 })} € an. Der Festzuschuss ist der Prozentsatz davon. So ändert sich der Eigenanteil des Patienten:
+        {FZ.toLocaleString("de-DE", { minimumFractionDigits: 2 })} € an
+        {AMTLICH_2027 && <>, ab 1. Januar 2027 mit {FZ27.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €</>}. Der Festzuschuss ist
+        der Prozentsatz davon. So ändert sich der Eigenanteil des Patienten, auf ganze Euro gerundet:
       </p>
       <table>
         <thead>
@@ -87,10 +90,19 @@ export default function Page() {
         </tbody>
       </table>
       <p>
+        {AMTLICH_2027 && "In der Spalte „Mehr“ steckt beides: der niedrigere Satz und die gestiegenen Durchschnittskosten. "}
         Bei gleich- und andersartiger Versorgung, also etwa einer Vollkeramik-Brücke oder einem Implantat, bleibt der Festzuschuss an
-        die Regelversorgung gebunden. Der Mehrbetrag ist deshalb in Euro derselbe, nur der Gesamtbetrag ist höher. Die tatsächlichen
-        Kosten der Regelversorgung weichen je nach Punktwert Ihrer KZV und Labor etwas vom Durchschnitt ab. {AMTLICH_2027
-          ? "Die Werte für 2027 sind mit den veröffentlichten Eurobeträgen für 2027 gerechnet."
+        die Regelversorgung gebunden.{" "}
+        {AMTLICH_2027 ? (
+          <>
+            Bleibt Ihr Preis gleich, zahlt der Patient genau so viel mehr, wie der Festzuschuss sinkt. Den Festzuschuss vor und nach dem
+            Stichtag zeigt für häufige Befunde der <Link prefetch={false} href="/rechner/eigenanteil-zahnersatz">Rechner für den Eigenanteil</Link>.
+          </>
+        ) : (
+          "Der Mehrbetrag ist deshalb in Euro derselbe, nur der Gesamtbetrag ist höher."
+        )}{" "}
+        Die tatsächlichen Kosten der Regelversorgung weichen je nach Punktwert Ihrer KZV und Labor etwas vom Durchschnitt ab. {AMTLICH_2027
+          ? "Die Werte für 2027 sind mit den Eurobeträgen gerechnet, die der Gemeinsame Bundesausschuss am 17. Dezember 2026 beschlossen hat."
           : "Der Gemeinsame Bundesausschuss hat die Eurobeträge für 2027 am 17. Dezember 2026 beschlossen, sie liegen etwa 3,4 % über denen von 2026. Die Werte für 2027 sind hier noch mit den Beträgen von 2026 gerechnet und deshalb voraussichtlich."}
       </p>
 
@@ -138,7 +150,7 @@ export default function Page() {
           <a href="https://www.g-ba.de/beschluesse/8221/" rel="noopener">
             Gemeinsamer Bundesausschuss: Beschluss vom 17. Dezember 2026 zur Anpassung der Festzuschuss-Beträge
           </a>{" "}
-          (Eurobeträge ab 1. Januar 2027)
+          (Eurobeträge ab 1. Januar 2027; für alle vorher bewilligten Festzuschüsse gilt die bisherige Fassung der Richtlinie)
         </li>
         <li>Verbindlich: § 55 SGB V in der ab 1.1.2027 geltenden Fassung und die Festzuschuss-Beträge des G-BA bzw. Ihrer KZV.</li>
       </ul>

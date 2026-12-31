@@ -217,6 +217,8 @@ Nur für die Browser-Durchläufe (Abschnitt 8): `BASIS`, `DB`, `BILDER`, `E2E_IP
   3. Ohne `--nur-pruefen` schreibt das Skript die Datei. Es bricht ab, wenn ein Befund fehlt oder ein Betrag mehr als 25 % abweicht.
   4. Jeden Betrag gegen die Veröffentlichung vergleichen, `npx vitest run`, dann veröffentlichen.
   Ab dann entfällt das Wort „voraussichtlich“ im Schreiben an den Patienten, im Rechner, in der Nachfass-Liste und im Ratgeber-Artikel.
+  Stand: eingelesen am 31.12.2026 aus dem Beschluss des G-BA vom 17.12.2026. `lib/festzuschuss2027Amtlich.test.ts` vergleicht jeden Befund
+  und jede Bonusstufe mit der amtlichen Tabelle.
 
 ## 8. Browser-Durchläufe (`e2e/`)
 

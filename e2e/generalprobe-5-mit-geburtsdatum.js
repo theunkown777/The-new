@@ -6,6 +6,16 @@ const { L, D, sql, alleModule, abbruch } = require('./gemeinsam');
 let fehl = 0;
 const ok = (n, b, x = '') => { console.log(`${b ? 'OK  ' : 'FEHL'} ${n} ${b ? '' : x}`); if (!b) { fehl++; process.exitCode = 1; } };
 const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpraxis-2026!';
+// Ein neuer Vorschlag rechnet bis zum 31.12.2026 (deutsche Zeit) mit Sätzen und Beträgen 2026 und zeigt den Vergleich mit 2027,
+// danach nur noch mit 2027. Von Hand gerechnet, 10 Jahre Bonus, je Befund auf den Cent gerundet:
+// 2026 (75 %): 1.1 398,39 → 298,79; 2.1 + 2.5 + 3× 2.7: Kosten 1.830,27 €, Zuschuss 1.372,70 €
+// 2027 (65 %): 1.1 412,03 → 267,82; 953,10 + 528,83 + 3 × 136,97 = 1.892,84 €, Zuschuss 619,52 + 343,74 + 3 × 89,03 = 1.230,35 €
+const VOR_STICHTAG = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= '2026-12-31';
+const BETRAG = VOR_STICHTAG
+  ? { krone: 398.39, kroneKasse: 298.79, luecken: 1830.27, lueckenKasse: 1372.7 }
+  : { krone: 412.03, kroneKasse: 267.82, luecken: 1892.84, lueckenKasse: 1230.35 };
+const cent = (n) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const imMuster = (text) => text.replace(/\./g, '\\.');
 (async () => {
   const b = await chromium.launch();
   const c = await b.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE', timezoneId: 'Europe/Berlin', acceptDownloads: true, extraHTTPHeaders: { 'x-forwarded-for': '10.72.' + Math.floor(Math.random() * 250) + '.9' } });
@@ -52,34 +62,41 @@ const EMAIL = `praxis${Date.now() % 100000}@sonnenberg-test.local`, PW = 'Testpr
   await p.getByRole('radio', { name: '10 Jahre' }).check();
   for (const [n, bef] of [[36, 'zerstoert'], [46, 'karies_klein'], [24, 'fehlt'], [26, 'fehlt']]) { await p.locator(`button[aria-label^="Zahn ${n}"]:visible`).first().click(); await p.locator(`label[data-befund="${bef}"]:visible`).first().click(); await p.waitForTimeout(300); }
   const karten = await p.locator('main').innerText();
-  ok('Krone: Regelversorgung mit Durchschnittskosten 398 €, Eigenanteil 100 €', /Krone, Regelversorgung[\s\S]{0,300}zahlt selbst\s*100 €[\s\S]{0,300}Festzuschuss Befund 1\.1: 298,79\s€/.test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);
-  ok('Zwei Lücken mit gemeinsamem Pfeiler: eine Brücke mit 2.1 + 2.5 + 3× 2.7', /Zähne 24, 26[\s\S]{0,400}Festzuschuss Befund 2\.1 \+ 2\.5 \+ 3× 2\.7: 1\.372,70\s€/.test(karten), karten.match(/Zähne 24, 26[\s\S]{0,420}/)?.[0]);
+  const kroneEigen = Math.round(BETRAG.krone - BETRAG.kroneKasse); // 100 € (2026), 144 € (2027)
+  ok(`Krone: Regelversorgung mit Durchschnittskosten ${Math.round(BETRAG.krone)} €, Eigenanteil ${kroneEigen} €`, new RegExp(`Krone, Regelversorgung[\\s\\S]{0,300}zahlt selbst\\s*${kroneEigen} €[\\s\\S]{0,300}Festzuschuss Befund 1\\.1: ${cent(BETRAG.kroneKasse)}\\s€`).test(karten), karten.match(/Krone, Regelversorgung[\s\S]{0,260}/)?.[0]);
+  ok('Zwei Lücken mit gemeinsamem Pfeiler: eine Brücke mit 2.1 + 2.5 + 3× 2.7', new RegExp(`Zähne 24, 26[\\s\\S]{0,400}Festzuschuss Befund 2\\.1 \\+ 2\\.5 \\+ 3× 2\\.7: ${imMuster(cent(BETRAG.lueckenKasse))}\\s€`).test(karten), karten.match(/Zähne 24, 26[\s\S]{0,420}/)?.[0]);
   await p.getByText('Zähne 24, 26').last().scrollIntoViewIfNeeded(); await shot('01-lueckenlogik');
   await p.locator('main input[type=checkbox]').last().check(); await p.getByRole('button', { name: 'Behandlung abschließen' }).last().click();
   await p.waitForURL(/abschluss\/(?!new)/, { timeout: 60000 }); await p.waitForTimeout(2000);
   const ergebnis = await p.locator('main').innerText();
   // Die Software empfiehlt nichts. Ohne Wahl der Praxis steht im Schreiben keine Empfehlung.
   ok('Schreiben: „Noch nicht entschieden. Wir besprechen die Möglichkeiten mit Ihnen.“, keine Empfehlung', /Noch nicht entschieden\. Wir besprechen die Möglichkeiten mit Ihnen\./.test(ergebnis) && !/Besprochene Wahl/.test(ergebnis) && !/Empfehlung/i.test(ergebnis), (ergebnis.match(/.{0,60}Empfehlung.{0,60}/i) || [''])[0]);
-  ok('Schreiben: 2027 „per Gesetz“ und vorläufig', /per Gesetz[\s\S]*vorläufig/.test(ergebnis));
+  // Seit die Beträge 2027 eingelesen sind (data/festzuschuss-2027.json), fehlt das Wort „vorläufig“. Nach dem Stichtag gibt es nichts mehr zu vergleichen.
+  if (VOR_STICHTAG) ok('Schreiben: Kürzung 2027 „per Gesetz“ mit Betrag, ohne „vorläufig“', /per Gesetz[\s\S]*steigt er[\s\S]* auf ca\. [\d.]+\s€ \(ca\. \d+\s€ mehr\)/.test(ergebnis) && !/per Gesetz[\s\S]*vorläufig/.test(ergebnis), (ergebnis.match(/per Gesetz[\s\S]{0,500}/) || [''])[0]);
+  else ok('Schreiben ab 1.1.2027: kein Vergleich mit einer Bewilligung bis 31.12.2026', !/per Gesetz|31\.12\.2026|vorläufig/.test(ergebnis), (ergebnis.match(/.{0,80}(per Gesetz|31\.12\.2026|vorläufig).{0,80}/) || [''])[0]);
   await shot('02-ergebnis', true);
   await p.getByRole('button', { name: 'Link und QR-Code erzeugen' }).click(); await p.waitForTimeout(2000);
   const link = (await p.locator('main').innerHTML()).match(/https?:\/\/[^"<\s]*\/p\/[A-Za-z0-9_-]+/)[0].replace(/^https?:\/\/[^/]+/, L);
   const propId = sql(`select id from "TreatmentProposal" where "patientId"='${pid}' order by "createdAt" desc limit 1`);
 
   // Nachfass-Liste vor der Antwort
-  await p.goto(L + '/dashboard'); ok('Übersicht: Hinweis auf offenen Zahnersatz vor dem 1.1.2027', /Zahnersatz-Vorschlag vor dem 1\.1\.2027 offen/.test(await p.getByTestId('nachfass-hinweis').innerText().catch(() => '')));
+  await p.goto(L + '/dashboard'); const hinweis = await p.getByTestId('nachfass-hinweis').innerText().catch(() => '');
+  if (VOR_STICHTAG) ok('Übersicht: Hinweis auf offenen Zahnersatz vor dem 1.1.2027', /Zahnersatz-Vorschlag vor dem 1\.1\.2027 offen/.test(hinweis), hinweis);
+  else ok('Übersicht ab 1.1.2027: Hinweis auf den offenen Vorschlag, ohne Stichtag', /1 Vorschlag wartet auf eine Entscheidung/.test(hinweis) && !/2027/.test(hinweis), hinweis);
   await p.goto(L + '/proposals/nachfassen'); const nf = await p.locator('main').innerText();
-  ok('Nachfass-Liste: Patient, Stand und Mehrbetrag ab 2027', /Beispielmann, Thomas/.test(nf) && /nicht geöffnet/.test(nf) && /\+\d+ €/.test(nf), nf.slice(0, 600)); await shot('03-nachfassen');
-  await p.getByTestId('hkp-eingereicht').first().check(); await p.waitForTimeout(1500);
-  ok('„HKP eingereicht“ wird gespeichert', sql(`select "hkpEingereichtAt" is not null from "TreatmentProposal" where id='${propId}'`) === 't');
+  ok(`Nachfass-Liste: Patient, Stand und ${VOR_STICHTAG ? 'Mehrbetrag ab 2027' : 'kein Mehrbetrag mehr'}`, /Beispielmann, Thomas/.test(nf) && /nicht geöffnet/.test(nf) && /\+\d+ €/.test(nf) === VOR_STICHTAG, nf.slice(0, 600)); await shot('03-nachfassen');
+  if (VOR_STICHTAG) {
+    await p.getByTestId('hkp-eingereicht').first().check(); await p.waitForTimeout(1500);
+    ok('„HKP eingereicht“ wird gespeichert', sql(`select "hkpEingereichtAt" is not null from "TreatmentProposal" where id='${propId}'`) === 't');
+  } else ok('Nachfass-Liste ab 1.1.2027: der Haken „HKP eingereicht“ gehört zum Stichtag und fehlt', (await p.getByTestId('hkp-eingereicht').count()) === 0);
 
   // Patient am Handy
   const h = await b.newContext({ ...devices['iPhone 13'], locale: 'de-DE', timezoneId: 'Europe/Berlin' }); const hp = await h.newPage();
   hp.on('pageerror', (e) => errs.push('HANDY ' + hp.url().replace(L, '') + ': ' + e.message.slice(0, 80)));
   await hp.goto(link); await hp.waitForTimeout(2000); const pt = await hp.locator('body').innerText();
-  ok('Patient: Krone Kasse 299 €, Eigenanteil 100 €', /Kasse 299 €/.test(pt) && /\n100 €\n/.test(pt), pt.match(/Krone, Regelversorgung[\s\S]{0,200}/)?.[0]);
+  ok(`Patient: Krone Kasse ${Math.round(BETRAG.kroneKasse)} €, Eigenanteil ${kroneEigen} €`, pt.includes(`Kasse ${Math.round(BETRAG.kroneKasse)} €`) && pt.includes(`\n${kroneEigen} €\n`), pt.match(/Krone, Regelversorgung[\s\S]{0,200}/)?.[0]);
   await hp.getByText('Mehrschicht-Komposit, adhäsiv').first().click(); await hp.getByText('Vollkeramik-Krone').first().click(); await hp.getByText(/^Brücke \(5 Glieder\), Regelversorgung$/).first().click(); await hp.waitForTimeout(500);
-  const sum = await hp.locator('body').innerText(); const erwartet = Math.round(95 + (980 - 298.79) + (1830.27 - 1372.7));
+  const sum = await hp.locator('body').innerText(); const erwartet = Math.round(95 + (980 - BETRAG.kroneKasse) + (BETRAG.luecken - BETRAG.lueckenKasse));
   ok(`Patient: Summe ${erwartet.toLocaleString('de-DE')} €`, new RegExp(`Ihr Eigenanteil für diese Auswahl\\s*${erwartet.toLocaleString('de-DE').replace('.', '\\.')} €`).test(sum), sum.match(/Ihr Eigenanteil für diese Auswahl\s*[^\n]*/)?.[0]);
   await hp.screenshot({ path: `${D}/04-patient-handy.png` });
   await hp.locator('textarea').first().fill('Ich hätte gern die Keramikkrone.'); await hp.getByRole('button', { name: 'Diese Auswahl besprechen' }).click(); await hp.waitForTimeout(2000);

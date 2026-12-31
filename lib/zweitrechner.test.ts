@@ -19,7 +19,7 @@
 //  - § 5 Abs. 1 GOÄ / GOZ: Gebühr = Punktzahl × Punktwert × Steigerungssatz; Bruchteile eines Cents
 //    unter 0,5 werden abgerundet, ab 0,5 aufgerundet. Punktwert GOÄ 5,82873 Cent, GOZ 5,62421 Cent.
 import { describe, expect, it } from "vitest";
-import { FESTZUSCHUSS_BEFUNDE, FESTZUSCHUSS_SAETZE, money, zuzahlungBetrag, type OptionType, type PatientFactors, type ProposalOption } from "./proposals";
+import { FESTZUSCHUSS_2027, FESTZUSCHUSS_BEFUNDE, FESTZUSCHUSS_SAETZE, money, zuzahlungBetrag, type OptionType, type PatientFactors, type ProposalOption } from "./proposals";
 import { betragCent } from "./gebuehren";
 
 // ------------------------------------------------------------ Zufall ----
@@ -61,10 +61,13 @@ interface ZeFall {
 }
 interface Anteile { kasse: number; eigen: number; erstattet: number; netto: number }
 
-/** Festzuschuss in Cent: je Befund Satz × Betrag, je Befund auf den Cent gerundet. */
-function festzuschussCent(befunde: string[], prozent: number): bigint {
+/** Betrag eines Befunds bei 100 % in Cent: ab 2027 aus der eingelesenen Tabelle 2027, sonst aus der Tabelle 2026. */
+const vollCent = (befund: string, jahr: 2026 | 2027): bigint => inCent(jahr === 2027 && FESTZUSCHUSS_2027 ? FESTZUSCHUSS_2027[befund] : FESTZUSCHUSS_BEFUNDE[befund].euro);
+
+/** Festzuschuss in Cent: je Befund Satz × Betrag des Bewilligungsjahrs, je Befund auf den Cent gerundet. */
+function festzuschussCent(befunde: string[], prozent: number, jahr: 2026 | 2027): bigint {
   let summe = BigInt(0);
-  for (const b of befunde) summe += runden(inCent(FESTZUSCHUSS_BEFUNDE[b].euro) * BigInt(prozent), HUNDERT);
+  for (const b of befunde) summe += runden(vollCent(b, jahr) * BigInt(prozent), HUNDERT);
   return summe;
 }
 
@@ -81,7 +84,7 @@ function nachrechnen(f: ZeFall): Anteile {
   if (f.haertefall && f.art === "regel") kasse = kosten;
   else {
     const prozent = f.haertefall ? 100 : Math.round(FESTZUSCHUSS_SAETZE[f.jahr][f.bonus] * 100);
-    kasse = Math.min(Number(festzuschussCent(f.befunde, prozent)), kosten);
+    kasse = Math.min(Number(festzuschussCent(f.befunde, prozent, f.jahr)), kosten);
   }
   const eigen = kosten - kasse;
   const erstattet = eigen * quote;
@@ -111,17 +114,25 @@ function abweichung(produkt: { kasse: number; eigen: number; erstattet: number; 
 // Halbe Cent: Bei manchen Befunden liegt Satz × Betrag rechnerisch genau auf einem halben Cent
 // (z. B. 398,39 € × 50 % = 199,195 €). Die Nachrechnung rundet dann kaufmännisch auf. Ob das Produkt mit
 // seinen Kommazahlen dasselbe tut, prüft der Test unten für jede Kombination aus Befund und Satz einzeln.
-const halberCent = (befund: string, prozent: number) => (inCent(FESTZUSCHUSS_BEFUNDE[befund].euro) * BigInt(prozent)) % HUNDERT === BigInt(50);
+const halberCent = (befund: string, prozent: number, jahr: 2026 | 2027) => (vollCent(befund, jahr) * BigInt(prozent)) % HUNDERT === BigInt(50);
 
 // ----------------------------------------------------------- Prüfungen ----
 describe("Zweitrechner: feste Beispiele von Hand", () => {
   it("Festzuschuss Befund 1.1 (398,39 €) je Satz", () => {
-    expect(Number(festzuschussCent(["1.1"], 60))).toBe(23903); // 239,034
-    expect(Number(festzuschussCent(["1.1"], 70))).toBe(27887); // 278,873
-    expect(Number(festzuschussCent(["1.1"], 75))).toBe(29879); // 298,7925
-    expect(Number(festzuschussCent(["1.1"], 65))).toBe(25895); // 258,9535
-    expect(Number(festzuschussCent(["1.1"], 50))).toBe(19920); // 199,195 → kaufmännisch 199,20
-    expect(Number(festzuschussCent(["1.1", "1.3"], 60))).toBe(23903 + 8066); // 134,44 × 60 % = 80,664
+    expect(Number(festzuschussCent(["1.1"], 60, 2026))).toBe(23903); // 239,034
+    expect(Number(festzuschussCent(["1.1"], 70, 2026))).toBe(27887); // 278,873
+    expect(Number(festzuschussCent(["1.1"], 75, 2026))).toBe(29879); // 298,7925
+    expect(Number(festzuschussCent(["1.1"], 65, 2026))).toBe(25895); // 258,9535
+    expect(Number(festzuschussCent(["1.1"], 50, 2026))).toBe(19920); // 199,195 → kaufmännisch 199,20
+    expect(Number(festzuschussCent(["1.1", "1.3"], 60, 2026))).toBe(23903 + 8066); // 134,44 × 60 % = 80,664
+  });
+
+  it("Festzuschuss Befund 1.1 ab 2027 (412,03 €) je Satz", () => {
+    expect(Number(festzuschussCent(["1.1"], 50, 2027))).toBe(20602); // 206,015 → kaufmännisch 206,02
+    expect(Number(festzuschussCent(["1.1"], 60, 2027))).toBe(24722); // 247,218
+    expect(Number(festzuschussCent(["1.1"], 65, 2027))).toBe(26782); // 267,8195
+    expect(Number(festzuschussCent(["1.1"], 100, 2027))).toBe(41203);
+    expect(Number(festzuschussCent(["1.1", "1.3"], 50, 2027))).toBe(20602 + 6952); // 139,03 × 50 % = 69,515 → 69,52
   });
 
   it("Krone mit Verblendung, Regelversorgung 532,83 €, ohne Bonus, Plan 2026: Kasse 319,69 €, Eigenanteil 213,14 €", () => {
@@ -133,11 +144,11 @@ describe("Zweitrechner: feste Beispiele von Hand", () => {
 
   it("gleichartige Krone 890 €, 10 Jahre Bonus, Plan 2027, Zusatzversicherung 80 %", () => {
     const f: ZeFall = { art: "gleichartig", befunde: ["1.1", "1.3"], kostenCent: 89000, versichert: "GKV", bonus: 10, haertefall: false, jahr: 2027, erstattungPromille: 800 };
-    // 398,39 × 65 % = 258,9535 → 258,95; 134,44 × 65 % = 87,386 → 87,39; Kasse 346,34; Eigenanteil 543,66; erstattet 434,928
+    // 412,03 × 65 % = 267,8195 → 267,82; 139,03 × 65 % = 90,3695 → 90,37; Kasse 358,19; Eigenanteil 531,81; erstattet 425,448
     const n = nachrechnen(f);
-    expect(n.kasse).toBe(34634);
-    expect(n.eigen).toBe(54366);
-    expect(n.erstattet).toBeCloseTo(43492.8, 6);
+    expect(n.kasse).toBe(35819);
+    expect(n.eigen).toBe(53181);
+    expect(n.erstattet).toBeCloseTo(42544.8, 6);
     const { o, p } = alsOption(f);
     expect(abweichung(money(o, p), n)).toBeLessThanOrEqual(TOLERANZ_CENT);
   });
@@ -208,9 +219,9 @@ describe("Zweitrechner: 10.000 zufällige Fälle mit festem Startwert", () => {
           const f: ZeFall = { art: "andersartig", befunde: [befund], kostenCent: 900000, versichert: "GKV", bonus, haertefall: false, jahr, erstattungPromille: 0 };
           const { o, p } = alsOption(f);
           const produktCent = Math.round(money(o, p).kasse * 100);
-          expect(produktCent, `Befund ${befund}, ${prozent} %, Plan ${jahr}`).toBe(Number(festzuschussCent([befund], prozent)));
+          expect(produktCent, `Befund ${befund}, ${prozent} %, Plan ${jahr}`).toBe(Number(festzuschussCent([befund], prozent, jahr)));
           kombinationen++;
-          if (halberCent(befund, prozent)) halbe++;
+          if (halberCent(befund, prozent, jahr)) halbe++;
         }
       }
     }

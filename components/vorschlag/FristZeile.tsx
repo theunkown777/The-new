@@ -70,7 +70,7 @@ export function FristZeile({
             Maßgeblich ist das Bewilligungsdatum der Krankenkasse, nicht der Behandlungstermin. Härtefälle
             erhalten weiter den doppelten Festzuschuss.{" "}
             {festzuschuss2027Amtlich()
-              ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (GKV-Spitzenverband)."
+              ? "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 und ab 1.1.2027 (Gemeinsamer Bundesausschuss)."
               : "Gerechnet wird mit den Festzuschüssen je Befund ab 1.1.2026 (GKV-Spitzenverband). Die Beträge für 2027 sind in Sorrida noch nicht eingetragen, die Werte für 2027 deshalb voraussichtlich."}
           </p>
           <div className="mt-2 text-[12.5px] text-slate-700">
