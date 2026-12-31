@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArticlePage } from "@/components/ArticlePage";
+import { AushangDruck } from "@/components/ratgeber/AushangDruck";
+import { aushang } from "@/lib/aushang";
 import { ratgeber } from "@/lib/ratgeber";
 import { ZUZAHLUNG_QUELLEN } from "@/lib/zuzahlung";
 
@@ -40,6 +42,9 @@ export default function Page() {
         <li>Der Anteil von 10 % bleibt gleich, ebenso die Befreiung für Kinder und Jugendliche und die Belastungsgrenze.</li>
         <li>Die Praxis oder abgebende Stelle zieht die Zuzahlung wie bisher ein und quittiert sie.</li>
       </ul>
+      <p>
+        <a href="#aushang">Zum Aushang für Ihre Praxis</a>: ein Blatt zum Ausdrucken, auf Deutsch und in sechs weiteren Sprachen.
+      </p>
 
       <h2>Die Beträge im Vergleich</h2>
       <p>
@@ -141,6 +146,17 @@ export default function Page() {
         </li>
         <li>Patienten mit vielen Verordnungen früh auf die Belastungsgrenze hinweisen. Belege sammeln lohnt sich 2027 schneller.</li>
       </ol>
+
+      <h2 id="aushang" className="scroll-mt-6">Aushang für Ihre Praxis</h2>
+      <p>
+        Ein Blatt DIN A4 für Empfang und Wartezimmer: oben auf Deutsch, darunter in bis zu sechs weiteren Sprachen. Kostenlos und ohne
+        Anmeldung. Wählen Sie Ihre Praxis und drucken Sie das Blatt aus.
+      </p>
+      <AushangDruck blaetter={[aushang("therapie"), aushang("arzt"), aushang("zahn")]} stand={new Date(a.updated).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} />
+      <p>
+        Der Aushang erklärt die Regel für alle. Was sie für den einzelnen Patienten bedeutet, steht in Sorrida im Vorschlag: mit seinem
+        Betrag, in denselben sieben Sprachen, als Link aufs Handy.
+      </p>
 
       <h2>In zwei Sätzen erklärt</h2>
       <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">

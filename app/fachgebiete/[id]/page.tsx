@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PILOT_KURZ, PRICE_SHORT } from "@/lib/pricing";
 import { notFound } from "next/navigation";
-import { SPECIALTIES, isTherapie, specialty } from "@/lib/specialties";
+import { SPECIALTIES, bietetKasse, isTherapie, specialty } from "@/lib/specialties";
 import { PublicShell } from "@/components/PublicShell";
 import { SpecialtyIcon } from "@/components/SpecialtyIcon";
 import { FachHandy } from "@/components/start/FachHandy";
@@ -404,6 +404,14 @@ export default async function SpecialtyPage(props: { params: Promise<{ id: strin
                   </li>
                 ))}
               </ul>
+              {(dental || bietetKasse(s.id)) && (
+                <p className="mt-4 text-sm text-slate-700" data-testid="fach-aushang">
+                  Zum Ausdrucken für Empfang und Wartezimmer:{" "}
+                  <Link prefetch={false} href={dental ? "/ratgeber/festzuschuss-2027#aushang" : `/ratgeber/zuzahlungen-2027${therapie ? "" : "?aushang=arzt"}#aushang`} className="inline-flex min-h-[36px] items-center text-brand-700 underline">
+                    Aushang „{dental ? "Festzuschuss" : "Zuzahlung"} ab 2027“ in sieben Sprachen
+                  </Link>
+                </p>
+              )}
               <Link prefetch={false} href="/ratgeber" className="mt-3 inline-flex min-h-[36px] items-center text-sm text-brand-700 underline">
                 Alle Ratgeber
               </Link>

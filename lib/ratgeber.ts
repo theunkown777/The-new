@@ -70,8 +70,8 @@ export const RATGEBER = [
     slug: "zuzahlungen-2027",
     title: "Zuzahlungen 2027: Was sich für Kassenpatienten ab 1. Januar ändert",
     description:
-      "Ab 2027 steigen die gesetzlichen Zuzahlungen: Rezept, Heilmittel, Hilfsmittel, Krankenhaus. Die neuen Beträge nach dem Gesetzestext, welcher Tag zählt, was gleich bleibt und wie Ihr Team es erklärt.",
-    updated: "2026-12-29",
+      "Ab 2027 steigen die gesetzlichen Zuzahlungen: Rezept, Heilmittel, Hilfsmittel, Krankenhaus. Die neuen Beträge nach dem Gesetzestext, welcher Tag zählt, was gleich bleibt und wie Ihr Team es erklärt. Mit Aushang zum Ausdrucken in sieben Sprachen.",
+    updated: "2026-12-31",
     gruppe: "alle",
   },
   {
@@ -168,7 +168,7 @@ export const RATGEBER = [
     slug: "festzuschuss-2027",
     title: "Festzuschuss 2027: Was die Kürzung für Praxis und Patienten bedeutet",
     description:
-      "Zum 1. Januar 2027 sinken die Festzuschüsse für Zahnersatz. Was zählt, ist das Bewilligungsdatum des Heil- und Kostenplans. Mit Rechenbeispiel und Checkliste für die Rezeption.",
+      "Zum 1. Januar 2027 sinken die Festzuschüsse für Zahnersatz. Was zählt, ist das Bewilligungsdatum des Heil- und Kostenplans. Mit Rechenbeispiel, Checkliste für die Rezeption und Aushang zum Ausdrucken.",
     updated: "2026-12-31",
     gruppe: "zahn",
   },

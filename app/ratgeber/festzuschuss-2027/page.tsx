@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ArticlePage } from "@/components/ArticlePage";
+import { AushangDruck } from "@/components/ratgeber/AushangDruck";
+import { aushang } from "@/lib/aushang";
 import { ratgeber } from "@/lib/ratgeber";
 import { FESTZUSCHUSS_BEFUNDE, befundEuro, festzuschuss2027Amtlich, wort2027 } from "@/lib/proposals";
 
@@ -105,6 +107,13 @@ export default function Page() {
         <li>Neue Pläne zügig einreichen. Die Kasse braucht für die Bewilligung oft ein bis drei Wochen, rund um Feiertage auch länger, bei einem Gutachten noch länger.</li>
         <li>Nach der Bewilligung gilt der Plan in der Regel sechs Monate. Den Behandlungstermin innerhalb dieser Frist legen.</li>
       </ol>
+
+      <h2 id="aushang" className="scroll-mt-6">Aushang für Ihre Praxis</h2>
+      <p>
+        Ein Blatt DIN A4 für Empfang und Wartezimmer: oben auf Deutsch, darunter in bis zu sechs weiteren Sprachen. Kostenlos und ohne
+        Anmeldung.
+      </p>
+      <AushangDruck blaetter={[aushang("zahn")]} stand={new Date(a.updated).toLocaleDateString("de-DE", { timeZone: "Europe/Berlin" })} />
 
       <h2>So erklären Sie es Patienten</h2>
       <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">

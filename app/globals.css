@@ -1133,3 +1133,52 @@ html[data-rundgang][data-rundgang-ecke] .rundgang-ausweichen { bottom: calc(var(
 html[data-rundgang] .zeit-zeile.rundgang-ausweichen:not(.zeit-zeile-oben) { bottom: calc(var(--rundgang-oben, 0px) + 0.75rem); }
 /* Führung im Gastzugang: Platzhalter bis zum Lesen des Stands; weggeklickt (Skript beim Laden) gleich unsichtbar. */
 html[data-fuehrung-zu] .demo-fuehrung-platz { display: none; }
+
+/* ---- Aushang zum Ausdrucken (components/ratgeber/AushangDruck.tsx) ----
+   Ein Blatt DIN A4. Alle Maße hängen an der Breite des Blatts (cqw, darin em). Darum zeigt die Vorschau in jeder Größe
+   genau das, was aus dem Drucker kommt. Weißer Grund und wenig Fläche, damit das Drucken nicht viel Farbe braucht. */
+.aushang-blatt {
+  container-type: inline-size; aspect-ratio: 210 / 296; width: 100%; overflow: hidden;
+  background: #fff; color: #24201F; border: 1px solid #DCD2C6; box-shadow: 0 24px 50px -34px rgba(60,40,30,.55);
+}
+.aushang-innen { box-sizing: border-box; height: 100%; padding: 4.8cqw 6.4cqw 3.6cqw; display: flex; flex-direction: column; font-size: 1.6cqw; line-height: 1.4; }
+.aushang-praxis { font-size: 1.5em; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.aushang-praxis[data-leer] { font-weight: 400; color: #8A7F75; }
+.aushang-marke { margin-top: 1.5em; font-size: 1.12em; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #5A1D1D; }
+.aushang-titel { margin-top: .16em; font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif; font-variant-numeric: lining-nums; font-size: 4.8em; font-weight: 500; line-height: 1; letter-spacing: -.015em; }
+.aushang-blatt .aushang-tabelle { width: 100%; margin-top: 1.1em; border-collapse: collapse; table-layout: fixed; font-size: 1.32em; line-height: 1.3; }
+.aushang-blatt .aushang-tabelle :is(th, td) { padding: .5em 1.5cqw; border: 0; border-bottom: 1px solid #C4B6A6; text-align: left; vertical-align: top; font-weight: 400; }
+.aushang-blatt .aushang-tabelle thead th { font-size: .86em; font-weight: 600; border-bottom-color: #24201F; }
+.aushang-blatt .aushang-tabelle tbody th { padding-left: 0; font-weight: 600; }
+.aushang-blatt .aushang-tabelle tbody td:nth-last-child(2) { color: #5E5650; }
+.aushang-blatt .aushang-tabelle :is(thead th, tbody td):last-child { background: #F6ECE9; color: #5A1D1D; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* Vier Zeilen (Arzt): etwas kleiner, mit breiter erster Spalte. Eine Zeile (Therapie) und kurze Werte (Zahn): größer. */
+.aushang-blatt[data-art="arzt"] .aushang-tabelle { font-size: 1.18em; }
+.aushang-blatt[data-art="arzt"] .aushang-tabelle thead > tr > :first-child { width: 31%; }
+.aushang-blatt[data-art="therapie"] .aushang-tabelle tbody td { font-size: 1.62em; line-height: 1.2; padding-block: .55em; }
+.aushang-blatt[data-art="zahn"] .aushang-tabelle tbody { font-size: 1.16em; }
+.aushang-blatt .aushang-saetze { list-style: none; margin: 1.1em 0 0; padding: 0; font-size: 1.3em; line-height: 1.38; }
+.aushang-blatt .aushang-saetze li { position: relative; margin: .42em 0 0; padding-left: 1.05em; }
+.aushang-blatt .aushang-saetze li::before { content: ""; position: absolute; left: 0; top: .56em; width: .36em; height: .36em; border-radius: 50%; background: #5A1D1D; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.aushang-sprachen { margin-top: auto; padding-top: 1.3em; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .9em 2.4em; line-height: 1.34; }
+.aushang-sprachen > div { border-top: 1px solid #C4B6A6; padding-top: .45em; }
+.aushang-sprache { font-size: .82em; font-weight: 600; color: #5E5650; }
+.aushang-sprachtitel { font-weight: 700; }
+.aushang-fuss { margin-top: 1.5em; padding-top: .7em; border-top: 1px solid #DCD2C6; display: flex; justify-content: space-between; align-items: flex-end; gap: 2em; font-size: .76em; line-height: 1.4; color: #5E5650; }
+.aushang-sprachen + .aushang-fuss { margin-top: 1em; }
+.aushang-saetze + .aushang-fuss { margin-top: auto; }
+.aushang-quelle { flex-shrink: 0; font-weight: 600; }
+.aushang-blatt[data-art="arzt"] .aushang-sprachen { font-size: .97em; }
+/* Weniger Sprachen: größere Schrift */
+.aushang-blatt[data-sprachen="1"] .aushang-sprachen, .aushang-blatt[data-sprachen="2"] .aushang-sprachen { grid-template-columns: minmax(0,1fr); font-size: 1.24em; }
+.aushang-blatt[data-sprachen="3"] .aushang-sprachen, .aushang-blatt[data-sprachen="4"] .aushang-sprachen { font-size: 1.12em; }
+@page aushang { size: A4 portrait; margin: 0; }
+@media print {
+  .aushang-blatt { border: 0; box-shadow: none; break-inside: avoid; }
+  .aushang-praxis[data-leer] { visibility: hidden; }
+  /* Knopf „Aushang drucken“: nur das Blatt. Alles, was nicht auf dem Weg zum Blatt liegt, fällt weg. */
+  html[data-druck="aushang"], html[data-druck="aushang"] body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  html[data-druck="aushang"] body *:not(:has(.aushang-blatt)):not(.aushang-blatt):not(.aushang-blatt *) { display: none !important; }
+  html[data-druck="aushang"] body *:has(.aushang-blatt) { display: block !important; width: auto !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: #fff !important; }
+  html[data-druck="aushang"] .aushang-blatt { page: aushang; margin: 0 !important; }
+}

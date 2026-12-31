@@ -126,6 +126,11 @@ export default function Page() {
         weg. Für das Team entsteht die Aufgabe, die Zuzahlung zu kassieren oder die Befreiung zu prüfen.
       </p>
 
+      <p>
+        Zum Aufhängen gibt es den <Link prefetch={false} href="/ratgeber/zuzahlungen-2027#aushang">Aushang zur Zuzahlung ab 2027</Link>:
+        ein Blatt zum Ausdrucken, auf Deutsch und in sechs weiteren Sprachen.
+      </p>
+
       <h2>Quellen</h2>
       <ul className="text-sm">
         <li>
