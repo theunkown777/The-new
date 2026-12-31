@@ -168,8 +168,8 @@ export const RATGEBER = [
     slug: "festzuschuss-2027",
     title: "Festzuschuss 2027: Was die Kürzung für Praxis und Patienten bedeutet",
     description:
-      "Ab 1. Januar 2027 sinken die Festzuschüsse für Zahnersatz. Was zählt, ist das Bewilligungsdatum des Heil- und Kostenplans. Mit Rechenbeispiel und Checkliste für die Rezeption.",
-    updated: "2026-10-31",
+      "Zum 1. Januar 2027 sinken die Festzuschüsse für Zahnersatz. Was zählt, ist das Bewilligungsdatum des Heil- und Kostenplans. Mit Rechenbeispiel und Checkliste für die Rezeption.",
+    updated: "2026-12-31",
     gruppe: "zahn",
   },
   {
@@ -201,7 +201,7 @@ export const RATGEBER = [
     title: "Härtefallregelung beim Zahnersatz: Wer die Regelversorgung ohne Eigenanteil bekommt",
     description:
       "Wer als Härtefall gilt, wie die gleitende Härtefallregelung funktioniert und warum die Kürzung 2027 Härtefälle nicht trifft.",
-    updated: "2026-10-31",
+    updated: "2026-12-31",
     gruppe: "zahn",
   },
   {

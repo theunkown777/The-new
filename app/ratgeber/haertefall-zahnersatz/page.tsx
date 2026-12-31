@@ -38,9 +38,9 @@ export default function Page() {
 
       <h2>Die Kürzung 2027 trifft Härtefälle nicht</h2>
       <p>
-        Die Absenkung der Festzuschüsse ab 1. Januar 2027 lässt die Härtefallregelung unverändert. Für diese Patienten gibt es also keinen
-        Grund, den Heil- und Kostenplan noch 2026 bewilligen zu lassen. In Sorrida blendet ein gesetzter Härtefall den Jahresvergleich
-        deshalb aus.
+        Die Absenkung der Festzuschüsse ab 1. Januar 2027 lässt die Härtefallregelung unverändert. Für diese Patienten macht es also
+        keinen Unterschied, ob die Kasse den Heil- und Kostenplan bis Ende 2026 oder danach bewilligt. In Sorrida blendet ein gesetzter
+        Härtefall den Jahresvergleich deshalb aus.
       </p>
 
       <h2>Tipps für die Rezeption</h2>

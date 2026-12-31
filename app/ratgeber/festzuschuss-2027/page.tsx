@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ArticlePage } from "@/components/ArticlePage";
 import { ratgeber } from "@/lib/ratgeber";
-import { FESTZUSCHUSS_BEFUNDE, befundEuro, festzuschuss2027Amtlich } from "@/lib/proposals";
+import { FESTZUSCHUSS_BEFUNDE, befundEuro, festzuschuss2027Amtlich, wort2027 } from "@/lib/proposals";
 
 const a = ratgeber("festzuschuss-2027");
 export const metadata: Metadata = { title: `${a.title} – Sorrida`, description: a.description };
@@ -17,6 +17,11 @@ const FZ = FESTZUSCHUSS_BEFUNDE["2.1"].euro;
 const FZ27 = befundEuro("2.1", 2027);
 const AMTLICH_2027 = festzuschuss2027Amtlich();
 const euro = (n: number) => `${Math.round(n).toLocaleString("de-DE")} €`;
+/** Eigenanteil bei der Regelversorgung: was vom Durchschnitt nach dem Festzuschuss bleibt. */
+const eigen26 = (satz: number) => FZ * (1 - satz / 100);
+const eigen27 = (satz: number) => FZ27 * (1 - satz / 100);
+/** Mehrbetrag für den Satz am Empfang: derselbe wie in der ersten Zeile der Tabelle (ohne Bonus). */
+const MEHR_OHNE_BONUS = Math.round(eigen27(ROWS[0].s27) - eigen26(ROWS[0].s26));
 
 export default function Page() {
   return (
@@ -25,7 +30,7 @@ export default function Page() {
       <ul>
         <li>Für Zahnersatz zahlen die gesetzlichen Kassen ab 1. Januar 2027 einen um zehn Prozentpunkte niedrigeren Festzuschuss.</li>
         <li>Es zählt das Datum, an dem die Kasse den Heil- und Kostenplan bewilligt. Der Termin der Behandlung spielt keine Rolle.</li>
-        <li>Wer noch 2026 bewilligt bekommt, behält die alten Sätze, auch wenn die Krone erst im Frühjahr eingesetzt wird.</li>
+        <li>Was die Kasse bis 31. Dezember 2026 bewilligt hat, behält die alten Sätze, auch wenn die Krone erst 2027 eingesetzt wird.</li>
       </ul>
 
       <h2>Die Sätze im Vergleich</h2>
@@ -71,8 +76,8 @@ export default function Page() {
         </thead>
         <tbody>
           {ROWS.map((r) => {
-            const e26 = FZ * (1 - r.s26 / 100);
-            const e27 = FZ27 * (1 - r.s27 / 100);
+            const e26 = eigen26(r.s26);
+            const e27 = eigen27(r.s27);
             return (
               <tr key={r.bonus}>
                 <td>{r.bonus}</td>
@@ -89,22 +94,22 @@ export default function Page() {
         die Regelversorgung gebunden. Der Mehrbetrag ist deshalb in Euro derselbe, nur der Gesamtbetrag ist höher. Die tatsächlichen
         Kosten der Regelversorgung weichen je nach Punktwert Ihrer KZV und Labor etwas vom Durchschnitt ab. {AMTLICH_2027
           ? "Die Werte für 2027 sind mit den veröffentlichten Eurobeträgen für 2027 gerechnet."
-          : "Die Eurobeträge für 2027 veröffentlicht der Gemeinsame Bundesausschuss erst zum Jahresende; die Werte für 2027 sind deshalb mit den Beträgen von 2026 gerechnet und voraussichtlich."}
+          : "Der Gemeinsame Bundesausschuss hat die Eurobeträge für 2027 am 17. Dezember 2026 beschlossen, sie liegen etwa 3,4 % über denen von 2026. Die Werte für 2027 sind hier noch mit den Beträgen von 2026 gerechnet und deshalb voraussichtlich."}
       </p>
 
-      <h2>Checkliste für die Rezeption bis Jahresende</h2>
+      <h2>Checkliste für die Rezeption</h2>
       <ol>
-        <li>Offene Heil- und Kostenpläne für Zahnersatz in der Praxissoftware heraussuchen, die noch nicht bewilligt sind.</li>
-        <li>Patienten, deren Plan schon besprochen ist, beim nächsten Termin auf das Datum hinweisen. Anrufen oder schreiben nur, wenn die Einwilligung in Erinnerungen dokumentiert ist.</li>
-        <li>Neue Pläne zügig einreichen. Die Kasse braucht für die Bewilligung oft ein bis drei Wochen, zwischen den Feiertagen auch länger.</li>
-        <li>Bei Gutachterverfahren genug Vorlauf einplanen oder den Patienten ehrlich sagen, dass es knapp wird.</li>
+        <li>Auf jedem bewilligten Heil- und Kostenplan nach dem Datum der Bewilligung sehen. Bis 31. Dezember 2026 gelten die alten Sätze, ab 1. Januar 2027 die neuen.</li>
+        <li>Pläne heraussuchen, die noch nicht bewilligt sind, und den Eigenanteil mit den neuen Sätzen ausrechnen. Fragen Sie nach, ob Ihre Praxissoftware die Beträge für 2027 schon kennt.</li>
+        <li>Patienten, deren Plan schon besprochen ist, beim nächsten Termin den neuen Betrag nennen, bevor die Behandlung beginnt. Anrufen oder schreiben nur, wenn die Einwilligung in Erinnerungen dokumentiert ist.</li>
+        <li>Neue Pläne zügig einreichen. Die Kasse braucht für die Bewilligung oft ein bis drei Wochen, rund um Feiertage auch länger, bei einem Gutachten noch länger.</li>
         <li>Nach der Bewilligung gilt der Plan in der Regel sechs Monate. Den Behandlungstermin innerhalb dieser Frist legen.</li>
       </ol>
 
       <h2>So erklären Sie es Patienten</h2>
       <blockquote className="border-l-4 border-brand-300 pl-4 italic text-slate-600">
-        „Ab Januar zahlt Ihre Krankenkasse für Zahnersatz weniger dazu. Wenn wir den Plan noch in diesem Jahr einreichen und die Kasse
-        ihn bewilligt, sparen Sie bei dieser Brücke etwa 175 Euro. Behandeln können wir trotzdem in Ruhe im neuen Jahr.“
+        „Für Pläne, die Ihre Krankenkasse ab dem 1. Januar 2027 bewilligt, zahlt sie bei Zahnersatz weniger dazu. Bei dieser Brücke
+        sind das für Sie {wort2027("dahinter")}etwa {MEHR_OHNE_BONUS} Euro mehr als vorher. Was sie bis Ende 2026 bewilligt hat, bleibt, wie es ist.“
       </blockquote>
       <p>
         Wichtig ist, keinen Druck aufzubauen. Die Information gehört zur wirtschaftlichen Aufklärung, die Entscheidung trifft der
@@ -124,6 +129,12 @@ export default function Page() {
             improdent: Zahnersatz 2027 – Festzuschuss sinkt
           </a>{" "}
           (vor dem 1.1.2027 bewilligte Festzuschüsse behalten die bisherigen Sätze)
+        </li>
+        <li>
+          <a href="https://www.g-ba.de/beschluesse/8221/" rel="noopener">
+            Gemeinsamer Bundesausschuss: Beschluss vom 17. Dezember 2026 zur Anpassung der Festzuschuss-Beträge
+          </a>{" "}
+          (Eurobeträge ab 1. Januar 2027)
         </li>
         <li>Verbindlich: § 55 SGB V in der ab 1.1.2027 geltenden Fassung und die Festzuschuss-Beträge des G-BA bzw. Ihrer KZV.</li>
       </ul>
